@@ -14,6 +14,34 @@
 LH_COMPILER_EXTERN_C_BEGIN
 
 /**
+ * @brief How far right of the padded box's left edge a text @p own wide starts,
+ *        in @p room across, for @p horizontal.
+ *
+ * Left is `0`; centre is ::lh_gl_scalar_centre (half up, the leftover half-pixel
+ * to the right); right is ::lh_gl_scalar_slack. None is below `0`: text wider than
+ * the room starts at the left for all three.
+ *
+ * @param horizontal The alignment.
+ * @param room       The width of the padded box.
+ * @param own        The width of the text.
+ * @return The offset, never below `0`.
+ */
+lh_gl_scalar_t
+lh_gl_text_align_get_dx(lh_gl_text_align_h_t horizontal, lh_gl_scalar_t room, lh_gl_scalar_t own);
+
+/**
+ * @brief How far below the padded box's top edge a text @p own tall starts, in
+ *        @p room down, for @p vertical: what ::lh_gl_text_align_get_dx is across.
+ *
+ * @param vertical The alignment.
+ * @param room     The height of the padded box.
+ * @param own      The height of the text.
+ * @return The offset, never below `0`.
+ */
+lh_gl_scalar_t
+lh_gl_text_align_get_dy(lh_gl_text_align_v_t vertical, lh_gl_scalar_t room, lh_gl_scalar_t own);
+
+/**
  * @brief The point a text of @p size starts at inside @p box, with @p padding
  *        taken off the box and @p horizontal / @p vertical applied.
  *
@@ -33,6 +61,9 @@ LH_COMPILER_EXTERN_C_BEGIN
  * @param horizontal Horizontal alignment inside the padded box.
  * @param vertical   Vertical alignment inside the padded box.
  * @param out        Receives the point the text starts at.
+ *
+ * Composed: the padded box (::lh_gl_insets_shrink), then the offset on each axis
+ * (::lh_gl_text_align_get_dx, ::lh_gl_text_align_get_dy) from its corner.
  */
 lh_void
 lh_gl_text_align_get_origin(const lh_gl_rect_t *box, const lh_gl_insets_t *padding,

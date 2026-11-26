@@ -285,6 +285,23 @@ TEST(ui_text_align, a_null_box_is_the_empty_one_and_a_null_padding_is_none)
                   0, 0);
 }
 
+/* Each axis on its own: none of them is below 0, a centre rounds half up, and text
+   bigger than the room starts at the near edge for every alignment. */
+TEST(ui_text_align, each_axis_offsets_by_its_own_alignment_and_never_below_zero)
+{
+    EXPECT_EQ(lh_gl_text_align_get_dx(lh_gl_text_align_h_left, 30, 10), 0);
+    EXPECT_EQ(lh_gl_text_align_get_dx(lh_gl_text_align_h_center, 30, 10), 10);
+    EXPECT_EQ(lh_gl_text_align_get_dx(lh_gl_text_align_h_center, 30, 9), 11) << "half up";
+    EXPECT_EQ(lh_gl_text_align_get_dx(lh_gl_text_align_h_right, 30, 10), 20);
+    EXPECT_EQ(lh_gl_text_align_get_dx(lh_gl_text_align_h_right, 10, 30), 0);
+    EXPECT_EQ(lh_gl_text_align_get_dx(lh_gl_text_align_h_center, 10, 30), 0);
+
+    EXPECT_EQ(lh_gl_text_align_get_dy(lh_gl_text_align_v_top, 20, 4), 0);
+    EXPECT_EQ(lh_gl_text_align_get_dy(lh_gl_text_align_v_center, 20, 4), 8);
+    EXPECT_EQ(lh_gl_text_align_get_dy(lh_gl_text_align_v_bottom, 20, 4), 16);
+    EXPECT_EQ(lh_gl_text_align_get_dy(lh_gl_text_align_v_bottom, 4, 20), 0);
+}
+
 } // namespace
 
 /* -- Where the line is, on the font that is actually in the binary ---------
