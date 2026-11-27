@@ -164,6 +164,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `_image`, `_scrollbar` (which reads the container it scrolls from `nodes`)
   and `_input`, each over the new `lh_gl_decl_get_rect` (the row's `x`, `y`,
   `w`, `h` as a rect).
+- `lh_gl_text_align_get_origin` (65 lines to 34) is the padded box and one
+  offset per axis: the room is `lh_gl_insets_shrink` (it was the same
+  subtraction written out again), and the new `lh_gl_text_align_get_dx` /
+  `lh_gl_text_align_get_dy` turn an alignment, the room and the text's size
+  into the offset from the padded corner (left / top 0, centre half up, right /
+  bottom the slack, none below 0). The points are the same for every alignment.
 - `lh_gl_radii_clamp` (73 lines to 17) is composed of bricks:
   `lh_gl_radii_inset` by 0 (none below 0), the new `lh_gl_radii_get_fit` (the
   one CSS factor of the most over-full side, over the new scalar brick
