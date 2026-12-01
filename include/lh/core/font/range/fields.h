@@ -2,7 +2,7 @@
  * @file fields.h
  * @brief Member fields of ::lh_font_range_t.
  *
- * The order is the positional initializer `scripts/font.py` writes.
+ * The order is the positional initializer a font generator writes.
  */
 
 #ifndef LH_FONT_RANGE_FIELDS_H

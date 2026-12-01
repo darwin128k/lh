@@ -16,7 +16,7 @@
  * colours (`lh/core/pixel/gradient/table.h`) and a sampler that walks a row
  * (`lh/core/pixel/gradient/sampler.h`), which give the same colours.
  *
- * The number of stops a gradient holds is ::LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS
+ * The number of stops a gradient holds is ::LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS
  * (by default 2, as LVGL's `LV_GRADIENT_MAX_STOPS`).
  */
 
@@ -46,7 +46,7 @@ typedef struct lh_pixel_gradient lh_pixel_gradient_t;
 LH_COMPILER_EXTERN_C_BEGIN
 
 /**
- * @brief The table of stops, ::LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS long; the
+ * @brief The table of stops, ::LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS long; the
  *        first ::lh_pixel_gradient_get_stops_count are used (level 1).
  *
  * @param self The gradient; checked by ::lh_assert_runtime_ref.
@@ -225,7 +225,7 @@ lh_pixel_gradient_is_opaque(const lh_pixel_gradient_t *self);
  * @param colors    `0xAARRGGBB` each, @p num_stops of them; checked by
  *                  ::lh_assert_runtime_ref. Copied.
  * @param fracs     The positions, in order, or ::lh_null. Copied.
- * @param num_stops `1 ..` ::LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS; checked by
+ * @param num_stops `1 ..` ::LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS; checked by
  *                  ::lh_assert_runtime_ifn.
  */
 lh_void

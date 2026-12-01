@@ -9,9 +9,7 @@
  * **Manual build (no CMake):** copy this file to `config.h` and substitute every
  * CMake-style placeholder (at-sign delimited identifiers) with decimal integers:
  * version macros from the root `VERSION` file; library options use `0` or `1`
- * except `LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS` (must be 1..255),
- * `LH_LIBRARY_OPTION_GL_CANVAS_DEPTH` (must be 1..255),
- * `LH_LIBRARY_OPTION_GL_SHADOW_MASK` (must be 1..1024),
+ * except `LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS` (must be 1..255),
  * `LH_LIBRARY_OPTION_ARRAY_INITIAL_CAPACITY` (must be > 0),
  * `LH_LIBRARY_OPTION_ARRAY_GROWTH_FACTOR` (must be > 1),
  * `LH_LIBRARY_OPTION_ALGORITHM_COMPARE_BLOCK` (must be > 0), and the
@@ -171,16 +169,6 @@
 #define LH_LIBRARY_OPTION_MEMORY_ALLOCATOR_INIT_ALLOCATED @ValAllocatorInitAllocated@
 
 /**
- * @def LH_LIBRARY_OPTION_GL
- * @brief Compile the UI model under `lh/gl` (::LH_LIBRARY_OPTION_OFF /
- *        ::LH_LIBRARY_OPTION_ON).
- *
- * Color, paint, pen, style, gradient, canvas and the entity tree. Needs no
- * OS. Headers: `lh/gl.h` and `lh/gl/...`.
- */
-#define LH_LIBRARY_OPTION_GL @ValUi@
-
-/**
  * @def LH_LIBRARY_OPTION_SQL_SQLITE
  * @brief Compile SQLite and the lh/sql SQLite backend (`lh/os/sql/sqlite.h`)
  *        into lh (::LH_LIBRARY_OPTION_OFF / ::LH_LIBRARY_OPTION_ON).
@@ -196,56 +184,21 @@
 
 /**
  * @def LH_LIBRARY_OPTION_WEB
- * @brief Compile the web host (`lh/os/web/host.h`, with ::LH_LIBRARY_OPTION_OS) and
- *        the browser side of gl (`lh/gl/canvas/web.h`, `lh/gl/web/`, with
- *        ::LH_LIBRARY_OPTION_GL) into lh (::LH_LIBRARY_OPTION_OFF /
- *        ::LH_LIBRARY_OPTION_ON).
+ * @brief Compile the web host (`lh/os/web/host.h`, with ::LH_LIBRARY_OPTION_OS)
+ *        into lh (::LH_LIBRARY_OPTION_OFF / ::LH_LIBRARY_OPTION_ON).
  */
 #define LH_LIBRARY_OPTION_WEB @ValWeb@
 
 /**
- * @def LH_LIBRARY_OPTION_GL_FONT_ROBOTO
- * @brief `1` when Roboto 16 px is baked in (`lh/gl/font/roboto.h`) and is the
- *        font a new ::lh_gl_style_t starts with (::LH_LIBRARY_OPTION_ON).
+ * @def LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS
+ * @brief Fixed capacity of ::lh_pixel_gradient_t color stops.
  *
- * About 15 KB of const data. `0` leaves it out; styles start with no font.
- */
-#define LH_LIBRARY_OPTION_GL_FONT_ROBOTO @ValUiFontRoboto@
-
-/**
- * @def LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS
- * @brief Fixed capacity of ::lh_gl_gradient_t color stops.
- *
- * Default `2` (same as LVGL `LV_GRADIENT_MAX_STOPS`). Raise to allow more
- * stops; each extra stop grows the descriptor by one
- * ::lh_gl_gradient_stop_t.
+ * Default `2`. Raise to allow more stops; each extra stop grows the descriptor
+ * by one ::lh_pixel_gradient_stop_t.
  *
  * @note The value must be in `1..255`: the stop count is one byte.
  */
-#define LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS @ValUiGradientMaxStops@
-
-/**
- * @def LH_LIBRARY_OPTION_GL_CANVAS_DEPTH
- * @brief Fixed depth of the ::lh_gl_canvas_t offset / clip stack.
- *
- * Default `8`. Each nested ::lh_gl_canvas_push (one per scrolling container
- * on the path from the root) takes one level; pushing past it fails a
- * runtime assertion.
- *
- * @note The value must be in `1..255`: the depth is one byte.
- */
-#define LH_LIBRARY_OPTION_GL_CANVAS_DEPTH @ValUiCanvasDepth@
-
-/**
- * @def LH_LIBRARY_OPTION_GL_SHADOW_MASK
- * @brief Side, in pixels, of the static alpha mask a repeated box shadow reuses.
- *
- * Default `160`. The buffer is this many pixels on a side. A shadow whose
- * outset rectangle is wider or taller is drawn row by row instead.
- *
- * @note The value must be in `1..1024`.
- */
-#define LH_LIBRARY_OPTION_GL_SHADOW_MASK @ValUiShadowMask@
+#define LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS @ValPixelGradientMaxStops@
 
 /**
  * @def LH_LIBRARY_OPTION_ARRAY_INITIAL_CAPACITY

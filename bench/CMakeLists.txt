@@ -86,17 +86,6 @@ set(LH_BENCH_SOURCES
         ${LH_BENCH_SRC_PATH}/lh/core/timer.cpp
 )
 
-# The software renderer, the entity tree and the web canvas. One frame of a real
-# screen is the number that matters, so these draw the screens bench/lvgl compares.
-if (LH_LIBRARY_OPTION_GL)
-    list(APPEND LH_BENCH_SOURCES
-            ${LH_BENCH_SRC_PATH}/lh/gl/canvas.cpp
-            ${LH_BENCH_SRC_PATH}/lh/gl/view.cpp
-            ${LH_BENCH_SRC_PATH}/lh/gl/web.cpp
-            ${LH_BENCH_SRC_PATH}/lh/gl/web_buf.cpp
-    )
-endif ()
-
 # Float math (vec/quat/mat4) is only in the library when MATH_FPU is ON.
 if (LH_LIBRARY_OPTION_MATH_FPU)
     list(APPEND LH_BENCH_SOURCES

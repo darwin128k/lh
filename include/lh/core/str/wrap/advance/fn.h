@@ -17,7 +17,7 @@ LH_COMPILER_EXTERN_C_BEGIN
  *        code the font has no glyph for.
  *
  * The one thing breaking a text into lines needs from a font: the core knows no
- * font, so whoever breaks the text says how wide a code is — gl from its font.
+ * font, so whoever breaks the text says how wide a code is — a renderer from its font.
  *
  * @param context The caller's: the font.
  * @param code    A Unicode code point.

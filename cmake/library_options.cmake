@@ -247,27 +247,6 @@ option(LH_LIBRARY_OPTION_MEMORY_ALLOCATOR_INIT_ALLOCATED
         ON)
 
 # -----------------------------------------------------------------------------
-# Option: LH_LIBRARY_OPTION_GL
-#
-# UI model under include/lh/gl and src/lh/gl: color, paint, pen, style,
-# gradient, canvas (backend table), and the entity tree.
-#
-#   ON  — compile the UI sources.
-#   OFF — leave them out (default); lh/gl.h and friends refuse to compile.
-#
-# Off by default: most users of lh want its bricks, not a widget toolkit, and
-# should not pay for it in build time and archive size. Turn it on to get the
-# canvas and the entity tree; the browser side of gl is LH_LIBRARY_OPTION_WEB.
-#
-# Needs no OS: a canvas backend is supplied by the host (GDI, GL, STM32 ...).
-# With LH_LIBRARY_OPTION_OS_WINDOW it also builds the window's screen
-# (os/render/backend/gdi.c, gl/surface.c).
-# -----------------------------------------------------------------------------
-option(LH_LIBRARY_OPTION_GL
-        "Compile the lh UI model (color, paint, style, canvas, entity tree)."
-        OFF)
-
-# -----------------------------------------------------------------------------
 # Option: LH_LIBRARY_OPTION_SQL_SQLITE
 #
 # The SQLite backend of lh/sql (include/lh/os/sql/sqlite.h), with SQLite itself
@@ -288,20 +267,17 @@ option(LH_LIBRARY_OPTION_SQL_SQLITE
 # Option: LH_LIBRARY_OPTION_WEB
 #
 # lh on the web: the HTTP and WebSocket host (include/lh/os/web, with
-# LH_LIBRARY_OPTION_OS) and the browser side of gl (with LH_LIBRARY_OPTION_GL):
-# the canvas that records its calls as JSON (lh/gl/canvas/web.h), its glyph
-# atlas, the buffer and the player page (lh/gl/web/), and the player that serves
-# a view through the host (lh/gl/web/player.h, with the OS as well).
+# LH_LIBRARY_OPTION_OS).
 #
 #   ON  — compile them.
 #   OFF — leave them out (default): a firmware or a desktop program that serves
-#         no browser should not carry an HTTP server and a player.
+#         no browser should not carry an HTTP server.
 #
 # The formats the web speaks -- JSON, XML, HTML, WebSocket frames
 # (include/lh/core/web) -- are data and stay in the core whatever this says.
 # -----------------------------------------------------------------------------
 option(LH_LIBRARY_OPTION_WEB
-        "Compile the web host (lh/os/web) and the browser side of gl (lh/gl/web, lh/gl/canvas/web)."
+        "Compile the web host (lh/os/web)."
         OFF)
 
 # -----------------------------------------------------------------------------
@@ -323,55 +299,16 @@ option(LH_LIBRARY_OPTION_JS
         OFF)
 
 # -----------------------------------------------------------------------------
-# LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS
+# LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS
 #
-# Fixed capacity of lh_gl_gradient_t::stops. Same role as LVGL's
-# LV_GRADIENT_MAX_STOPS: raise it to allow more color stops; each extra stop
-# grows the descriptor by one lh_gl_gradient_stop_t.
+# Fixed capacity of lh_pixel_gradient_t::stops: raise it to allow more color
+# stops; each extra stop grows the descriptor by one lh_pixel_gradient_stop_t.
 #
-# CMake: -DLH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS=8 or ccmake.
+# CMake: -DLH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS=8 or ccmake.
 # Manual build: set in include/lh/config.h or -D on the compiler command line.
 # -----------------------------------------------------------------------------
-set(LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS "2" CACHE STRING
-        "Max color stops in lh_gl_gradient_t (must be 1..255; default 2 like LVGL).")
-
-# -----------------------------------------------------------------------------
-# LH_LIBRARY_OPTION_GL_FONT_ROBOTO
-#
-# Bake Roboto Regular 16 px (Latin+Cyrillic, 4 bits per pixel) as
-# lh_gl_font_roboto. With full UI ON it is the default style font; with UI OFF
-# it still builds (mask + font + roboto) so freestanding hosts can draw text.
-# OFF leaves it out of the image.
-# -----------------------------------------------------------------------------
-option(LH_LIBRARY_OPTION_GL_FONT_ROBOTO
-        "Bake Roboto 16 px into lh (works with UI ON or OFF)."
-        ON)
-
-# -----------------------------------------------------------------------------
-# LH_LIBRARY_OPTION_GL_CANVAS_DEPTH
-#
-# Fixed depth of the lh_gl_canvas_t state stack (offset + clip) that
-# lh_gl_canvas_push / lh_gl_canvas_pop save and restore. One level per nested
-# scrolling container; pushing past it fails an lh_assert_runtime check.
-#
-# CMake: -DLH_LIBRARY_OPTION_GL_CANVAS_DEPTH=16 or ccmake.
-# Manual build: set in include/lh/config.h or -D on the compiler command line.
-# -----------------------------------------------------------------------------
-set(LH_LIBRARY_OPTION_GL_CANVAS_DEPTH "8" CACHE STRING
-        "Max nested lh_gl_canvas_push levels (must be 1..255; default 8).")
-
-# -----------------------------------------------------------------------------
-# LH_LIBRARY_OPTION_GL_SHADOW_MASK
-#
-# Side of the static alpha mask one repeated box shadow reuses. A shadow whose
-# outset rectangle is larger on either side is drawn row by row instead. The
-# buffer is side * side bytes.
-#
-# CMake: -DLH_LIBRARY_OPTION_GL_SHADOW_MASK=256 or ccmake.
-# Manual build: set in include/lh/config.h or -D on the compiler command line.
-# -----------------------------------------------------------------------------
-set(LH_LIBRARY_OPTION_GL_SHADOW_MASK "160" CACHE STRING
-        "Side of the repeated box-shadow alpha mask, in pixels (must be 1..1024; default 160).")
+set(LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS "2" CACHE STRING
+        "Max color stops in lh_pixel_gradient_t (must be 1..255; default 2).")
 
 # -----------------------------------------------------------------------------
 # LH_LIBRARY_OPTION_ARRAY_INITIAL_CAPACITY

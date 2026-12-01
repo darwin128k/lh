@@ -19,9 +19,8 @@
  * Input is one chain of sinks (::lh_input_sink_fn). The window hands every event
  * to its sink (::lh_os_window_set_on_input); a recognizer in front of the sink
  * (::lh_os_window_set_recognizer) adds the gestures, and the window runs its
- * timers. A view at the end of the chain is `lh_gl_view_sink`
- * (`lh/gl/view/sink.h`), so a window, a recognizer and a view need nothing else
- * wired.
+ * timers. A view at the end of the chain is one more sink, so a window, a
+ * recognizer and a view need nothing else wired.
  *
  * **The window is the application's; what is below it is a contract**
  * (::lh_os_window_backend_t). The window calls the table it took from its
@@ -92,8 +91,7 @@ lh_os_window_get_parent(const lh_os_window_t *self);
  *
  * Without a sink the recognizer is neither fed nor updated: there is nobody to
  * send to. The window does not repaint for the recognizer: the sink, or
- * `on_tick`, asks for the paint (`lh_gl_view_take_damage`,
- * ::lh_os_window_invalidate_rect). Do not call ::lh_input_recognizer_update for
+ * `on_tick`, asks for the paint (::lh_os_window_invalidate_rect). Do not call ::lh_input_recognizer_update for
  * this recognizer from `on_tick` too: the window already has. The recognizer is
  * the caller's and must outlive the window, or be cleared first. A level-1
  * setter: stored as given.
@@ -101,7 +99,7 @@ lh_os_window_get_parent(const lh_os_window_t *self);
  * Example usage:
  * @code{.c}
  * lh_input_recognizer_init(lh_addr_of(recognizer), lh_null);              // defaults
- * lh_os_window_set_on_input(lh_addr_of(window), lh_gl_view_sink, lh_addr_of(view));
+ * lh_os_window_set_on_input(lh_addr_of(window), my_view_sink, lh_addr_of(view));
  * lh_os_window_set_recognizer(lh_addr_of(window), lh_addr_of(recognizer));
  * @endcode
  *
@@ -889,7 +887,7 @@ lh_os_window_set_on_resize(lh_os_window_t *self, lh_os_window_on_resize_cb on_re
  * {
  *     struct my_main *my = lh_ptr_rcast(struct my_main, self);
  *
- *     if (lh_gl_view_input(lh_addr_of(my->view), event))
+ *     if (my_view_input(lh_addr_of(my->view), event))
  *     {
  *         lh_os_window_invalidate(lh_addr_of(my->window));
  *     }

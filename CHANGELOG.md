@@ -544,6 +544,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **`lh/gl` is removed, whole.** The LVGL-style UI model — the entity tree, the
+  view, the canvas and its software / web backends, styles, layout, text,
+  shadows, blur, the declarations and the web player — cost several times the
+  memory of the model that replaces it, by design and not by the length of its
+  functions, so it is deleted rather than repaired. The last tree with it is
+  commit 178e9b17. Gone with it, because they existed only for it:
+  - the options `LH_LIBRARY_OPTION_GL`, `LH_LIBRARY_OPTION_GL_FONT_ROBOTO`,
+    `LH_LIBRARY_OPTION_GL_CANVAS_DEPTH` and `LH_LIBRARY_OPTION_GL_SHADOW_MASK`;
+  - the GDI render backend `lh/os/render/backend/gdi.h` (gl's canvas into a
+    window);
+  - the baked Roboto, `fonts/Roboto-Regular.ttf` and its Apache-2.0 notice;
+  - `scripts/css2decl.py`, `scripts/font.py`, `scripts/image.py` and their
+    self-tests; `bench/lvgl/`, `bench/src/lh/gl/`, `bench/ROUNDED_BORDERS.md`;
+  - `example/window_stats.c` and `LH_BUILD_EXAMPLES` (it was the only example);
+  - `docs/subsystems/gl.md`, `docs/subsystems/renderer3d.md`,
+    `docs/guides/usage-web.md`, and the drawing sections of the desktop and
+    microcontroller guides.
+
+  What stays is the data under `lh/core/`: pixels (`lh/core/pixel/*`: spans,
+  masks, gradients, round corners, shadow ramps), fonts as data (`lh_font_t`),
+  input, math. The window, the app and the web host stay in `lh/os/`; they
+  never needed gl.
+- `LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS` is renamed to
+  `LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS`: the gradient is the core's
+  (`lh_pixel_gradient_t`), and its option now says so. No alias: the old name
+  is gone with gl.
 - `lh_gl_style_set_radius`: it wrote the cached smallest radius alone, which no
   caller outside the style did, and the style no longer keeps that cache. The
   radius is the radii's: `lh_gl_style_set_radius_v` (all four corners) and

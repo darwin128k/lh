@@ -8,8 +8,8 @@
  * application that wants a REST surface attaches one; a desktop program has
  * no use for one, and the host does not insist.
  *
- * The Canvas2D player is one application built on this transport
- * (`lh_gl_web_player_t`, in `lh/gl/web/player.h`), not the transport's default.
+ * A page that draws a view is one application built on this transport, not
+ * the transport's default.
  *
  * The host is an ::lh_os_web_host_t on an ::lh_rail_loop_t that sleeps in one
  * poll of the listener, its wake signal, the websocket clients and the HTTP

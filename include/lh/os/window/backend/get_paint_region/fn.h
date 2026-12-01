@@ -16,7 +16,7 @@ LH_COMPILER_EXTERN_C_BEGIN
  * @typedef lh_os_window_backend_get_paint_region_fn
  * @brief Read what the backend was asked to paint, off the paint @p target.
  *
- * Optional, and read only by a measurement (::lh_gl_frame_meter_t): without it
+ * Optional, and read only by a measurement (a frame meter): without it
  * a frame is recorded with its request unknown.
  *
  * @param context The backend's context.

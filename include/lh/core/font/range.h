@@ -2,7 +2,7 @@
  * @file range.h
  * @brief One run of code points a font has glyphs for: ::lh_font_range_t.
  *
- * A font covers code points in runs, not in one line. `scripts/font.py` drops the
+ * A font covers code points in runs, not in one line. A font generator drops the
  * code points the font has no glyph for -- a soft hyphen, a spacing diaeresis --
  * and a run ends either side of such a hole, which is the whole reason this is a
  * list rather than a `first` and a `count`.

@@ -11,7 +11,7 @@
 /**
  * @typedef lh_pixel_gradient_stop_count_t
  * @brief A number of stops, or an index into a gradient's stops
- *        (`0` … ::LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS).
+ *        (`0` … ::LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS).
  *
  * A byte: a gradient has at most 255 stops. The position of a stop along the
  * gradient is a byte too, but a different one (::lh_pixel_gradient_stop_get_frac).

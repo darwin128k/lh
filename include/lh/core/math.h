@@ -13,8 +13,8 @@
  *   (offset, inset, intersection, union).
  * - **Float geometry / 3D** (`fpoint`, `fsize`, `frect`, `vec` / `quat` /
  *   `mat4`) use ::lh_math_fscalar_t (`float`) and are built when
- *   ::LH_LIBRARY_OPTION_MATH_FPU is ON. UI picks which scalar (and which
- *   geometry) through <lh/gl/scalar.h> and friends.
+ *   ::LH_LIBRARY_OPTION_MATH_FPU is ON. A renderer picks which scalar (and
+ *   which geometry) it draws with.
  *
  * Requires nothing from `lh/os`. Safe in STM/embedded.
  *

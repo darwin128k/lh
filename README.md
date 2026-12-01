@@ -10,7 +10,7 @@ A lightweight C utility library (headers + a small static library) with portable
 
 lh is written in C11 and builds as one static library from CMake. Beyond the
 core utilities it has an optional OS layer (files, directories, sockets, clock,
-windows) and an optional UI model (`lh/gl/`). Float math is opt-in
+windows). Float math is opt-in
 (`LH_LIBRARY_OPTION_MATH_FLOAT` for the scalar math, `LH_LIBRARY_OPTION_MATH_FPU`
 for the vector geometry on top of it, default `OFF`). The same code targets a
 microcontroller with no OS (STM32F407 + ILI9341), a desktop window (Win32 GDI
@@ -205,16 +205,13 @@ The HTML output is written to `docs/html/index.html`.
 ## Usage
 
 Every guide is indexed in [docs/index.md](docs/index.md). The integration
-guides by target — options, runtime wiring, display and UI:
+guides by target — options and runtime wiring:
 [docs/guides/usage.md](docs/guides/usage.md) (overview and option matrix),
-[microcontroller](docs/guides/usage-embedded.md), [desktop window](docs/guides/usage-desktop.md),
-[web host](docs/guides/usage-web.md).
+[microcontroller](docs/guides/usage-embedded.md), [desktop window](docs/guides/usage-desktop.md).
 
-The subsystem guides: [UI model](docs/subsystems/gl.md),
-[modules and loaders](docs/subsystems/module-loader.md),
+The subsystem guides: [modules and loaders](docs/subsystems/module-loader.md),
 [OS threads and synchronization](docs/subsystems/concurrency.md),
-[HTTP/1 head parser](docs/subsystems/http.md),
-[software 3D renderer](docs/subsystems/renderer3d.md).
+[HTTP/1 head parser](docs/subsystems/http.md).
 
 Umbrella header (version entry point):
 
@@ -368,53 +365,18 @@ the validity of the range. Passing a backward or otherwise invalid range
 produces a logically inconsistent slice and may cause failures in any
 subsequent operation that requires a valid slice.
 
-## UI
+## Input
 
-`LH_LIBRARY_OPTION_GL` (default `OFF`; turn it on to use any of this) compiles
-the UI model under `lh/gl/`: color, paint, gradient, shadow, blur, style,
-transition, layout, canvas and the entity tree. It needs no OS; the host
-supplies where the pixels go.
+`lh/core/input/` (no OS needed): one event type `lh_input_event_t` for
+pointer, wheel, key, text, controller and focus input, one sink callback, a
+single-producer ring `lh_input_queue_t` for events from an interrupt or a
+thread, and the gesture recognizer `lh_input_recognizer_t` (click count,
+double click, long press, drag). A desktop window delivers its input to one
+sink (`lh_os_window_set_on_input`), the web host to its `input` hook.
 
-- **View** — `lh_gl_view_t` (`lh/gl/view.h`) binds an entity tree to a canvas,
-  draws it (`lh_gl_view_draw`), takes input (press / move / release / wheel /
-  key / text, or one `lh_input_event_t` through `lh_gl_view_input`) and
-  accumulates damage for partial redraw.
-- **Input** — `lh/core/input/` (no OS needed): one event type
-  `lh_input_event_t` for pointer, wheel, key, text, controller and focus
-  input, one sink callback, a single-producer ring `lh_input_queue_t` for
-  events from an interrupt or a thread, and the gesture recognizer
-  `lh_input_recognizer_t` (click count, double click, long press, drag).
-  A desktop window delivers its input to one sink
-  (`lh_os_window_set_on_input`), the web host to its `input` hook.
-- **Canvas backends** — software, into a pixel buffer (`lh/gl/canvas/sw.h`);
-  GDI, the same software renderer plus one `BitBlt` into a window
-  (`lh/os/render/backend/gdi.h`); web, recording primitives as JSON
-  (`lh/gl/canvas/web.h`), with `LH_LIBRARY_OPTION_WEB` (default `OFF`), which also
-  builds the web host (`lh/os/web/host.h`) and the player that serves a view
-  to a browser.
-- **Present sink** (`lh/gl/present/sink.h`) — shows an already drawn buffer
-  on a TFT, a log or a second screen.
-- **Scalar mode** — `LH_LIBRARY_OPTION_MATH_FPU` picks the UI coordinate type
-  `lh_gl_scalar_t` (`lh/gl/scalar.h`): `OFF` uses integer `lh_math_scalar_t`,
-  `ON` uses float `lh_math_fscalar_t`.
-- **Font** — `LH_LIBRARY_OPTION_GL_FONT_ROBOTO` (default `ON`) bakes Roboto
-  16 px, 4 bpp, Latin + Cyrillic; it also builds with UI `OFF`.
-- **Limits** — `LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS` (default `2`) and
-  `LH_LIBRARY_OPTION_GL_CANVAS_DEPTH` (default `8`, nested `lh_gl_canvas_push`
-  levels).
-
-Frame times against LVGL on the same scenes are in
-[bench/lvgl/RESULTS.md](bench/lvgl/RESULTS.md).
-
-## Scene
-
-A screen, a plain box, a label, a button and a circle ship with the library,
-plus a style and three paint effects: shadow, blur and glass. A widget or an
-effect the library does not have is a class written in the caller's program.
-Nothing has to be registered, and the library does not have to be edited.
-
-How to build a tree of them — by hand or from a stylesheet with
-`scripts/css2decl.py` — is in [docs/guides/usage-desktop.md](docs/guides/usage-desktop.md).
+Drawing is not part of lh any more: the `lh/gl/` UI model was removed on
+2026-12-01 (commit 178e9b17 is the last tree with it). A program draws with its
+own renderer, or with the one that replaces gl when it lands.
 
 ## Version
 

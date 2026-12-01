@@ -5,8 +5,7 @@
  *
  * No application draws here. A request goes in over a pair of loopback
  * sockets and the reply is read back; the frame test hands the host a slot
- * that only writes down what it was asked. The host serving the gl player is
- * tested in `test/src/lh/gl/web/player/host.cpp`.
+ * that only writes down what it was asked.
  */
 
 #include <gtest/gtest.h>

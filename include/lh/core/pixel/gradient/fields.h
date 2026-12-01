@@ -9,15 +9,15 @@
 #include <lh/config.h>
 #include <lh/core/assert/static.h>
 
-lh_assert_static(LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS >= 1 &&
-                     LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS <= 255,
-                 "LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS must be in 1..255");
+lh_assert_static(LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS >= 1 &&
+                     LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS <= 255,
+                 "LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS must be in 1..255");
 
 /**
  * @def lh_pixel_gradient_fields(stop_type, count_type, shape_type, angle_type)
  * @brief The stops of a gradient and how they lie over a box.
  *
- * `stops` holds up to ::LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS stops by value,
+ * `stops` holds up to ::LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS stops by value,
  * of which the first `stops_count` are used, in order of their position;
  * `shape` says whether they lie along a line or out from the middle, and
  * `angle` is the line's direction in degrees, `0 .. 359` (0 up, 90 right).
@@ -28,7 +28,7 @@ lh_assert_static(LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS >= 1 &&
  * @param angle_type Type of the angle (::lh_s16_t).
  */
 #define lh_pixel_gradient_fields(stop_type, count_type, shape_type, angle_type)                    \
-    stop_type stops[LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS];                                      \
+    stop_type stops[LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS];                                      \
     count_type stops_count;                                                                        \
     shape_type shape;                                                                              \
     angle_type angle

@@ -2,7 +2,7 @@
  * @file fields.h
  * @brief Member fields of ::lh_font_t.
  *
- * The order is the positional initializer `scripts/font.py` writes.
+ * The order is the positional initializer a font generator writes.
  */
 
 #ifndef LH_FONT_FIELDS_H
@@ -27,7 +27,7 @@
  * `cap_height` is the distance from the baseline up to a capital letter, which
  * is not a property of any one glyph: it is what the letters of a word share
  * from their cap line down to the line they sit on, and it is what a text is
- * centred by (see `LH_GL_TRIM_*`). The generator reads it from the font file.
+ * centred by. The generator reads it from the font file.
  *
  * @param byte_type   Type of one advance (also the bits of a packed glyph).
  * @param mask_type   Type of one glyph mask (::lh_pixel_mask_t).

@@ -11,8 +11,8 @@
  * or less breaks only at line feeds.
  *
  * How wide a code is, is the caller's to say (::lh_str_wrap_advance_fn): the
- * core knows no font. gl measures with its own font and breaks through
- * ::lh_str_wrap_measure.
+ * core knows no font. A renderer measures with its own font and breaks
+ * through ::lh_str_wrap_measure.
  *
  * A value on the stack of whoever lays the text out; it points into the text,
  * which must outlive it.

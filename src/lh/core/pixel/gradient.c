@@ -192,7 +192,7 @@ lh_pixel_gradient_init_stops(lh_pixel_gradient_t *self, const lh_u32_t *colors, 
 {
     lh_assert_runtime_ref(colors);
     lh_assert_runtime_ifn(num_stops >= 1U, lh_runtime_error_code_invalid_argument);
-    lh_assert_runtime_ifn(num_stops <= LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS,
+    lh_assert_runtime_ifn(num_stops <= LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS,
                           lh_runtime_error_code_invalid_argument);
     lh_pixel_gradient_set_stops_count(self, num_stops);
     for (lh_pixel_gradient_stop_count_t i = 0; i < num_stops; ++i)

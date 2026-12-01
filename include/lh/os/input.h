@@ -18,7 +18,7 @@
  * @code{.c}
  * lh_input_recognizer_config_t config;
  *
- * lh_gl_view_install_wheel_lines(lh_addr_of(view), lh_os_input_get_wheel_lines, lh_null);
+ * my_view_set_wheel_lines(lh_addr_of(view), lh_os_input_get_wheel_lines, lh_null);
  * lh_input_recognizer_config_init_default(lh_addr_of(config));
  * lh_os_input_read_recognizer_config(lh_addr_of(config));
  * lh_input_recognizer_init(lh_addr_of(recognizer), lh_addr_of(config));

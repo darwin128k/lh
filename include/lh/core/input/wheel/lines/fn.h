@@ -4,7 +4,7 @@
  *        scrolls, as whoever is asked is set up now.
  *
  * The contract between a consumer of wheel notches and the place their size is
- * kept. A consumer (::lh_gl_view_t, through ::lh_gl_view_install_wheel_lines)
+ * kept. A consumer (a scrolling view of the application)
  * holds one pointer of this type and the context beside it, and calls it once a
  * wheel event; it does not know who answers. The operating system answers with
  * ::lh_os_input_get_wheel_lines (Windows asks its Mouse settings, Linux and macOS

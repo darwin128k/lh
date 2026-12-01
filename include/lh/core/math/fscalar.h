@@ -6,8 +6,7 @@
  * ::lh_math_vec4_t, ::lh_math_quat_t, ::lh_math_mat4_t, and the float
  * 2D geometry (::lh_math_fpoint_t, …). Always ::lh_float_t — math
  * does not read ::LH_LIBRARY_OPTION_MATH_FPU here; that option only decides
- * whether these sources are built and what UI aliases through
- * <lh/gl/scalar.h>.
+ * whether these sources are built.
  */
 
 #ifndef LH_MATH_FSCALAR_H

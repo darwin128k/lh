@@ -7,7 +7,7 @@
  * baseline; up is negative) each, and ::lh_font_range_t says which code point is
  * which glyph. A glyph with no ink is a zero-size mask with a real advance,
  * because the pen still moves over it. A code no range covers has no glyph and
- * advance `0`. The bytes and tables are not owned; `scripts/font.py` bakes them
+ * advance `0`. The bytes and tables are not owned; a generator bakes them
  * from a TTF. Measuring and drawing text is the renderer's.
  */
 
@@ -73,7 +73,7 @@ lh_font_get_line_height(const lh_font_t *self);
  *
  * The one metric that is about no particular glyph and all of them at once —
  * where a capital letter of @p font starts above the line it sits on. It is
- * what `LH_GL_TRIM_CAPITAL_BASELINE` measures, and it is why a text is centred
+ * why a text is centred
  * by it and not by its ink: the ink of a word is as tall as the tallest and the
  * lowest letter in it, so centring it moves the text when the words change,
  * while the cap line is the same for every word a font draws.

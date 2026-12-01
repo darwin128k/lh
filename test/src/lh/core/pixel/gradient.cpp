@@ -67,7 +67,7 @@ TEST(pixel_gradient, a_new_gradient_has_no_stops_and_runs_down)
     EXPECT_EQ(lh_pixel_gradient_get_shape(&gradient), lh_pixel_gradient_shape_linear);
     EXPECT_EQ(lh_pixel_gradient_get_angle(&gradient), 180);
     EXPECT_EQ(lh_pixel_gradient_get_color_at(&gradient, 100), 0U) << "no stops: clear";
-    EXPECT_GE(LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS, 1);
+    EXPECT_GE(LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS, 1);
 }
 
 TEST(pixel_gradient, stops_spread_evenly_or_stand_where_they_are_told)
@@ -190,7 +190,7 @@ TEST(pixel_gradient_table, every_entry_is_the_colour_at_its_position)
     }
     for (const auto &fracs : positions)
     {
-        for (int count = 1; count <= 4 && count <= LH_LIBRARY_OPTION_GL_GRADIENT_MAX_STOPS; ++count)
+        for (int count = 1; count <= 4 && count <= LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS; ++count)
         {
             lh_pixel_gradient_t gradient;
             lh_pixel_gradient_table_t table;

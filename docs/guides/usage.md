@@ -1,47 +1,26 @@
 # Using lh: three targets
 
-The same library builds for three very different targets. What changes between
-them is not the application code but **the set of `LH_LIBRARY_OPTION_*`** and
-**where the pixels go**: a TFT panel, a window, or a browser.
+The same library builds for very different targets. What changes between them
+is not the application code but **the set of `LH_LIBRARY_OPTION_*`** and what the
+host installs: a microcontroller with no OS, or a desktop program.
 
 | Target | Reference project | Guide |
 |---|---|---|
 | Microcontroller, no OS (STM32F407 + ILI9341) | `H:\Projects\f4ve-bare` | [usage-embedded.md](usage-embedded.md) |
-| Desktop window (Win32 GDI, X11) | [`example/window_stats.c`](../../example/window_stats.c) | [usage-desktop.md](usage-desktop.md) |
-| Web: the same UI tree in a browser | — | [usage-web.md](usage-web.md) |
+| Desktop window (Win32, X11) | — | [usage-desktop.md](usage-desktop.md) |
 
 ---
 
 ## 1. The model
 
-```
-   application           lh/gl                          where pixels go
- ┌────────────┐   ┌───────────────┐   ┌──────────────────────────────────────────┐
- │ entity     │──▶│ lh_gl_view_t  │──▶│ lh_gl_canvas_t + backend                 │
- │ tree       │   │ (draw, press, │   │  • lh_gl_canvas_backend_sw  → MCU pixmap │
- │ (decl/CSS) │   │  key, wheel)  │   │  • lh_os_render_backend_gdi → window     │
- └────────────┘   └───────────────┘   │  • lh_gl_canvas_backend_web → JSON       │
-                                      └──────────────────────────────────────────┘
-```
+lh is bricks and contracts: the core is data, the OS layer is files, sockets,
+windows and input, and whatever needs something from below states it as a table
+of slots the host fills. The application code is one for every target; only the
+options and the installed backends differ.
 
-- **`lh_gl_view_t`** (`lh/gl/view.h`) — an entity tree bound to a canvas. It
-  draws (`lh_gl_view_draw`), takes input (`press` / `move` / `release` /
-  `wheel` / `key` / `text`, or one `lh_input_event_t` through
-  `lh_gl_view_input`) and accumulates damage. It needs no OS.
-- **Input** (`lh/core/input/`) — one event type for every input, one sink, a
-  ring queue and a gesture recognizer; also no OS. A desktop window hands its
-  input to one sink (`lh_os_window_set_on_input`), the web host to its `input`
-  hook, an MCU's touch driver builds the same events itself.
-- **`lh_gl_canvas_t`** + **backend** — *how* to draw. The software backend
-  writes into a pixel buffer; the GDI backend is that same software renderer
-  plus one `BitBlt` into the window; the web backend records primitives as
-  JSON.
-- **Present sink** (`lh/gl/present/sink.h`) — *where to show* a buffer that is
-  already drawn. Used where the application owns the buffer (MCU): a TFT, a
-  log, a second screen.
-
-The application code (tree, click handlers, timer) is **one** for all three
-targets — a desktop program and a browser one build from the same `main.c`.
+Drawing is not part of lh any more: the `lh/gl/` UI model was removed on
+2026-12-01 (commit 178e9b17 is the last tree with it). A program draws with its
+own renderer, or with the one that replaces gl when it lands.
 
 ---
 
@@ -77,8 +56,6 @@ directory comes **first**) and the system libraries of the OS layer
 |---|---|---|---|
 | `LH_LIBRARY_OPTION_OS` | **OFF** | ON | ON (sockets) |
 | `LH_LIBRARY_OPTION_OS_WINDOW` | **OFF** | ON | not needed¹ |
-| `LH_LIBRARY_OPTION_GL` | **ON** | **ON** | **ON** |
-| `LH_LIBRARY_OPTION_GL_FONT_ROBOTO` | ON | ON | ON |
 | `LH_LIBRARY_OPTION_WEB` | OFF | OFF | **ON** |
 | `LH_LIBRARY_OPTION_THREAD_LOCAL` | **OFF** | ON | ON |
 | `LH_LIBRARY_OPTION_LTO` | **OFF** | FAT (default) | FAT |

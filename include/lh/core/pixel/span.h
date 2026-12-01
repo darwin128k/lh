@@ -18,7 +18,8 @@
  *   edge): every pixel has its own coverage, which scales the colour's alpha.
  *
  * Both are what gl's pixmap ran before (`lh_gl_pixmap_blend_const_32` and its
- * neighbours); the code lives here now, in the core, and gl calls it.
+ * neighbours); the code lives here now, in the core. gl and its benches were
+ * removed on 2026-12-01; commit 178e9b17 is the last tree with them.
  */
 
 #ifndef LH_PIXEL_SPAN_H
@@ -103,7 +104,7 @@ lh_pixel_span_blend_vary_argb(lh_u32_t *at, const lh_byte_t *alpha, lh_usize_t c
  *
  * Portable: what ::lh_pixel_span_blend_alphas_rgb565 runs without SSE2, and what a
  * board without SIMD draws its text and corners with. Moved from gl
- * (`lh_gl_pixmap_blend_alpha_16_words`), which calls the core now.
+ * (`lh_gl_pixmap_blend_alpha_16_words`), which called the core.
  *
  * @param at      The first word; @p count words must be writable.
  * @param alpha   @p count alphas, 0..255.
@@ -142,7 +143,7 @@ lh_pixel_span_blend_alphas_sse2_argb(lh_u32_t *at, const lh_byte_t *alpha, lh_us
  *        at @p at, pixel `i` at byte `i` of @p alphas: eight alphas in a register, as
  *        a mask hands a glyph's row over eight at a time. A short count is read
  *        into the register and written back word by word; nothing past it is
- *        touched. Moved from gl (`lh_gl_pixmap_blend_cover_32_sse2`, which calls it).
+ *        touched. Moved from gl (`lh_gl_pixmap_blend_cover_32_sse2`, which called it).
  *
  * @param at     The first word; @p count words must be writable.
  * @param count  1 .. 8.
@@ -178,7 +179,7 @@ lh_pixel_span_over_alphas_sse2_argb(lh_u32_t *at, const lh_byte_t *alpha, lh_usi
  * Each channel is a plane of eight lanes lifted out of the words with a shift and
  * a mask, widened to eight bits, blended and narrowed back; the last one to seven
  * pixels are a block too. A swapped format costs one byte swap per block each
- * way. Moved from gl (`lh_gl_pixmap_blend_alpha_16_sse2`), which calls the core
+ * way. Moved from gl (`lh_gl_pixmap_blend_alpha_16_sse2`), which called the core
  * now.
  *
  * Only defined when `LH_LIBRARY_OPTION_SIMD_HAVE_SSE2` is on; call it only when
@@ -227,7 +228,7 @@ lh_pixel_span_blend_alphas8_sse2_rgb565(lh_u16_t *at, lh_usize_t count, lh_u64_t
  * the shorter runs between go through the SSE2 kernel
  * (::lh_pixel_span_blend_alphas_sse2_argb), or the scalar one without SSE2
  * (::lh_pixel_span_blend_vary_argb). The words are the same either way. Moved from
- * gl (where it was `lh_gl_pixmap_blend_alpha_32`), which calls it now.
+ * gl (where it was `lh_gl_pixmap_blend_alpha_32`), which called it.
  *
  * Measured on `bench/lvgl/` (i7-3770K, 2026-11-19), against the build before the
  * move, run alternately: gl's shadow frame from 687–694 to 534–540 (the short

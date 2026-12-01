@@ -120,9 +120,6 @@ else ()
 endif ()
 lh_add_test_core(lh_test_rail ${LH_TEST_RAIL_SOURCES})
 
-# gl: the graphics bricks. The integer point, the size that is a point, the rectangle, and the portable
-# UI core on top of them: the entity class, the entity and the layer.
-
 # Types, errors and the few pieces every core leans on.
 lh_add_test_core(lh_test_console ${LH_TEST_SRC_PATH}/lh/core/console/console.cpp)
 
@@ -377,7 +374,6 @@ set(LH_TEST_OS_SOURCES
         ${LH_TEST_SRC_PATH}/lh/os/window/backend.cpp
         ${LH_TEST_SRC_PATH}/lh/os/app.cpp
         ${LH_TEST_SRC_PATH}/lh/os/app/backend.cpp
-        ${LH_TEST_SRC_PATH}/lh/os/render/backend/gdi.cpp
         ${LH_TEST_SRC_PATH}/lh/os/system/posix/input.cpp
         ${LH_TEST_SRC_PATH}/lh/os/system/posix/key.cpp
         ${LH_TEST_SRC_PATH}/lh/os/system/unix/input.cpp
@@ -472,10 +468,6 @@ if (WIN32 OR NOT (LH_LIBRARY_OPTION_OS AND LH_LIBRARY_OPTION_OS_WINDOW))
     list(REMOVE_ITEM LH_TEST_OS_SOURCES ${LH_TEST_SRC_PATH}/lh/os/system/posix/key.cpp)
     list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/os/system/posix/input.cpp)
     list(REMOVE_ITEM LH_TEST_OS_SOURCES ${LH_TEST_SRC_PATH}/lh/os/system/posix/input.cpp)
-endif ()
-if (NOT (WIN32 AND LH_LIBRARY_OPTION_OS AND LH_LIBRARY_OPTION_OS_WINDOW AND LH_LIBRARY_OPTION_GL))
-    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/os/render/backend/gdi.cpp)
-    list(REMOVE_ITEM LH_TEST_OS_SOURCES ${LH_TEST_SRC_PATH}/lh/os/render/backend/gdi.cpp)
 endif ()
 if (NOT (WIN32 AND LH_LIBRARY_OPTION_OS AND LH_LIBRARY_OPTION_OS_WINDOW))
     list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/os/system/win/input.cpp)
@@ -581,100 +573,6 @@ lh_add_test_core(lh_test_util
         ${LH_TEST_SRC_PATH}/lh/core/util/wstr/ptr.cpp
 )
 
-set(LH_TEST_GL_SOURCES
-        ${LH_TEST_SRC_PATH}/lh/gl/axis.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/blur.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/box.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/brush.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/canvas.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/canvas/stroke.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/display/backend.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/transition.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/canvas/sw.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/viewport3d.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/color.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/decl.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/entity.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/button.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/container.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/label.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/frame/stats.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/frame/meter.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/input.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/scrollbar.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/toggle.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/font.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/gradient.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/image.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/insets.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/layout.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/mask.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/paint.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/pen.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/pixmap.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/point.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/radius.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/range.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/rect.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/rects.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/scalar.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/shadow.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/style.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/text.cpp
-        # lh/gl.h as a whole, from C++ and (umbrella.c) from C11.
-        ${LH_TEST_SRC_PATH}/lh/gl/umbrella.c
-        ${LH_TEST_SRC_PATH}/lh/gl/umbrella.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/view.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/view/present.cpp
-        # lh_gl_surface_t is a Windows DIB behind an OS surface, so it is only
-        # there when there is a native window to hold one — the same guard its
-        # source has.
-        ${LH_TEST_SRC_PATH}/lh/gl/surface.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/window.cpp
-)
-# The browser side of gl (LH_LIBRARY_OPTION_WEB): the canvas and the page need gl,
-# the player gl and the OS.
-set(LH_TEST_WEB_GL_SOURCES
-        ${LH_TEST_SRC_PATH}/lh/gl/canvas/web.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/web/buf.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/web/page.cpp
-)
-set(LH_TEST_WEB_PLAYER_SOURCES
-        ${LH_TEST_SRC_PATH}/lh/gl/web/player.cpp
-        ${LH_TEST_SRC_PATH}/lh/gl/web/player/host.cpp
-)
-if (LH_LIBRARY_OPTION_WEB AND LH_LIBRARY_OPTION_GL)
-    list(APPEND LH_TEST_GL_SOURCES ${LH_TEST_WEB_GL_SOURCES})
-else ()
-    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_WEB_GL_SOURCES})
-endif ()
-if (LH_LIBRARY_OPTION_WEB AND LH_LIBRARY_OPTION_GL AND LH_LIBRARY_OPTION_OS)
-    list(APPEND LH_TEST_GL_SOURCES ${LH_TEST_WEB_PLAYER_SOURCES})
-else ()
-    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_WEB_PLAYER_SOURCES})
-endif ()
-if (LH_LIBRARY_OPTION_GL AND LH_LIBRARY_OPTION_MATH_FPU)
-    list(APPEND LH_TEST_GL_SOURCES ${LH_TEST_SRC_PATH}/lh/gl/renderer3d.cpp)
-else ()
-    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/gl/renderer3d.cpp)
-endif ()
-if (NOT LH_LIBRARY_OPTION_GL)
-    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/gl/surface.cpp ${LH_TEST_SRC_PATH}/lh/gl/window.cpp)
-    list(REMOVE_ITEM LH_TEST_GL_SOURCES ${LH_TEST_SRC_PATH}/lh/gl/surface.cpp ${LH_TEST_SRC_PATH}/lh/gl/window.cpp)
-endif ()
-if (LH_LIBRARY_OPTION_GL AND NOT (LH_LIBRARY_OPTION_OS AND LH_LIBRARY_OPTION_OS_WINDOW))
-    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/gl/surface.cpp ${LH_TEST_SRC_PATH}/lh/gl/window.cpp)
-    list(REMOVE_ITEM LH_TEST_GL_SOURCES ${LH_TEST_SRC_PATH}/lh/gl/surface.cpp ${LH_TEST_SRC_PATH}/lh/gl/window.cpp)
-endif ()
-if (LH_LIBRARY_OPTION_GL)
-    # surface.cpp is already in or out of the list above; the rest is the whole
-    # of the ui core, which only exists when the option does.
-    lh_add_test_core(lh_test_gl ${LH_TEST_GL_SOURCES})
-else ()
-    list(REMOVE_ITEM LH_TEST_GL_SOURCES ${LH_TEST_SRC_PATH}/lh/gl/surface.cpp ${LH_TEST_SRC_PATH}/lh/gl/window.cpp)
-    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_GL_SOURCES})
-endif ()
-
 # The SQLite backend exists only with LH_LIBRARY_OPTION_SQL_SQLITE.
 if (LH_LIBRARY_OPTION_SQL_SQLITE)
     lh_add_test_core(lh_test_sql ${LH_TEST_SRC_PATH}/lh/os/sql/sqlite.cpp
@@ -684,44 +582,6 @@ else ()
     list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/os/sql/sqlite.cpp
             ${LH_TEST_SRC_PATH}/lh/os/sql/worker.cpp
             ${LH_TEST_SRC_PATH}/lh/os/sql/keep.cpp)
-endif ()
-
-# scripts/css2decl.py, run the two ways it can go wrong: its self-test asks whether it
-# still refuses what it should, and lh_test_css2decl asks whether what it writes is C
-# this library takes. The second is generated at build time and compiled as C, so a
-# generator that drifts from the API it emits calls into breaks the build, not an app.
-#
-# Both need Python, which a library build does not; without it they are not built and
-# the guard below is told so.
-set(LH_TEST_CSS2DECL_SOURCE ${LH_TEST_SRC_PATH}/lh/gl/css2decl.cpp)
-find_package(Python3 COMPONENTS Interpreter QUIET)
-if (LH_LIBRARY_OPTION_GL AND Python3_Interpreter_FOUND)
-    set(LH_CSS2DECL_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/css2decl.py")
-    set(LH_CSS2DECL_GENERATED)
-    # Each sheet is generated under its own prefix and directory, and both are linked
-    # into one test: two screens in one program is the case the prefix exists for.
-    foreach (LH_CSS2DECL_PAIR IN ITEMS "css2decl:lh_test_css_" "css2decl_flow:lh_test_flow_"
-                                       "css2decl_app:lh_test_app_")
-        string(REPLACE ":" ";" LH_CSS2DECL_PAIR "${LH_CSS2DECL_PAIR}")
-        list(GET LH_CSS2DECL_PAIR 0 LH_CSS2DECL_NAME)
-        list(GET LH_CSS2DECL_PAIR 1 LH_CSS2DECL_PREFIX)
-        set(LH_CSS2DECL_SHEET "${LH_TEST_SRC_PATH}/lh/gl/${LH_CSS2DECL_NAME}.css")
-        set(LH_CSS2DECL_OUT "${CMAKE_CURRENT_BINARY_DIR}/${LH_CSS2DECL_NAME}_generated")
-        add_custom_command(
-                OUTPUT "${LH_CSS2DECL_OUT}/ui_generated.c" "${LH_CSS2DECL_OUT}/ui_generated.h"
-                COMMAND Python3::Interpreter "${LH_CSS2DECL_SCRIPT}" "${LH_CSS2DECL_SHEET}"
-                        "${LH_CSS2DECL_OUT}" --prefix ${LH_CSS2DECL_PREFIX}
-                DEPENDS "${LH_CSS2DECL_SCRIPT}" "${LH_CSS2DECL_SHEET}"
-                COMMENT "css2decl: ${LH_CSS2DECL_SHEET}"
-                VERBATIM)
-        list(APPEND LH_CSS2DECL_GENERATED "${LH_CSS2DECL_OUT}/ui_generated.c")
-    endforeach ()
-    lh_add_test_core(lh_test_css2decl ${LH_TEST_CSS2DECL_SOURCE} ${LH_CSS2DECL_GENERATED})
-    target_include_directories(lh_test_css2decl PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
-    add_test(NAME lh_test_css2decl_selftest
-             COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/css2decl-selftest.py")
-else ()
-    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_CSS2DECL_SOURCE})
 endif ()
 
 # The JavaScript engine of lh/core/web/js: the lexer needs no OS, but the option that

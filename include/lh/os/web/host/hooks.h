@@ -22,10 +22,8 @@
  *   ::lh_input_recognizer_feed, which hands @p input the event and the gestures
  *   it completes, and the host calls ::lh_input_recognizer_update at every
  *   tick, before @p tick;
- * - with neither, the event is the application's to route: the gl player, for
- *   one, then puts a recognizer of its own in front of the view it serves
- *   (`lh_gl_view_sink`), so the view gets every event as `lh_gl_view_input`
- *   would have.
+ * - with neither, the event is the application's to route: a player, for
+ *   one, then puts a recognizer of its own in front of the view it serves.
  *
  * @p input alone gets the raw events only, and a hook that wants the view to see
  * them passes them on itself. The player has no focus to lose, so the host never

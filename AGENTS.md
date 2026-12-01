@@ -31,7 +31,7 @@ The tree holds three natures, each in its own place
 - **`lh/os/` — the world.** Files, sockets, windows, input, the module
   loader: operating-system resources, built on `lh/core/`.
 
-`lh/gl/` and the web host are compositions over all of them. A subject can
+The web host is a composition over all of them. A subject can
 live in two parts: `lh/core/sql/` says what a database, a driver and a
 statement are; `lh/os/sql/` holds the drivers that reach a real database.
 `lh/core/spsc.h` and `lh/core/atomic/` are data too: they wait for nothing,
@@ -47,8 +47,7 @@ and the execution part is built on them.
 - Whatever needs something from below — a window, a loop, a clock, a display —
   states it as a **contract**: a table of slots (function types plus the
   backend's context), with every optional slot saying what happens without it.
-  The models in the tree: `lh_gl_canvas_backend_t`, `lh_gl_present_sink_t`,
-  `lh_os_window_backend_t`, `lh_os_app_backend_t`.
+  The models in the tree: `lh_os_window_backend_t`, `lh_os_app_backend_t`.
 - A **backend fills the table**: Win32, X11, AppKit, a board with no operating
   system, a test's fake, a host's own (SDL, wasm, a remote). LH does not know
   which one it got. The platform's own calls stay below, in

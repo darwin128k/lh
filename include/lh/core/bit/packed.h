@@ -3,9 +3,8 @@
  * @brief Rows of small unsigned fields packed high bit first.
  *
  * A row of `count` fields, each `bits` wide (1, 2, 4 or 8), the first field
- * in the high bits of the first byte, padded to a whole byte. LVGL fonts,
- * the fonts `scripts/font.py` writes and the masks `lh/gl/mask.h` reads are
- * laid out this way; naming the read once keeps the shift-and-mask in one
+ * in the high bits of the first byte, padded to a whole byte. LVGL fonts and
+ * the glyphs of ::lh_pixel_mask_t are laid out this way; naming the read once keeps the shift-and-mask in one
  * place.
  *
  * Every function here is ::LH_ATTRIBUTE_FORCE_INLINE: each is a shift and a

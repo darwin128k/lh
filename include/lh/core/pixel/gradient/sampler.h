@@ -11,9 +11,10 @@
  * them into colours, so the sampler does not care what a colour is.
  *
  * Positions, not colours, so that one walk serves every colour type: `0xAARRGGBB`
- * words, gl's ::lh_gl_color_t. The price is a second pass
+ * words, gl's `lh_gl_color_t`. The price is a second pass
  * over the row, the look-up: against gl's walk that wrote its colours directly,
- * on `bench/lvgl/` (i7-3770K, 2026-11-19, run alternately with the old build)
+ * on `bench/lvgl/` (i7-3770K, 2026-11-19, run alternately with the old build;
+ * gl and `bench/lvgl/` were removed on 2026-12-01, commit 178e9b17 is the last with them)
  * a radial frame of 24 cards went from 1003–1051 to 1063–1123 microseconds and
  * a diagonal one by 3–5 %; a vertical one, which is a column, did not change.
  *
