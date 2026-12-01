@@ -16,6 +16,7 @@
 #ifndef LH_NUMERIC_FIXED_TYPES_H
 #define LH_NUMERIC_FIXED_TYPES_H
 
+#include <lh/config.h>
 #include <lh/core/char.h>
 #include <lh/core/numeric/types.h>
 
@@ -39,9 +40,14 @@ typedef lh_ushort_t lh_u16_t;
  * @typedef lh_u32_t
  * @brief 32-bit unsigned integer.
  *
- * Alias for ::lh_uint_t (`unsigned int`).
+ * Alias for ::lh_uint_t (`unsigned int`), or ::lh_ulong_t (`unsigned long`) where
+ * `int` has 16 bits (::LH_INT_BITS).
  */
+#if LH_INT_BITS == 16
+typedef lh_ulong_t lh_u32_t;
+#else
 typedef lh_uint_t lh_u32_t;
+#endif
 
 /**
  * @typedef lh_u64_t
@@ -71,9 +77,14 @@ typedef lh_sshort_t lh_s16_t;
  * @typedef lh_s32_t
  * @brief 32-bit signed integer.
  *
- * Alias for ::lh_sint_t (`signed int`).
+ * Alias for ::lh_sint_t (`signed int`), or ::lh_slong_t (`signed long`) where
+ * `int` has 16 bits (::LH_INT_BITS).
  */
+#if LH_INT_BITS == 16
+typedef lh_slong_t lh_s32_t;
+#else
 typedef lh_sint_t lh_s32_t;
+#endif
 
 /**
  * @typedef lh_s64_t

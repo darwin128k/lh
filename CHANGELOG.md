@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- lh builds for targets whose `int` has 16 bits — the 6502 of llvm-mos (the
+  NES), AVR, MSP430. Two things stood in the way, both in the base:
+  - `LH_COMPILER_ARCH` knew only the named 64- and 32-bit targets and stopped
+    the build on any other. It now reads any other target's pointer width from
+    `__SIZEOF_POINTER__`, which GCC and Clang state for every target (`2` gives
+    `LH_COMPILER_ARCH_16`). Defining `LH_COMPILER_ARCH` by hand still wins.
+  - `lh_u32_t` / `lh_s32_t` were `unsigned int` / `int` whatever their width,
+    so on a 16-bit `int` they had 16 bits. The new `LH_INT_BITS` (`lh/config.h`,
+    from `UINT_MAX`; `16` or `32`, predefinable) picks `unsigned long` / `long`
+    there, and the `LH_U32_T_*` / `LH_S32_T_*` limits follow. Nothing changes
+    where `int` has 32 bits. The width checks in
+    `src/lh/core/numeric/fixed/limits.c` now hold `lh_u32_t` / `lh_s32_t` to 32
+    bits instead of `lh_uint_t` / `lh_sint_t`.
+
+  Configured with the llvm-mos NES toolchain and no hints, the whole library
+  builds except the deflate / gzip codec (its 32 KB window is larger than a
+  16-bit target addresses in one object) and the atomics (the 6502 has no
+  lock-free atomic operations).
 - The scalar float math is its own option: `LH_LIBRARY_OPTION_MATH_FLOAT` builds
   `lh/core/math/float` (the square root, the trigonometry, the transcendentals,
   the rounding, the finiteness test) without the vector geometry the FPU option

@@ -20,8 +20,9 @@
  * (if slower) default; set `1` only once you have confirmed the toolchain
  * actually compiles that tier's intrinsics for your target.
  *
- * Also defines ::LH_CHAR_BITS (from `CHAR_BIT` in `<limits.h>`) unless you
- * predefine `LH_CHAR_BITS` for a freestanding or unusual toolchain.
+ * Also defines ::LH_CHAR_BITS (from `CHAR_BIT` in `<limits.h>`) and ::LH_INT_BITS
+ * (from `UINT_MAX`) unless you predefine them for a freestanding or unusual
+ * toolchain.
  */
 
 #ifndef LH_CONFIG_H
@@ -43,6 +44,29 @@
 #        define LH_CHAR_BITS CHAR_BIT
 #    else
 #        error "CHAR_BIT is not defined"
+#    endif
+#endif
+
+/**
+ * @def LH_INT_BITS
+ * @brief Bit width of `int`: `16` or `32` (from `UINT_MAX` in `<limits.h>`).
+ *
+ * It decides what ::lh_u32_t and ::lh_s32_t are: `unsigned int` / `int` where
+ * `int` has 32 bits, `unsigned long` / `long` where it has 16 (the 6502 of
+ * llvm-mos, AVR, MSP430). Predefine `LH_INT_BITS` before including this header
+ * on a toolchain without `UINT_MAX`.
+ *
+ * @see UINT_MAX
+ */
+#ifndef LH_INT_BITS
+#    if !defined(UINT_MAX)
+#        error "UINT_MAX is not defined"
+#    elif UINT_MAX == 0xFFFFU
+#        define LH_INT_BITS 16
+#    elif UINT_MAX == 0xFFFFFFFFU
+#        define LH_INT_BITS 32
+#    else
+#        error "lh supports an int of 16 or 32 bits"
 #    endif
 #endif
 

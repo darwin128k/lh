@@ -52,17 +52,27 @@
  * @def LH_U32_T_MIN
  * @brief Minimum value of ::lh_u32_t (0).
  *
- * Expands to ::LH_UINT_T_MIN.
+ * Expands to ::LH_UINT_T_MIN, or ::LH_ULONG_T_MIN where `int` has 16 bits
+ * (::LH_INT_BITS).
  */
-#define LH_U32_T_MIN LH_UINT_T_MIN
+#if LH_INT_BITS == 16
+#    define LH_U32_T_MIN LH_ULONG_T_MIN
+#else
+#    define LH_U32_T_MIN LH_UINT_T_MIN
+#endif
 
 /**
  * @def LH_U32_T_MAX
  * @brief Maximum value of ::lh_u32_t.
  *
- * Expands to ::LH_UINT_T_MAX.
+ * Expands to ::LH_UINT_T_MAX, or ::LH_ULONG_T_MAX where `int` has 16 bits
+ * (::LH_INT_BITS).
  */
-#define LH_U32_T_MAX LH_UINT_T_MAX
+#if LH_INT_BITS == 16
+#    define LH_U32_T_MAX LH_ULONG_T_MAX
+#else
+#    define LH_U32_T_MAX LH_UINT_T_MAX
+#endif
 
 /**
  * @def LH_U64_T_MIN
@@ -100,9 +110,14 @@
  * @def LH_U32_T_SIZE
  * @brief Size of ::lh_u32_t in bytes.
  *
- * Expands to ::LH_UINT_T_SIZE.
+ * Expands to ::LH_UINT_T_SIZE, or ::LH_ULONG_T_SIZE where `int` has 16 bits
+ * (::LH_INT_BITS).
  */
-#define LH_U32_T_SIZE LH_UINT_T_SIZE
+#if LH_INT_BITS == 16
+#    define LH_U32_T_SIZE LH_ULONG_T_SIZE
+#else
+#    define LH_U32_T_SIZE LH_UINT_T_SIZE
+#endif
 
 /**
  * @def LH_U64_T_SIZE
@@ -150,17 +165,27 @@
  * @def LH_S32_T_MIN
  * @brief Minimum value of ::lh_s32_t.
  *
- * Expands to ::LH_SINT_T_MIN.
+ * Expands to ::LH_SINT_T_MIN, or ::LH_SLONG_T_MIN where `int` has 16 bits
+ * (::LH_INT_BITS).
  */
-#define LH_S32_T_MIN LH_SINT_T_MIN
+#if LH_INT_BITS == 16
+#    define LH_S32_T_MIN LH_SLONG_T_MIN
+#else
+#    define LH_S32_T_MIN LH_SINT_T_MIN
+#endif
 
 /**
  * @def LH_S32_T_MAX
  * @brief Maximum value of ::lh_s32_t.
  *
- * Expands to ::LH_SINT_T_MAX.
+ * Expands to ::LH_SINT_T_MAX, or ::LH_SLONG_T_MAX where `int` has 16 bits
+ * (::LH_INT_BITS).
  */
-#define LH_S32_T_MAX LH_SINT_T_MAX
+#if LH_INT_BITS == 16
+#    define LH_S32_T_MAX LH_SLONG_T_MAX
+#else
+#    define LH_S32_T_MAX LH_SINT_T_MAX
+#endif
 
 /**
  * @def LH_S64_T_MIN
@@ -198,9 +223,14 @@
  * @def LH_S32_T_SIZE
  * @brief Size of ::lh_s32_t in bytes.
  *
- * Expands to ::LH_SINT_T_SIZE.
+ * Expands to ::LH_SINT_T_SIZE, or ::LH_SLONG_T_SIZE where `int` has 16 bits
+ * (::LH_INT_BITS).
  */
-#define LH_S32_T_SIZE LH_SINT_T_SIZE
+#if LH_INT_BITS == 16
+#    define LH_S32_T_SIZE LH_SLONG_T_SIZE
+#else
+#    define LH_S32_T_SIZE LH_SINT_T_SIZE
+#endif
 
 /**
  * @def LH_S64_T_SIZE
