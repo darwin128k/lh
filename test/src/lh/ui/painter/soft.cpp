@@ -222,6 +222,46 @@ TEST(ui_painter_soft, draw_image_scales_to_the_box_by_the_nearest_pixel)
     EXPECT_FALSE(lh_ui_painter_try_get_image_size(&c.painter, 1U, &width, &height));
 }
 
+/* An opaque image goes straight into the target; the words are the ones the
+   general path (each alpha looked at) leaves, clipped and scaled alike, and at a
+   lower opacity the image is mixed as before. */
+TEST(ui_painter_soft, an_opaque_image_is_the_same_words_as_the_general_path)
+{
+    lh_u32_t source[3 * 2];
+
+    for (lh_u32_t i = 0U; i < 6U; ++i)
+    {
+        source[i] = ((i * 2654435761U) & 0xFFFFFF00U) | 0xFFU;
+    }
+    for (const lh_u8_t opacity : {lh_u8_t{255U}, lh_u8_t{128U}})
+    {
+        lh_ui_image_t direct;
+        lh_ui_image_t general;
+        canvas a(9U, 7U);
+        canvas b(9U, 7U);
+        const lh_ui_rect_t box = rect(-1, 1, 8U, 5U);
+
+        lh_ui_image_init(&direct, 3U, 2U, source);
+        lh_ui_image_init(&general, 3U, 2U, source);
+        ASSERT_TRUE(lh_ui_image_is_opaque(&direct));
+        lh_ui_image_set_opaque(&general, lh_bool_false);
+        lh_ui_painter_soft_set_images(&a.soft, &direct, 1U);
+        lh_ui_painter_soft_set_images(&b.soft, &general, 1U);
+        lh_ui_painter_soft_set_opacity(&a.soft, opacity);
+        lh_ui_painter_soft_set_opacity(&b.soft, opacity);
+        lh_ui_painter_draw_image(&a.painter, &box, 0U);
+        lh_ui_painter_draw_image(&b.painter, &box, 0U);
+        for (int y = 0; y < 7; ++y)
+        {
+            for (int x = 0; x < 9; ++x)
+            {
+                ASSERT_EQ(a.at(x, y), b.at(x, y))
+                    << "opacity " << int{opacity} << " at " << x << "," << y;
+            }
+        }
+    }
+}
+
 TEST(ui_painter_soft, sample_row_takes_the_nearest_pixel_and_applies_the_opacity)
 {
     canvas c(4U, 1U);

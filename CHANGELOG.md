@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **An opaque image is laid by stores alone.** `lh_ui_image_t` has a new field,
+  `opaque` (`lh_ui_image_is_opaque`, `lh_ui_image_set_opaque`), which
+  `lh_ui_image_init` fills once by looking at the pixels through the new
+  `lh_pixel_span_is_opaque_rgba`. The software painter samples such an image at
+  full opacity straight into the target, with no run of colours on the stack and no
+  look at each alpha: a 64 by 64 opaque image scaled to 256 by 256 went from 85 to
+  44 µs on an i7-3770K (new bench `BM_ui_painter_soft_image_opaque`); the words
+  are the general path's (tested). Breaking: `lh_ui_image_fields` takes a fourth
+  argument, the flag's type. Converting images to ARGB once at load was measured
+  too and dropped: the conversion is one rotate per pixel inside a loop that loads
+  and stores anyway, and costs nothing measurable.
+
 - **Translucent fills and images four pixels at a time.** New
   `lh_pixel_span_blend_sse2_argb` (one colour at one alpha) and
   `lh_pixel_span_blend_each_sse2_argb` (a colour a pixel), which

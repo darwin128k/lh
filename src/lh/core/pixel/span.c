@@ -116,6 +116,16 @@ lh_pixel_span_cover_each_rgb565(lh_u16_t *at, const lh_byte_t *cover, const lh_u
     }
 }
 
+lh_bool_t
+lh_pixel_span_is_opaque_rgba(const lh_u32_t *rgba, lh_usize_t count)
+{
+    for (lh_usize_t i = 0U; i < count; ++i)
+    {
+        lh_return_if(lh_bit_and(rgba[i], 0xFFU) != LH_BYTE_T_MAX, lh_bool_false);
+    }
+    return lh_bool_true;
+}
+
 lh_void
 lh_pixel_span_scale_alphas(lh_byte_t *out, const lh_byte_t *cover, lh_usize_t count, lh_u32_t alpha)
 {

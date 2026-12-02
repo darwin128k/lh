@@ -351,6 +351,18 @@ lh_pixel_span_blend_alphas_rgb565(lh_u16_t *at, const lh_byte_t *alpha, lh_usize
                                   lh_u32_t rgb, lh_bool_t swapped);
 
 /**
+ * @brief Whether every one of @p count `0xRRGGBBAA` colours is opaque (its low
+ *        byte 255): an image that is, is laid by stores alone.
+ *
+ * @param rgba  @p count colours; not read when @p count is 0.
+ * @param count How many.
+ * @return ::lh_bool_true when all are opaque, @p count 0 included;
+ *         ::lh_bool_false at the first that is not.
+ */
+lh_bool_t
+lh_pixel_span_is_opaque_rgba(const lh_u32_t *rgba, lh_usize_t count);
+
+/**
  * @brief Scale @p count coverages by the colour's @p alpha into the alphas they
  *        lay at: `out[i] = cover[i] * alpha / 255`, rounded to the nearest.
  *

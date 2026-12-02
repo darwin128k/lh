@@ -236,6 +236,33 @@ BM_ui_painter_soft_image_scaled(benchmark::State &state)
 
 BENCHMARK(BM_ui_painter_soft_image_scaled);
 
+/* Every pixel of the image opaque -- a photo, an icon without a soft edge: each one
+   only stored. */
+static void
+BM_ui_painter_soft_image_opaque(benchmark::State &state)
+{
+    target t(480U, 320U);
+    std::vector<lh_u32_t> source(64U * 64U);
+    lh_ui_image_t image;
+
+    for (size_t i = 0; i < source.size(); ++i)
+    {
+        source[i] = (static_cast<lh_u32_t>(i * 2654435761U) & 0xFFFFFF00U) | 0xFFU;
+    }
+    lh_ui_image_init(&image, 64U, 64U, source.data());
+    lh_ui_painter_soft_set_images(&t.soft, &image, 1U);
+    const lh_ui_rect_t box = rect(10, 10, 256, 256);
+
+    for (auto _ : state)
+    {
+        lh_ui_painter_draw_image(&t.painter, &box, 0U);
+        benchmark::DoNotOptimize(t.pixels.data());
+    }
+    state.SetItemsProcessed(state.iterations() * 256 * 256);
+}
+
+BENCHMARK(BM_ui_painter_soft_image_opaque);
+
 /* Every pixel of the image translucent -- a soft shadow, an icon's glow: each one
    mixed with the pixel under it. */
 static void

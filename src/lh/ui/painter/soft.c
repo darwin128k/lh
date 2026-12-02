@@ -469,6 +469,11 @@ lh_ui_painter_soft_on_draw_image(lh_void_ptr context, const lh_ui_rect_t *bounds
     const lh_u32_t step = (source_width << 16) / box_width;
     const lh_u32_t first = lh_cast_static(lh_u32_t, left - lh_ui_rect_get_x(bounds)) * step;
 
+    /* An opaque image at full opacity is stores alone: each row is sampled straight
+       into the target, with no run of colours on the stack and no look at each
+       alpha. */
+    const lh_bool_t direct =
+        lh_ui_image_is_opaque(picture) && lh_ui_painter_soft_get_opacity(self) == 255U;
     lh_u32_t colours[LH_UI_PAINTER_SOFT_COVER_RUN];
 
     for (lh_s32_t y = top; y < bottom; ++y)
@@ -478,6 +483,14 @@ lh_ui_painter_soft_on_draw_image(lh_void_ptr context, const lh_ui_rect_t *bounds
         const lh_u32_t *source =
             lh_addr_of(lh_ui_image_get_pixels(picture)[source_y * source_width]);
         lh_u32_t *pixels = lh_ui_painter_soft_get_row_mut(self, y);
+
+        if (direct)
+        {
+            lh_ui_painter_soft_sample_row(self, source, first, step,
+                                          lh_cast_static(lh_u16_t, right - left),
+                                          lh_addr_of(pixels[left]));
+            continue;
+        }
         lh_u32_t source_x = first;
 
         /* A run of the row is sampled into ARGB on the stack, then laid over in one
