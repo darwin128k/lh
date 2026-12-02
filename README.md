@@ -374,9 +374,20 @@ thread, and the gesture recognizer `lh_input_recognizer_t` (click count,
 double click, long press, drag). A desktop window delivers its input to one
 sink (`lh_os_window_set_on_input`), the web host to its `input` hook.
 
-Drawing is not part of lh any more: the `lh/gl/` UI model was removed on
-2026-12-01 (commit 178e9b17 is the last tree with it). A program draws with its
-own renderer, or with the one that replaces gl when it lands.
+## UI
+
+`lh/ui/` (`LH_LIBRARY_OPTION_UI`, default `ON`; no OS needed) is a retained
+interface: objects in a tree, a scene with layout, focus and a damage journal,
+styles and themes, and widgets — label, button, checkbox, slider, progress,
+text block and field, image, nine-slice, panel, dialog, window, keyboard, lists
+and scroll views. It draws nothing itself: every frame goes through the painter
+contract (`lh_ui_painter_t`, a table of slots a backend fills), and the input is
+`lh_ui_input_t`, actions rather than devices. It came from nesgfx, where it runs
+on the NES (2 KB of RAM); nesgfx keeps the NES painter as a backend outside lh.
+lh does not ship a painter of its own yet.
+
+The `lh/gl/` model it replaces was removed on 2026-12-01 (commit 178e9b17 is the
+last tree with it).
 
 ## Version
 

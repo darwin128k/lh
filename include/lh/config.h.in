@@ -200,6 +200,13 @@
 #define LH_LIBRARY_OPTION_SQL_SQLITE @ValSqlSqlite@
 
 /**
+ * @def LH_LIBRARY_OPTION_UI
+ * @brief Compile the lh/ui retained interface (`lh/ui/...`) into lh
+ *        (::LH_LIBRARY_OPTION_OFF / ::LH_LIBRARY_OPTION_ON). Needs no OS.
+ */
+#define LH_LIBRARY_OPTION_UI @ValUi@
+
+/**
  * @def LH_LIBRARY_OPTION_COMPRESS
  * @brief Compile the lh/core/compress deflate / gzip codec (`lh/core/compress/deflate.h`,
  *        `lh/core/compress/gzip.h`) into lh (::LH_LIBRARY_OPTION_OFF /

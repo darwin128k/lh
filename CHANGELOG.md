@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`lh/ui`**: a retained user interface, moved from nesgfx (`ng/ui`), where it
+  runs on the NES. Objects in a tree, a scene (layout, focus, pointer capture, a
+  caller-buffered damage journal), styles and themes, animations, and widgets:
+  label, button, checkbox, slider, progress, text block and text field, image
+  view, nine-slice, panel, dialog, window and window stack, virtual keyboard,
+  lists (virtual, with row pooling) and scroll views, with linear and grid
+  layout. Everything is drawn through the painter contract (`lh_ui_painter_t`)
+  and driven by `lh_ui_input_t`; there is no painter in lh yet. Built with
+  `LH_LIBRARY_OPTION_UI` (default `ON`); 188 tests in `lh_test_ui`. It was
+  renamed (`ng_ui_*` to `lh_ui_*`) and otherwise moved as it was: the 21 nesgfx
+  NES images built from it are the same to the byte. It does not follow lh's
+  rules yet (`docs/cleanup.md`).
 - `lh/core/str/utf8.h` reads strictly and by length as well. New bricks:
   `lh_str_utf8_get_lead_size_v` (`0` for a byte no character starts with:
   continuations, `0xC0`, `0xC1`, `0xF5..0xFF`), `lh_str_utf8_try_decode` (one

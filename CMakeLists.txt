@@ -565,6 +565,58 @@ if (LH_LIBRARY_OPTION_WEB AND LH_LIBRARY_OPTION_OS)
     )
 endif ()
 
+# The retained user interface of lh/ui (LH_LIBRARY_OPTION_UI): the object tree, the
+# scene, layout, focus, damage, styles and widgets, and the painter contract they draw
+# through. It needs no OS and draws nothing itself: a backend fills the painter.
+if (LH_LIBRARY_OPTION_UI)
+    list(APPEND LH_LIB_SOURCES
+            ${LH_LIB_SRC_PATH}/ui/animation.c
+            ${LH_LIB_SRC_PATH}/ui/animation/ease.c
+            ${LH_LIB_SRC_PATH}/ui/button.c
+            ${LH_LIB_SRC_PATH}/ui/canvas.c
+            ${LH_LIB_SRC_PATH}/ui/checkbox.c
+            ${LH_LIB_SRC_PATH}/ui/color.c
+            ${LH_LIB_SRC_PATH}/ui/damage.c
+            ${LH_LIB_SRC_PATH}/ui/dialog.c
+            ${LH_LIB_SRC_PATH}/ui/grid/layout.c
+            ${LH_LIB_SRC_PATH}/ui/image.c
+            ${LH_LIB_SRC_PATH}/ui/image_view.c
+            ${LH_LIB_SRC_PATH}/ui/input.c
+            ${LH_LIB_SRC_PATH}/ui/keyboard.c
+            ${LH_LIB_SRC_PATH}/ui/keyboard/key.c
+            ${LH_LIB_SRC_PATH}/ui/label.c
+            ${LH_LIB_SRC_PATH}/ui/layout/constraints.c
+            ${LH_LIB_SRC_PATH}/ui/linear/layout.c
+            ${LH_LIB_SRC_PATH}/ui/list.c
+            ${LH_LIB_SRC_PATH}/ui/list/virtual.c
+            ${LH_LIB_SRC_PATH}/ui/list/virtual_component.c
+            ${LH_LIB_SRC_PATH}/ui/nine_slice.c
+            ${LH_LIB_SRC_PATH}/ui/object.c
+            ${LH_LIB_SRC_PATH}/ui/object/class.c
+            ${LH_LIB_SRC_PATH}/ui/painter.c
+            ${LH_LIB_SRC_PATH}/ui/painter/gradient.c
+            ${LH_LIB_SRC_PATH}/ui/painter/measure.c
+            ${LH_LIB_SRC_PATH}/ui/painter/metrics/adapter.c
+            ${LH_LIB_SRC_PATH}/ui/painter/ops.c
+            ${LH_LIB_SRC_PATH}/ui/panel.c
+            ${LH_LIB_SRC_PATH}/ui/progress.c
+            ${LH_LIB_SRC_PATH}/ui/rect.c
+            ${LH_LIB_SRC_PATH}/ui/scene.c
+            ${LH_LIB_SRC_PATH}/ui/scene/layout.c
+            ${LH_LIB_SRC_PATH}/ui/scene/pointer.c
+            ${LH_LIB_SRC_PATH}/ui/scene/update.c
+            ${LH_LIB_SRC_PATH}/ui/scroll/view.c
+            ${LH_LIB_SRC_PATH}/ui/slider.c
+            ${LH_LIB_SRC_PATH}/ui/style.c
+            ${LH_LIB_SRC_PATH}/ui/text/block.c
+            ${LH_LIB_SRC_PATH}/ui/text/field.c
+            ${LH_LIB_SRC_PATH}/ui/theme.c
+            ${LH_LIB_SRC_PATH}/ui/theme/rule.c
+            ${LH_LIB_SRC_PATH}/ui/window.c
+            ${LH_LIB_SRC_PATH}/ui/window/stack.c
+    )
+endif ()
+
 # The deflate / gzip codec of lh/core/compress (LH_LIBRARY_OPTION_COMPRESS). Data like
 # the rest of the core, but its 32 KB window does not fit a 16-bit address space, so a
 # target like the 6502 leaves it out. The web host serves gzip and needs it.

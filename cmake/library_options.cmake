@@ -290,6 +290,25 @@ option(LH_LIBRARY_OPTION_WEB
         OFF)
 
 # -----------------------------------------------------------------------------
+# Option: LH_LIBRARY_OPTION_UI
+#
+# The retained user interface of lh/ui (include/lh/ui): objects, the scene, layout,
+# focus, damage, styles, themes and widgets, and the painter contract
+# (lh_ui_painter_t) every frame is drawn through.
+#
+#   ON  — compile it (default).
+#   OFF — leave it out: a program with no interface does not carry it, and a
+#         host that compiles the lh/ui sources itself with its own placement
+#         (nesgfx on the NES, through LH_UI_CODE_* and its MMC3 banks) turns it
+#         off here.
+#
+# It needs no OS and draws nothing on its own: a backend fills the painter.
+# -----------------------------------------------------------------------------
+option(LH_LIBRARY_OPTION_UI
+        "Compile the lh/ui retained interface (objects, scene, layout, widgets, painter contract)."
+        ON)
+
+# -----------------------------------------------------------------------------
 # Option: LH_LIBRARY_OPTION_COMPRESS
 #
 # The deflate / gzip codec of lh/core/compress (include/lh/core/compress/deflate.h,

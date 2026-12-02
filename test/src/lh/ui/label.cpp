@@ -1,0 +1,187 @@
+extern "C"
+{
+#include <lh/ui/label.h>
+#include <lh/ui/scene.h>
+}
+
+#include <gtest/gtest.h>
+
+struct label_paint_state
+{
+    lh_ui_rect_t clip;
+    lh_ui_rect_t fill;
+    lh_ui_rect_t text_bounds;
+    const char *text;
+    lh_u16_t length;
+    lh_u16_t font;
+    lh_u32_t fill_color;
+    lh_u32_t text_color;
+    lh_u8_t fills;
+    lh_u8_t draws;
+    lh_u8_t align;
+};
+
+static void
+set_clip(void *context, const lh_ui_rect_t *clip)
+{
+    auto *state = static_cast<label_paint_state *>(context);
+    lh_ui_rect_set(&state->clip, lh_ui_rect_get_x(clip), lh_ui_rect_get_y(clip),
+                   lh_ui_rect_get_width(clip), lh_ui_rect_get_height(clip));
+}
+
+static void
+fill_rect(void *context, const lh_ui_rect_t *bounds, lh_u32_t rgba)
+{
+    auto *state = static_cast<label_paint_state *>(context);
+    lh_ui_rect_set(&state->fill, lh_ui_rect_get_x(bounds), lh_ui_rect_get_y(bounds),
+                   lh_ui_rect_get_width(bounds), lh_ui_rect_get_height(bounds));
+    state->fill_color = rgba;
+    ++state->fills;
+}
+
+static void
+draw_text(void *context, const lh_ui_rect_t *bounds, const char *text, lh_u16_t length,
+          lh_u16_t font, lh_u32_t rgba, lh_u8_t align)
+{
+    auto *state = static_cast<label_paint_state *>(context);
+    lh_ui_rect_set(&state->text_bounds, lh_ui_rect_get_x(bounds), lh_ui_rect_get_y(bounds),
+                   lh_ui_rect_get_width(bounds), lh_ui_rect_get_height(bounds));
+    state->text = text;
+    state->length = length;
+    state->font = font;
+    state->text_color = rgba;
+    state->align = align;
+    ++state->draws;
+}
+
+static void
+draw_image(void *, const lh_ui_rect_t *, lh_u16_t)
+{
+}
+
+static lh_bool_t
+measure_text(void *, const char *, lh_u16_t length, lh_u16_t font,
+             lh_u16_t *width, lh_u16_t *height)
+{
+    if (font != 6) return lh_bool_false;
+    *width = (lh_u16_t)(length * 5u);
+    *height = 8;
+    return lh_bool_true;
+}
+
+static lh_bool_t
+get_font_metrics(void *, lh_u16_t font, lh_u16_t *ascent, lh_u16_t *descent,
+                 lh_u16_t *line_gap)
+{
+    if (font != 6 || ascent == nullptr || descent == nullptr || line_gap == nullptr)
+        return lh_bool_false;
+    *ascent = 6;
+    *descent = 2;
+    *line_gap = 1;
+    return lh_bool_true;
+}
+
+TEST(lh_ui_label, paints_text_with_shared_focused_style_and_inset_bounds)
+{
+    const lh_ui_painter_ops_t ops = {set_clip, fill_rect, draw_text, measure_text, draw_image};
+    lh_ui_painter_t painter;
+    lh_ui_scene_t scene;
+    lh_ui_style_t style;
+    lh_ui_label_t label;
+    lh_ui_rect_t bounds, viewport;
+    label_paint_state state{};
+    const char text[] = "PLAY";
+
+    lh_ui_style_init(&style);
+    lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_FOCUSED, 0x112233FFu, 0x445566FFu);
+    lh_ui_style_set_text(&style, 6, LH_UI_TEXT_ALIGN_CENTER);
+    lh_ui_style_set_padding(&style, 1, 2, 3, 4);
+    lh_ui_rect_set(&bounds, 10, 10, 30, 20);
+    lh_ui_rect_set(&viewport, 0, 0, 64, 48);
+    lh_ui_label_init(&label, &bounds, text, 4, &style);
+    lh_ui_object_set_focusable(lh_ui_label_get_object(&label), lh_bool_true);
+    lh_ui_scene_init(&scene, lh_ui_label_get_object(&label));
+    ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_label_get_object(&label)));
+    lh_ui_painter_init(&painter, &ops, &state);
+
+    lh_ui_scene_paint(&scene, &painter, &viewport);
+
+    ASSERT_EQ(state.draws, 1);
+    EXPECT_EQ(state.text, text);
+    EXPECT_EQ(state.length, 4);
+    EXPECT_EQ(state.font, 6);
+    EXPECT_EQ(state.text_color, 0x112233FFu);
+    EXPECT_EQ(state.align, LH_UI_TEXT_ALIGN_CENTER);
+    EXPECT_EQ(lh_ui_rect_get_x(&state.text_bounds), 14);
+    EXPECT_EQ(lh_ui_rect_get_y(&state.text_bounds), 11);
+    EXPECT_EQ(lh_ui_rect_get_width(&state.text_bounds), 24);
+    EXPECT_EQ(lh_ui_rect_get_height(&state.text_bounds), 16);
+    EXPECT_EQ(state.fills, 1);
+    EXPECT_EQ(state.fill_color, 0x445566FFu);
+}
+
+TEST(lh_ui_label, measures_intrinsic_text_and_includes_effective_padding)
+{
+    const lh_ui_painter_ops_t ops = {set_clip, fill_rect, draw_text, measure_text, draw_image,
+                                     nullptr, nullptr, get_font_metrics, nullptr};
+    lh_ui_painter_t painter;
+    lh_ui_style_t style;
+    lh_ui_label_t label;
+    lh_ui_rect_t bounds;
+    label_paint_state state{};
+    const char text[] = "PLAY";
+    lh_ui_rect_set(&bounds, 10, 10, 30, 20);
+    lh_ui_style_init(&style);
+    lh_ui_style_set_text(&style, 6, LH_UI_TEXT_ALIGN_LEFT);
+    lh_ui_style_set_padding(&style, 1, 2, 3, 4);
+    lh_ui_label_init(&label, &bounds, text, 4, &style);
+    lh_ui_painter_init(&painter, &ops, &state);
+
+    ASSERT_TRUE(lh_ui_label_measure(&label, &painter));
+    EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_label_get_object(&label)), 26);
+    EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_label_get_object(&label)), 12);
+    EXPECT_EQ(lh_ui_object_get_baseline(lh_ui_label_get_object(&label)), 7);
+}
+
+TEST(lh_ui_label, leaves_preferred_size_when_backend_has_no_measurement)
+{
+    const lh_ui_painter_ops_t ops = {nullptr, nullptr, nullptr, nullptr, nullptr};
+    lh_ui_painter_t painter;
+    lh_ui_style_t style;
+    lh_ui_label_t label;
+    lh_ui_rect_t bounds;
+    lh_ui_rect_set(&bounds, 0, 0, 30, 12);
+    lh_ui_style_init(&style);
+    lh_ui_label_init(&label, &bounds, "PLAY", 4, &style);
+    lh_ui_painter_init(&painter, &ops, nullptr);
+
+    EXPECT_FALSE(lh_ui_label_measure(&label, &painter));
+    EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_label_get_object(&label)), 30);
+    EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_label_get_object(&label)), 12);
+}
+
+TEST(lh_ui_label, text_changes_invalidate_the_label_bounds)
+{
+    lh_ui_scene_t scene;
+    lh_ui_label_t label;
+    lh_ui_style_t style;
+    lh_ui_rect_t bounds, viewport, storage[2];
+    lh_ui_damage_t damage;
+    const char first[] = "OLD";
+    const char second[] = "NEW";
+
+    lh_ui_rect_set(&bounds, 5, 7, 24, 8);
+    lh_ui_rect_set(&viewport, 0, 0, 64, 48);
+    lh_ui_style_init(&style);
+    lh_ui_label_init(&label, &bounds, first, 3, &style);
+    lh_ui_scene_init(&scene, lh_ui_label_get_object(&label));
+    lh_ui_damage_init(&damage, storage, 2, &viewport);
+    lh_ui_scene_set_damage(&scene, &damage);
+    lh_ui_damage_clear(&damage);
+
+    lh_ui_label_set_text(&label, second, 3);
+
+    ASSERT_EQ(lh_ui_damage_get_size(&damage), 1);
+    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_damage_get_rectangle(&damage, 0)), 5);
+    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_damage_get_rectangle(&damage, 0)), 7);
+}

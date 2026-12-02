@@ -1,0 +1,55 @@
+/**
+ * @file image_view.h
+ * @brief ::lh_ui_image_view_t — a scene object that paints a backend image resource.
+ *
+ * The image identifier is resolved by the active painter. The view owns no
+ * resource and does not assume a pixel format or a platform.
+ */
+#ifndef LH_UI_IMAGE_VIEW_H
+#define LH_UI_IMAGE_VIEW_H
+
+#include <lh/ui/object.h>
+#include <lh/ui/image_view/fields.h>
+#include <lh/ui/image_view/fit.h>
+#include <lh/ui/painter.h>
+
+typedef struct lh_ui_image_view
+{
+    lh_ui_image_view_fields(lh_ui_object_t, lh_u16_t, lh_ui_image_fit_t);
+} lh_ui_image_view_t;
+
+lh_ui_object_t *lh_ui_image_view_get_object(lh_ui_image_view_t *self);
+lh_u16_t lh_ui_image_view_get_image(const lh_ui_image_view_t *self);
+/** @brief Scaling mode; defaults to ::LH_UI_IMAGE_FIT_STRETCH. */
+lh_ui_image_fit_t lh_ui_image_view_get_fit(const lh_ui_image_view_t *self);
+/** @brief Set the scaling mode; invalid values are ignored. */
+void lh_ui_image_view_set_fit(lh_ui_image_view_t *self, lh_ui_image_fit_t fit);
+/** @brief Ask the active painter for the image's intrinsic size in pixels. */
+lh_bool_t lh_ui_image_view_try_measure(const lh_ui_image_view_t *self,
+                                       lh_ui_painter_t *painter,
+                                       lh_u16_t *width, lh_u16_t *height);
+/**
+ * @brief Measure the resource and set the preferred size used by layout.
+ *
+ * Call after binding a painter and again after changing the image resource.
+ * Run scene layout after a successful measurement.
+ */
+lh_bool_t lh_ui_image_view_measure(lh_ui_image_view_t *self,
+                                   lh_ui_painter_t *painter);
+/**
+ * @brief Paint the image view: draw its image resource.
+ *
+ * The painter and the bounds are borrowed; the callback draws into the given
+ * bounds and does not own anything.
+ *
+ * @param object  The image view object; not ::lh_null.
+ * @param painter The painter to draw with; not ::lh_null.
+ * @param bounds  The bounds of the view in scene pixels; not ::lh_null.
+ * @param focused Whether the view holds the focus; the image ignores it.
+ */
+void lh_ui_image_view_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
+                            const lh_ui_rect_t *bounds, lh_bool_t focused);
+void lh_ui_image_view_init(lh_ui_image_view_t *self, const lh_ui_rect_t *bounds, lh_u16_t image);
+void lh_ui_image_view_set_image(lh_ui_image_view_t *self, lh_u16_t image);
+
+#endif
