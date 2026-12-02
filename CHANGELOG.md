@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The progress bar paints through the box.** Its style's background, border and
+  shadow come from `lh_ui_box_try_paint_object`, and the filled part lies inside
+  the border and the padding, which it ignored before; new
+  `lh_ui_progress_try_get_fill` says where. A bar with no border and no padding is
+  the same to the byte (2880 frames of sizes, values, colours and states
+  compared). `example/ui_window.c` gives its bar no padding, so it looks as before.
+
 - **The slider's track and thumb are parts with styles of their own** (breaking).
   A slider is a box of its own style, holding a track and a thumb that are boxes of
   their own styles, as CSS styles a range input's track and thumb: new

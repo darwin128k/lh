@@ -38,8 +38,8 @@ the style's), and seven files took the padding off by hand. `lh/ui/box.h`
 and the padding as in CSS; the button, the label and the check box paint through
 it (`lh_ui_box_try_paint_object`), the same to the byte where no border is set,
 the label and the check box now drawing their style's border too. The slider
-paints through it as well, its track and thumb boxes of their own styles. Left:
-the progress bar, the panel, the window, the keyboard, the text block and
+paints through it as well, its track and thumb boxes of their own styles, and so
+does the progress bar. Left: the panel, the window, the keyboard, the text block and
 the input field, one at a time; then the scene paints every object's box itself
 and a widget draws only its content.
 

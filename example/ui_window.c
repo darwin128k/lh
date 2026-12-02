@@ -228,6 +228,8 @@ build(struct demo *d)
     lh_ui_style_set_border(&d->button_style, 1U, 0x7FB0E8FFU);
     style(&d->field_style, 0x10141AFFU, 0xD8DEE4FFU, 0xFFFFFFFFU, LH_UI_TEXT_ALIGN_LEFT);
     style(&d->bar_style, 0x4A8FD8FFU, 0x2A3038FFU, 0x2A3038FFU, LH_UI_TEXT_ALIGN_LEFT);
+    /* The bar fills its whole box: no padding between its edge and the fill. */
+    lh_ui_style_set_padding(&d->bar_style, 0U, 0U, 0U, 0U);
     /* In focus, the checkbox gets a face and the slider a lighter track and a white
        thumb, so Tab shows where it is the way it does on the button and the field. */
     style(&d->check_style, 0xB8C0C8FFU, 0x00000000U, 0x2E3A48FFU, LH_UI_TEXT_ALIGN_LEFT);
