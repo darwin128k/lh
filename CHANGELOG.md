@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The panel is a box; its own shadow is gone** (breaking). A panel paints its
+  style's shadow, background and border through `lh_ui_box_try_paint_object`, as
+  every object does, and lays its palette as a stepped gradient over the
+  background inside the border, as CSS lays a `background-image` over a
+  `background-color` (new `lh_ui_panel_get_face`; a panel with no style lays it
+  over its whole bounds, as before). Before, a panel ignored its style's
+  background and border and had a second shadow of its own, inside its bounds: a
+  leftover of the NES backend that nothing in lh used. Removed:
+  `lh_ui_panel_set_shadow`, `lh_ui_panel_get/set_shadow_x`, `_shadow_y`,
+  `_shadow_color`; `lh_ui_panel_fields` takes three arguments. New
+  `lh_ui_panel_get_object` (read-only). A panel with no background and no border
+  in its style is the same to the byte (576 frames compared); the demo and the
+  painter bench take their panel's face from its style instead of a one-colour
+  palette, the same pixels with one fill less.
+
 - **The progress bar paints through the box.** Its style's background, border and
   shadow come from `lh_ui_box_try_paint_object`, and the filled part lies inside
   the border and the padding, which it ignored before; new

@@ -315,11 +315,8 @@ BM_ui_painter_soft_scene_first_paint(benchmark::State &state)
     lh_ui_style_set_text(&button_style, 0U, LH_UI_TEXT_ALIGN_CENTER);
     lh_ui_style_set_border(&button_style, 1U, 0x80A0D0FFU);
 
-    static const lh_u32_t panel_face[1] = {0x202830FFU};
-
     lh_ui_panel_init(&panel, &bounds);
     lh_ui_object_change_style(lh_ui_panel_get_object_mut(&panel), &panel_style);
-    lh_ui_panel_set_background(&panel, panel_face, 1U);
     for (int i = 0; i < 12; ++i)
     {
         lh_ui_rect_t at = rect(10, 10 + i * 24, 240, 20);

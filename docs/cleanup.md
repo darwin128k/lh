@@ -39,8 +39,9 @@ and the padding as in CSS; the button, the label and the check box paint through
 it (`lh_ui_box_try_paint_object`), the same to the byte where no border is set,
 the label and the check box now drawing their style's border too. The slider
 paints through it as well, its track and thumb boxes of their own styles, and so
-does the progress bar. Left: the panel, the window, the keyboard, the text block and
-the input field, one at a time; then the scene paints every object's box itself
+does the progress bar, and the panel, whose second shadow of its own is gone.
+Left: the window, the keyboard, the text block and the input field, one at a
+time; then the scene paints every object's box itself
 and a widget draws only its content.
 
 **The plan.** Bring it to the rules a step at a time, every step checked by

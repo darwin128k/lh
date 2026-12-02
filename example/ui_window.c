@@ -219,7 +219,6 @@ build(struct demo *d)
     lh_ui_rect_t r;
     static const char title[] = "lh/ui — программный отрисовщик";
     static const char hint[] = "Tab — фокус, Enter — нажать, стрелки — ползунок";
-    static const lh_u32_t panel_face[1] = {0x1E2329FFU};
 
     style(&d->panel_style, 0xE8ECF0FFU, 0x1E2329FFU, 0x1E2329FFU, LH_UI_TEXT_ALIGN_LEFT);
     style(&d->title_style, 0xFFFFFFFFU, 0x00000000U, 0x00000000U, LH_UI_TEXT_ALIGN_LEFT);
@@ -246,9 +245,8 @@ build(struct demo *d)
 
     r = rect(0, 0, DEMO_WIDTH, DEMO_HEIGHT);
     lh_ui_panel_init(&d->panel, &r);
+    /* The panel is a box like the rest: its face is its style's background. */
     lh_ui_object_change_style(lh_ui_panel_get_object_mut(&d->panel), &d->panel_style);
-    /* A panel's face is its own palette, not its style: one colour is a flat fill. */
-    lh_ui_panel_set_background(&d->panel, panel_face, 1U);
 
     r = rect(24, 20, 592, 30);
     lh_ui_label_init(&d->title, &r, title, (lh_u16_t)(sizeof title - 1U), &d->title_style);
