@@ -318,16 +318,25 @@ lh_void
 lh_ui_painter_soft_on_set_clip(lh_void_ptr context, const lh_ui_rect_t *clip);
 
 /**
- * @brief Slot `draw_image`: image @p image of the table, scaled to @p bounds
- *        (nearest pixel), laid over inside the clip. Nothing for an index with no
- *        image, an image with no size or no pixels, or an empty box.
+ * @brief Sample @p count pixels of one source row by the nearest pixel and turn them
+ *        into `0xAARRGGBB` colours ready to lay over, the painter's opacity applied
+ *        to their alpha.
  *
- * @param context The ::lh_ui_painter_soft_t.
- * @param bounds  The box; not checked.
- * @param image   Index in the image table.
+ * Column `i` comes from `source[(first + i * step) >> 16]`: @p first and @p step are
+ * 16.16 fixed point, so a step of `1 << 16` copies the row and a larger one shrinks
+ * it. At full opacity only the channels move; otherwise each alpha is scaled
+ * (::lh_ui_painter_soft_scale_alpha).
+ *
+ * @param self   The painter; its opacity is read.
+ * @param source The source row, `0xRRGGBBAA`; every sampled column must lie in it.
+ * @param first  The source column of the first pixel, 16.16.
+ * @param step   The source columns per pixel, 16.16.
+ * @param count  How many pixels.
+ * @param out    Receives @p count colours; not checked.
  */
 lh_void
-lh_ui_painter_soft_on_draw_image(lh_void_ptr context, const lh_ui_rect_t *bounds, lh_u16_t image);
+lh_ui_painter_soft_sample_row(const lh_ui_painter_soft_t *self, const lh_u32_t *source,
+                              lh_u32_t first, lh_u32_t step, lh_u16_t count, lh_u32_t *out);
 
 /**
  * @brief Slot `get_image_size`: the size of image @p image of the table.
@@ -379,6 +388,18 @@ lh_bool_t
 lh_ui_painter_soft_on_get_glyph_metrics(lh_void_ptr context, lh_u16_t font, lh_u32_t codepoint,
                                         lh_u16_t *advance, lh_s16_t *bearing_x, lh_s16_t *bearing_y,
                                         lh_u16_t *width, lh_u16_t *height);
+
+/**
+ * @brief Slot `draw_image`: image @p image of the table, scaled to @p bounds
+ *        (nearest pixel), laid over inside the clip. Nothing for an index with no
+ *        image, an image with no size or no pixels, or an empty box.
+ *
+ * @param context The ::lh_ui_painter_soft_t.
+ * @param bounds  The box; not checked.
+ * @param image   Index in the image table.
+ */
+lh_void
+lh_ui_painter_soft_on_draw_image(lh_void_ptr context, const lh_ui_rect_t *bounds, lh_u16_t image);
 
 /**
  * @brief Draw one line, @p length bytes of @p utf8 in @p font, its pen starting at

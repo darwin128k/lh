@@ -539,4 +539,44 @@ TEST(pixel_span, the_rgb565_alpha_row_is_the_vary_kernel)
     }
 }
 
+/* A block of alphas laid over in one call gives every row the row form's words, for
+   short rows (the SSE2 block kernel, when there is SSE2) and long ones alike, with
+   strides wider than the block and a translucent word here and there. */
+TEST(pixel_span, the_block_form_is_the_row_form_on_every_row)
+{
+    const lh_u32_t rgb = 0x00C08040U;
+
+    for (int width = 1; width <= 20; ++width)
+    {
+        const int height = 5;
+        const int stride = 24;
+        const int alpha_stride = 22;
+        lh_u32_t block[24 * 5];
+        lh_u32_t rows[24 * 5];
+        lh_byte_t alpha[22 * 5];
+
+        for (int i = 0; i < 24 * 5; ++i)
+        {
+            block[i] = (i % 11 == 0 ? 0x80000000U : 0xFF000000U) |
+                       ((static_cast<lh_u32_t>(i) * 2654435761U) & 0x00FFFFFFU);
+            rows[i] = block[i];
+        }
+        for (int i = 0; i < 22 * 5; ++i)
+        {
+            alpha[i] = static_cast<lh_byte_t>(i % 4 == 0 ? 0 : i % 4 == 1 ? 255 : i * 37);
+        }
+        lh_pixel_span_blend_alphas_rect_argb(block, stride, alpha, alpha_stride,
+                                             static_cast<lh_usize_t>(width), height, rgb);
+        for (int row = 0; row < height; ++row)
+        {
+            lh_pixel_span_blend_alphas_argb(rows + row * stride, alpha + row * alpha_stride,
+                                            static_cast<lh_usize_t>(width), rgb);
+        }
+        for (int i = 0; i < 24 * 5; ++i)
+        {
+            ASSERT_EQ(block[i], rows[i]) << "width " << width << " word " << i;
+        }
+    }
+}
+
 } // namespace

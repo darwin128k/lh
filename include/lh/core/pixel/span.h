@@ -139,6 +139,26 @@ lh_pixel_span_blend_alphas_sse2_argb(lh_u32_t *at, const lh_byte_t *alpha, lh_us
                                      lh_u32_t rgb);
 
 /**
+ * @brief SSE2 form of ::lh_pixel_span_blend_alphas_rect_argb: every row through the
+ *        body of ::lh_pixel_span_blend_alphas_sse2_argb, the colour's registers set
+ *        up once for the block. Every word is the row kernel's, bit for bit. Only for
+ *        a CPU that reports SSE2 (::lh_cpu_simd_has_sse2).
+ *
+ * @param at           The first word of the first row; @p width words of each of
+ *                     @p height rows must be writable.
+ * @param stride       Words from one row of @p at to the next.
+ * @param alpha        The first alpha of the first row.
+ * @param alpha_stride Bytes from one row of @p alpha to the next.
+ * @param width        Pixels in a row.
+ * @param height       Rows.
+ * @param rgb          The colour, `0x..RRGGBB`.
+ */
+lh_void
+lh_pixel_span_blend_alphas_rect_sse2_argb(lh_u32_t *at, lh_usize_t stride, const lh_byte_t *alpha,
+                                          lh_usize_t alpha_stride, lh_usize_t width,
+                                          lh_usize_t height, lh_u32_t rgb);
+
+/**
  * @brief ::lh_pixel_span_blend_alphas_sse2_argb of the first @p count (1 .. 8) words
  *        at @p at, pixel `i` at byte `i` of @p alphas: eight alphas in a register, as
  *        a mask hands a glyph's row over eight at a time. A short count is read
@@ -243,6 +263,35 @@ lh_pixel_span_blend_alphas8_sse2_rgb565(lh_u16_t *at, lh_usize_t count, lh_u64_t
 lh_void
 lh_pixel_span_blend_alphas_argb(lh_u32_t *at, const lh_byte_t *alpha, lh_usize_t count,
                                 lh_u32_t rgb);
+
+/**
+ * @brief Lay the opaque colour @p rgb over a block of @p height rows of @p width
+ *        `0xAARRGGBB` words, each pixel at its own alpha from a block of alphas: a
+ *        glyph's mask in one call.
+ *
+ * The same words as ::lh_pixel_span_blend_alphas_argb on every row. A short row (a
+ * glyph's) takes ::lh_pixel_span_blend_alphas_rect_sse2_argb when the CPU has SSE2,
+ * which sets the colour up once for the block instead of once a row; a long row
+ * goes through ::lh_pixel_span_blend_alphas_argb.
+ *
+ * Why a block form: a glyph row is 6 to 14 pixels, so laid a row at a time the
+ * kernel's setup and the calls around it cost about as much as the blend. On an
+ * i7-3770K (`bench/src/lh/ui/painter/soft.cpp`, 7 by 10 glyphs) a line of 48 glyphs
+ * went from 13 to 7 µs and a 480 by 320 screen of text from 280 to 157 µs.
+ *
+ * @param at           The first word of the first row; @p width words of each of
+ *                     @p height rows must be writable.
+ * @param stride       Words from one row of @p at to the next.
+ * @param alpha        The first alpha of the first row, 0..255 each.
+ * @param alpha_stride Bytes from one row of @p alpha to the next.
+ * @param width        Pixels in a row.
+ * @param height       Rows.
+ * @param rgb          The colour, `0x..RRGGBB`.
+ */
+lh_void
+lh_pixel_span_blend_alphas_rect_argb(lh_u32_t *at, lh_usize_t stride, const lh_byte_t *alpha,
+                                     lh_usize_t alpha_stride, lh_usize_t width, lh_usize_t height,
+                                     lh_u32_t rgb);
 
 /**
  * @brief Lay the opaque colour @p rgb over @p count RGB565 words at @p at, pixel

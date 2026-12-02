@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Faster software painter.** Timed on an i7-3770K with
+  `bench/src/lh/ui/painter/soft.cpp` (Release, LTO), before → after:
+  - a line of 48 glyphs: 13 → 7 µs;
+  - a 480 by 320 screen of text: 280 → 157 µs;
+  - a scaled 64 by 64 image filling 480 by 320: 400 → 200 µs;
+  - the first paint of the bench's scene: ~150 → ~90 µs;
+  - a frame of `example/ui_window.c`: 61–69 → ~46 µs.
+
+  Two changes made it:
+  - New `lh_pixel_span_blend_alphas_rect_argb` and its SSE2 form
+    `lh_pixel_span_blend_alphas_rect_sse2_argb` lay a whole block of alphas, a
+    glyph, in one call. A profile (`perf`) showed text spending a third of its
+    time in the calls around the row kernel and much of the rest setting the
+    kernel up again for every 7-pixel row; the block form sets it up once. The
+    row kernel's body is shared, not copied, so every word is the row form's. A
+    test checks it bit for bit against the row form for widths 1 to 20.
+    `lh_ui_painter_soft_draw_mask` uses it for an opaque colour through an 8-bit
+    mask.
+  - `lh_ui_painter_soft_on_draw_image` blended every pixel by hand. It now samples
+    a run of the row into ARGB with the new `lh_ui_painter_soft_sample_row` (1
+    test) and lays it over with the existing `lh_pixel_span_blend_each_argb`, which
+    stores an opaque pixel and skips a clear one.
 - `lh/ui` writes the 16-bit limits with lh's own constants and bricks. About
   130 places held `32767` / `-32768` / `65535` as literals. They read now:
   - one-sided caps: `lh_math_min` / `lh_math_max`;

@@ -296,6 +296,21 @@ lh_ui_painter_soft_draw_mask(lh_ui_painter_soft_t *self, const lh_pixel_mask_t *
     const lh_s32_t bottom = lh_math_min(y + lh_pixel_mask_get_height(mask), area_bottom);
     lh_byte_t cover[LH_UI_PAINTER_SOFT_COVER_RUN];
 
+    /* An opaque colour through an 8-bit mask is the commonest glyph: the whole visible
+       block goes over in one call, the kernel set up once for it, not once a row. */
+    if (lh_pixel_mask_get_bpp(mask) == 8U && alpha == 255U)
+    {
+        if (left < right && top < bottom)
+        {
+            lh_pixel_span_blend_alphas_rect_argb(
+                lh_addr_of(lh_ui_painter_soft_get_row_mut(self, top)[left]),
+                lh_ui_painter_soft_get_stride(self),
+                lh_addr_of(lh_pixel_mask_get_row(mask, top - y)[left - x]),
+                lh_pixel_mask_get_row_bytes(mask), lh_cast_static(lh_usize_t, right - left),
+                lh_cast_static(lh_usize_t, bottom - top), lh_bit_and(rgb, 0x00FFFFFFU));
+        }
+        return;
+    }
     for (lh_s32_t row = top; row < bottom; ++row)
     {
         lh_u32_t *pixels = lh_ui_painter_soft_get_row_mut(self, row);
@@ -342,51 +357,26 @@ lh_ui_painter_soft_on_set_clip(lh_void_ptr context, const lh_ui_rect_t *clip)
 }
 
 lh_void
-lh_ui_painter_soft_on_draw_image(lh_void_ptr context, const lh_ui_rect_t *bounds, lh_u16_t image)
+lh_ui_painter_soft_sample_row(const lh_ui_painter_soft_t *self, const lh_u32_t *source,
+                              lh_u32_t first, lh_u32_t step, lh_u16_t count, lh_u32_t *out)
 {
-    lh_ui_painter_soft_t *self = lh_ptr_cast(lh_ui_painter_soft_t, context);
-    const lh_ui_image_t *picture = lh_ui_painter_soft_get_image(self, image);
-    lh_ui_rect_t area;
+    lh_u32_t source_x = first;
 
-    if (lh_null_eq(picture) || lh_null_eq(lh_ui_image_get_pixels(picture)) ||
-        lh_ui_image_get_width(picture) == 0U || lh_ui_image_get_height(picture) == 0U ||
-        lh_ui_rect_is_empty(bounds) ||
-        !lh_ui_rect_intersect(lh_addr_of(area), bounds, lh_ui_painter_soft_get_clip(self)))
+    if (lh_ui_painter_soft_get_opacity(self) == 255U)
     {
+        for (lh_u16_t i = 0U; i < count; ++i, source_x += step)
+        {
+            out[i] = lh_pixel_argb_from_rgba(source[lh_bit_shr(source_x, 16)]);
+        }
         return;
     }
-    const lh_u32_t source_width = lh_ui_image_get_width(picture);
-    const lh_u32_t source_height = lh_ui_image_get_height(picture);
-    const lh_u32_t box_width = lh_ui_rect_get_width(bounds);
-    const lh_u32_t box_height = lh_ui_rect_get_height(bounds);
-    const lh_s32_t left = lh_ui_rect_get_x(&area);
-    const lh_s32_t right = left + lh_ui_rect_get_width(&area);
-    const lh_s32_t top = lh_ui_rect_get_y(&area);
-    const lh_s32_t bottom = top + lh_ui_rect_get_height(&area);
-
-    /* Nearest pixel without a division per pixel: the source column advances by
-       source_width / box_width in 16.16 fixed point, from where the clip starts. */
-    const lh_u32_t step = (source_width << 16) / box_width;
-    const lh_u32_t first = lh_cast_static(lh_u32_t, left - lh_ui_rect_get_x(bounds)) * step;
-
-    for (lh_s32_t y = top; y < bottom; ++y)
+    for (lh_u16_t i = 0U; i < count; ++i, source_x += step)
     {
-        const lh_u32_t source_y =
-            lh_cast_static(lh_u32_t, y - lh_ui_rect_get_y(bounds)) * source_height / box_height;
-        const lh_u32_t *source =
-            lh_addr_of(lh_ui_image_get_pixels(picture)[source_y * source_width]);
-        lh_u32_t *pixels = lh_ui_painter_soft_get_row_mut(self, y);
-        lh_u32_t source_x = first;
+        const lh_u32_t rgba = source[lh_bit_shr(source_x, 16)];
+        const lh_u32_t alpha = lh_ui_painter_soft_scale_alpha(self, lh_bit_and(rgba, 0xFFU));
 
-        for (lh_s32_t x = left; x < right; ++x, source_x += step)
-        {
-            const lh_u32_t rgba = source[source_x >> 16];
-            const lh_u32_t alpha = lh_ui_painter_soft_scale_alpha(self, lh_bit_and(rgba, 0xFFU));
-
-            pixels[x] = lh_pixel_argb_over(
-                pixels[x], lh_bit_or(lh_bit_and(lh_pixel_argb_from_rgba(rgba), 0x00FFFFFFU),
-                                     lh_bit_shl(alpha, 24)));
-        }
+        out[i] = lh_bit_or(lh_bit_and(lh_pixel_argb_from_rgba(rgba), 0x00FFFFFFU),
+                           lh_bit_shl(alpha, 24));
     }
 }
 
@@ -457,6 +447,60 @@ lh_ui_painter_soft_on_get_glyph_metrics(lh_void_ptr context, lh_u16_t font, lh_u
     lh_ptr_deref(width) = lh_cast_static(lh_u16_t, lh_pixel_mask_get_width(mask));
     lh_ptr_deref(height) = lh_cast_static(lh_u16_t, lh_pixel_mask_get_height(mask));
     return lh_bool_true;
+}
+
+lh_void
+lh_ui_painter_soft_on_draw_image(lh_void_ptr context, const lh_ui_rect_t *bounds, lh_u16_t image)
+{
+    lh_ui_painter_soft_t *self = lh_ptr_cast(lh_ui_painter_soft_t, context);
+    const lh_ui_image_t *picture = lh_ui_painter_soft_get_image(self, image);
+    lh_ui_rect_t area;
+
+    if (lh_null_eq(picture) || lh_null_eq(lh_ui_image_get_pixels(picture)) ||
+        lh_ui_image_get_width(picture) == 0U || lh_ui_image_get_height(picture) == 0U ||
+        lh_ui_rect_is_empty(bounds) ||
+        !lh_ui_rect_intersect(lh_addr_of(area), bounds, lh_ui_painter_soft_get_clip(self)))
+    {
+        return;
+    }
+    const lh_u32_t source_width = lh_ui_image_get_width(picture);
+    const lh_u32_t source_height = lh_ui_image_get_height(picture);
+    const lh_u32_t box_width = lh_ui_rect_get_width(bounds);
+    const lh_u32_t box_height = lh_ui_rect_get_height(bounds);
+    const lh_s32_t left = lh_ui_rect_get_x(&area);
+    const lh_s32_t right = left + lh_ui_rect_get_width(&area);
+    const lh_s32_t top = lh_ui_rect_get_y(&area);
+    const lh_s32_t bottom = top + lh_ui_rect_get_height(&area);
+
+    /* Nearest pixel without a division per pixel: the source column advances by
+       source_width / box_width in 16.16 fixed point, from where the clip starts. */
+    const lh_u32_t step = (source_width << 16) / box_width;
+    const lh_u32_t first = lh_cast_static(lh_u32_t, left - lh_ui_rect_get_x(bounds)) * step;
+
+    lh_u32_t colours[LH_UI_PAINTER_SOFT_COVER_RUN];
+
+    for (lh_s32_t y = top; y < bottom; ++y)
+    {
+        const lh_u32_t source_y =
+            lh_cast_static(lh_u32_t, y - lh_ui_rect_get_y(bounds)) * source_height / box_height;
+        const lh_u32_t *source =
+            lh_addr_of(lh_ui_image_get_pixels(picture)[source_y * source_width]);
+        lh_u32_t *pixels = lh_ui_painter_soft_get_row_mut(self, y);
+        lh_u32_t source_x = first;
+
+        /* A run of the row is sampled into ARGB on the stack, then laid over in one
+           call: an opaque pixel is stored, a clear one left, only the rest mixed. */
+        for (lh_s32_t at = left; at < right; at += LH_UI_PAINTER_SOFT_COVER_RUN)
+        {
+            const lh_usize_t count =
+                lh_cast_static(lh_usize_t, lh_math_min(right - at, LH_UI_PAINTER_SOFT_COVER_RUN));
+
+            lh_ui_painter_soft_sample_row(self, source, source_x, step,
+                                          lh_cast_static(lh_u16_t, count), colours);
+            lh_pixel_span_blend_each_argb(lh_addr_of(pixels[at]), colours, count);
+            source_x += lh_cast_static(lh_u32_t, count) * step;
+        }
+    }
 }
 
 lh_void

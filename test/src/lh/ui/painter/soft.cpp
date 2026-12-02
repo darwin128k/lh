@@ -221,3 +221,20 @@ TEST(ui_painter_soft, draw_image_scales_to_the_box_by_the_nearest_pixel)
     EXPECT_EQ(c.at(2, 0), c.at(3, 1));
     EXPECT_FALSE(lh_ui_painter_try_get_image_size(&c.painter, 1U, &width, &height));
 }
+
+TEST(ui_painter_soft, sample_row_takes_the_nearest_pixel_and_applies_the_opacity)
+{
+    canvas c(4U, 1U);
+    const lh_u32_t source[2] = {0x11223380U, 0x445566FFU};
+    lh_u32_t out[4] = {};
+
+    lh_ui_painter_soft_sample_row(&c.soft, source, 0U, 1U << 15, 4U, out);
+    EXPECT_EQ(out[0], 0x80112233U);
+    EXPECT_EQ(out[1], 0x80112233U);
+    EXPECT_EQ(out[2], 0xFF445566U);
+    EXPECT_EQ(out[3], 0xFF445566U);
+
+    lh_ui_painter_soft_set_opacity(&c.soft, 128U);
+    lh_ui_painter_soft_sample_row(&c.soft, source, 1U << 16, 1U << 16, 1U, out);
+    EXPECT_EQ(out[0], 0x80445566U);
+}

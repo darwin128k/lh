@@ -570,9 +570,11 @@ lh_pixel_span_blend_alphas8_sse2_rgb565(lh_u16_t *at, lh_usize_t count, lh_u64_t
         lh_pixel_span_blend_octet_m128(lh_pixel_span_gather_16(at, count), a8, rgb, swapped));
 }
 
-lh_void
-lh_pixel_span_blend_alphas_sse2_argb(lh_u32_t *at, const lh_byte_t *alpha, lh_usize_t count,
-                                     lh_u32_t rgb)
+/* The row kernel's body, inlined into the row and the block forms alike: in the
+   block form the colour's registers are set up once for all its rows. */
+LH_ATTRIBUTE_FORCE_INLINE lh_void
+lh_pixel_span_blend_alphas_row_m128(lh_u32_t *at, const lh_byte_t *alpha, lh_usize_t count,
+                                    lh_u32_t rgb)
 {
     lh_usize_t i = 0U;
 
@@ -619,6 +621,25 @@ lh_pixel_span_blend_alphas8_sse2_argb(lh_u32_t *at, lh_usize_t count, lh_u64_t a
         lh_pixel_span_scatter_32(
             at + 4, count - 4U,
             lh_pixel_span_blend_quad_m128(lh_pixel_span_gather_32(at + 4, count - 4U), a8_hi, rgb));
+    }
+}
+
+lh_void
+lh_pixel_span_blend_alphas_sse2_argb(lh_u32_t *at, const lh_byte_t *alpha, lh_usize_t count,
+                                     lh_u32_t rgb)
+{
+    lh_pixel_span_blend_alphas_row_m128(at, alpha, count, rgb);
+}
+
+lh_void
+lh_pixel_span_blend_alphas_rect_sse2_argb(lh_u32_t *at, lh_usize_t stride, const lh_byte_t *alpha,
+                                          lh_usize_t alpha_stride, lh_usize_t width,
+                                          lh_usize_t height, lh_u32_t rgb)
+{
+    for (lh_usize_t row = 0U; row < height; ++row)
+    {
+        lh_pixel_span_blend_alphas_row_m128(at + row * stride, alpha + row * alpha_stride, width,
+                                            rgb);
     }
 }
 
@@ -719,6 +740,27 @@ lh_pixel_span_blend_alphas_argb(lh_u32_t *at, const lh_byte_t *alpha, lh_usize_t
 #endif
         lh_pixel_span_blend_vary_argb(at + i, alpha + i, stretch - i, rgb);
         i = stretch;
+    }
+}
+
+lh_void
+lh_pixel_span_blend_alphas_rect_argb(lh_u32_t *at, lh_usize_t stride, const lh_byte_t *alpha,
+                                     lh_usize_t alpha_stride, lh_usize_t width, lh_usize_t height,
+                                     lh_u32_t rgb)
+{
+#if LH_LIBRARY_OPTION_SIMD_HAVE_SSE2
+    /* Short rows -- a glyph's -- go to the block kernel whole, as a short row alone
+       goes to the row kernel; long ones keep the run search of the row form. */
+    if (width < LH_PIXEL_SPAN_SHORT_ROW && lh_cpu_simd_has_sse2())
+    {
+        lh_pixel_span_blend_alphas_rect_sse2_argb(at, stride, alpha, alpha_stride, width, height,
+                                                  rgb);
+        return;
+    }
+#endif
+    for (lh_usize_t row = 0U; row < height; ++row)
+    {
+        lh_pixel_span_blend_alphas_argb(at + row * stride, alpha + row * alpha_stride, width, rgb);
     }
 }
 
