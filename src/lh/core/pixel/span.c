@@ -8,7 +8,6 @@
 #include <lh/core/cpu/simd.h>
 #include <lh/core/memory.h>
 #include <lh/core/memory/word.h>
-#include <lh/core/numeric/float.h>
 #include <lh/core/pixel/rgb565.h>
 
 #if LH_LIBRARY_OPTION_SIMD_HAVE_SSE2
