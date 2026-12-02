@@ -27,8 +27,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     from `UINT_MAX`; `16` or `32`, predefinable) picks `unsigned long` / `long`
     there, and the `LH_U32_T_*` / `LH_S32_T_*` limits follow. Nothing changes
     where `int` has 32 bits. The width checks in
-    `src/lh/core/numeric/fixed/limits.c` now hold `lh_u32_t` / `lh_s32_t` to 32
-    bits instead of `lh_uint_t` / `lh_sint_t`.
+    `src/lh/core/numeric/fixed/limits.c` now hold the fixed family itself —
+    `lh_u8_t` … `lh_u64_t`, `lh_s8_t` … `lh_s64_t` — to its exact widths. They
+    checked the base C types (`lh_byte_t`, `lh_ushort_t`, `lh_uint_t`,
+    `lh_ullong_t`, `lh_schar_t`, `lh_sshort_t`, `lh_sint_t`, `lh_sllong_t`)
+    instead, which are not that file's entities and whose exact width C does
+    not promise: `lh_uint_t` has 16 bits on the 6502.
 
   Configured with the llvm-mos NES toolchain and no hints, the whole library
   builds except the deflate / gzip codec (its 32 KB window is larger than a
