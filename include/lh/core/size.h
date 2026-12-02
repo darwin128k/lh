@@ -6,6 +6,9 @@
  * platform-appropriate underlying types.
  *
  * Mapping:
+ *   - 16-bit targets (::LH_COMPILER_ARCH_16: the 6502 of llvm-mos, AVR, MSP430):
+ *     ::lh_sint_t / ::lh_uint_t — a size is as wide as a pointer there, and
+ *     `long` is twice that
  *   - Windows 64-bit: ::lh_sllong_t / ::lh_ullong_t
  *   - Windows 32-bit: ::lh_sint_t / ::lh_uint_t
  *   - Other platforms: ::lh_slong_t / ::lh_ulong_t
@@ -22,7 +25,25 @@
 #include <lh/core/compiler/os.h>
 #include <lh/core/numeric/types.h>
 
-#if LH_COMPILER_OS == LH_COMPILER_OS_WINDOWS
+#if LH_COMPILER_ARCH == LH_COMPILER_ARCH_16
+
+/**
+ * @typedef lh_ssize_t
+ * @brief Signed size type (16-bit targets).
+ *
+ * Alias for ::lh_sint_t, as wide as a pointer.
+ */
+typedef lh_sint_t lh_ssize_t;
+
+/**
+ * @typedef lh_usize_t
+ * @brief Unsigned size type (16-bit targets).
+ *
+ * Alias for ::lh_uint_t, as wide as a pointer.
+ */
+typedef lh_uint_t lh_usize_t;
+
+#elif LH_COMPILER_OS == LH_COMPILER_OS_WINDOWS
 #    if LH_COMPILER_ARCH == LH_COMPILER_ARCH_64
 
 /**

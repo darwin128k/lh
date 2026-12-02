@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- `lh_usize_t` / `lh_ssize_t` on a 16-bit target (`LH_COMPILER_ARCH_16`) are
+  `unsigned int` / `int`, as wide as a pointer; the `LH_USIZE_T_*` /
+  `LH_SSIZE_T_*` limits follow. Outside Windows they were `unsigned long` /
+  `long` everywhere, which is the pointer's width on LP64 and ILP32 but twice it
+  on the 6502: every size there was carried in four bytes instead of two. Found
+  by moving nesgfx onto lh's types: `ng_ppu_palette_init` passing the size 32
+  grew from 11 to 15 bytes, and a UI scene's paint from 3241 to 3613, enough to
+  overflow an NROM cartridge. With the fix the 21 nesgfx ROMs are the same to
+  the byte as on nesgfx's own types.
 - lh builds for targets whose `int` has 16 bits — the 6502 of llvm-mos (the
   NES), AVR, MSP430. Two things stood in the way, both in the base:
   - `LH_COMPILER_ARCH` knew only the named 64- and 32-bit targets and stopped
