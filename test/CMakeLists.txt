@@ -224,12 +224,21 @@ lh_add_test_core(lh_test_crypto
 lh_add_test_core(lh_test_hash
         ${LH_TEST_SRC_PATH}/lh/core/hash/fnv.cpp
         ${LH_TEST_SRC_PATH}/lh/core/hash/crc.cpp
+)
+
+# The deflate / gzip codec exists only with LH_LIBRARY_OPTION_COMPRESS.
+set(LH_TEST_COMPRESS_SOURCES
         ${LH_TEST_SRC_PATH}/lh/core/compress/deflate.cpp
         ${LH_TEST_SRC_PATH}/lh/core/compress/deflate/encoder.cpp
         ${LH_TEST_SRC_PATH}/lh/core/compress/deflate/matcher.cpp
         ${LH_TEST_SRC_PATH}/lh/core/compress/deflate/tokens.cpp
         ${LH_TEST_SRC_PATH}/lh/core/compress/gzip.cpp
 )
+if (LH_LIBRARY_OPTION_COMPRESS)
+    lh_add_test_core(lh_test_compress ${LH_TEST_COMPRESS_SOURCES})
+else ()
+    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_COMPRESS_SOURCES})
+endif ()
 
 lh_add_test_core(lh_test_fs
         ${LH_TEST_SRC_PATH}/lh/core/fs/path.cpp

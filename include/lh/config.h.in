@@ -200,6 +200,14 @@
 #define LH_LIBRARY_OPTION_SQL_SQLITE @ValSqlSqlite@
 
 /**
+ * @def LH_LIBRARY_OPTION_COMPRESS
+ * @brief Compile the lh/core/compress deflate / gzip codec (`lh/core/compress/deflate.h`,
+ *        `lh/core/compress/gzip.h`) into lh (::LH_LIBRARY_OPTION_OFF /
+ *        ::LH_LIBRARY_OPTION_ON). Needed by ::LH_LIBRARY_OPTION_WEB.
+ */
+#define LH_LIBRARY_OPTION_COMPRESS @ValCompress@
+
+/**
  * @def LH_LIBRARY_OPTION_JS
  * @brief Compile the lh/core/web/js JavaScript engine (`lh/core/web/js.h`) into lh
  *        (::LH_LIBRARY_OPTION_OFF / ::LH_LIBRARY_OPTION_ON).

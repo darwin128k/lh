@@ -68,6 +68,11 @@ function(lh_generate_config)
     else ()
         set(ValSqlSqlite 0)
     endif ()
+    if (LH_LIBRARY_OPTION_COMPRESS)
+        set(ValCompress 1)
+    else ()
+        set(ValCompress 0)
+    endif ()
     if (LH_LIBRARY_OPTION_JS)
         set(ValJs 1)
     else ()
@@ -177,9 +182,22 @@ function(lh_generate_config)
     endif ()
     set(_lh_std_backend "${LH_LIBRARY_OPTION_MEMORY_STD_BACKEND}")
     if (_lh_std_backend STREQUAL "AUTO")
-        # OWN until LIBC is measured through lh's callers on each platform — see
-        # cmake/library_options.cmake.
-        set(_lh_std_backend OWN)
+        # LIBC on the 6502 (llvm-mos), where it was measured through lh's callers;
+        # OWN everywhere else until LIBC is measured there too — see
+        # cmake/library_options.cmake. The target is told by the compiler's own
+        # __mos__, compiled only, never linked or run.
+        include(CheckCSourceCompiles)
+        set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+        check_c_source_compiles("
+            #ifndef __mos__
+            #error not the 6502
+            #endif
+            int lh_probe_mos;" LH_MEMORY_STD_TARGET_IS_MOS)
+        if (LH_MEMORY_STD_TARGET_IS_MOS)
+            set(_lh_std_backend LIBC)
+        else ()
+            set(_lh_std_backend OWN)
+        endif ()
     endif ()
     message(STATUS "LH_LIBRARY_OPTION_MEMORY_STD_BACKEND=${LH_LIBRARY_OPTION_MEMORY_STD_BACKEND}: "
             "copy/move/rcopy/set use ${_lh_std_backend}.")

@@ -325,14 +325,6 @@ set(LH_LIB_SOURCES
 
         ${LH_LIB_SRC_PATH}/core/hash/fnv.c
         ${LH_LIB_SRC_PATH}/core/hash/crc.c
-        ${LH_LIB_SRC_PATH}/core/compress/deflate.c
-        ${LH_LIB_SRC_PATH}/core/compress/deflate/encoder.c
-        ${LH_LIB_SRC_PATH}/core/compress/deflate/matcher.c
-        ${LH_LIB_SRC_PATH}/core/compress/deflate/tokens.c
-        ${LH_LIB_SRC_PATH}/core/compress/deflate/reader.c
-        ${LH_LIB_SRC_PATH}/core/compress/gzip.c
-        ${LH_LIB_SRC_PATH}/core/compress/gzip/reader.c
-        ${LH_LIB_SRC_PATH}/core/compress/gzip/header/decoder.c
 
         ${LH_LIB_SRC_PATH}/core/net/ip.c
         ${LH_LIB_SRC_PATH}/core/net/port.c
@@ -570,6 +562,25 @@ if (LH_LIBRARY_OPTION_WEB AND LH_LIBRARY_OPTION_OS)
             ${LH_LIB_SRC_PATH}/os/web/app.c
             ${LH_LIB_SRC_PATH}/os/web/app/route.c
             ${LH_LIB_SRC_PATH}/os/web/app/stream/route.c
+    )
+endif ()
+
+# The deflate / gzip codec of lh/core/compress (LH_LIBRARY_OPTION_COMPRESS). Data like
+# the rest of the core, but its 32 KB window does not fit a 16-bit address space, so a
+# target like the 6502 leaves it out. The web host serves gzip and needs it.
+if (LH_LIBRARY_OPTION_WEB AND NOT LH_LIBRARY_OPTION_COMPRESS)
+    message(FATAL_ERROR "LH_LIBRARY_OPTION_WEB needs LH_LIBRARY_OPTION_COMPRESS: the web host serves gzip")
+endif ()
+if (LH_LIBRARY_OPTION_COMPRESS)
+    list(APPEND LH_LIB_SOURCES
+        ${LH_LIB_SRC_PATH}/core/compress/deflate.c
+        ${LH_LIB_SRC_PATH}/core/compress/deflate/encoder.c
+        ${LH_LIB_SRC_PATH}/core/compress/deflate/matcher.c
+        ${LH_LIB_SRC_PATH}/core/compress/deflate/tokens.c
+        ${LH_LIB_SRC_PATH}/core/compress/deflate/reader.c
+        ${LH_LIB_SRC_PATH}/core/compress/gzip.c
+        ${LH_LIB_SRC_PATH}/core/compress/gzip/reader.c
+        ${LH_LIB_SRC_PATH}/core/compress/gzip/header/decoder.c
     )
 endif ()
 

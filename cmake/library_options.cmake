@@ -217,8 +217,17 @@ set_property(CACHE LH_LIBRARY_OPTION_LTO PROPERTY STRINGS OFF ON FAT)
 #          SSE2/AVX2, L3-sized non-temporal stores. No libc call.
 #   LIBC — the C library's memcpy / memmove / memset, wrapped to keep lh's
 #          contract (null checks, dst + n return). Compiles the own tiers out.
-#   AUTO — (default) currently OWN everywhere. A per-platform pick is pending
-#          measurements through lh's own callers, not just raw memcpy:
+#   AUTO — (default) LIBC on the 6502 (llvm-mos), OWN everywhere else. The
+#          rest of the per-platform pick is pending measurements through lh's
+#          own callers, not just raw memcpy:
+#            6502 (llvm-mos, NES): the own tiers fall back to the word kernel,
+#              which buys nothing on 8-bit registers and costs code:
+#              lh_memory_std_set is 124 bytes against llvm-mos's 34-byte
+#              memset, and a copy inlined into nesgfx's VRAM queue push grew it
+#              from 164 to 284 bytes. Through nesgfx's 11 NROM images (2026-12-02)
+#              OWN added 77-273 bytes each and overflowed one cartridge; LIBC
+#              left every image exactly the size it had on nesgfx's own
+#              memcpy / memset.
 #            MSVC x64: raw vcruntime memcpy beat lh 1.3x-2.4x at 128B-8KB on
 #              a Ryzen 7 5700U, yet LIBC made lh slower on an i7-3770K
 #              (copy 64-256B 1.4x-2x, vector_push_back 1.6x-1.9x).
@@ -279,6 +288,23 @@ option(LH_LIBRARY_OPTION_SQL_SQLITE
 option(LH_LIBRARY_OPTION_WEB
         "Compile the web host (lh/os/web)."
         OFF)
+
+# -----------------------------------------------------------------------------
+# Option: LH_LIBRARY_OPTION_COMPRESS
+#
+# The deflate / gzip codec of lh/core/compress (include/lh/core/compress/deflate.h,
+# gzip.h): the encoder, the decoder and the gzip framing.
+#
+#   ON  — compile it (default).
+#   OFF — leave it out: a 16-bit target (the 6502 of llvm-mos) cannot hold its
+#         32 KB window in one object, and a program that compresses nothing
+#         does not need it.
+#
+# LH_LIBRARY_OPTION_WEB needs it ON: the web host serves gzip.
+# -----------------------------------------------------------------------------
+option(LH_LIBRARY_OPTION_COMPRESS
+        "Compile the lh/core/compress deflate / gzip codec."
+        ON)
 
 # -----------------------------------------------------------------------------
 # Option: LH_LIBRARY_OPTION_JS

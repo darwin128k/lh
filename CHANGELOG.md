@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- `LH_LIBRARY_OPTION_COMPRESS` (default `ON`) builds the deflate / gzip codec of
+  `lh/core/compress`; `OFF` leaves it, its tests and its bench out. A 16-bit
+  target needs it off: the codec's 32 KB window does not fit a 16-bit address
+  space in one object. `LH_LIBRARY_OPTION_WEB` requires it (the web host serves
+  gzip), and the configure step says so. With it off and
+  `LH_LIBRARY_OPTION_ATOMIC=CRITICAL`, the whole lh archive builds for the 6502.
+- `LH_LIBRARY_OPTION_MEMORY_STD_BACKEND=AUTO` picks `LIBC` on the 6502
+  (llvm-mos, told by the compiler's `__mos__`) and `OWN` everywhere else, as
+  before. Without SIMD the own tiers fall back to the word kernel, which buys
+  nothing on 8-bit registers and costs code: `lh_memory_std_set` is 124 bytes
+  there against llvm-mos's 34-byte `memset`. Measured through nesgfx's 11 NROM
+  images: `OWN` added 77–273 bytes each and overflowed one cartridge, `LIBC`
+  left every image the size it had on nesgfx's own `memcpy` / `memset`. The
+  contract of `lh_memory_std_*` (checks, `dst + n` result) is the same either
+  way.
 - `lh_usize_t` / `lh_ssize_t` on a 16-bit target (`LH_COMPILER_ARCH_16`) are
   `unsigned int` / `int`, as wide as a pointer; the `LH_USIZE_T_*` /
   `LH_SSIZE_T_*` limits follow. Outside Windows they were `unsigned long` /
