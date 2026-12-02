@@ -2,8 +2,7 @@
 
 #include <lh/ui/button.h>
 
-#include <lh/core/util/addr.h>
-#include <lh/core/math.h>
+#include <lh/ui/box.h>
 
 static const lh_ui_object_class_t lh_ui_button_class = {lh_ui_button_paint,
                                                         lh_null,
@@ -82,76 +81,15 @@ lh_ui_button_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
 {
     const lh_ui_button_t *self = (const lh_ui_button_t *)object;
     const lh_ui_style_t *style = lh_ui_object_get_style(object);
-    lh_ui_style_state_t state = lh_ui_object_get_style_state(object, focused);
     lh_ui_rect_t content;
-    lh_s32_t x;
-    lh_s32_t y;
-    lh_u16_t horizontal, vertical;
-    lh_u8_t padding_top, padding_right, padding_bottom, padding_left;
-    lh_s8_t shadow_x, shadow_y;
-    lh_u32_t foreground, background;
-    lh_u32_t shadow_color;
-    lh_u8_t border_width;
-    lh_u32_t border_color;
+    lh_u32_t foreground;
 
-    if (style == lh_null)
+    if (!lh_ui_box_try_paint_object(painter, object, bounds, focused, &content))
     {
         return;
     }
-    lh_ui_style_get_colors(style, state, &foreground, &background);
-    lh_ui_style_get_padding(style, &padding_top, &padding_right, &padding_bottom, &padding_left);
-    lh_ui_style_get_shadow(style, &shadow_x, &shadow_y, &shadow_color);
-    lh_ui_style_get_border(style, &border_width, &border_color);
-    lh_ui_painter_draw_shadow(painter, bounds, shadow_x, shadow_y, shadow_color);
-    x = (lh_s32_t)lh_ui_rect_get_x(bounds) + padding_left;
-    y = (lh_s32_t)lh_ui_rect_get_y(bounds) + padding_top;
-    if (background != 0)
-    {
-        if (border_width == 0 || (border_color & 0xFFu) == 0)
-        {
-            lh_ui_painter_fill_rect(painter, bounds, background);
-        }
-    }
-    if (border_width != 0 && (border_color & 0xFFu) != 0)
-    {
-        lh_u16_t width = lh_ui_rect_get_width(bounds);
-        lh_u16_t height = lh_ui_rect_get_height(bounds);
-        lh_u16_t edge_x = width < border_width ? width : border_width;
-        lh_u16_t edge_y = height < border_width ? height : border_width;
-        lh_u16_t inner_width = width > edge_x * 2u ? (lh_u16_t)(width - edge_x * 2u) : 0;
-        lh_u16_t inner_height = height > edge_y * 2u ? (lh_u16_t)(height - edge_y * 2u) : 0;
-        lh_s16_t left = lh_ui_rect_get_x(bounds);
-        lh_s16_t top = lh_ui_rect_get_y(bounds);
-        lh_ui_rect_t edge;
-
-        lh_ui_rect_set(&edge, left, top, width, edge_y);
-        lh_ui_painter_fill_rect(painter, &edge, border_color);
-        lh_ui_rect_set(&edge, left, (lh_s16_t)(top + height - edge_y), width, edge_y);
-        lh_ui_painter_fill_rect(painter, &edge, border_color);
-        lh_ui_rect_set(&edge, left, (lh_s16_t)(top + edge_y), edge_x, inner_height);
-        lh_ui_painter_fill_rect(painter, &edge, border_color);
-        lh_ui_rect_set(&edge, (lh_s16_t)(left + width - edge_x), (lh_s16_t)(top + edge_y), edge_x,
-                       inner_height);
-        lh_ui_painter_fill_rect(painter, &edge, border_color);
-        if (background != 0)
-        {
-            lh_ui_rect_set(&content, (lh_s16_t)(left + edge_x), (lh_s16_t)(top + edge_y),
-                           inner_width, inner_height);
-            lh_ui_painter_fill_rect(painter, &content, background);
-        }
-    }
-
-    horizontal = (lh_u16_t)padding_left + padding_right;
-    vertical = (lh_u16_t)padding_top + padding_bottom;
-    x = lh_math_clamp(x, LH_S16_T_MIN, LH_S16_T_MAX);
-    y = lh_math_clamp(y, LH_S16_T_MIN, LH_S16_T_MAX);
-    lh_ui_rect_set(&content, (lh_s16_t)x, (lh_s16_t)y,
-                   lh_ui_rect_get_width(bounds) > horizontal
-                       ? (lh_u16_t)(lh_ui_rect_get_width(bounds) - horizontal)
-                       : 0,
-                   lh_ui_rect_get_height(bounds) > vertical
-                       ? (lh_u16_t)(lh_ui_rect_get_height(bounds) - vertical)
-                       : 0);
+    lh_ui_style_get_colors(style, lh_ui_object_get_style_state(object, focused), &foreground,
+                           lh_null);
     lh_ui_painter_draw_text(painter, &content, lh_ui_button_get_text(self),
                             lh_ui_button_get_length(self), lh_ui_style_resolve_font(style),
                             foreground, lh_ui_style_resolve_align(style));

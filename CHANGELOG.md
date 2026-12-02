@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The box of an object.** New `lh/ui/box.h`: the shadow, background and border
+  of an object, painted from its style once instead of by each widget its own way.
+  Bricks: `lh_ui_box_get_inner` (the rectangle inside a border),
+  `lh_ui_box_get_content` (the rectangle inside the style's padding),
+  `lh_ui_box_paint_border` (four edges that do not overlap), `lh_ui_box_paint`
+  (shadow, background, border from a style) and `lh_ui_box_try_paint_object` (an
+  object's own style, state and shadow flag). New
+  `lh_ui_object_is_style_shadow_enabled`. The button and the label paint their box
+  through it: the button's pixels are the same to the byte (3888 frames of styles
+  compared), and a label now draws the border its style sets, which it ignored.
+
 - **An opaque image is laid by stores alone.** `lh_ui_image_t` has a new field,
   `opaque` (`lh_ui_image_is_opaque`, `lh_ui_image_set_opaque`), which the new
   `lh_ui_image_detect_opaque` fills by looking at the pixels once through the new

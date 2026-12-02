@@ -262,6 +262,15 @@ lh_ui_object_is_focusable(const lh_ui_object_t *self);
 lh_bool_t
 lh_ui_object_is_collapsed(const lh_ui_object_t *self);
 
+/**
+ * @brief Whether the object's box casts its style's shadow
+ *        (::lh_ui_object_set_style_shadow_enabled).
+ *
+ * @param self Not ::lh_null.
+ */
+lh_bool_t
+lh_ui_object_is_style_shadow_enabled(const lh_ui_object_t *self);
+
 /** @brief Whether the scene currently reports a pointer over this object. @param self Not
  * ::lh_null. */
 lh_bool_t

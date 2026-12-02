@@ -1,0 +1,231 @@
+/**
+ * @file box.cpp
+ * @brief Tests for `lh/ui/box.h`: the rectangles a border and a padding leave, the
+ *        border's four edges, the box painted from a style, and an object's box.
+ */
+
+#include <lh/ui/box.h>
+#include <lh/ui/painter/soft.h>
+
+#include <gtest/gtest.h>
+
+#include <vector>
+
+namespace
+{
+
+/* A software painter over a small ARGB buffer, cleared to opaque black. */
+struct canvas
+{
+    std::vector<lh_u32_t> pixels;
+    lh_ui_painter_soft_t soft{};
+    lh_ui_painter_t painter{};
+    lh_u16_t width;
+
+    canvas(lh_u16_t w, lh_u16_t h) : pixels(static_cast<size_t>(w) * h, 0xFF000000U), width(w)
+    {
+        lh_ui_painter_soft_init(&soft, pixels.data(), w, h, w);
+        lh_ui_painter_soft_bind(&soft, &painter);
+    }
+
+    lh_u32_t
+    at(int x, int y) const
+    {
+        return pixels[static_cast<size_t>(y) * width + static_cast<size_t>(x)];
+    }
+};
+
+lh_ui_rect_t
+rect(int x, int y, int w, int h)
+{
+    lh_ui_rect_t out;
+    lh_ui_rect_set(&out, static_cast<lh_s16_t>(x), static_cast<lh_s16_t>(y),
+                   static_cast<lh_u16_t>(w), static_cast<lh_u16_t>(h));
+    return out;
+}
+
+void
+expect_rect(const lh_ui_rect_t &r, int x, int y, int w, int h)
+{
+    EXPECT_EQ(lh_ui_rect_get_x(&r), x);
+    EXPECT_EQ(lh_ui_rect_get_y(&r), y);
+    EXPECT_EQ(lh_ui_rect_get_width(&r), w);
+    EXPECT_EQ(lh_ui_rect_get_height(&r), h);
+}
+
+} // namespace
+
+TEST(lh_ui_box, the_inner_rectangle_is_the_box_less_its_border)
+{
+    const lh_ui_rect_t box = rect(10, 20, 30, 8);
+    lh_ui_rect_t inner;
+
+    lh_ui_box_get_inner(&box, 0U, &inner);
+    expect_rect(inner, 10, 20, 30, 8);
+    lh_ui_box_get_inner(&box, 2U, &inner);
+    expect_rect(inner, 12, 22, 26, 4);
+    /* Wider than half the height: nothing left down, the sides still come in. */
+    lh_ui_box_get_inner(&box, 5U, &inner);
+    expect_rect(inner, 15, 25, 20, 0);
+    /* Wider than the box: each edge stops at the box. */
+    lh_ui_box_get_inner(&box, 40U, &inner);
+    expect_rect(inner, 40, 28, 0, 0);
+}
+
+TEST(lh_ui_box, the_content_is_the_box_less_the_padding_of_the_style)
+{
+    const lh_ui_rect_t box = rect(10, 20, 30, 8);
+
+    lh_ui_style_t style;
+    lh_ui_style_init(&style);
+    lh_ui_style_set_padding(&style, 1U, 2U, 3U, 4U);
+    lh_ui_rect_t content;
+    lh_ui_box_get_content(&box, &style, &content);
+    expect_rect(content, 14, 21, 24, 4);
+    /* Padding wider than the box leaves it empty. */
+    lh_ui_style_set_padding(&style, 5U, 20U, 5U, 20U);
+    lh_ui_box_get_content(&box, &style, &content);
+    expect_rect(content, 30, 25, 0, 0);
+    /* A corner past the 16-bit range stops at its end. */
+    const lh_ui_rect_t far = rect(32760, 32760, 100, 100);
+
+    lh_ui_style_set_padding(&style, 10U, 0U, 0U, 10U);
+    lh_ui_box_get_content(&far, &style, &content);
+    expect_rect(content, 32767, 32767, 90, 90);
+}
+
+/* A translucent border is laid once on every pixel of it -- the four edges do not
+   overlap -- and nothing inside or outside is touched. */
+TEST(lh_ui_box, the_border_lays_each_of_its_pixels_once)
+{
+    canvas c(12U, 10U);
+    const lh_ui_rect_t box = rect(1, 1, 10, 8);
+
+    lh_ui_box_paint_border(&c.painter, &box, 2U, 0xFFFFFF80U);
+    const lh_u32_t once = c.at(1, 1);
+
+    EXPECT_NE(once, 0xFF000000U);
+    for (int y = 0; y < 10; ++y)
+    {
+        for (int x = 0; x < 12; ++x)
+        {
+            const bool in_box = x >= 1 && x < 11 && y >= 1 && y < 9;
+            const bool inside = x >= 3 && x < 9 && y >= 3 && y < 7;
+
+            EXPECT_EQ(c.at(x, y), in_box && !inside ? once : 0xFF000000U) << x << "," << y;
+        }
+    }
+}
+
+TEST(lh_ui_box, a_border_of_no_width_paints_nothing)
+{
+    canvas c(4U, 4U);
+    const lh_ui_rect_t box = rect(0, 0, 4, 4);
+
+    lh_ui_box_paint_border(&c.painter, &box, 0U, 0xFFFFFFFFU);
+    for (const lh_u32_t pixel : c.pixels)
+    {
+        EXPECT_EQ(pixel, 0xFF000000U);
+    }
+}
+
+/* Without a visible border the background fills the box; under one it fills only
+   the inside, so a translucent border is not laid over it; a background of 0 paints
+   nothing. */
+TEST(lh_ui_box, the_background_fills_the_box_or_the_inside_of_its_border)
+{
+    const lh_ui_rect_t box = rect(0, 0, 6, 6);
+
+    lh_ui_style_t style;
+    lh_ui_style_init(&style);
+    lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFU, 0x102030FFU);
+    {
+        canvas c(6U, 6U);
+
+        lh_ui_box_paint(&c.painter, &box, &style, LH_UI_STYLE_STATE_NORMAL, lh_bool_false);
+        EXPECT_EQ(c.at(0, 0), 0xFF102030U);
+        EXPECT_EQ(c.at(5, 5), 0xFF102030U);
+    }
+    lh_ui_style_set_border(&style, 1U, 0xA0B0C080U);
+    {
+        canvas c(6U, 6U);
+
+        lh_ui_box_paint(&c.painter, &box, &style, LH_UI_STYLE_STATE_NORMAL, lh_bool_false);
+        EXPECT_EQ(c.at(2, 2), 0xFF102030U);
+        /* The border over black, not over the background. */
+        canvas border_alone(6U, 6U);
+
+        lh_ui_box_paint_border(&border_alone.painter, &box, 1U, 0xA0B0C080U);
+        EXPECT_EQ(c.at(0, 0), border_alone.at(0, 0));
+    }
+    /* A border colour with no alpha is no border: the background fills the box. */
+    lh_ui_style_set_border(&style, 1U, 0xA0B0C000U);
+    {
+        canvas c(6U, 6U);
+
+        lh_ui_box_paint(&c.painter, &box, &style, LH_UI_STYLE_STATE_NORMAL, lh_bool_false);
+        EXPECT_EQ(c.at(0, 0), 0xFF102030U);
+    }
+    lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFU, 0U);
+    {
+        canvas c(6U, 6U);
+
+        lh_ui_box_paint(&c.painter, &box, &style, LH_UI_STYLE_STATE_NORMAL, lh_bool_false);
+        for (const lh_u32_t pixel : c.pixels)
+        {
+            EXPECT_EQ(pixel, 0xFF000000U);
+        }
+    }
+}
+
+TEST(lh_ui_box, the_shadow_is_painted_only_when_asked)
+{
+    const lh_ui_rect_t box = rect(0, 0, 4, 4);
+
+    lh_ui_style_t style;
+    lh_ui_style_init(&style);
+    lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFU, 0U);
+    lh_ui_style_set_shadow(&style, 2, 2, 0xFFFFFFFFU);
+    canvas without(8U, 8U);
+    canvas with(8U, 8U);
+
+    lh_ui_box_paint(&without.painter, &box, &style, LH_UI_STYLE_STATE_NORMAL, lh_bool_false);
+    lh_ui_box_paint(&with.painter, &box, &style, LH_UI_STYLE_STATE_NORMAL, lh_bool_true);
+    EXPECT_EQ(without.at(5, 5), 0xFF000000U);
+    EXPECT_NE(with.at(5, 5), 0xFF000000U);
+}
+
+/* An object's box: its own style, state and shadow flag; the content rectangle comes
+   back. An object with no style paints nothing and leaves the rectangle alone. */
+TEST(lh_ui_box, an_object_paints_its_box_from_its_own_style_and_state)
+{
+    const lh_ui_rect_t box = rect(0, 0, 6, 6);
+    lh_ui_rect_t content = rect(9, 9, 9, 9);
+
+    lh_ui_object_t object;
+    lh_ui_object_init(&object, &box);
+    {
+        canvas c(6U, 6U);
+
+        EXPECT_FALSE(
+            lh_ui_box_try_paint_object(&c.painter, &object, &box, lh_bool_false, &content));
+        expect_rect(content, 9, 9, 9, 9);
+        EXPECT_EQ(c.at(0, 0), 0xFF000000U);
+    }
+    lh_ui_style_t style;
+    lh_ui_style_init(&style);
+    lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFU, 0x102030FFU);
+    lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_FOCUSED, 0xFFFFFFFFU, 0x405060FFU);
+    lh_ui_style_set_padding(&style, 1U, 1U, 1U, 1U);
+    lh_ui_object_set_style(&object, &style);
+    {
+        canvas c(6U, 6U);
+
+        EXPECT_TRUE(lh_ui_box_try_paint_object(&c.painter, &object, &box, lh_bool_true, &content));
+        expect_rect(content, 1, 1, 4, 4);
+        EXPECT_EQ(c.at(0, 0), 0xFF405060U);
+    }
+    EXPECT_FALSE(lh_ui_object_is_style_shadow_enabled(&object));
+    lh_ui_object_set_style_shadow_enabled(&object, lh_bool_true);
+    EXPECT_TRUE(lh_ui_object_is_style_shadow_enabled(&object));
+}

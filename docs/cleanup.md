@@ -29,6 +29,18 @@ decides whether to keep it. Its tests leave fields of the painter and class
 tables unset (`-Wmissing-field-initializers`) and are named `<area>_<what>`
 rather than after the brick.
 
+**Every widget paints its own box.** The shadow, background, border and padding
+of an object come from its style, but each widget's paint callback read and drew
+them itself, each its own way: only the button drew the border, only the button,
+the panel and the window the shadow (the panel through fields of its own beside
+the style's), and seven files took the padding off by hand. `lh/ui/box.h`
+(2026-12-02) paints the box once, from the style; the button and the label paint
+through it (`lh_ui_box_try_paint_object`), the button's words the same to the
+byte, the label now drawing its style's border too. Left: the check box, the
+slider, the progress bar, the panel, the window, the keyboard, the text block and
+the input field, one at a time; then the scene paints every object's box itself
+and a widget draws only its content.
+
 **The plan.** Bring it to the rules a step at a time, every step checked by
 `lh_test_ui`, `example/ui_window.c` and the painter bench
 (`bench/src/lh/ui/painter/soft.cpp`); nesgfx is frozen and no longer a check:

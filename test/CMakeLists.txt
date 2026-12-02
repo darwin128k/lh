@@ -230,6 +230,7 @@ lh_add_test_core(lh_test_hash
 set(LH_TEST_UI_SOURCES
         ${LH_TEST_SRC_PATH}/lh/ui/animation.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/animation/ease.cpp
+        ${LH_TEST_SRC_PATH}/lh/ui/box.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/button.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/canvas.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/checkbox.cpp

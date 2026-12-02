@@ -579,6 +579,7 @@ if (LH_LIBRARY_OPTION_UI)
     list(APPEND LH_LIB_SOURCES
             ${LH_LIB_SRC_PATH}/ui/animation.c
             ${LH_LIB_SRC_PATH}/ui/animation/ease.c
+            ${LH_LIB_SRC_PATH}/ui/box.c
             ${LH_LIB_SRC_PATH}/ui/button.c
             ${LH_LIB_SRC_PATH}/ui/canvas.c
             ${LH_LIB_SRC_PATH}/ui/checkbox.c

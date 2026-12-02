@@ -402,6 +402,12 @@ lh_ui_object_is_collapsed(const lh_ui_object_t *self)
 }
 
 lh_bool_t
+lh_ui_object_is_style_shadow_enabled(const lh_ui_object_t *self)
+{
+    return (lh_bool_t)((lh_ui_object_get_flags(self) & LH_UI_OBJECT_STYLE_SHADOW) != 0);
+}
+
+lh_bool_t
 lh_ui_object_is_hovered(const lh_ui_object_t *self)
 {
     return (lh_bool_t)((lh_ui_object_get_flags(self) & LH_UI_OBJECT_HOVERED) != 0);
