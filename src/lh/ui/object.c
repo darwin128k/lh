@@ -5,9 +5,6 @@
 #define LH_UI_OBJECT_STATE_LAYOUT_DIRTY ((lh_u8_t)1u)
 #define LH_UI_OBJECT_STATE_LOCAL_STYLE ((lh_u8_t)2u)
 
-static void
-lh_ui_object_set_bounds_value(lh_ui_object_t *self, const lh_ui_rect_t *bounds);
-
 lh_ui_damage_t *
 lh_ui_object_get_tree_damage(const lh_ui_object_t *self)
 {
@@ -19,7 +16,7 @@ lh_ui_object_get_tree_damage(const lh_ui_object_t *self)
     return root->damage;
 }
 
-static void
+void
 lh_ui_object_mark_local_paint_bounds(lh_ui_damage_t *damage, const lh_ui_rect_t *local_bounds,
                                      lh_s32_t origin_x, lh_s32_t origin_y)
 {
@@ -55,8 +52,8 @@ lh_ui_object_get_paint_bounds(const lh_ui_object_t *self, lh_ui_rect_t *bounds)
                    (lh_u16_t)width, (lh_u16_t)height);
 }
 
-static void
-lh_ui_object_invalidate_impl(const lh_ui_object_t *self)
+void
+lh_ui_object_invalidate(const lh_ui_object_t *self)
 {
     const lh_ui_object_t *current;
     lh_ui_damage_t *damage = lh_ui_object_get_tree_damage(self);
@@ -90,12 +87,6 @@ lh_ui_object_invalidate_impl(const lh_ui_object_t *self)
     }
     lh_ui_object_get_paint_bounds(self, &bounds);
     lh_ui_object_mark_local_paint_bounds(damage, &bounds, x, y);
-}
-
-void
-lh_ui_object_invalidate(const lh_ui_object_t *self)
-{
-    lh_ui_object_invalidate_impl(self);
 }
 
 void
@@ -238,7 +229,7 @@ lh_ui_object_set_paint_outsets(lh_ui_object_t *self, lh_u8_t top, lh_u8_t right,
     lh_ui_object_invalidate(self);
 }
 
-static void
+void
 lh_ui_object_update_style_shadow(lh_ui_object_t *self)
 {
     lh_s8_t x = 0, y = 0;
@@ -459,7 +450,7 @@ lh_ui_object_set_layout_bounds(lh_ui_object_t *self, const lh_ui_rect_t *bounds)
     lh_ui_object_invalidate(self);
 }
 
-static void
+void
 lh_ui_object_set_bounds_value(lh_ui_object_t *self, const lh_ui_rect_t *bounds)
 {
     lh_ui_rect_set(&self->bounds, lh_ui_rect_get_x(bounds), lh_ui_rect_get_y(bounds),

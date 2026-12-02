@@ -14,10 +14,8 @@
 #ifndef LH_UI_LINEAR_LAYOUT_H
 #define LH_UI_LINEAR_LAYOUT_H
 
-#include <lh/ui/layout/direction.h>
-#include <lh/ui/layout/alignment.h>
 #include <lh/ui/linear/layout/fields.h>
-#include <lh/ui/object.h>
+#include <lh/ui/linear/layout/place/state.h>
 
 typedef struct lh_ui_linear_layout
 {
@@ -129,6 +127,50 @@ lh_ui_linear_layout_set_main_alignment(lh_ui_linear_layout_t *self,
 void
 lh_ui_linear_layout_set_padding(lh_ui_linear_layout_t *self, lh_u16_t top, lh_u16_t right,
                                 lh_u16_t bottom, lh_u16_t left);
+
+/**
+ * @brief The part of @p amount a child of @p weight gets out of @p total_weight,
+ *        without overflow (`amount * weight / total_weight`, split); 0 when the
+ *        total weight is 0.
+ */
+lh_u32_t
+lh_ui_linear_layout_get_share(lh_u32_t amount, lh_u8_t weight, lh_u32_t total_weight);
+
+/**
+ * @brief Settle how much of @p amount the growing (or shrinking) children can take:
+ *        children whose limits cap them are taken out with what they can hold, and
+ *        @p amount and @p total_weight are left for the rest.
+ * @param object       The layout's object.
+ * @param horizontal   Along the width.
+ * @param growing      Growing (free space) or shrinking (deficit).
+ * @param amount       In: the space to share; out: what is left after the capped ones.
+ * @param total_weight In: the weights; out: the weight of the children left.
+ */
+void
+lh_ui_linear_layout_prepare_allocation(const lh_ui_object_t *object, lh_bool_t horizontal,
+                                       lh_bool_t growing, lh_u32_t *amount, lh_u32_t *total_weight);
+
+/**
+ * @brief Place the children one by one with grow, shrink, limits and alignment
+ *        applied. @param state The measured pass.
+ */
+void
+lh_ui_linear_layout_place_children_complex(const lh_ui_linear_layout_place_state_t *state);
+
+/**
+ * @brief Place the children when none grows, shrinks or has limits: each at its
+ *        preferred size, the cursor advancing by it and the gap.
+ *        @param state The measured pass.
+ */
+void
+lh_ui_linear_layout_place_children_simple(const lh_ui_linear_layout_place_state_t *state);
+
+/**
+ * @brief Place the children of a measured pass: the simple path when it applies,
+ *        the complex one otherwise. @param state The measured pass.
+ */
+void
+lh_ui_linear_layout_place_children(const lh_ui_linear_layout_place_state_t *state);
 
 LH_COMPILER_EXTERN_C_END
 

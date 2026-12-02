@@ -68,6 +68,30 @@ lh_ui_image_view_init(lh_ui_image_view_t *self, const lh_ui_rect_t *bounds, lh_u
 void
 lh_ui_image_view_set_image(lh_ui_image_view_t *self, lh_u16_t image);
 
+/**
+ * @brief Class slot `paint` of a stretching image view: the image fills @p bounds,
+ *        whatever its proportions.
+ * @param object  The image view's object.
+ * @param painter The painter.
+ * @param bounds  Where the object is, in scene pixels.
+ * @param focused Ignored.
+ */
+void
+lh_ui_image_view_paint_stretch(const lh_ui_object_t *object, lh_ui_painter_t *painter,
+                               const lh_ui_rect_t *bounds, lh_bool_t focused);
+
+/**
+ * @brief Class slot `paint` of a containing image view: the image is scaled to fit
+ *        @p bounds whole, keeping its proportions, and centred.
+ * @param object  The image view's object.
+ * @param painter The painter.
+ * @param bounds  Where the object is, in scene pixels.
+ * @param focused Ignored.
+ */
+void
+lh_ui_image_view_paint_contain(const lh_ui_object_t *object, lh_ui_painter_t *painter,
+                               const lh_ui_rect_t *bounds, lh_bool_t focused);
+
 LH_COMPILER_EXTERN_C_END
 
 #endif

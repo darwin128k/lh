@@ -457,6 +457,113 @@ lh_ui_scene_paint_region(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
 lh_bool_t
 lh_ui_scene_try_move_focus(lh_ui_scene_t *self, lh_u8_t direction);
 
+/**
+ * @brief Whether every scroll scope from @p object up to the root can scroll it into
+ *        view: no ancestor stops a reveal.
+ * @param self   The scene.
+ * @param object Not ::lh_null.
+ */
+lh_bool_t
+lh_ui_scene_is_revealable(const lh_ui_scene_t *self, const lh_ui_object_t *object);
+
+/**
+ * @brief Whether @p object is @p subtree or below it.
+ * @param subtree The root of the subtree.
+ * @param object  The object; ::lh_null is in no subtree.
+ */
+lh_bool_t
+lh_ui_scene_is_in_subtree(const lh_ui_object_t *subtree, const lh_ui_object_t *object);
+
+/**
+ * @brief The absolute bounds of @p object and the part of them every ancestor lets
+ *        through, inside @p viewport; with @p local_visual, that box (relative to the
+ *        object) stands for the object's own bounds — a shadow that reaches past them.
+ * @param self         The scene.
+ * @param object       Not ::lh_null.
+ * @param viewport     The visible area.
+ * @param local_visual A box relative to the object, or ::lh_null for its bounds.
+ * @param bounds       Receives the absolute bounds.
+ * @param clip         Receives the visible part.
+ * @return ::lh_bool_false when nothing of it is visible.
+ */
+lh_bool_t
+lh_ui_scene_try_get_visual_clip(const lh_ui_scene_t *self, const lh_ui_object_t *object,
+                                const lh_ui_rect_t *viewport, const lh_ui_rect_t *local_visual,
+                                lh_ui_rect_t *bounds, lh_ui_rect_t *clip);
+
+/**
+ * @brief Call @p paint for @p object, through the scene's paint dispatcher when one is
+ *        set (::lh_ui_scene_set_paint_dispatch), directly otherwise; nothing for no
+ *        paint.
+ * @param scene   The scene.
+ * @param paint   The object's paint slot, or ::lh_null.
+ * @param object  The object.
+ * @param painter The painter.
+ * @param bounds  Where the object is, in scene pixels.
+ * @param focused Whether it has the focus.
+ */
+void
+lh_ui_scene_invoke_paint(const lh_ui_scene_t *scene, lh_ui_object_paint_cb paint,
+                         const lh_ui_object_t *object, lh_ui_painter_t *painter,
+                         const lh_ui_rect_t *bounds, lh_bool_t focused);
+
+/**
+ * @brief @p parent_opacity multiplied by the opacity of @p object's style (rounded);
+ *        @p parent_opacity itself for an object with no style.
+ * @param object         The object.
+ * @param parent_opacity 0..255.
+ * @return 0..255.
+ */
+lh_u8_t
+lh_ui_scene_get_composite_opacity(const lh_ui_object_t *object, lh_u8_t parent_opacity);
+
+/**
+ * @brief The opacity of @p object and every ancestor multiplied together
+ *        (::lh_ui_scene_get_composite_opacity from the object up).
+ * @param object The object; 255 for ::lh_null.
+ * @return 0..255.
+ */
+lh_u8_t
+lh_ui_scene_get_ancestor_opacity(const lh_ui_object_t *object);
+
+/**
+ * @brief Make @p target the object pointer @p pointer_id hovers: the one before it and
+ *        @p target are invalidated when they change.
+ * @param self       The scene.
+ * @param pointer_id The pointer.
+ * @param target     The object under it, or ::lh_null.
+ */
+void
+lh_ui_scene_set_hovered(lh_ui_scene_t *self, lh_u8_t pointer_id, lh_ui_object_t *target);
+
+/**
+ * @brief Forget the hovered object when pointer @p pointer_id is the one hovering, and
+ *        invalidate it.
+ * @param self       The scene.
+ * @param pointer_id The pointer that left.
+ */
+void
+lh_ui_scene_clear_hovered(lh_ui_scene_t *self, lh_u8_t pointer_id);
+
+/**
+ * @brief Mark pointer slot @p slot pressed or released, and invalidate its target when
+ *        the object's pressed look changes with it.
+ * @param self    The scene.
+ * @param slot    A pointer slot, below ::LH_UI_SCENE_POINTER_CAPACITY.
+ * @param pressed The new state.
+ */
+void
+lh_ui_scene_set_pointer_pressed(lh_ui_scene_t *self, lh_u8_t slot, lh_bool_t pressed);
+
+/**
+ * @brief Hand a cancel action to the cancel slots from the focused object (or the focus
+ *        scope, or the root) up to the focus scope, until one takes it.
+ * @param self The scene.
+ * @return ::lh_bool_true when a slot took it.
+ */
+lh_bool_t
+lh_ui_scene_try_cancel_scope(lh_ui_scene_t *self);
+
 LH_COMPILER_EXTERN_C_END
 
 #endif

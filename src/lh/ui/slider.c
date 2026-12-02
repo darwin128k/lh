@@ -1,16 +1,6 @@
 /** @file slider.c @brief Range slider with semantic-key and pointer support. */
 #include <lh/ui/slider.h>
 
-#include <lh/ui/scene.h>
-
-static lh_bool_t
-lh_ui_slider_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
-                     lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y);
-static lh_ui_object_t *
-lh_ui_slider_move_focus(lh_ui_object_t *scope, const lh_ui_object_t *focused, lh_u8_t direction);
-static lh_bool_t
-lh_ui_slider_direction(lh_ui_object_t *object, lh_u8_t direction);
-
 static const lh_ui_object_class_t lh_ui_slider_class = {lh_ui_slider_paint,
                                                         lh_null,
                                                         lh_null,
@@ -143,8 +133,8 @@ lh_ui_slider_set_changed(lh_ui_slider_t *self, lh_ui_slider_changed_cb callback,
     self->context = context;
 }
 
-static lh_u16_t
-lh_ui_slider_thumb_extent(lh_u16_t cross_extent)
+lh_u16_t
+lh_ui_slider_get_thumb_extent(lh_u16_t cross_extent)
 {
     if (cross_extent == 0)
     {
@@ -174,7 +164,7 @@ lh_ui_slider_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
 
     if (self->vertical)
     {
-        thumb = lh_ui_slider_thumb_extent(width);
+        thumb = lh_ui_slider_get_thumb_extent(width);
         travel = height > thumb ? height - thumb : 0;
         position = range == 0 ? 0 : current * travel / range;
         lh_u16_t thickness = width / 4;
@@ -199,7 +189,7 @@ lh_ui_slider_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
     }
     else
     {
-        thumb = lh_ui_slider_thumb_extent(height);
+        thumb = lh_ui_slider_get_thumb_extent(height);
         travel = width > thumb ? width - thumb : 0;
         position = range == 0 ? 0 : current * travel / range;
         lh_u16_t thickness = height / 4;
@@ -229,8 +219,8 @@ lh_ui_slider_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
     }
 }
 
-static lh_bool_t
-lh_ui_slider_direction(lh_ui_object_t *object, lh_u8_t direction)
+lh_bool_t
+lh_ui_slider_try_step(lh_ui_object_t *object, lh_u8_t direction)
 {
     lh_ui_slider_t *self = (lh_ui_slider_t *)object;
     lh_bool_t increase;
@@ -272,17 +262,17 @@ lh_ui_slider_direction(lh_ui_object_t *object, lh_u8_t direction)
     return lh_bool_true;
 }
 
-static lh_ui_object_t *
+lh_ui_object_t *
 lh_ui_slider_move_focus(lh_ui_object_t *scope, const lh_ui_object_t *focused, lh_u8_t direction)
 {
     if (focused != scope)
     {
         return lh_null;
     }
-    return lh_ui_slider_direction(scope, direction) ? scope : lh_null;
+    return lh_ui_slider_try_step(scope, direction) ? scope : lh_null;
 }
 
-static void
+void
 lh_ui_slider_set_from_pointer(lh_ui_scene_t *scene, lh_ui_slider_t *self, lh_s16_t x, lh_s16_t y)
 {
     lh_ui_rect_t bounds;
@@ -293,8 +283,8 @@ lh_ui_slider_set_from_pointer(lh_ui_scene_t *scene, lh_ui_slider_t *self, lh_s16
         return;
     }
     extent = self->vertical ? lh_ui_rect_get_height(&bounds) : lh_ui_rect_get_width(&bounds);
-    thumb = lh_ui_slider_thumb_extent(self->vertical ? lh_ui_rect_get_width(&bounds)
-                                                     : lh_ui_rect_get_height(&bounds));
+    thumb = lh_ui_slider_get_thumb_extent(self->vertical ? lh_ui_rect_get_width(&bounds)
+                                                         : lh_ui_rect_get_height(&bounds));
     travel = extent > thumb ? extent - thumb : 0;
     if (travel == 0)
     {
@@ -320,7 +310,7 @@ lh_ui_slider_set_from_pointer(lh_ui_scene_t *scene, lh_ui_slider_t *self, lh_s16
     lh_ui_slider_set_value(self, (lh_u16_t)value);
 }
 
-static lh_bool_t
+lh_bool_t
 lh_ui_slider_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
                      lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y)
 {

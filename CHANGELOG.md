@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- `lh/ui` has no `static` functions left: the 80 there were became public,
+  documented bricks in the header of their entity, or went.
+  - Forwarders were merged into what they forwarded to. `_invalidate_impl`,
+    `_arrange_impl`, `_measure_impl`, `lh_ui_scene_try_get_clip_internal`,
+    `lh_ui_list_focus_child_object` (the class table now uses
+    `lh_ui_scroll_view_focus_child`) and the three window `*_pointer_intercept`
+    hops are gone.
+  - The grid and the linear layout each had a copy of the limits of a child and
+    of a clamp. They now use one brick, `lh_ui_layout_constraints_get_limits`
+    (2 tests), and `lh_math_clamp`.
+  - The state of one placing pass of a linear layout is a type of its own:
+    `lh_ui_linear_layout_place_state_t`, in `lh/ui/linear/layout/place/state.h`
+    with its `fields.h`.
+  - The rest are public, named for what they return. For example:
+    - the painter metrics adapter's slots
+      (`lh_ui_painter_metrics_adapter_on_*`, `_bind_ops`);
+    - `lh_ui_scene_try_get_visual_clip`, `_get_composite_opacity`,
+      `_set_hovered`, `_try_cancel_scope`;
+    - `lh_ui_slider_try_step`, `_get_thumb_extent`;
+    - `lh_ui_text_field_is_printable_utf8`, `_get_previous_boundary`,
+      `_get_next_boundary`, `_get_visible_start`, `_remove`;
+    - `lh_ui_list_arrange_virtual`, `_get_virtual_extent`;
+    - `lh_ui_text_block_next_line`, `_measure_lines`, `_paint_lines`;
+    - `lh_ui_window_pointer`, `_close_pointer_route`, `_resizable_pointer`;
+    - `lh_ui_linear_layout_place_children`.
+  - `lh/ui/slider.h` and `lh/ui/window.h` now include `lh/ui/scene.h`.
+  - 199 `lh_test_ui` tests pass.
 - `lh/ui` no longer carries nesgfx's MMC3 code placement: the
   `#if LH_UI_CODE_BANKED` branches, the `LH_UI_CODE_*` / `LH_UI_DATA_BANK_*`
   attributes and each widget's placement macros, the bank-switching trampolines,

@@ -140,19 +140,13 @@ lh_ui_list_is_row(const lh_ui_object_t *row)
                        lh_ui_object_is_enabled(row));
 }
 
-static void
+void
 lh_ui_list_arrange_object(lh_ui_object_t *object)
 {
     lh_ui_scroll_view_apply((lh_ui_scroll_view_t *)object);
 }
 
-static void
-lh_ui_list_focus_child_object(lh_ui_object_t *scope, lh_ui_object_t *focused)
-{
-    lh_ui_scroll_view_focus_child(scope, focused);
-}
-
-static lh_bool_t
+lh_bool_t
 lh_ui_list_pointer_object(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
                           lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y)
 {
@@ -206,7 +200,7 @@ lh_ui_list_pointer_object(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_ob
                                                 action, pointer_id, x, y);
 }
 
-static lh_ui_object_t *
+lh_ui_object_t *
 lh_ui_list_move_focus_object(lh_ui_object_t *scope, const lh_ui_object_t *focused,
                              lh_u8_t direction)
 {
@@ -271,7 +265,7 @@ static const lh_ui_object_class_t lh_ui_list_class = {lh_null,
                                                       lh_ui_list_move_focus_object,
                                                       lh_ui_list_pointer_object,
                                                       lh_null,
-                                                      lh_ui_list_focus_child_object,
+                                                      lh_ui_scroll_view_focus_child,
                                                       lh_null,
                                                       lh_null,
                                                       lh_null};

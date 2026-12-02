@@ -221,6 +221,17 @@ void
 lh_ui_grid_layout_set_padding(lh_ui_grid_layout_t *self, lh_u16_t top, lh_u16_t right,
                               lh_u16_t bottom, lh_u16_t left);
 
+/**
+ * @brief The height of row @p row: its entry in the row height table when there is
+ *        one, @p default_height otherwise.
+ * @param self           The grid.
+ * @param row            The row.
+ * @param default_height The height without an entry.
+ */
+lh_u32_t
+lh_ui_grid_layout_get_row_height(const lh_ui_grid_layout_t *self, lh_u32_t row,
+                                 lh_u32_t default_height);
+
 LH_COMPILER_EXTERN_C_END
 
 #endif

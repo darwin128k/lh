@@ -5,7 +5,7 @@
 #define LH_UI_SCENE_REPEAT_DELAY 18
 #define LH_UI_SCENE_REPEAT_INTERVAL 4
 
-static lh_bool_t
+lh_bool_t
 lh_ui_scene_try_cancel_scope(lh_ui_scene_t *self)
 {
     const lh_ui_object_t *focused = lh_ui_scene_get_focused(self);

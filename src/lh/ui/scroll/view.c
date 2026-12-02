@@ -111,7 +111,7 @@ static const lh_ui_object_class_t lh_ui_scroll_view_class = {lh_null,
                                                              lh_null,
                                                              lh_null};
 
-static void
+void
 lh_ui_scroll_view_sync_children_offset(lh_ui_scroll_view_t *self)
 {
     lh_s16_t offset = (lh_s16_t)(0 - (lh_s32_t)self->scroll_offset);

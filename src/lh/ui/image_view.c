@@ -2,7 +2,7 @@
 
 #include <lh/ui/image_view.h>
 
-static void
+void
 lh_ui_image_view_paint_stretch(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                                const lh_ui_rect_t *bounds, lh_bool_t focused)
 {
@@ -11,7 +11,7 @@ lh_ui_image_view_paint_stretch(const lh_ui_object_t *object, lh_ui_painter_t *pa
                              lh_ui_image_view_get_image((const lh_ui_image_view_t *)object));
 }
 
-static void
+void
 lh_ui_image_view_paint_contain(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                                const lh_ui_rect_t *bounds, lh_bool_t focused)
 {

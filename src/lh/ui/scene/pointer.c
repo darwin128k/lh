@@ -2,7 +2,7 @@
 
 #include <lh/ui/scene.h>
 
-static void
+void
 lh_ui_scene_set_hovered(lh_ui_scene_t *self, lh_u8_t pointer_id, lh_ui_object_t *target)
 {
     lh_ui_object_t *previous = self->hovered;
@@ -23,7 +23,7 @@ lh_ui_scene_set_hovered(lh_ui_scene_t *self, lh_u8_t pointer_id, lh_ui_object_t 
     self->has_hovered_pointer = lh_bool_true;
 }
 
-static void
+void
 lh_ui_scene_clear_hovered(lh_ui_scene_t *self, lh_u8_t pointer_id)
 {
     if (!self->has_hovered_pointer || self->hovered_pointer_id != pointer_id)
@@ -38,7 +38,7 @@ lh_ui_scene_clear_hovered(lh_ui_scene_t *self, lh_u8_t pointer_id)
     self->has_hovered_pointer = lh_bool_false;
 }
 
-static void
+void
 lh_ui_scene_set_pointer_pressed(lh_ui_scene_t *self, lh_u8_t slot, lh_bool_t pressed)
 {
     lh_ui_object_t *target = self->pointer_target[slot];

@@ -102,6 +102,72 @@ void
 lh_ui_text_field_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                        const lh_ui_rect_t *bounds, lh_bool_t focused);
 
+/**
+ * @brief Whether the @p length bytes of @p text are valid UTF-8 with no control
+ *        character (below `0x20`, or `0x7F..0x9F`): what a text field may hold.
+ * @param text   The text; read by length.
+ * @param length Its bytes.
+ */
+lh_bool_t
+lh_ui_text_field_is_printable_utf8(const char *text, lh_u16_t length);
+
+/**
+ * @brief The character boundary before @p offset in the field's text
+ *        (::lh_str_utf8_get_prev_boundary). @param self The field. @param offset A byte offset.
+ */
+lh_u16_t
+lh_ui_text_field_get_previous_boundary(const lh_ui_text_field_t *self, lh_u16_t offset);
+
+/**
+ * @brief The character boundary after @p offset in the field's text
+ *        (::lh_str_utf8_get_next_boundary). @param self The field. @param offset A byte offset.
+ */
+lh_u16_t
+lh_ui_text_field_get_next_boundary(const lh_ui_text_field_t *self, lh_u16_t offset);
+
+/**
+ * @brief Remove the bytes from @p start up to @p end from the field's text, the
+ *        terminator moving with the rest.
+ * @param self  The field.
+ * @param start First byte to remove.
+ * @param end   One past the last; at least @p start, at most the length.
+ */
+void
+lh_ui_text_field_remove(lh_ui_text_field_t *self, lh_u16_t start, lh_u16_t end);
+
+/**
+ * @brief The first byte of the text to show so the caret stays inside
+ *        @p content_width less the caret.
+ * @param self          The field.
+ * @param painter       Measures.
+ * @param font          The font.
+ * @param content_width The room for text.
+ * @param caret_width   The caret's width.
+ */
+lh_u16_t
+lh_ui_text_field_get_visible_start(const lh_ui_text_field_t *self, lh_ui_painter_t *painter,
+                                   lh_u16_t font, lh_u16_t content_width, lh_u16_t caret_width);
+
+/**
+ * @brief Class slot `text_input` of a text field: inserts @p codepoint at the cursor
+ *        (::lh_ui_text_field_try_insert).
+ * @param object    The field's object.
+ * @param codepoint The character.
+ * @return ::lh_bool_true: the field took it, inserted or not.
+ */
+lh_bool_t
+lh_ui_text_field_receive_scalar(lh_ui_object_t *object, lh_u32_t codepoint);
+
+/**
+ * @brief Class slot `text_action` of a text field: moves the cursor (left, right,
+ *        home, end) or deletes (backspace, delete) by whole characters.
+ * @param object The field's object.
+ * @param action A `LH_UI_TEXT_ACTION_*`.
+ * @return ::lh_bool_true when the action applies to a field.
+ */
+lh_bool_t
+lh_ui_text_field_receive_action(lh_ui_object_t *object, lh_u8_t action);
+
 LH_COMPILER_EXTERN_C_END
 
 #endif

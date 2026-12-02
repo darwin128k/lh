@@ -2,7 +2,7 @@
 
 #include <lh/ui/dialog.h>
 
-static lh_bool_t
+lh_bool_t
 lh_ui_dialog_cancel(lh_ui_scene_t *scene, lh_ui_object_t *object)
 {
     return lh_ui_dialog_try_close((lh_ui_dialog_t *)object, scene);

@@ -12,10 +12,9 @@
 #ifndef LH_UI_WINDOW_H
 #define LH_UI_WINDOW_H
 
-#include <lh/ui/object.h>
 #include <lh/ui/window/close/cb.h>
 #include <lh/ui/window/fields.h>
-#include <lh/ui/painter.h>
+#include <lh/ui/scene.h>
 
 typedef struct lh_ui_window
 {
@@ -149,6 +148,112 @@ lh_ui_window_set_gap(lh_ui_window_t *self, lh_u16_t gap);
 void
 lh_ui_window_set_content_padding(lh_ui_window_t *self, lh_u16_t top, lh_u16_t right,
                                  lh_u16_t bottom, lh_u16_t left);
+
+/**
+ * @brief Start resizing @p self when the press at (@p x, @p y) lands on its resize
+ *        handle in the bottom right corner.
+ * @param scene      The scene.
+ * @param self       The window.
+ * @param pointer_id The pressing pointer.
+ * @param x          Column in scene pixels.
+ * @param y          Row in scene pixels.
+ * @return ::lh_bool_true when the resize started.
+ */
+lh_bool_t
+lh_ui_window_try_start_resize(lh_ui_scene_t *scene, lh_ui_window_t *self, lh_u8_t pointer_id,
+                              lh_s16_t x, lh_s16_t y);
+
+/**
+ * @brief Start moving @p self when the press at (@p x, @p y) lands on its title bar and
+ *        the window is draggable.
+ * @param scene      The scene.
+ * @param self       The window.
+ * @param pointer_id The pressing pointer.
+ * @param x          Column in scene pixels.
+ * @param y          Row in scene pixels.
+ * @return ::lh_bool_true when the drag started.
+ */
+lh_bool_t
+lh_ui_window_try_start_drag(lh_ui_scene_t *scene, lh_ui_window_t *self, lh_u8_t pointer_id,
+                            lh_s16_t x, lh_s16_t y);
+
+/**
+ * @brief The absolute bounds of the close control in the title bar of @p self.
+ * @param scene  The scene.
+ * @param self   The window.
+ * @param bounds Receives them.
+ * @return ::lh_bool_false when the window has no close callback or no title bar.
+ */
+lh_bool_t
+lh_ui_window_try_get_close_bounds(lh_ui_scene_t *scene, lh_ui_window_t *self, lh_ui_rect_t *bounds);
+
+/**
+ * @brief Pointer handling of the close control: a press on it is held, a release on
+ *        it closes the window through its close callback.
+ * @param scene      The scene.
+ * @param self       The window.
+ * @param pointer_id The pointer.
+ * @param action     What it did.
+ * @param x          Column in scene pixels.
+ * @param y          Row in scene pixels.
+ * @return ::lh_bool_true when the close control took the event.
+ */
+lh_bool_t
+lh_ui_window_close_pointer(lh_ui_scene_t *scene, lh_ui_window_t *self, lh_u8_t pointer_id,
+                           lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y);
+
+/**
+ * @brief Class slot `pointer` (and `pointer_intercept`) of a window: a press on the
+ *        title bar starts a drag, a move while dragging moves the window, up or
+ *        cancel ends it.
+ * @param scene      The scene dispatching the event.
+ * @param object     The object this slot is called on.
+ * @param target     The object under the pointer.
+ * @param pointer_id The pointer.
+ * @param action     What the pointer did.
+ * @param x          Pointer column in scene pixels.
+ * @param y          Pointer row in scene pixels.
+ * @return ::lh_bool_true when the event was taken.
+ */
+lh_bool_t
+lh_ui_window_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
+                     lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y);
+
+/**
+ * @brief Class slot `pointer` (and `pointer_intercept`) of a window with a close
+ *        control: the close control first, then the resize handle when the window
+ *        resizes, then the title bar (::lh_ui_window_pointer).
+ * @param scene      The scene dispatching the event.
+ * @param object     The object this slot is called on.
+ * @param target     The object under the pointer.
+ * @param pointer_id The pointer.
+ * @param action     What the pointer did.
+ * @param x          Pointer column in scene pixels.
+ * @param y          Pointer row in scene pixels.
+ * @return ::lh_bool_true when the event was taken.
+ */
+lh_bool_t
+lh_ui_window_close_pointer_route(lh_ui_scene_t *scene, lh_ui_object_t *object,
+                                 lh_ui_object_t *target, lh_u8_t pointer_id,
+                                 lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y);
+
+/**
+ * @brief Class slot `pointer` (and `pointer_intercept`) of a resizable window: a press
+ *        on the resize handle starts a resize, a move while resizing follows it, the
+ *        rest is ::lh_ui_window_pointer.
+ * @param scene      The scene dispatching the event.
+ * @param object     The object this slot is called on.
+ * @param target     The object under the pointer.
+ * @param pointer_id The pointer.
+ * @param action     What the pointer did.
+ * @param x          Pointer column in scene pixels.
+ * @param y          Pointer row in scene pixels.
+ * @return ::lh_bool_true when the event was taken.
+ */
+lh_bool_t
+lh_ui_window_resizable_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
+                               lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x,
+                               lh_s16_t y);
 
 LH_COMPILER_EXTERN_C_END
 

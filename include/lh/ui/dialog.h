@@ -11,7 +11,6 @@
 #define LH_UI_DIALOG_H
 
 #include <lh/ui/dialog/fields.h>
-#include <lh/ui/scene.h>
 #include <lh/ui/window.h>
 
 typedef struct lh_ui_dialog
@@ -75,6 +74,16 @@ lh_ui_dialog_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
 lh_bool_t
 lh_ui_dialog_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
                      lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y);
+
+/**
+ * @brief Class slot `cancel` of a dialog: a cancel action in the dialog's scope closes
+ *        it (::lh_ui_dialog_try_close).
+ * @param scene  The scene.
+ * @param object The dialog's object.
+ * @return What ::lh_ui_dialog_try_close returns.
+ */
+lh_bool_t
+lh_ui_dialog_cancel(lh_ui_scene_t *scene, lh_ui_object_t *object);
 
 LH_COMPILER_EXTERN_C_END
 

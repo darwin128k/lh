@@ -254,6 +254,135 @@ lh_ui_list_is_row(const lh_ui_object_t *row);
 lh_ui_object_t *
 lh_ui_list_move_focus(lh_ui_object_t *scope, const lh_ui_object_t *focused, lh_u8_t direction);
 
+/**
+ * @brief Class slot `layout` of a list: lays out its scroll view
+ *        (::lh_ui_scroll_view_apply). @param object The list's object.
+ */
+void
+lh_ui_list_arrange_object(lh_ui_object_t *object);
+
+/**
+ * @brief Class slot `pointer` of a list: a press selects the row under the pointer and
+ *        lets its scroll view drag the content.
+ * @param scene      The scene dispatching the event.
+ * @param object     The object this slot is called on.
+ * @param target     The object under the pointer.
+ * @param pointer_id The pointer.
+ * @param action     What the pointer did.
+ * @param x          Pointer column in scene pixels.
+ * @param y          Pointer row in scene pixels.
+ * @return ::lh_bool_true when the event was taken.
+ */
+lh_bool_t
+lh_ui_list_pointer_object(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
+                          lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x,
+                          lh_s16_t y);
+
+/**
+ * @brief Class slot `focus_move` of a list: up and down move the focus to the
+ *        previous or next visible row, and stop at the ends.
+ * @param scope     The list's object.
+ * @param focused   The focused object inside it.
+ * @param direction ::LH_UI_INPUT_UP, `_DOWN`, `_LEFT` or `_RIGHT`.
+ * @return The row to focus, or ::lh_null to let the scene decide.
+ */
+lh_ui_object_t *
+lh_ui_list_move_focus_object(lh_ui_object_t *scope, const lh_ui_object_t *focused,
+                             lh_u8_t direction);
+
+/**
+ * @brief The pool slot of @p row in the virtual list of @p self, or 0 for a list
+ *        with no virtual source.
+ * @param self The list.
+ * @param row  A pooled row.
+ */
+lh_u8_t
+lh_ui_list_get_virtual_slot(const lh_ui_list_t *self, const lh_ui_object_t *row);
+
+/**
+ * @brief The pooled row showing item @p item_index, or ::lh_null when no row shows it.
+ * @param self       The list.
+ * @param item_index The item.
+ */
+lh_ui_object_t *
+lh_ui_list_virtual_find_row(const lh_ui_list_t *self, lh_u16_t item_index);
+
+/**
+ * @brief Scroll so item @p item_index is in view and lay the rows out again.
+ * @param self       The list.
+ * @param item_index The item.
+ * @return The row showing it, or ::lh_null.
+ */
+lh_ui_object_t *
+lh_ui_list_virtual_reveal(lh_ui_list_t *self, lh_u16_t item_index);
+
+/**
+ * @brief Class slot `focus_child` of a list: a focused row of a virtual list selects
+ *        its item and is revealed; a plain list does what its scroll view does
+ *        (::lh_ui_scroll_view_focus_child).
+ * @param scope   The list's object.
+ * @param focused The object that got the focus.
+ */
+void
+lh_ui_list_focus_child(lh_ui_object_t *scope, lh_ui_object_t *focused);
+
+/**
+ * @brief The height all items of the virtual list take, rows and gaps, below
+ *        @p padding_top; 0 for no items.
+ * @param self        The list.
+ * @param padding_top The top padding of the view.
+ */
+lh_u16_t
+lh_ui_list_get_virtual_extent(const lh_ui_list_t *self, lh_u16_t padding_top);
+
+/**
+ * @brief Whether @p row must keep its item while the list scrolls: it holds the
+ *        focus on the selected item, or a pointer is pressed on it.
+ * @param self The list.
+ * @param row  A pooled row.
+ */
+lh_bool_t
+lh_ui_list_virtual_row_is_pinned(const lh_ui_list_t *self, const lh_ui_object_t *row);
+
+/**
+ * @brief The item a pinned @p row keeps (::lh_ui_list_virtual_row_is_pinned).
+ * @param self The list.
+ * @param row  A pooled row.
+ */
+lh_u16_t
+lh_ui_list_get_virtual_pinned_index(const lh_ui_list_t *self, const lh_ui_object_t *row);
+
+/**
+ * @brief Whether item @p item_index is held by a pinned row, so no other row may take
+ *        it.
+ * @param self       The list.
+ * @param item_index The item.
+ */
+lh_bool_t
+lh_ui_list_virtual_item_is_pinned(const lh_ui_list_t *self, lh_u16_t item_index);
+
+/**
+ * @brief Give pool slot @p slot item @p item_index: bind it through the list's bind
+ *        callback and place it at its row.
+ * @param self        The list.
+ * @param slot        The pool slot.
+ * @param item_index  The item.
+ * @param padding_top The top padding of the view.
+ * @param stride      Row height plus gap.
+ * @return ::lh_bool_false for an item past the end.
+ */
+lh_bool_t
+lh_ui_list_virtual_assign(lh_ui_list_t *self, lh_u8_t slot, lh_u16_t item_index,
+                          lh_u16_t padding_top, lh_u32_t stride);
+
+/**
+ * @brief Lay out the pooled rows of the virtual list for the current scroll: the
+ *        items in view are bound to the free rows, pinned rows keep theirs.
+ * @param self The list.
+ */
+void
+lh_ui_list_arrange_virtual(lh_ui_list_t *self);
+
 LH_COMPILER_EXTERN_C_END
 
 #endif

@@ -308,6 +308,35 @@ lh_ui_object_try_bring_to_front(lh_ui_object_t *self);
 lh_bool_t
 lh_ui_object_try_send_to_back(lh_ui_object_t *self);
 
+/**
+ * @brief Record @p local_bounds, moved by (@p origin_x, @p origin_y), in @p damage;
+ *        nothing when the result falls outside the 16-bit coordinate range.
+ * @param damage       The journal.
+ * @param local_bounds Bounds relative to the origin.
+ * @param origin_x     Absolute column of the origin.
+ * @param origin_y     Absolute row of the origin.
+ */
+void
+lh_ui_object_mark_local_paint_bounds(lh_ui_damage_t *damage, const lh_ui_rect_t *local_bounds,
+                                     lh_s32_t origin_x, lh_s32_t origin_y);
+
+/**
+ * @brief Bring the cached shadow insets of @p self up to date with its style: the
+ *        paint bounds then reach as far as the style's shadow does.
+ * @param self Not ::lh_null.
+ */
+void
+lh_ui_object_update_style_shadow(lh_ui_object_t *self);
+
+/**
+ * @brief Store @p bounds as the local bounds of @p self, nothing else: no damage and
+ *        no layout (the level-1 write ::lh_ui_object_set_bounds is built on).
+ * @param self   Not ::lh_null.
+ * @param bounds Copied.
+ */
+void
+lh_ui_object_set_bounds_value(lh_ui_object_t *self, const lh_ui_rect_t *bounds);
+
 LH_COMPILER_EXTERN_C_END
 
 #endif

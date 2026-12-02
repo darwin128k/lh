@@ -119,7 +119,7 @@ lh_ui_scene_set_navigation_mode(lh_ui_scene_t *self, lh_ui_scene_navigation_mode
     }
 }
 
-static lh_bool_t
+lh_bool_t
 lh_ui_scene_is_revealable(const lh_ui_scene_t *self, const lh_ui_object_t *object)
 {
     const lh_ui_object_t *current;
@@ -230,7 +230,7 @@ lh_ui_scene_try_set_focus_scope(lh_ui_scene_t *self, lh_ui_object_t *scope)
     return lh_bool_true;
 }
 
-static lh_bool_t
+lh_bool_t
 lh_ui_scene_is_in_subtree(const lh_ui_object_t *subtree, const lh_ui_object_t *object)
 {
     for (; object != lh_null; object = lh_ui_object_get_parent(object))
@@ -565,10 +565,10 @@ lh_ui_scene_try_get_absolute_bounds(const lh_ui_scene_t *self, const lh_ui_objec
     return lh_bool_false;
 }
 
-static lh_bool_t
-lh_ui_scene_try_get_clip_impl(const lh_ui_scene_t *self, const lh_ui_object_t *object,
-                              const lh_ui_rect_t *viewport, const lh_ui_rect_t *local_visual,
-                              lh_ui_rect_t *bounds, lh_ui_rect_t *clip)
+lh_bool_t
+lh_ui_scene_try_get_visual_clip(const lh_ui_scene_t *self, const lh_ui_object_t *object,
+                                const lh_ui_rect_t *viewport, const lh_ui_rect_t *local_visual,
+                                lh_ui_rect_t *bounds, lh_ui_rect_t *clip)
 {
     const lh_ui_object_t *current = object;
     const lh_ui_object_t *parent;
@@ -643,21 +643,11 @@ lh_ui_scene_try_get_clip_impl(const lh_ui_scene_t *self, const lh_ui_object_t *o
     return lh_ui_rect_intersect(clip, &ancestor, viewport);
 }
 
-static lh_bool_t
-lh_ui_scene_try_get_clip_internal(const lh_ui_scene_t *self, const lh_ui_object_t *object,
-                                  const lh_ui_rect_t *viewport, const lh_ui_rect_t *local_visual,
-                                  lh_ui_rect_t *bounds, lh_ui_rect_t *clip)
-{
-    return lh_ui_scene_try_get_clip_impl(self, object, viewport, local_visual, bounds, clip);
-}
-
-#if defined(LH_UI_SMALL_STACK)
-#endif
 lh_bool_t
 lh_ui_scene_try_get_clip(const lh_ui_scene_t *self, const lh_ui_object_t *object,
                          const lh_ui_rect_t *viewport, lh_ui_rect_t *bounds, lh_ui_rect_t *clip)
 {
-    return lh_ui_scene_try_get_clip_internal(self, object, viewport, lh_null, bounds, clip);
+    return lh_ui_scene_try_get_visual_clip(self, object, viewport, lh_null, bounds, clip);
 }
 
 const lh_ui_object_t *
@@ -690,7 +680,7 @@ lh_ui_scene_next_after_subtree(const lh_ui_object_t *root, const lh_ui_object_t 
     ((lh_u16_t)((value) + (lh_u16_t)LH_UI_SCENE_PAINT_CLIP_ORIGIN_LIMIT) <                         \
      2u * LH_UI_SCENE_PAINT_CLIP_ORIGIN_LIMIT)
 
-static void
+void
 lh_ui_scene_invoke_paint(const lh_ui_scene_t *scene, lh_ui_object_paint_cb paint,
                          const lh_ui_object_t *object, lh_ui_painter_t *painter,
                          const lh_ui_rect_t *bounds, lh_bool_t focused)
@@ -720,8 +710,8 @@ typedef struct lh_ui_scene_paint_clip
     lh_bool_t valid;
 } lh_ui_scene_paint_clip_t;
 
-static lh_u8_t
-lh_ui_scene_composite_opacity(const lh_ui_object_t *object, lh_u8_t parent_opacity)
+lh_u8_t
+lh_ui_scene_get_composite_opacity(const lh_ui_object_t *object, lh_u8_t parent_opacity)
 {
     const lh_ui_style_t *style = lh_ui_object_get_style(object);
     lh_u16_t opacity = parent_opacity;
@@ -732,13 +722,13 @@ lh_ui_scene_composite_opacity(const lh_ui_object_t *object, lh_u8_t parent_opaci
     return (lh_u8_t)opacity;
 }
 
-static lh_u8_t
+lh_u8_t
 lh_ui_scene_get_ancestor_opacity(const lh_ui_object_t *object)
 {
     lh_u8_t opacity = 255;
     for (; object != lh_null; object = lh_ui_object_get_parent(object))
     {
-        opacity = lh_ui_scene_composite_opacity(object, opacity);
+        opacity = lh_ui_scene_get_composite_opacity(object, opacity);
     }
     return opacity;
 }
@@ -839,8 +829,8 @@ lh_ui_scene_paint_region(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
                 }
                 else
                 {
-                    paint_visible = lh_ui_scene_try_get_clip_internal(
-                        self, object, region, &local_visual, &bounds, &clip);
+                    paint_visible = lh_ui_scene_try_get_visual_clip(self, object, region,
+                                                                    &local_visual, &bounds, &clip);
                 }
             }
             if (visible || paint_visible)
@@ -850,7 +840,7 @@ lh_ui_scene_paint_region(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
                     : depth <= LH_UI_SCENE_PAINT_CLIP_DEPTH
                         ? parents[depth - 1].opacity
                         : lh_ui_scene_get_ancestor_opacity(lh_ui_object_get_parent(object));
-                opacity = lh_ui_scene_composite_opacity(object, parent_opacity);
+                opacity = lh_ui_scene_get_composite_opacity(object, parent_opacity);
                 const lh_ui_object_class_t *class = lh_ui_object_get_class(object);
                 if (paint_visible && class != lh_null)
                 {

@@ -10,7 +10,6 @@
 #define LH_UI_WINDOW_STACK_H
 
 #include <lh/ui/window.h>
-#include <lh/ui/scene.h>
 #include <lh/ui/window/stack/fields.h>
 
 typedef struct lh_ui_window_stack

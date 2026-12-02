@@ -290,6 +290,13 @@ lh_ui_scroll_view_get_max_offset(const lh_ui_scroll_view_t *self);
 lh_u16_t
 lh_ui_scroll_view_get_content_extent(const lh_ui_scroll_view_t *self);
 
+/**
+ * @brief Shift the children of @p self by the scroll offset along its axis, so they
+ *        paint where the scroll puts them. @param self Not ::lh_null.
+ */
+void
+lh_ui_scroll_view_sync_children_offset(lh_ui_scroll_view_t *self);
+
 LH_COMPILER_EXTERN_C_END
 
 #endif

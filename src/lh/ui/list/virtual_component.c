@@ -2,11 +2,8 @@
 #include <lh/ui/list.h>
 #include "internal.h"
 
-static void
-lh_ui_list_arrange_virtual(lh_ui_list_t *self);
-
-static lh_u8_t
-lh_ui_list_virtual_slot(const lh_ui_list_t *self, const lh_ui_object_t *row)
+lh_u8_t
+lh_ui_list_get_virtual_slot(const lh_ui_list_t *self, const lh_ui_object_t *row)
 {
     lh_u8_t slot;
     if (lh_ui_list_get_virtual_source(self) == lh_null)
@@ -24,7 +21,7 @@ lh_ui_list_virtual_slot(const lh_ui_list_t *self, const lh_ui_object_t *row)
     return lh_ui_list_virtual_get_row_capacity(lh_ui_list_get_virtual_source(self));
 }
 
-static lh_ui_object_t *
+lh_ui_object_t *
 lh_ui_list_virtual_find_row(const lh_ui_list_t *self, lh_u16_t item_index)
 {
     lh_u8_t slot;
@@ -39,7 +36,7 @@ lh_ui_list_virtual_find_row(const lh_ui_list_t *self, lh_u16_t item_index)
     return lh_null;
 }
 
-static lh_ui_object_t *
+lh_ui_object_t *
 lh_ui_list_virtual_reveal(lh_ui_list_t *self, lh_u16_t item_index)
 {
     lh_u16_t top, bottom, offset;
@@ -89,7 +86,7 @@ lh_ui_list_virtual_reveal(lh_ui_list_t *self, lh_u16_t item_index)
     return lh_ui_list_virtual_find_row(self, item_index);
 }
 
-static void
+void
 lh_ui_list_focus_child(lh_ui_object_t *scope, lh_ui_object_t *focused)
 {
     lh_ui_list_t *self = (lh_ui_list_t *)scope;
@@ -111,8 +108,8 @@ lh_ui_list_focus_child(lh_ui_object_t *scope, lh_ui_object_t *focused)
     lh_ui_list_arrange_virtual(self);
 }
 
-static lh_u16_t
-lh_ui_list_virtual_extent(const lh_ui_list_t *self, lh_u16_t padding_top)
+lh_u16_t
+lh_ui_list_get_virtual_extent(const lh_ui_list_t *self, lh_u16_t padding_top)
 {
     lh_u32_t room, gaps;
     lh_u16_t gap;
@@ -140,7 +137,7 @@ lh_ui_list_virtual_extent(const lh_ui_list_t *self, lh_u16_t padding_top)
                       lh_ui_list_virtual_get_row_height(lh_ui_list_get_virtual_source(self)));
 }
 
-static lh_bool_t
+lh_bool_t
 lh_ui_list_virtual_row_is_pinned(const lh_ui_list_t *self, const lh_ui_object_t *row)
 {
     lh_u8_t pointer_slot;
@@ -164,8 +161,8 @@ lh_ui_list_virtual_row_is_pinned(const lh_ui_list_t *self, const lh_ui_object_t 
     return lh_bool_false;
 }
 
-static lh_u16_t
-lh_ui_list_virtual_pinned_index(const lh_ui_list_t *self, const lh_ui_object_t *row)
+lh_u16_t
+lh_ui_list_get_virtual_pinned_index(const lh_ui_list_t *self, const lh_ui_object_t *row)
 {
     lh_u8_t pointer_slot;
     if (row == lh_ui_list_virtual_get_focused_row(lh_ui_list_get_virtual_source(self)) &&
@@ -189,7 +186,7 @@ lh_ui_list_virtual_pinned_index(const lh_ui_list_t *self, const lh_ui_object_t *
     return LH_UI_LIST_NO_ITEM;
 }
 
-static lh_bool_t
+lh_bool_t
 lh_ui_list_virtual_item_is_pinned(const lh_ui_list_t *self, lh_u16_t item_index)
 {
     lh_u8_t pointer_slot;
@@ -210,7 +207,7 @@ lh_ui_list_virtual_item_is_pinned(const lh_ui_list_t *self, lh_u16_t item_index)
     return lh_bool_false;
 }
 
-static lh_bool_t
+lh_bool_t
 lh_ui_list_virtual_assign(lh_ui_list_t *self, lh_u8_t slot, lh_u16_t item_index,
                           lh_u16_t padding_top, lh_u32_t stride)
 {
@@ -258,7 +255,7 @@ lh_ui_list_virtual_assign(lh_ui_list_t *self, lh_u8_t slot, lh_u16_t item_index,
     return lh_bool_true;
 }
 
-static void
+void
 lh_ui_list_arrange_virtual(lh_ui_list_t *self)
 {
     lh_u16_t padding_top, extent;
@@ -269,7 +266,7 @@ lh_ui_list_arrange_virtual(lh_ui_list_t *self)
 
     lh_ui_scroll_view_get_padding(lh_ui_list_get_view_mut(self), &padding_top, lh_null, lh_null,
                                   lh_null);
-    extent = lh_ui_list_virtual_extent(self, padding_top);
+    extent = lh_ui_list_get_virtual_extent(self, padding_top);
     lh_ui_scroll_view_set_content_extent(lh_ui_list_get_view_mut(self), extent);
     offset = lh_ui_scroll_view_get_offset(lh_ui_list_get_view_mut(self));
     stride = (lh_u32_t)lh_ui_list_virtual_get_row_height(lh_ui_list_get_virtual_source(self)) +
@@ -285,7 +282,7 @@ lh_ui_list_arrange_virtual(lh_ui_list_t *self)
             lh_ui_list_virtual_get_rows(lh_ui_list_get_virtual_source(self))[slot];
         if (lh_ui_list_virtual_row_is_pinned(self, row))
         {
-            lh_ui_list_virtual_assign(self, slot, lh_ui_list_virtual_pinned_index(self, row),
+            lh_ui_list_virtual_assign(self, slot, lh_ui_list_get_virtual_pinned_index(self, row),
                                       padding_top, stride);
             continue;
         }
@@ -747,7 +744,7 @@ lh_ui_list_get_item_index(const lh_ui_list_t *self, const lh_ui_object_t *row)
     {
         return LH_UI_LIST_NO_ITEM;
     }
-    lh_u8_t slot = lh_ui_list_virtual_slot(self, row);
+    lh_u8_t slot = lh_ui_list_get_virtual_slot(self, row);
     return slot < lh_ui_list_virtual_get_row_capacity(lh_ui_list_get_virtual_source(self))
                ? lh_ui_list_virtual_get_indices(lh_ui_list_get_virtual_source(self))[slot]
                : LH_UI_LIST_NO_ITEM;

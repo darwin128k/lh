@@ -2,43 +2,10 @@
 
 #include <lh/ui/linear/layout.h>
 
-static lh_u16_t
-lh_ui_linear_layout_clamp(lh_u16_t value, lh_u16_t minimum, lh_u16_t maximum)
-{
-    if (maximum < minimum)
-    {
-        maximum = minimum;
-    }
-    if (value < minimum)
-    {
-        return minimum;
-    }
-    return value > maximum ? maximum : value;
-}
+#include <lh/core/math.h>
 
-static void
-lh_ui_linear_layout_get_bounds(const lh_ui_object_t *child, lh_bool_t horizontal, lh_u16_t *minimum,
-                               lh_u16_t *maximum)
-{
-    const lh_ui_layout_constraints_t *constraints = lh_ui_object_get_layout_constraints(child);
-    *minimum = 0;
-    *maximum = 65535u;
-    if (constraints == lh_null)
-    {
-        return;
-    }
-    *minimum = horizontal ? lh_ui_layout_constraints_get_minimum_width(constraints)
-                          : lh_ui_layout_constraints_get_minimum_height(constraints);
-    *maximum = horizontal ? lh_ui_layout_constraints_get_maximum_width(constraints)
-                          : lh_ui_layout_constraints_get_maximum_height(constraints);
-    if (*maximum < *minimum)
-    {
-        *maximum = *minimum;
-    }
-}
-
-static lh_u32_t
-lh_ui_linear_layout_share(lh_u32_t amount, lh_u8_t weight, lh_u32_t total_weight)
+lh_u32_t
+lh_ui_linear_layout_get_share(lh_u32_t amount, lh_u8_t weight, lh_u32_t total_weight)
 {
     if (total_weight == 0)
     {
@@ -47,7 +14,7 @@ lh_ui_linear_layout_share(lh_u32_t amount, lh_u8_t weight, lh_u32_t total_weight
     return (amount / total_weight) * weight + ((amount % total_weight) * weight) / total_weight;
 }
 
-static void
+void
 lh_ui_linear_layout_prepare_allocation(const lh_ui_object_t *object, lh_bool_t horizontal,
                                        lh_bool_t growing, lh_u32_t *amount, lh_u32_t *total_weight)
 {
@@ -67,10 +34,11 @@ lh_ui_linear_layout_prepare_allocation(const lh_ui_object_t *object, lh_bool_t h
         {
             continue;
         }
-        lh_ui_linear_layout_get_bounds(child, horizontal, &minimum, &maximum);
-        basis = lh_ui_linear_layout_clamp(horizontal ? lh_ui_object_get_preferred_width(child)
-                                                     : lh_ui_object_get_preferred_height(child),
-                                          minimum, maximum);
+        lh_ui_layout_constraints_get_limits(lh_ui_object_get_layout_constraints(child), horizontal,
+                                            &minimum, &maximum);
+        basis = lh_math_clamp(horizontal ? lh_ui_object_get_preferred_width(child)
+                                         : lh_ui_object_get_preferred_height(child),
+                              minimum, maximum);
         constraints = lh_ui_object_get_layout_constraints(child);
         weight = growing                  ? lh_ui_object_get_layout_grow(child)
                  : constraints == lh_null ? 0
@@ -96,10 +64,11 @@ lh_ui_linear_layout_prepare_allocation(const lh_ui_object_t *object, lh_bool_t h
             {
                 continue;
             }
-            lh_ui_linear_layout_get_bounds(child, horizontal, &minimum, &maximum);
-            basis = lh_ui_linear_layout_clamp(horizontal ? lh_ui_object_get_preferred_width(child)
-                                                         : lh_ui_object_get_preferred_height(child),
-                                              minimum, maximum);
+            lh_ui_layout_constraints_get_limits(lh_ui_object_get_layout_constraints(child),
+                                                horizontal, &minimum, &maximum);
+            basis = lh_math_clamp(horizontal ? lh_ui_object_get_preferred_width(child)
+                                             : lh_ui_object_get_preferred_height(child),
+                                  minimum, maximum);
             constraints = lh_ui_object_get_layout_constraints(child);
             weight = growing                  ? lh_ui_object_get_layout_grow(child)
                      : constraints == lh_null ? 0
@@ -124,7 +93,7 @@ lh_ui_linear_layout_prepare_allocation(const lh_ui_object_t *object, lh_bool_t h
         {
             break;
         }
-        share = lh_ui_linear_layout_share(*amount, (lh_u8_t)candidate_weight, *total_weight);
+        share = lh_ui_linear_layout_get_share(*amount, (lh_u8_t)candidate_weight, *total_weight);
         if (candidate_capacity > share)
         {
             break;
@@ -139,10 +108,11 @@ lh_ui_linear_layout_prepare_allocation(const lh_ui_object_t *object, lh_bool_t h
             {
                 continue;
             }
-            lh_ui_linear_layout_get_bounds(child, horizontal, &minimum, &maximum);
-            basis = lh_ui_linear_layout_clamp(horizontal ? lh_ui_object_get_preferred_width(child)
-                                                         : lh_ui_object_get_preferred_height(child),
-                                              minimum, maximum);
+            lh_ui_layout_constraints_get_limits(lh_ui_object_get_layout_constraints(child),
+                                                horizontal, &minimum, &maximum);
+            basis = lh_math_clamp(horizontal ? lh_ui_object_get_preferred_width(child)
+                                             : lh_ui_object_get_preferred_height(child),
+                                  minimum, maximum);
             constraints = lh_ui_object_get_layout_constraints(child);
             weight = growing                  ? lh_ui_object_get_layout_grow(child)
                      : constraints == lh_null ? 0
@@ -166,33 +136,7 @@ lh_ui_linear_layout_prepare_allocation(const lh_ui_object_t *object, lh_bool_t h
     }
 }
 
-typedef struct lh_ui_linear_layout_place_state
-{
-    lh_ui_object_t *object;
-    lh_ui_layout_direction_t direction;
-    lh_ui_layout_alignment_t alignment;
-    lh_u16_t baseline;
-    lh_bool_t horizontal;
-    lh_bool_t simple;
-    lh_s32_t content_width;
-    lh_s32_t content_height;
-    lh_u32_t cursor;
-    lh_u32_t total_grow;
-    lh_u32_t total_shrink;
-    lh_u32_t remaining_free;
-    lh_u32_t remaining_grow;
-    lh_u32_t remaining_shrink;
-    lh_u32_t shrink_deficit;
-    lh_u32_t allocation_free;
-    lh_u32_t allocation_grow;
-    lh_u32_t allocation_shrink;
-    lh_u32_t allocation_shrink_weight;
-    lh_u16_t gap;
-    lh_u16_t padding_top;
-    lh_u16_t padding_left;
-} lh_ui_linear_layout_place_state_t;
-
-static void
+void
 lh_ui_linear_layout_place_children_complex(const lh_ui_linear_layout_place_state_t *state)
 {
     lh_ui_object_t *object = state->object;
@@ -228,13 +172,12 @@ lh_ui_linear_layout_place_children_complex(const lh_ui_linear_layout_place_state
             child = lh_ui_object_get_next_sibling(child);
             continue;
         }
-        lh_ui_linear_layout_get_bounds(child, horizontal, &minimum, &maximum);
-        preferred_width =
-            lh_ui_linear_layout_clamp(lh_ui_object_get_preferred_width(child),
-                                      horizontal ? minimum : 0, horizontal ? maximum : 65535u);
-        preferred_height =
-            lh_ui_linear_layout_clamp(lh_ui_object_get_preferred_height(child),
-                                      horizontal ? 0 : minimum, horizontal ? 65535u : maximum);
+        lh_ui_layout_constraints_get_limits(lh_ui_object_get_layout_constraints(child), horizontal,
+                                            &minimum, &maximum);
+        preferred_width = lh_math_clamp(lh_ui_object_get_preferred_width(child),
+                                        horizontal ? minimum : 0, horizontal ? maximum : 65535u);
+        preferred_height = lh_math_clamp(lh_ui_object_get_preferred_height(child),
+                                         horizontal ? 0 : minimum, horizontal ? 65535u : maximum);
         grow = lh_ui_object_get_layout_grow(child);
         constraints = lh_ui_object_get_layout_constraints(child);
         shrink = constraints == lh_null ? 0 : lh_ui_layout_constraints_get_shrink(constraints);
@@ -246,7 +189,7 @@ lh_ui_linear_layout_place_children_complex(const lh_ui_linear_layout_place_state
             lh_u32_t capacity = horizontal ? (lh_u32_t)maximum - preferred_width
                                            : (lh_u32_t)maximum - preferred_height;
             lh_u32_t final_share =
-                lh_ui_linear_layout_share(allocation_free, grow, allocation_grow);
+                lh_ui_linear_layout_get_share(allocation_free, grow, allocation_grow);
             frozen =
                 (lh_bool_t)((allocation_grow == 0 && total_grow != 0) || capacity <= final_share);
             if (frozen)
@@ -280,7 +223,7 @@ lh_ui_linear_layout_place_children_complex(const lh_ui_linear_layout_place_state
             lh_u16_t main_size = horizontal ? width : height;
             lh_u32_t capacity = (lh_u32_t)main_size - minimum;
             lh_u32_t final_share =
-                lh_ui_linear_layout_share(allocation_shrink, shrink, allocation_shrink_weight);
+                lh_ui_linear_layout_get_share(allocation_shrink, shrink, allocation_shrink_weight);
             frozen = (lh_bool_t)((allocation_shrink_weight == 0 && total_shrink != 0) ||
                                  capacity <= final_share);
             if (frozen)
@@ -321,8 +264,9 @@ lh_ui_linear_layout_place_children_complex(const lh_ui_linear_layout_place_state
         y = direction == LH_UI_LAYOUT_COLUMN ? (lh_s32_t)cursor : padding_top;
         if (direction == LH_UI_LAYOUT_ROW)
         {
-            lh_ui_linear_layout_get_bounds(child, lh_bool_false, &minimum, &maximum);
-            height = lh_ui_linear_layout_clamp(height, minimum, maximum);
+            lh_ui_layout_constraints_get_limits(lh_ui_object_get_layout_constraints(child),
+                                                lh_bool_false, &minimum, &maximum);
+            height = lh_math_clamp(height, minimum, maximum);
             if (alignment == LH_UI_LAYOUT_ALIGN_BASELINE)
             {
                 lh_u16_t child_baseline = lh_ui_object_get_baseline(child);
@@ -345,13 +289,14 @@ lh_ui_linear_layout_place_children_complex(const lh_ui_linear_layout_place_state
             }
             else if (alignment == LH_UI_LAYOUT_ALIGN_STRETCH)
             {
-                height = lh_ui_linear_layout_clamp((lh_u16_t)content_height, minimum, maximum);
+                height = lh_math_clamp((lh_u16_t)content_height, minimum, maximum);
             }
         }
         else
         {
-            lh_ui_linear_layout_get_bounds(child, lh_bool_true, &minimum, &maximum);
-            width = lh_ui_linear_layout_clamp(width, minimum, maximum);
+            lh_ui_layout_constraints_get_limits(lh_ui_object_get_layout_constraints(child),
+                                                lh_bool_true, &minimum, &maximum);
+            width = lh_math_clamp(width, minimum, maximum);
             if (alignment == LH_UI_LAYOUT_ALIGN_CENTER && width <= content_width)
             {
                 x += (content_width - width) / 2;
@@ -362,7 +307,7 @@ lh_ui_linear_layout_place_children_complex(const lh_ui_linear_layout_place_state
             }
             else if (alignment == LH_UI_LAYOUT_ALIGN_STRETCH)
             {
-                width = lh_ui_linear_layout_clamp((lh_u16_t)content_width, minimum, maximum);
+                width = lh_math_clamp((lh_u16_t)content_width, minimum, maximum);
             }
         }
         if (x > 32767)
@@ -382,7 +327,7 @@ lh_ui_linear_layout_place_children_complex(const lh_ui_linear_layout_place_state
     }
 }
 
-static void
+void
 lh_ui_linear_layout_place_children_simple(const lh_ui_linear_layout_place_state_t *state)
 {
     lh_ui_object_t *object = state->object;
@@ -449,7 +394,7 @@ lh_ui_linear_layout_place_children_simple(const lh_ui_linear_layout_place_state_
     }
 }
 
-static void
+void
 lh_ui_linear_layout_place_children(const lh_ui_linear_layout_place_state_t *state)
 {
     if (state->simple)
@@ -519,13 +464,12 @@ lh_ui_linear_layout_arrange(lh_ui_object_t *object)
         {
             continue;
         }
-        lh_ui_linear_layout_get_bounds(child, horizontal, &minimum, &maximum);
-        preferred_width =
-            lh_ui_linear_layout_clamp(lh_ui_object_get_preferred_width(child),
-                                      horizontal ? minimum : 0, horizontal ? maximum : 65535u);
-        preferred_height =
-            lh_ui_linear_layout_clamp(lh_ui_object_get_preferred_height(child),
-                                      horizontal ? 0 : minimum, horizontal ? 65535u : maximum);
+        lh_ui_layout_constraints_get_limits(lh_ui_object_get_layout_constraints(child), horizontal,
+                                            &minimum, &maximum);
+        preferred_width = lh_math_clamp(lh_ui_object_get_preferred_width(child),
+                                        horizontal ? minimum : 0, horizontal ? maximum : 65535u);
+        preferred_height = lh_math_clamp(lh_ui_object_get_preferred_height(child),
+                                         horizontal ? 0 : minimum, horizontal ? 65535u : maximum);
         if (horizontal && alignment == LH_UI_LAYOUT_ALIGN_BASELINE)
         {
             lh_u16_t child_baseline = lh_ui_object_get_baseline(child);

@@ -2,40 +2,8 @@
 
 #include <lh/ui/window.h>
 
-#include <lh/ui/scene.h>
-
-static lh_bool_t
-lh_ui_window_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
-                     lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y);
-static lh_bool_t
-lh_ui_window_pointer_intercept(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
-                               lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x,
-                               lh_s16_t y);
-static lh_bool_t
-lh_ui_window_resizable_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
-                               lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x,
-                               lh_s16_t y);
-static lh_bool_t
-lh_ui_window_resizable_pointer_intercept(lh_ui_scene_t *scene, lh_ui_object_t *object,
-                                         lh_ui_object_t *target, lh_u8_t pointer_id,
-                                         lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y);
-
 #define LH_UI_WINDOW_RESIZE_HANDLE_SIZE 8
 #define LH_UI_WINDOW_CLOSE_CONTROL_SIZE 8
-
-static lh_bool_t
-lh_ui_window_try_get_close_bounds(lh_ui_scene_t *scene, lh_ui_window_t *self, lh_ui_rect_t *bounds);
-static lh_bool_t
-lh_ui_window_close_pointer(lh_ui_scene_t *scene, lh_ui_window_t *self, lh_u8_t pointer_id,
-                           lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y);
-static lh_bool_t
-lh_ui_window_close_pointer_route(lh_ui_scene_t *scene, lh_ui_object_t *object,
-                                 lh_ui_object_t *target, lh_u8_t pointer_id,
-                                 lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y);
-static lh_bool_t
-lh_ui_window_close_pointer_intercept(lh_ui_scene_t *scene, lh_ui_object_t *object,
-                                     lh_ui_object_t *target, lh_u8_t pointer_id,
-                                     lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y);
 
 void
 lh_ui_window_arrange(lh_ui_object_t *object)
@@ -262,34 +230,33 @@ static const lh_ui_object_class_t lh_ui_window_class = {lh_ui_window_paint,
                                                         lh_null,
                                                         lh_null,
                                                         lh_ui_window_pointer,
-                                                        lh_ui_window_pointer_intercept,
+                                                        lh_ui_window_pointer,
                                                         lh_null,
                                                         lh_null,
                                                         lh_null,
                                                         lh_null};
-static const lh_ui_object_class_t lh_ui_window_resizable_class = {
-    lh_ui_window_paint,
-    lh_ui_window_arrange,
-    lh_null,
-    lh_null,
-    lh_ui_window_resizable_pointer,
-    lh_ui_window_resizable_pointer_intercept,
-    lh_null,
-    lh_null,
-    lh_null,
-    lh_null};
+static const lh_ui_object_class_t lh_ui_window_resizable_class = {lh_ui_window_paint,
+                                                                  lh_ui_window_arrange,
+                                                                  lh_null,
+                                                                  lh_null,
+                                                                  lh_ui_window_resizable_pointer,
+                                                                  lh_ui_window_resizable_pointer,
+                                                                  lh_null,
+                                                                  lh_null,
+                                                                  lh_null,
+                                                                  lh_null};
 static const lh_ui_object_class_t lh_ui_window_close_class = {lh_ui_window_paint,
                                                               lh_ui_window_arrange,
                                                               lh_null,
                                                               lh_null,
                                                               lh_ui_window_close_pointer_route,
-                                                              lh_ui_window_close_pointer_intercept,
+                                                              lh_ui_window_close_pointer_route,
                                                               lh_null,
                                                               lh_null,
                                                               lh_null,
                                                               lh_null};
 
-static lh_bool_t
+lh_bool_t
 lh_ui_window_try_start_resize(lh_ui_scene_t *scene, lh_ui_window_t *self, lh_u8_t pointer_id,
                               lh_s16_t x, lh_s16_t y)
 {
@@ -326,7 +293,7 @@ lh_ui_window_try_start_resize(lh_ui_scene_t *scene, lh_ui_window_t *self, lh_u8_
     return lh_bool_true;
 }
 
-static lh_bool_t
+lh_bool_t
 lh_ui_window_try_start_drag(lh_ui_scene_t *scene, lh_ui_window_t *self, lh_u8_t pointer_id,
                             lh_s16_t x, lh_s16_t y)
 {
@@ -356,7 +323,7 @@ lh_ui_window_try_start_drag(lh_ui_scene_t *scene, lh_ui_window_t *self, lh_u8_t 
     return lh_bool_true;
 }
 
-static lh_bool_t
+lh_bool_t
 lh_ui_window_try_get_close_bounds(lh_ui_scene_t *scene, lh_ui_window_t *self, lh_ui_rect_t *bounds)
 {
     lh_ui_rect_t absolute;
@@ -400,7 +367,7 @@ lh_ui_window_try_get_close_bounds(lh_ui_scene_t *scene, lh_ui_window_t *self, lh
     return lh_bool_true;
 }
 
-static lh_bool_t
+lh_bool_t
 lh_ui_window_close_pointer(lh_ui_scene_t *scene, lh_ui_window_t *self, lh_u8_t pointer_id,
                            lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y)
 {
@@ -457,7 +424,7 @@ lh_ui_window_close_pointer(lh_ui_scene_t *scene, lh_ui_window_t *self, lh_u8_t p
     return lh_bool_true;
 }
 
-static lh_bool_t
+lh_bool_t
 lh_ui_window_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
                      lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y)
 {
@@ -509,7 +476,7 @@ lh_ui_window_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_
     return lh_bool_false;
 }
 
-static lh_bool_t
+lh_bool_t
 lh_ui_window_close_pointer_route(lh_ui_scene_t *scene, lh_ui_object_t *object,
                                  lh_ui_object_t *target, lh_u8_t pointer_id,
                                  lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y)
@@ -526,23 +493,7 @@ lh_ui_window_close_pointer_route(lh_ui_scene_t *scene, lh_ui_object_t *object,
     return lh_ui_window_pointer(scene, object, target, pointer_id, action, x, y);
 }
 
-static lh_bool_t
-lh_ui_window_close_pointer_intercept(lh_ui_scene_t *scene, lh_ui_object_t *object,
-                                     lh_ui_object_t *target, lh_u8_t pointer_id,
-                                     lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y)
-{
-    return lh_ui_window_close_pointer_route(scene, object, target, pointer_id, action, x, y);
-}
-
-static lh_bool_t
-lh_ui_window_pointer_intercept(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
-                               lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x,
-                               lh_s16_t y)
-{
-    return lh_ui_window_pointer(scene, object, target, pointer_id, action, x, y);
-}
-
-static lh_bool_t
+lh_bool_t
 lh_ui_window_resizable_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
                                lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x,
                                lh_s16_t y)
@@ -590,14 +541,6 @@ lh_ui_window_resizable_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_
         }
     }
     return lh_ui_window_pointer(scene, object, target, pointer_id, action, x, y);
-}
-
-static lh_bool_t
-lh_ui_window_resizable_pointer_intercept(lh_ui_scene_t *scene, lh_ui_object_t *object,
-                                         lh_ui_object_t *target, lh_u8_t pointer_id,
-                                         lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y)
-{
-    return lh_ui_window_resizable_pointer(scene, object, target, pointer_id, action, x, y);
 }
 
 lh_u16_t
