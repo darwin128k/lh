@@ -310,6 +310,22 @@ lh_pixel_span_blend_alphas_rgb565(lh_u16_t *at, const lh_byte_t *alpha, lh_usize
                                   lh_u32_t rgb, lh_bool_t swapped);
 
 /**
+ * @brief Scale @p count coverages by the colour's @p alpha into the alphas they
+ *        lay at: `out[i] = cover[i] * alpha / 255`, rounded to the nearest.
+ *
+ * The step a translucent colour takes before the alpha kernels
+ * (::lh_pixel_span_blend_alphas_argb and its kin), which take opaque colours only.
+ *
+ * @param out   @p count bytes to write; may be @p cover itself.
+ * @param cover @p count coverages, 0..255.
+ * @param count How many.
+ * @param alpha The colour's alpha, 0..255.
+ */
+lh_void
+lh_pixel_span_scale_alphas(lh_byte_t *out, const lh_byte_t *cover, lh_usize_t count,
+                           lh_u32_t alpha);
+
+/**
  * @brief Lay @p src at @p alpha over @p count `0xAARRGGBB` words at @p at,
  *        each scaled by its own coverage from @p cover.
  *
@@ -324,6 +340,32 @@ lh_pixel_span_blend_alphas_rgb565(lh_u16_t *at, const lh_byte_t *alpha, lh_usize
 lh_void
 lh_pixel_span_cover_argb(lh_u32_t *at, const lh_byte_t *cover, lh_usize_t count, lh_u32_t src,
                          lh_u32_t alpha);
+
+/**
+ * @brief Lay @p src at @p alpha over a block of @p height rows of @p width
+ *        `0xAARRGGBB` words, each scaled by its own coverage from a block of
+ *        coverages: a glyph's mask in any colour, in one call.
+ *
+ * The same words as ::lh_pixel_span_cover_argb on every row. An opaque colour goes
+ * to ::lh_pixel_span_blend_alphas_rect_argb as it is; a translucent one has the
+ * coverages of a block of up to 1024 pixels scaled on the stack
+ * (::lh_pixel_span_scale_alphas) and laid by that same block call, a larger block
+ * a row at a time through ::lh_pixel_span_cover_argb.
+ *
+ * @param at           The first word of the first row; @p width words of each of
+ *                     @p height rows must be writable.
+ * @param stride       Words from one row of @p at to the next.
+ * @param cover        The first coverage of the first row, 0..255 each.
+ * @param cover_stride Bytes from one row of @p cover to the next.
+ * @param width        Pixels in a row.
+ * @param height       Rows.
+ * @param src          The colour, `0x..RRGGBB` (the top byte is ignored).
+ * @param alpha        Its alpha, 0..255.
+ */
+lh_void
+lh_pixel_span_cover_rect_argb(lh_u32_t *at, lh_usize_t stride, const lh_byte_t *cover,
+                              lh_usize_t cover_stride, lh_usize_t width, lh_usize_t height,
+                              lh_u32_t src, lh_u32_t alpha);
 
 /**
  * @brief Lay @p src at @p alpha over @p count RGB565 words at @p at, each scaled

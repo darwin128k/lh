@@ -13,7 +13,8 @@
  *   (::lh_pixel_span_blend_argb);
  * - **draw_text** draws UTF-8 in one of the fonts of its table (::lh_font_t), a
  *   line per `\n`, aligned left, centre or right in the rectangle and centred in
- *   its height, each glyph laid through its mask (::lh_pixel_span_cover_argb);
+ *   its height, each glyph laid through its mask in one call
+ *   (::lh_pixel_span_cover_rect_argb);
  * - **measure_text** is ::lh_ui_painter_try_measure_text_from_glyphs over the font
  *   and glyph metrics below, not a second walk of the text;
  * - **draw_image** scales one image of its table (::lh_ui_image_t) to the
@@ -293,7 +294,8 @@ lh_ui_painter_soft_fill_area(lh_ui_painter_soft_t *self, const lh_ui_rect_t *are
 /**
  * @brief Lay @p rgb at @p alpha through @p mask, its top-left pixel at
  *        (@p x, @p y), on the part of it inside @p area
- *        (::lh_pixel_mask_get_row_coverage, ::lh_pixel_span_cover_argb).
+ *        (an 8-bit mask whole by ::lh_pixel_span_cover_rect_argb, any other a row
+ *        at a time by ::lh_pixel_mask_get_row_coverage, ::lh_pixel_span_cover_argb).
  *
  * @param self  Not checked.
  * @param mask  The glyph; not checked.

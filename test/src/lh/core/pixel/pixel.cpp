@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <iterator>
+#include <vector>
 
 #include <lh/core/cpu/simd.h>
 #include <lh/core/pixel/argb.h>
@@ -575,6 +576,70 @@ TEST(pixel_span, the_block_form_is_the_row_form_on_every_row)
         for (int i = 0; i < 24 * 5; ++i)
         {
             ASSERT_EQ(block[i], rows[i]) << "width " << width << " word " << i;
+        }
+    }
+}
+
+TEST(pixel_span, scaling_a_coverage_is_the_rounded_product_for_every_pair)
+{
+    lh_byte_t cover[256];
+    lh_byte_t out[256];
+
+    for (int i = 0; i < 256; ++i)
+    {
+        cover[i] = static_cast<lh_byte_t>(i);
+    }
+    for (lh_u32_t alpha = 0U; alpha <= 255U; ++alpha)
+    {
+        lh_pixel_span_scale_alphas(out, cover, 256U, alpha);
+        for (lh_u32_t i = 0U; i < 256U; ++i)
+        {
+            ASSERT_EQ(out[i], (i * alpha + 127U) / 255U) << i << " at " << alpha;
+        }
+    }
+}
+
+/* A block of coverages laid in any colour gives every row the row form's words: a
+   glyph-sized block (scaled whole on the stack) and one too large for it (row by
+   row), opaque, clear and translucent alike. */
+TEST(pixel_span, the_covered_block_is_the_covered_row_on_every_row)
+{
+    const lh_u32_t src = 0xAAC08040U;
+    const lh_u32_t alphas[] = {0U, 1U, 128U, 254U, 255U};
+    const int stride = 72;
+    const int cover_stride = 70;
+    const int height = 20;
+    std::vector<lh_u32_t> block(static_cast<std::size_t>(stride * height));
+    std::vector<lh_u32_t> rows(block.size());
+    std::vector<lh_byte_t> cover(static_cast<std::size_t>(cover_stride * height));
+
+    for (std::size_t i = 0U; i < cover.size(); ++i)
+    {
+        cover[i] = static_cast<lh_byte_t>(i % 4U == 0U ? 0U : i % 4U == 1U ? 255U : i * 37U);
+    }
+    for (const lh_u32_t alpha : alphas)
+    {
+        for (const int width : {1, 7, 15, 16, 64})
+        {
+            for (std::size_t i = 0U; i < block.size(); ++i)
+            {
+                block[i] = (i % 11U == 0U ? 0x80000000U : 0xFF000000U) |
+                           ((static_cast<lh_u32_t>(i) * 2654435761U) & 0x00FFFFFFU);
+                rows[i] = block[i];
+            }
+            lh_pixel_span_cover_rect_argb(block.data(), stride, cover.data(), cover_stride,
+                                          static_cast<lh_usize_t>(width), height, src, alpha);
+            for (int row = 0; row < height; ++row)
+            {
+                lh_pixel_span_cover_argb(rows.data() + row * stride,
+                                         cover.data() + row * cover_stride,
+                                         static_cast<lh_usize_t>(width), src, alpha);
+            }
+            for (std::size_t i = 0U; i < block.size(); ++i)
+            {
+                ASSERT_EQ(block[i], rows[i])
+                    << "alpha " << alpha << " width " << width << " word " << i;
+            }
         }
     }
 }

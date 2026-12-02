@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Translucent text in one call a glyph.** New `lh_pixel_span_cover_rect_argb` lays
+  a block of coverages (a glyph's 8-bit mask) in any colour, and new
+  `lh_pixel_span_scale_alphas` scales coverages by the colour's alpha -- the loop
+  `lh_pixel_span_cover_argb` and `lh_pixel_span_cover_rgb565` each held inline,
+  which now call it. The software painter lays every 8-bit glyph through the block
+  form, so translucent text takes the block kernel too: a line of 48 glyphs at
+  alpha 128 went from 17.8 to 12 µs on an i7-3770K (new bench
+  `BM_ui_painter_soft_text_line_translucent`); opaque text is unchanged within
+  noise. The words are the row form's, bit for bit (tested).
+
 - **Faster software painter.** Timed on an i7-3770K with
   `bench/src/lh/ui/painter/soft.cpp` (Release, LTO), before → after:
   - a line of 48 glyphs: 13 → 7 µs;

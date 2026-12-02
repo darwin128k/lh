@@ -27,6 +27,9 @@
 /** The coverages of a translucent colour scaled to alphas at a time, on the stack. */
 #define LH_PIXEL_SPAN_SCALE_RUN 64U
 
+/** The most coverages of a block (a glyph) scaled at once, on the stack. */
+#define LH_PIXEL_SPAN_SCALE_BLOCK 1024U
+
 lh_void
 lh_pixel_span_blend_argb(lh_u32_t *at, lh_usize_t count, lh_u32_t src, lh_u32_t alpha)
 {
@@ -154,6 +157,16 @@ lh_pixel_span_cover_each_rgb565(lh_u16_t *at, const lh_byte_t *cover, const lh_u
                               lh_pixel_rgb565_mix(lh_pixel_rgb565_order(at[i], swapped), src[i], a),
                               swapped));
         }
+    }
+}
+
+lh_void
+lh_pixel_span_scale_alphas(lh_byte_t *out, const lh_byte_t *cover, lh_usize_t count,
+                           lh_u32_t alpha)
+{
+    for (lh_usize_t i = 0U; i < count; ++i)
+    {
+        out[i] = lh_cast_static(lh_byte_t, lh_pixel_channel_div255_round(cover[i] * alpha));
     }
 }
 
@@ -798,12 +811,43 @@ lh_pixel_span_cover_argb(lh_u32_t *at, const lh_byte_t *cover, lh_usize_t count,
         const lh_usize_t run =
             lh_math_min(count - done, lh_cast_static(lh_usize_t, LH_PIXEL_SPAN_SCALE_RUN));
 
-        for (lh_usize_t i = 0U; i < run; ++i)
-        {
-            scaled[i] =
-                lh_cast_static(lh_byte_t, lh_pixel_channel_div255_round(cover[done + i] * alpha));
-        }
+        lh_pixel_span_scale_alphas(scaled, cover + done, run, alpha);
         lh_pixel_span_blend_alphas_argb(at + done, scaled, run, rgb);
+    }
+}
+
+lh_void
+lh_pixel_span_cover_rect_argb(lh_u32_t *at, lh_usize_t stride, const lh_byte_t *cover,
+                              lh_usize_t cover_stride, lh_usize_t width, lh_usize_t height,
+                              lh_u32_t src, lh_u32_t alpha)
+{
+    const lh_u32_t rgb = lh_bit_and(src, 0x00FFFFFFU);
+
+    /* An opaque colour: the coverages are the alphas, as they are. */
+    if (alpha == LH_BYTE_T_MAX)
+    {
+        lh_pixel_span_blend_alphas_rect_argb(at, stride, cover, cover_stride, width, height, rgb);
+        return;
+    }
+    lh_return_if(alpha == 0U || width == 0U || height == 0U);
+
+    /* A block that fits the stack -- a glyph -- is scaled whole and laid in one call;
+       a larger one goes a row at a time. */
+    if (height <= LH_PIXEL_SPAN_SCALE_BLOCK / width)
+    {
+        lh_byte_t scaled[LH_PIXEL_SPAN_SCALE_BLOCK];
+
+        for (lh_usize_t row = 0U; row < height; ++row)
+        {
+            lh_pixel_span_scale_alphas(scaled + row * width, cover + row * cover_stride, width,
+                                       alpha);
+        }
+        lh_pixel_span_blend_alphas_rect_argb(at, stride, scaled, width, width, height, rgb);
+        return;
+    }
+    for (lh_usize_t row = 0U; row < height; ++row)
+    {
+        lh_pixel_span_cover_argb(at + row * stride, cover + row * cover_stride, width, src, alpha);
     }
 }
 
@@ -828,11 +872,7 @@ lh_pixel_span_cover_rgb565(lh_u16_t *at, const lh_byte_t *cover, lh_usize_t coun
         const lh_usize_t run =
             lh_math_min(count - done, lh_cast_static(lh_usize_t, LH_PIXEL_SPAN_SCALE_RUN));
 
-        for (lh_usize_t i = 0U; i < run; ++i)
-        {
-            scaled[i] =
-                lh_cast_static(lh_byte_t, lh_pixel_channel_div255_round(cover[done + i] * alpha));
-        }
+        lh_pixel_span_scale_alphas(scaled, cover + done, run, alpha);
         lh_pixel_span_blend_alphas_rgb565(at + done, scaled, run, rgb, swapped);
     }
 }

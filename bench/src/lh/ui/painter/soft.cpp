@@ -141,6 +141,23 @@ BM_ui_painter_soft_text_line(benchmark::State &state)
 BENCHMARK(BM_ui_painter_soft_text_line);
 
 static void
+BM_ui_painter_soft_text_line_translucent(benchmark::State &state)
+{
+    target t(480U, 320U);
+    const lh_ui_rect_t box = rect(10, 10, 460, 20);
+
+    for (auto _ : state)
+    {
+        lh_ui_painter_draw_text(&t.painter, &box, k_line, sizeof(k_line) - 1U, 0U, 0xFFFFFF80U,
+                                LH_UI_TEXT_ALIGN_LEFT);
+        benchmark::DoNotOptimize(t.pixels.data());
+    }
+    state.SetItemsProcessed(state.iterations() * static_cast<int64_t>(sizeof(k_line) - 1U));
+}
+
+BENCHMARK(BM_ui_painter_soft_text_line_translucent);
+
+static void
 BM_ui_painter_soft_text_screen(benchmark::State &state)
 {
     /* A 480 by 320 screen full of text: 22 lines of the 48-character line. */
