@@ -3,9 +3,9 @@
  * @brief The box of an object: its shadow, background and border, painted from
  *        its style, and the rectangle left inside for its content.
  *
- * Every object of `lh/ui` is a box first: the shadow under it, the background
- * filling it, the border along its edges, then the padding, and only inside that
- * what the object itself shows -- a button's text, a check box's mark, a slider's
+ * Every object of `lh/ui` is a box first, as in CSS: the shadow under it, the
+ * background filling it, the border along its edges, then the padding, and only
+ * inside both what the object itself shows -- a button's text, a check box's mark, a slider's
  * track. The box is the same for every object, so it is painted here, from the
  * style, once, and an object's paint callback draws only its content into the
  * rectangle ::lh_ui_box_try_paint_object hands back.
@@ -40,20 +40,31 @@ void
 lh_ui_box_get_inner(const lh_ui_rect_t *bounds, lh_u8_t width, lh_ui_rect_t *inner);
 
 /**
- * @brief The rectangle left for the content of @p bounds once the padding of
- *        @p style is taken off its four sides.
+ * @brief The width of the border @p style draws: its width when its colour has
+ *        alpha, 0 when it has none (no border is drawn, and it takes no room).
  *
- * Padding wider than the box leaves an empty rectangle (width or height 0); a
- * corner that would leave the 16-bit range stops at its end.
+ * @param style The style, read through its parents; not checked.
+ * @return The border's width in pixels, or 0.
+ */
+lh_u8_t
+lh_ui_box_get_border_width(const lh_ui_style_t *style);
+
+/**
+ * @brief How far the content sits in from each side of a box of @p style: the
+ *        border (::lh_ui_box_get_border_width) plus the padding, as in CSS.
  *
- * @param bounds  The box; not checked.
- * @param style   Its style, whose padding is read through its parents; not
- *                checked.
- * @param content Receives the content's rectangle; not checked.
+ * What ::lh_ui_box_get_content takes off a box, and what a widget adds to its
+ * content's size to measure the box it needs.
+ *
+ * @param style  The style, read through its parents; not checked.
+ * @param top    Receives the top inset; not checked.
+ * @param right  Receives the right inset; not checked.
+ * @param bottom Receives the bottom inset; not checked.
+ * @param left   Receives the left inset; not checked.
  */
 void
-lh_ui_box_get_content(const lh_ui_rect_t *bounds, const lh_ui_style_t *style,
-                      lh_ui_rect_t *content);
+lh_ui_box_get_insets(const lh_ui_style_t *style, lh_u16_t *top, lh_u16_t *right, lh_u16_t *bottom,
+                     lh_u16_t *left);
 
 /**
  * @brief Lay a border of @p width pixels in @p rgba along the four edges of
@@ -73,11 +84,27 @@ lh_ui_box_paint_border(lh_ui_painter_t *painter, const lh_ui_rect_t *bounds, lh_
                        lh_u32_t rgba);
 
 /**
+ * @brief The rectangle left for the content of @p bounds once the border and the
+ *        padding of @p style (::lh_ui_box_get_insets) are taken off its four sides.
+ *
+ * Insets wider than the box leave an empty rectangle (width or height 0); a corner
+ * that would leave the 16-bit range stops at its end.
+ *
+ * @param bounds  The box; not checked.
+ * @param style   Its style, whose border and padding are read through its
+ *                parents; not checked.
+ * @param content Receives the content's rectangle; not checked.
+ */
+void
+lh_ui_box_get_content(const lh_ui_rect_t *bounds, const lh_ui_style_t *style,
+                      lh_ui_rect_t *content);
+
+/**
  * @brief Paint the box @p bounds from @p style in @p state: the shadow (when
  *        @p shadow), the background, then the border.
  *
  * The background is the style's colour for @p state; 0 paints none. Under a
- * visible border (a width and a colour with alpha) it fills only the rectangle
+ * visible border (::lh_ui_box_get_border_width) it fills only the rectangle
  * inside the border (::lh_ui_box_get_inner), so a translucent border is not laid
  * over the background. The shadow is the style's, through
  * ::lh_ui_painter_draw_shadow.

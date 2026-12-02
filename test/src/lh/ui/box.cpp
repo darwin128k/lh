@@ -72,7 +72,32 @@ TEST(lh_ui_box, the_inner_rectangle_is_the_box_less_its_border)
     expect_rect(inner, 40, 28, 0, 0);
 }
 
-TEST(lh_ui_box, the_content_is_the_box_less_the_padding_of_the_style)
+TEST(lh_ui_box, the_insets_are_the_visible_border_and_the_padding)
+{
+    lh_ui_style_t style;
+    lh_u16_t top = 0U;
+    lh_u16_t right = 0U;
+    lh_u16_t bottom = 0U;
+    lh_u16_t left = 0U;
+
+    lh_ui_style_init(&style);
+    lh_ui_style_set_padding(&style, 1U, 2U, 3U, 255U);
+    EXPECT_EQ(lh_ui_box_get_border_width(&style), 0U);
+    lh_ui_style_set_border(&style, 255U, 0x00000001U);
+    EXPECT_EQ(lh_ui_box_get_border_width(&style), 255U);
+    lh_ui_box_get_insets(&style, &top, &right, &bottom, &left);
+    EXPECT_EQ(top, 256U);
+    EXPECT_EQ(right, 257U);
+    EXPECT_EQ(bottom, 258U);
+    EXPECT_EQ(left, 510U);
+    lh_ui_style_set_border(&style, 255U, 0xFFFFFF00U);
+    EXPECT_EQ(lh_ui_box_get_border_width(&style), 0U);
+    lh_ui_box_get_insets(&style, &top, &right, &bottom, &left);
+    EXPECT_EQ(top, 1U);
+    EXPECT_EQ(left, 255U);
+}
+
+TEST(lh_ui_box, the_content_is_the_box_less_the_border_and_the_padding)
 {
     const lh_ui_rect_t box = rect(10, 20, 30, 8);
 
@@ -86,6 +111,15 @@ TEST(lh_ui_box, the_content_is_the_box_less_the_padding_of_the_style)
     lh_ui_style_set_padding(&style, 5U, 20U, 5U, 20U);
     lh_ui_box_get_content(&box, &style, &content);
     expect_rect(content, 30, 25, 0, 0);
+    /* A visible border comes off too, as in CSS; one with no alpha takes no room. */
+    lh_ui_style_set_padding(&style, 1U, 2U, 3U, 4U);
+    lh_ui_style_set_border(&style, 2U, 0xFFFFFFFFU);
+    lh_ui_box_get_content(&box, &style, &content);
+    expect_rect(content, 16, 23, 20, 0);
+    lh_ui_style_set_border(&style, 2U, 0xFFFFFF00U);
+    lh_ui_box_get_content(&box, &style, &content);
+    expect_rect(content, 14, 21, 24, 4);
+    lh_ui_style_set_border(&style, 0U, 0U);
     /* A corner past the 16-bit range stops at its end. */
     const lh_ui_rect_t far = rect(32760, 32760, 100, 100);
 

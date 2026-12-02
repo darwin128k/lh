@@ -77,7 +77,7 @@ lh_ui_label_measure(lh_ui_label_t *self, lh_ui_painter_t *painter)
     const lh_ui_style_t *style = lh_ui_object_get_style(lh_ui_label_get_object_mut(self));
     lh_u16_t text_width, text_height;
     lh_u16_t ascent, descent, line_gap;
-    lh_u8_t top, right, bottom, left;
+    lh_u16_t top, right, bottom, left;
     lh_u32_t width, height, baseline;
 
     if (style == lh_null || !lh_ui_painter_try_measure_text(
@@ -86,7 +86,7 @@ lh_ui_label_measure(lh_ui_label_t *self, lh_ui_painter_t *painter)
     {
         return lh_bool_false;
     }
-    lh_ui_style_get_padding(style, &top, &right, &bottom, &left);
+    lh_ui_box_get_insets(style, &top, &right, &bottom, &left);
     width = (lh_u32_t)text_width + left + right;
     height = (lh_u32_t)text_height + top + bottom;
     if (width > LH_U16_T_MAX || height > LH_U16_T_MAX)

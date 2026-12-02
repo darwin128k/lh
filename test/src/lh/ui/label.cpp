@@ -1,7 +1,10 @@
 #include <lh/ui/label.h>
+#include <lh/ui/painter/soft.h>
 #include <lh/ui/scene.h>
 
 #include <gtest/gtest.h>
+
+#include <vector>
 
 struct label_paint_state
 {
@@ -143,6 +146,13 @@ TEST(lh_ui_label, measures_intrinsic_text_and_includes_effective_padding)
     EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_label_get_object_mut(&label)), 26);
     EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_label_get_object_mut(&label)), 12);
     EXPECT_EQ(lh_ui_object_get_baseline(lh_ui_label_get_object_mut(&label)), 7);
+
+    /* A visible border adds to every side, as in CSS, and moves the baseline down. */
+    lh_ui_style_set_border(&style, 2, 0xFFFFFFFFU);
+    ASSERT_TRUE(lh_ui_label_measure(&label, &painter));
+    EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_label_get_object_mut(&label)), 30);
+    EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_label_get_object_mut(&label)), 16);
+    EXPECT_EQ(lh_ui_object_get_baseline(lh_ui_label_get_object_mut(&label)), 9);
 }
 
 TEST(lh_ui_label, leaves_preferred_size_when_backend_has_no_measurement)
@@ -186,4 +196,28 @@ TEST(lh_ui_label, text_changes_invalidate_the_label_bounds)
     ASSERT_EQ(lh_ui_damage_get_size(&damage), 1);
     EXPECT_EQ(lh_ui_rect_get_x(lh_ui_damage_get_rectangle(&damage, 0)), 5);
     EXPECT_EQ(lh_ui_rect_get_y(lh_ui_damage_get_rectangle(&damage, 0)), 7);
+}
+
+/* The box comes from the style, as for every object: the border the style sets is
+   laid along the edges, the background inside it. */
+TEST(lh_ui_label, paints_the_border_its_style_sets)
+{
+    std::vector<lh_u32_t> pixels(10U * 8U, 0xFF000000U);
+    lh_ui_painter_soft_t soft{};
+    lh_ui_painter_t painter{};
+    lh_ui_style_t style;
+    lh_ui_rect_t bounds;
+    lh_ui_label_t widget;
+
+    lh_ui_painter_soft_init(&soft, pixels.data(), 10U, 8U, 10U);
+    lh_ui_painter_soft_bind(&soft, &painter);
+    lh_ui_style_init(&style);
+    lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFU, 0x102030FFU);
+    lh_ui_style_set_border(&style, 1U, 0xA0B0C0FFU);
+    lh_ui_rect_set(&bounds, 0, 0, 10U, 8U);
+    lh_ui_label_init(&widget, &bounds, "", 0U, &style);
+    lh_ui_label_paint(lh_ui_label_get_object_mut(&widget), &painter, &bounds, lh_bool_false);
+    EXPECT_EQ(pixels[0], 0xFFA0B0C0U);
+    EXPECT_EQ(pixels[7U * 10U + 9U], 0xFFA0B0C0U);
+    EXPECT_EQ(pixels[1U * 10U + 1U], 0xFF102030U);
 }

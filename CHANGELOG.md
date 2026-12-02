@@ -13,10 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `lh_ui_box_get_content` (the rectangle inside the style's padding),
   `lh_ui_box_paint_border` (four edges that do not overlap), `lh_ui_box_paint`
   (shadow, background, border from a style) and `lh_ui_box_try_paint_object` (an
-  object's own style, state and shadow flag). New
-  `lh_ui_object_is_style_shadow_enabled`. The button and the label paint their box
-  through it: the button's pixels are the same to the byte (3888 frames of styles
-  compared), and a label now draws the border its style sets, which it ignored.
+  object's own style, state and shadow flag), `lh_ui_box_get_border_width` (the
+  width of a border that is drawn, 0 for one with no alpha) and
+  `lh_ui_box_get_insets` (border plus padding on each side). New
+  `lh_ui_object_is_style_shadow_enabled`. The content sits inside the border and
+  the padding, as in CSS: a button's or label's text moves in by the width of a
+  visible border, and a label measures its border into its preferred size and
+  baseline. The button, the label and the check box paint their box through it:
+  their pixels are the same to the byte wherever the style sets no visible border
+  (7776 frames of styles compared), and a label and a check box now draw the
+  border their style sets, which they ignored.
 
 - **An opaque image is laid by stores alone.** `lh_ui_image_t` has a new field,
   `opaque` (`lh_ui_image_is_opaque`, `lh_ui_image_set_opaque`), which the new

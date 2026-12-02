@@ -6,6 +6,7 @@
 #include <lh/ui/box.h>
 
 #include <lh/core/math.h>
+#include <lh/core/util/ptr.h>
 
 void
 lh_ui_box_get_inner(const lh_ui_rect_t *bounds, lh_u8_t width, lh_ui_rect_t *inner)
@@ -23,29 +24,31 @@ lh_ui_box_get_inner(const lh_ui_rect_t *bounds, lh_u8_t width, lh_ui_rect_t *inn
                    box_height > down ? lh_cast_static(lh_u16_t, box_height - down) : 0U);
 }
 
-void
-lh_ui_box_get_content(const lh_ui_rect_t *bounds, const lh_ui_style_t *style, lh_ui_rect_t *content)
+lh_u8_t
+lh_ui_box_get_border_width(const lh_ui_style_t *style)
 {
-    lh_u8_t top;
-    lh_u8_t right;
-    lh_u8_t bottom;
-    lh_u8_t left;
+    lh_u8_t width;
+    lh_u32_t rgba;
 
-    lh_ui_style_get_padding(style, &top, &right, &bottom, &left);
-    const lh_u32_t across = lh_cast_static(lh_u32_t, left) + right;
-    const lh_u32_t down = lh_cast_static(lh_u32_t, top) + bottom;
-    const lh_s32_t x = lh_math_clamp(lh_cast_static(lh_s32_t, lh_ui_rect_get_x(bounds)) + left,
-                                     LH_S16_T_MIN, LH_S16_T_MAX);
-    const lh_s32_t y = lh_math_clamp(lh_cast_static(lh_s32_t, lh_ui_rect_get_y(bounds)) + top,
-                                     LH_S16_T_MIN, LH_S16_T_MAX);
+    lh_ui_style_get_border(style, &width, &rgba);
+    return lh_bit_and(rgba, 0xFFU) != 0U ? width : 0U;
+}
 
-    lh_ui_rect_set(content, lh_cast_static(lh_s16_t, x), lh_cast_static(lh_s16_t, y),
-                   lh_ui_rect_get_width(bounds) > across
-                       ? lh_cast_static(lh_u16_t, lh_ui_rect_get_width(bounds) - across)
-                       : 0U,
-                   lh_ui_rect_get_height(bounds) > down
-                       ? lh_cast_static(lh_u16_t, lh_ui_rect_get_height(bounds) - down)
-                       : 0U);
+void
+lh_ui_box_get_insets(const lh_ui_style_t *style, lh_u16_t *top, lh_u16_t *right, lh_u16_t *bottom,
+                     lh_u16_t *left)
+{
+    const lh_u16_t border = lh_ui_box_get_border_width(style);
+    lh_u8_t padding_top;
+    lh_u8_t padding_right;
+    lh_u8_t padding_bottom;
+    lh_u8_t padding_left;
+
+    lh_ui_style_get_padding(style, &padding_top, &padding_right, &padding_bottom, &padding_left);
+    lh_ptr_deref(top) = lh_cast_static(lh_u16_t, border + padding_top);
+    lh_ptr_deref(right) = lh_cast_static(lh_u16_t, border + padding_right);
+    lh_ptr_deref(bottom) = lh_cast_static(lh_u16_t, border + padding_bottom);
+    lh_ptr_deref(left) = lh_cast_static(lh_u16_t, border + padding_left);
 }
 
 void
@@ -80,15 +83,38 @@ lh_ui_box_paint_border(lh_ui_painter_t *painter, const lh_ui_rect_t *bounds, lh_
 }
 
 void
+lh_ui_box_get_content(const lh_ui_rect_t *bounds, const lh_ui_style_t *style, lh_ui_rect_t *content)
+{
+    lh_u16_t top;
+    lh_u16_t right;
+    lh_u16_t bottom;
+    lh_u16_t left;
+
+    lh_ui_box_get_insets(style, &top, &right, &bottom, &left);
+    const lh_u32_t across = lh_cast_static(lh_u32_t, left) + right;
+    const lh_u32_t down = lh_cast_static(lh_u32_t, top) + bottom;
+    const lh_s32_t x = lh_math_clamp(lh_cast_static(lh_s32_t, lh_ui_rect_get_x(bounds)) + left,
+                                     LH_S16_T_MIN, LH_S16_T_MAX);
+    const lh_s32_t y = lh_math_clamp(lh_cast_static(lh_s32_t, lh_ui_rect_get_y(bounds)) + top,
+                                     LH_S16_T_MIN, LH_S16_T_MAX);
+
+    lh_ui_rect_set(content, lh_cast_static(lh_s16_t, x), lh_cast_static(lh_s16_t, y),
+                   lh_ui_rect_get_width(bounds) > across
+                       ? lh_cast_static(lh_u16_t, lh_ui_rect_get_width(bounds) - across)
+                       : 0U,
+                   lh_ui_rect_get_height(bounds) > down
+                       ? lh_cast_static(lh_u16_t, lh_ui_rect_get_height(bounds) - down)
+                       : 0U);
+}
+
+void
 lh_ui_box_paint(lh_ui_painter_t *painter, const lh_ui_rect_t *bounds, const lh_ui_style_t *style,
                 lh_ui_style_state_t state, lh_bool_t shadow)
 {
     lh_u32_t background;
 
     lh_ui_style_get_colors(style, state, lh_null, &background);
-    lh_u8_t border_width;
-    lh_u32_t border_color;
-    lh_ui_style_get_border(style, &border_width, &border_color);
+    const lh_u8_t border_width = lh_ui_box_get_border_width(style);
     if (shadow)
     {
         lh_s8_t shadow_x;
@@ -98,9 +124,7 @@ lh_ui_box_paint(lh_ui_painter_t *painter, const lh_ui_rect_t *bounds, const lh_u
         lh_ui_style_get_shadow(style, &shadow_x, &shadow_y, &shadow_color);
         lh_ui_painter_draw_shadow(painter, bounds, shadow_x, shadow_y, shadow_color);
     }
-    const lh_bool_t bordered = border_width != 0U && lh_bit_and(border_color, 0xFFU) != 0U;
-
-    if (!bordered)
+    if (border_width == 0U)
     {
         if (background != 0U)
         {
@@ -108,6 +132,10 @@ lh_ui_box_paint(lh_ui_painter_t *painter, const lh_ui_rect_t *bounds, const lh_u
         }
         return;
     }
+    lh_u8_t ignored_width;
+    lh_u32_t border_color;
+
+    lh_ui_style_get_border(style, &ignored_width, &border_color);
     lh_ui_box_paint_border(painter, bounds, border_width, border_color);
     if (background != 0U)
     {

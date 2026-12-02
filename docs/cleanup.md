@@ -34,9 +34,10 @@ of an object come from its style, but each widget's paint callback read and drew
 them itself, each its own way: only the button drew the border, only the button,
 the panel and the window the shadow (the panel through fields of its own beside
 the style's), and seven files took the padding off by hand. `lh/ui/box.h`
-(2026-12-02) paints the box once, from the style; the button and the label paint
-through it (`lh_ui_box_try_paint_object`), the button's words the same to the
-byte, the label now drawing its style's border too. Left: the check box, the
+(2026-12-02) paints the box once, from the style, the content inside the border
+and the padding as in CSS; the button, the label and the check box paint through
+it (`lh_ui_box_try_paint_object`), the same to the byte where no border is set,
+the label and the check box now drawing their style's border too. Left: the
 slider, the progress bar, the panel, the window, the keyboard, the text block and
 the input field, one at a time; then the scene paints every object's box itself
 and a widget draws only its content.

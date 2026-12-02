@@ -2,8 +2,8 @@
 
 #include <lh/ui/checkbox.h>
 
-#include <lh/core/util/addr.h>
 #include <lh/core/math.h>
+#include <lh/ui/box.h>
 
 static const lh_ui_object_class_t lh_ui_checkbox_class = {lh_ui_checkbox_paint,
                                                           lh_null,
@@ -88,43 +88,27 @@ lh_ui_checkbox_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
 {
     const lh_ui_checkbox_t *self = (const lh_ui_checkbox_t *)object;
     const lh_ui_style_t *style = lh_ui_object_get_style(object);
-    lh_ui_style_state_t state = lh_ui_object_get_style_state(object, focused);
     lh_ui_rect_t marker_bounds, text_bounds;
-    lh_s32_t x, y;
-    lh_u16_t horizontal, vertical, content_width, content_height;
     lh_u16_t marker_width = 32, marker_height, text_width = 0;
-    lh_u8_t top, right, bottom, left;
-    lh_u32_t foreground, background;
     static const char unchecked_marker[] = "[ ] ";
     static const char checked_marker[] = "[X] ";
     const char *marker;
-    lh_ui_text_align_t align;
 
-    if (style == lh_null)
+    lh_ui_rect_t content;
+    if (!lh_ui_box_try_paint_object(painter, object, bounds, focused, &content))
     {
         return;
     }
-    lh_ui_style_get_colors(style, state, &foreground, &background);
-    lh_ui_style_get_padding(style, &top, &right, &bottom, &left);
-    if (background != 0)
-    {
-        lh_ui_painter_fill_rect(painter, bounds, background);
-    }
+    lh_u32_t foreground;
+    lh_ui_style_get_colors(style, lh_ui_object_get_style_state(object, focused), &foreground,
+                           lh_null);
+    lh_s32_t x = lh_ui_rect_get_x(&content);
+    const lh_s16_t y = lh_ui_rect_get_y(&content);
+    lh_u16_t content_width = lh_ui_rect_get_width(&content);
+    const lh_u16_t content_height = lh_ui_rect_get_height(&content);
 
-    horizontal = (lh_u16_t)left + right;
-    vertical = (lh_u16_t)top + bottom;
-    content_width = lh_ui_rect_get_width(bounds) > horizontal
-                        ? (lh_u16_t)(lh_ui_rect_get_width(bounds) - horizontal)
-                        : 0;
-    content_height = lh_ui_rect_get_height(bounds) > vertical
-                         ? (lh_u16_t)(lh_ui_rect_get_height(bounds) - vertical)
-                         : 0;
-    x = (lh_s32_t)lh_ui_rect_get_x(bounds) + left;
-    y = (lh_s32_t)lh_ui_rect_get_y(bounds) + top;
-    x = lh_math_clamp(x, LH_S16_T_MIN, LH_S16_T_MAX);
-    y = lh_math_clamp(y, LH_S16_T_MIN, LH_S16_T_MAX);
     marker = lh_ui_checkbox_is_checked(self) ? checked_marker : unchecked_marker;
-    align = lh_ui_style_resolve_align(style);
+    lh_ui_text_align_t align = lh_ui_style_resolve_align(style);
     if (lh_ui_painter_try_measure_text(painter, marker, 4, lh_ui_style_resolve_font(style),
                                        &marker_width, &marker_height))
     {
@@ -149,13 +133,13 @@ lh_ui_checkbox_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
     {
         marker_width = content_width;
     }
-    lh_ui_rect_set(&marker_bounds, (lh_s16_t)x, (lh_s16_t)y, marker_width, content_height);
+    lh_ui_rect_set(&marker_bounds, (lh_s16_t)x, y, marker_width, content_height);
     lh_ui_painter_draw_text(painter, &marker_bounds, marker, 4, lh_ui_style_resolve_font(style),
                             foreground, LH_UI_TEXT_ALIGN_LEFT);
     x += marker_width;
     content_width = content_width > marker_width ? (lh_u16_t)(content_width - marker_width) : 0;
     x = lh_math_min(x, LH_S16_T_MAX);
-    lh_ui_rect_set(&text_bounds, (lh_s16_t)x, (lh_s16_t)y, content_width, content_height);
+    lh_ui_rect_set(&text_bounds, (lh_s16_t)x, y, content_width, content_height);
     lh_ui_painter_draw_text(painter, &text_bounds, lh_ui_checkbox_get_text(self),
                             lh_ui_checkbox_get_length(self), lh_ui_style_resolve_font(style),
                             foreground, LH_UI_TEXT_ALIGN_LEFT);

@@ -1,5 +1,6 @@
 #include <lh/ui/checkbox.h>
 #include <lh/ui/input.h>
+#include <lh/ui/painter/soft.h>
 #include <lh/ui/scene.h>
 
 #include <gtest/gtest.h>
@@ -150,4 +151,28 @@ TEST(lh_ui_checkbox, paints_ascii_state_marker_and_aligned_label)
                          lh_bool_false);
     ASSERT_EQ(trace.texts.size(), 2u);
     EXPECT_EQ(trace.texts[0], "[X] ");
+}
+
+/* The box comes from the style, as for every object: the border the style sets is
+   laid along the edges, the background inside it. */
+TEST(lh_ui_checkbox, paints_the_border_its_style_sets)
+{
+    std::vector<lh_u32_t> pixels(10U * 8U, 0xFF000000U);
+    lh_ui_painter_soft_t soft{};
+    lh_ui_painter_t painter{};
+    lh_ui_style_t style;
+    lh_ui_rect_t bounds;
+    lh_ui_checkbox_t widget;
+
+    lh_ui_painter_soft_init(&soft, pixels.data(), 10U, 8U, 10U);
+    lh_ui_painter_soft_bind(&soft, &painter);
+    lh_ui_style_init(&style);
+    lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFU, 0x102030FFU);
+    lh_ui_style_set_border(&style, 1U, 0xA0B0C0FFU);
+    lh_ui_rect_set(&bounds, 0, 0, 10U, 8U);
+    lh_ui_checkbox_init(&widget, &bounds, "", 0U, &style);
+    lh_ui_checkbox_paint(lh_ui_checkbox_get_object_mut(&widget), &painter, &bounds, lh_bool_false);
+    EXPECT_EQ(pixels[0], 0xFFA0B0C0U);
+    EXPECT_EQ(pixels[7U * 10U + 9U], 0xFFA0B0C0U);
+    EXPECT_EQ(pixels[1U * 10U + 1U], 0xFF102030U);
 }
