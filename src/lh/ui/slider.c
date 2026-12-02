@@ -1,7 +1,9 @@
 /** @file slider.c @brief Range slider with semantic-key and pointer support. */
 #include <lh/ui/slider.h>
 
+#include <lh/core/math.h>
 #include <lh/core/util/addr.h>
+#include <lh/ui/box.h>
 
 static const lh_ui_object_class_t lh_ui_slider_class = {lh_ui_slider_paint,
                                                         lh_null,
@@ -18,6 +20,36 @@ lh_ui_object_t *
 lh_ui_slider_get_object_mut(lh_ui_slider_t *self)
 {
     return &self->object;
+}
+
+const lh_ui_object_t *
+lh_ui_slider_get_object(const lh_ui_slider_t *self)
+{
+    return &self->object;
+}
+
+const lh_ui_style_t *
+lh_ui_slider_get_track_style(const lh_ui_slider_t *self)
+{
+    return self->track_style;
+}
+
+const lh_ui_style_t *
+lh_ui_slider_get_thumb_style(const lh_ui_slider_t *self)
+{
+    return self->thumb_style;
+}
+
+void
+lh_ui_slider_set_track_style(lh_ui_slider_t *self, const lh_ui_style_t *style)
+{
+    self->track_style = style;
+}
+
+void
+lh_ui_slider_set_thumb_style(lh_ui_slider_t *self, const lh_ui_style_t *style)
+{
+    self->thumb_style = style;
 }
 
 lh_u16_t
@@ -139,6 +171,40 @@ lh_ui_slider_set_vertical(lh_ui_slider_t *self, lh_bool_t vertical)
 }
 
 void
+lh_ui_slider_get_content(const lh_ui_slider_t *self, const lh_ui_rect_t *bounds,
+                         lh_ui_rect_t *content)
+{
+    const lh_ui_style_t *style = lh_ui_object_get_style(lh_ui_slider_get_object(self));
+
+    if (lh_null_eq(style))
+    {
+        lh_ui_rect_set(content, lh_ui_rect_get_x(bounds), lh_ui_rect_get_y(bounds),
+                       lh_ui_rect_get_width(bounds), lh_ui_rect_get_height(bounds));
+        return;
+    }
+    lh_ui_box_get_content(bounds, style, content);
+}
+
+lh_u16_t
+lh_ui_slider_get_thumb_size(const lh_ui_slider_t *self, const lh_ui_rect_t *content)
+{
+    return lh_ui_slider_get_thumb_extent(lh_ui_slider_is_vertical(self)
+                                             ? lh_ui_rect_get_width(content)
+                                             : lh_ui_rect_get_height(content));
+}
+
+lh_u32_t
+lh_ui_slider_get_offset(const lh_ui_slider_t *self, lh_u32_t travel)
+{
+    const lh_u32_t range =
+        lh_cast_static(lh_u32_t, lh_ui_slider_get_maximum(self)) - lh_ui_slider_get_minimum(self);
+    const lh_u32_t current =
+        lh_cast_static(lh_u32_t, lh_ui_slider_get_value(self)) - lh_ui_slider_get_minimum(self);
+
+    return range == 0U ? 0U : current * travel / range;
+}
+
+void
 lh_ui_slider_set_step_v(lh_ui_slider_t *self, lh_u16_t step)
 {
     if (step == 0)
@@ -191,79 +257,25 @@ lh_ui_slider_bind_changed(lh_ui_slider_t *self, lh_ui_slider_changed_cb callback
 }
 
 void
-lh_ui_slider_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                   const lh_ui_rect_t *bounds, lh_bool_t focused)
+lh_ui_slider_change_track_style(lh_ui_slider_t *self, const lh_ui_style_t *style)
 {
-    const lh_ui_slider_t *self = (const lh_ui_slider_t *)object;
-    const lh_ui_style_t *style = lh_ui_object_get_style(object);
-    lh_ui_style_state_t state = lh_ui_object_get_style_state(object, focused);
-    lh_u32_t foreground, background, range, current, thumb, travel, position;
-    lh_u16_t width = lh_ui_rect_get_width(bounds), height = lh_ui_rect_get_height(bounds);
-    lh_s32_t x = lh_ui_rect_get_x(bounds), y = lh_ui_rect_get_y(bounds);
-    lh_ui_rect_t track, fill, knob;
-    if (style == lh_null || width == 0 || height == 0)
+    if (lh_ui_slider_get_track_style(self) == style)
     {
         return;
     }
-    lh_ui_style_get_colors(style, state, &foreground, &background);
-    range = (lh_u32_t)lh_ui_slider_get_maximum(self) - lh_ui_slider_get_minimum(self);
-    current = (lh_u32_t)lh_ui_slider_get_value(self) - lh_ui_slider_get_minimum(self);
+    lh_ui_slider_set_track_style(self, style);
+    lh_ui_object_invalidate(lh_ui_slider_get_object_mut(self));
+}
 
-    if (lh_ui_slider_is_vertical(self))
+void
+lh_ui_slider_change_thumb_style(lh_ui_slider_t *self, const lh_ui_style_t *style)
+{
+    if (lh_ui_slider_get_thumb_style(self) == style)
     {
-        thumb = lh_ui_slider_get_thumb_extent(width);
-        travel = height > thumb ? height - thumb : 0;
-        position = range == 0 ? 0 : current * travel / range;
-        lh_u16_t thickness = width / 4;
-        if (thickness == 0)
-        {
-            thickness = 1;
-        }
-        lh_s32_t track_x = x + (width - thickness) / 2;
-        lh_s32_t track_y = y + thumb / 2;
-        lh_ui_rect_set(&track, (lh_s16_t)track_x, (lh_s16_t)track_y, thickness, travel);
-        if (background != 0 && travel != 0)
-        {
-            lh_ui_painter_fill_rect(painter, &track, background);
-        }
-        if (foreground != 0 && position != 0)
-        {
-            lh_ui_rect_set(&fill, (lh_s16_t)track_x, (lh_s16_t)(track_y + travel - position),
-                           thickness, position);
-            lh_ui_painter_fill_rect(painter, &fill, foreground);
-        }
-        lh_ui_rect_set(&knob, (lh_s16_t)x, (lh_s16_t)(y + travel - position), thumb, thumb);
+        return;
     }
-    else
-    {
-        thumb = lh_ui_slider_get_thumb_extent(height);
-        travel = width > thumb ? width - thumb : 0;
-        position = range == 0 ? 0 : current * travel / range;
-        lh_u16_t thickness = height / 4;
-        if (thickness == 0)
-        {
-            thickness = 1;
-        }
-        lh_s32_t track_x = x + thumb / 2;
-        lh_s32_t track_y = y + (height - thickness) / 2;
-        lh_ui_rect_set(&track, (lh_s16_t)track_x, (lh_s16_t)track_y, travel, thickness);
-        if (background != 0 && travel != 0)
-        {
-            lh_ui_painter_fill_rect(painter, &track, background);
-        }
-        if (foreground != 0 && position != 0)
-        {
-            lh_ui_rect_set(&fill, (lh_s16_t)track_x, (lh_s16_t)track_y, (lh_u16_t)position,
-                           thickness);
-            lh_ui_painter_fill_rect(painter, &fill, foreground);
-        }
-        lh_ui_rect_set(&knob, (lh_s16_t)(x + position), (lh_s16_t)(y + (height - thumb) / 2), thumb,
-                       thumb);
-    }
-    if (foreground != 0 && thumb != 0)
-    {
-        lh_ui_painter_fill_rect(painter, &knob, foreground);
-    }
+    lh_ui_slider_set_thumb_style(self, style);
+    lh_ui_object_invalidate(lh_ui_slider_get_object_mut(self));
 }
 
 void
@@ -273,6 +285,8 @@ lh_ui_slider_init(lh_ui_slider_t *self, const lh_ui_rect_t *bounds, const lh_ui_
     lh_ui_object_set_class(lh_ui_slider_get_object_mut(self), &lh_ui_slider_class);
     lh_ui_object_change_style(lh_ui_slider_get_object_mut(self), style);
     lh_ui_object_set_focusable(lh_ui_slider_get_object_mut(self), lh_bool_true);
+    lh_ui_slider_set_track_style(self, lh_null);
+    lh_ui_slider_set_thumb_style(self, lh_null);
     lh_ui_slider_set_minimum(self, 0);
     lh_ui_slider_set_maximum(self, 100);
     lh_ui_slider_set_value(self, 0);
@@ -284,17 +298,26 @@ lh_ui_slider_init(lh_ui_slider_t *self, const lh_ui_rect_t *bounds, const lh_ui_
     lh_ui_slider_set_dragging(self, lh_bool_false);
 }
 
+lh_u32_t
+lh_ui_slider_get_travel(const lh_ui_slider_t *self, const lh_ui_rect_t *content)
+{
+    const lh_u32_t extent = lh_ui_slider_is_vertical(self) ? lh_ui_rect_get_height(content)
+                                                           : lh_ui_rect_get_width(content);
+    const lh_u32_t thumb = lh_ui_slider_get_thumb_size(self, content);
+
+    return extent > thumb ? extent - thumb : 0U;
+}
+
 void
 lh_ui_slider_set_range(lh_ui_slider_t *self, lh_u16_t minimum, lh_u16_t maximum)
 {
     lh_u16_t old_value = lh_ui_slider_get_value(self);
-    lh_bool_t range_changed;
     if (maximum < minimum)
     {
         maximum = minimum;
     }
-    range_changed = (lh_bool_t)(lh_ui_slider_get_minimum(self) != minimum ||
-                                lh_ui_slider_get_maximum(self) != maximum);
+    lh_bool_t range_changed = (lh_bool_t)(lh_ui_slider_get_minimum(self) != minimum ||
+                                          lh_ui_slider_get_maximum(self) != maximum);
     lh_ui_slider_set_minimum(self, minimum);
     lh_ui_slider_set_maximum(self, maximum);
     if (old_value < minimum)
@@ -316,12 +339,11 @@ lh_bool_t
 lh_ui_slider_try_step(lh_ui_object_t *object, lh_u8_t direction)
 {
     lh_ui_slider_t *self = (lh_ui_slider_t *)object;
-    lh_bool_t increase;
-    lh_u32_t value;
     if (!lh_ui_object_is_enabled(object))
     {
         return lh_bool_false;
     }
+    lh_bool_t increase;
     if (lh_ui_slider_is_vertical(self))
     {
         if (direction != LH_UI_INPUT_UP && direction != LH_UI_INPUT_DOWN)
@@ -338,7 +360,7 @@ lh_ui_slider_try_step(lh_ui_object_t *object, lh_u8_t direction)
         }
         increase = direction == LH_UI_INPUT_RIGHT;
     }
-    value = lh_ui_slider_get_value(self);
+    lh_u32_t value = lh_ui_slider_get_value(self);
     if (increase)
     {
         value += lh_ui_slider_get_step(self);
@@ -358,21 +380,64 @@ lh_ui_slider_try_step(lh_ui_object_t *object, lh_u8_t direction)
 }
 
 void
+lh_ui_slider_get_parts(const lh_ui_slider_t *self, const lh_ui_rect_t *content, lh_ui_rect_t *track,
+                       lh_ui_rect_t *fill, lh_ui_rect_t *thumb)
+{
+    const lh_s32_t x = lh_ui_rect_get_x(content);
+    const lh_s32_t y = lh_ui_rect_get_y(content);
+    const lh_u16_t width = lh_ui_rect_get_width(content);
+    const lh_u16_t height = lh_ui_rect_get_height(content);
+    const lh_u16_t size = lh_ui_slider_get_thumb_size(self, content);
+    const lh_u32_t travel = lh_ui_slider_get_travel(self, content);
+    const lh_u32_t offset = lh_ui_slider_get_offset(self, travel);
+
+    if (lh_ui_slider_is_vertical(self))
+    {
+        const lh_u16_t thickness = lh_math_max(lh_cast_static(lh_u16_t, width / 4U), 1U);
+        const lh_s32_t track_x = x + (width - thickness) / 2;
+        const lh_s32_t track_y = lh_cast_static(lh_s32_t, y + size / 2U);
+
+        lh_ui_rect_set(track, lh_cast_static(lh_s16_t, track_x), lh_cast_static(lh_s16_t, track_y),
+                       thickness, lh_cast_static(lh_u16_t, travel));
+        lh_ui_rect_set(
+            fill, lh_cast_static(lh_s16_t, track_x),
+            lh_cast_static(lh_s16_t, track_y + lh_cast_static(lh_s32_t, travel - offset)),
+            thickness, lh_cast_static(lh_u16_t, offset));
+        lh_ui_rect_set(thumb, lh_cast_static(lh_s16_t, x),
+                       lh_cast_static(lh_s16_t, y + lh_cast_static(lh_s32_t, travel - offset)),
+                       size, size);
+        return;
+    }
+    const lh_u16_t thickness = lh_math_max(lh_cast_static(lh_u16_t, height / 4U), 1U);
+    const lh_s32_t track_x = lh_cast_static(lh_s32_t, x + size / 2U);
+    const lh_s32_t track_y = y + (height - thickness) / 2;
+
+    lh_ui_rect_set(track, lh_cast_static(lh_s16_t, track_x), lh_cast_static(lh_s16_t, track_y),
+                   lh_cast_static(lh_u16_t, travel), thickness);
+    lh_ui_rect_set(fill, lh_cast_static(lh_s16_t, track_x), lh_cast_static(lh_s16_t, track_y),
+                   lh_cast_static(lh_u16_t, offset), thickness);
+    lh_ui_rect_set(thumb, lh_cast_static(lh_s16_t, x + lh_cast_static(lh_s32_t, offset)),
+                   lh_cast_static(lh_s16_t, y + (height - size) / 2), size, size);
+}
+
+void
 lh_ui_slider_set_from_pointer(lh_ui_scene_t *scene, lh_ui_slider_t *self, lh_s16_t x, lh_s16_t y)
 {
     lh_ui_rect_t bounds;
-    lh_u16_t extent, thumb;
-    lh_u32_t travel, offset, range, value;
+
     if (!lh_ui_scene_try_get_absolute_bounds(scene, lh_ui_slider_get_object_mut(self), &bounds))
     {
         return;
     }
-    extent = lh_ui_slider_is_vertical(self) ? lh_ui_rect_get_height(&bounds)
-                                            : lh_ui_rect_get_width(&bounds);
-    thumb = lh_ui_slider_get_thumb_extent(lh_ui_slider_is_vertical(self)
-                                              ? lh_ui_rect_get_width(&bounds)
-                                              : lh_ui_rect_get_height(&bounds));
-    travel = extent > thumb ? extent - thumb : 0;
+    /* The parts lie in the content, so the pointer is measured there too: the
+       thumb's centre follows it exactly as the paint puts it. */
+    lh_ui_rect_t content;
+
+    lh_ui_slider_get_content(self, &bounds, &content);
+    const lh_u16_t thumb = lh_ui_slider_get_thumb_size(self, &content);
+    const lh_u32_t travel = lh_ui_slider_get_travel(self, &content);
+    lh_u32_t value;
+
     if (travel == 0)
     {
         value = lh_ui_slider_get_minimum(self);
@@ -380,8 +445,8 @@ lh_ui_slider_set_from_pointer(lh_ui_scene_t *scene, lh_ui_slider_t *self, lh_s16
     else
     {
         lh_s32_t point = lh_ui_slider_is_vertical(self) ? y : x;
-        lh_s32_t origin =
-            lh_ui_slider_is_vertical(self) ? lh_ui_rect_get_y(&bounds) : lh_ui_rect_get_x(&bounds);
+        lh_s32_t origin = lh_ui_slider_is_vertical(self) ? lh_ui_rect_get_y(&content)
+                                                         : lh_ui_rect_get_x(&content);
         lh_s32_t position = point - origin - thumb / 2;
         if (position < 0)
         {
@@ -391,8 +456,10 @@ lh_ui_slider_set_from_pointer(lh_ui_scene_t *scene, lh_ui_slider_t *self, lh_s16
         {
             position = (lh_s32_t)travel;
         }
-        offset = lh_ui_slider_is_vertical(self) ? travel - (lh_u32_t)position : (lh_u32_t)position;
-        range = (lh_u32_t)lh_ui_slider_get_maximum(self) - lh_ui_slider_get_minimum(self);
+        const lh_u32_t offset =
+            lh_ui_slider_is_vertical(self) ? travel - (lh_u32_t)position : (lh_u32_t)position;
+        const lh_u32_t range =
+            (lh_u32_t)lh_ui_slider_get_maximum(self) - lh_ui_slider_get_minimum(self);
         value = lh_ui_slider_get_minimum(self) +
                 (range == 0 ? 0 : (offset * range + travel / 2) / travel);
     }
@@ -407,6 +474,46 @@ lh_ui_slider_move_focus(lh_ui_object_t *scope, const lh_ui_object_t *focused, lh
         return lh_null;
     }
     return lh_ui_slider_try_step(scope, direction) ? scope : lh_null;
+}
+
+void
+lh_ui_slider_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
+                   const lh_ui_rect_t *bounds, lh_bool_t focused)
+{
+    const lh_ui_slider_t *self = (const lh_ui_slider_t *)object;
+    lh_ui_rect_t content;
+
+    if (!lh_ui_box_try_paint_object(painter, object, bounds, focused, &content) ||
+        lh_ui_rect_is_empty(&content))
+    {
+        return;
+    }
+    const lh_ui_style_state_t state = lh_ui_object_get_style_state(object, focused);
+    const lh_ui_style_t *track_style = lh_ui_slider_get_track_style(self);
+    const lh_ui_style_t *thumb_style = lh_ui_slider_get_thumb_style(self);
+    lh_ui_rect_t track;
+    lh_ui_rect_t fill;
+    lh_ui_rect_t thumb;
+
+    lh_ui_slider_get_parts(self, &content, &track, &fill, &thumb);
+    if (!lh_null_eq(track_style))
+    {
+        lh_u32_t filled;
+
+        if (!lh_ui_rect_is_empty(&track))
+        {
+            lh_ui_box_paint(painter, &track, track_style, state, lh_bool_false);
+        }
+        lh_ui_style_get_colors(track_style, state, &filled, lh_null);
+        if (filled != 0U && !lh_ui_rect_is_empty(&fill))
+        {
+            lh_ui_painter_fill_rect(painter, &fill, filled);
+        }
+    }
+    if (!lh_null_eq(thumb_style) && !lh_ui_rect_is_empty(&thumb))
+    {
+        lh_ui_box_paint(painter, &thumb, thumb_style, state, lh_bool_false);
+    }
 }
 
 lh_bool_t

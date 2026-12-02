@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The slider's track and thumb are parts with styles of their own** (breaking).
+  A slider is a box of its own style, holding a track and a thumb that are boxes of
+  their own styles, as CSS styles a range input's track and thumb: new
+  `lh_ui_slider_get/set/change_track_style` and `_thumb_style` (they start empty;
+  a slider without them draws only its box). The track's background is the bar,
+  its foreground fills it up to the value; the thumb draws its style's background,
+  border and padding. Before, the slider's own background was the track and its
+  foreground the fill and the thumb, and its padding and border were ignored; a
+  caller moves those colours to the part styles (`example/ui_window.c` does), and
+  then every pixel is the same (2016 frames of sizes, values and states compared).
+  The parts lie in the slider's content, inside its border and padding, and the
+  pointer is measured there too. The geometry is public bricks for the paint and
+  the pointer alike: `lh_ui_slider_get_content`, `_get_thumb_size`, `_get_travel`,
+  `_get_offset`, `_get_parts`; and `lh_ui_slider_get_object` (read-only).
+  `lh_ui_slider_fields` takes a seventh argument, the part styles' pointer type.
+
 - **The box of an object.** New `lh/ui/box.h`: the shadow, background and border
   of an object, painted from its style once instead of by each widget its own way.
   Bricks: `lh_ui_box_get_inner` (the rectangle inside a border),

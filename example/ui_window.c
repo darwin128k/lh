@@ -54,7 +54,7 @@ struct demo
     const lh_font_t *fonts[1];
 
     lh_ui_style_t panel_style, title_style, text_style, button_style, field_style, bar_style;
-    lh_ui_style_t check_style, slider_style;
+    lh_ui_style_t check_style, slider_style, track_style, thumb_style;
     int width, height;
     lh_ui_panel_t panel;
     lh_ui_label_t title, hint, counter, timing;
@@ -232,8 +232,15 @@ build(struct demo *d)
        thumb, so Tab shows where it is the way it does on the button and the field. */
     style(&d->check_style, 0xB8C0C8FFU, 0x00000000U, 0x2E3A48FFU, LH_UI_TEXT_ALIGN_LEFT);
     lh_ui_style_set_colors(&d->check_style, LH_UI_STYLE_STATE_FOCUSED, 0xFFFFFFFFU, 0x2E3A48FFU);
-    style(&d->slider_style, 0x4A8FD8FFU, 0x2A3038FFU, 0x46566AFFU, LH_UI_TEXT_ALIGN_LEFT);
-    lh_ui_style_set_colors(&d->slider_style, LH_UI_STYLE_STATE_FOCUSED, 0xFFFFFFFFU, 0x46566AFFU);
+    /* The slider's box draws nothing; its track (a darker bar, filled up to the
+       value) and its thumb are parts with styles of their own. */
+    lh_ui_style_init(&d->slider_style);
+    lh_ui_style_init(&d->track_style);
+    lh_ui_style_set_colors(&d->track_style, LH_UI_STYLE_STATE_NORMAL, 0x4A8FD8FFU, 0x2A3038FFU);
+    lh_ui_style_set_colors(&d->track_style, LH_UI_STYLE_STATE_FOCUSED, 0xFFFFFFFFU, 0x46566AFFU);
+    lh_ui_style_init(&d->thumb_style);
+    lh_ui_style_set_colors(&d->thumb_style, LH_UI_STYLE_STATE_NORMAL, 0U, 0x4A8FD8FFU);
+    lh_ui_style_set_colors(&d->thumb_style, LH_UI_STYLE_STATE_FOCUSED, 0U, 0xFFFFFFFFU);
 
     r = rect(0, 0, DEMO_WIDTH, DEMO_HEIGHT);
     lh_ui_panel_init(&d->panel, &r);
@@ -264,6 +271,8 @@ build(struct demo *d)
 
     r = rect(24, 204, 300, 24);
     lh_ui_slider_init(&d->slider, &r, &d->slider_style);
+    lh_ui_slider_set_track_style(&d->slider, &d->track_style);
+    lh_ui_slider_set_thumb_style(&d->slider, &d->thumb_style);
     lh_ui_slider_set_range(&d->slider, 0U, 100U);
     lh_ui_slider_set_step_v(&d->slider, 5U);
     lh_ui_slider_change_value(&d->slider, 40U);

@@ -3,8 +3,10 @@
 #define LH_UI_SLIDER_FIELDS_H
 
 #define lh_ui_slider_fields(object_type, changed_cb_type, context_type, extent_type, bool_type,    \
-                            id_type)                                                               \
+                            id_type, style_ptr_type)                                               \
     object_type object;                                                                            \
+    style_ptr_type track_style;                                                                    \
+    style_ptr_type thumb_style;                                                                    \
     extent_type minimum;                                                                           \
     extent_type maximum;                                                                           \
     extent_type value;                                                                             \

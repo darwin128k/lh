@@ -4,6 +4,15 @@
  *
  * Range values and callback context are owned by the caller. The scene routes
  * directional input to a focused slider and captures pointers while dragging.
+ *
+ * A slider is a box (`lh/ui/box.h`, its own style) holding two parts, each a box of
+ * its own style, as CSS styles a range input's track and thumb: the track, a thin
+ * bar along the axis (its style's background; its foreground fills it up to the
+ * value), and the thumb (its style's background, border and padding). The part
+ * styles are the caller's and start empty: a slider without them draws only its
+ * box. Every part takes the slider's state, so a focused slider draws its parts in
+ * their focused colours. ::lh_ui_slider_get_parts says where the parts sit, for the
+ * paint and the pointer alike.
  */
 
 #ifndef LH_UI_SLIDER_H
@@ -16,13 +25,45 @@
 typedef struct lh_ui_slider
 {
     lh_ui_slider_fields(lh_ui_object_t, lh_ui_slider_changed_cb, void *, lh_u16_t, lh_bool_t,
-                        lh_u8_t);
+                        lh_u8_t, const lh_ui_style_t *);
 } lh_ui_slider_t;
 
 LH_COMPILER_EXTERN_C_BEGIN
 
 lh_ui_object_t *
 lh_ui_slider_get_object_mut(lh_ui_slider_t *self);
+
+/** @brief The slider's object, read-only. @param self Not checked. */
+const lh_ui_object_t *
+lh_ui_slider_get_object(const lh_ui_slider_t *self);
+
+/** @brief The style of the track, or ::lh_null for none. @param self Not checked. */
+const lh_ui_style_t *
+lh_ui_slider_get_track_style(const lh_ui_slider_t *self);
+
+/** @brief The style of the thumb, or ::lh_null for none. @param self Not checked. */
+const lh_ui_style_t *
+lh_ui_slider_get_thumb_style(const lh_ui_slider_t *self);
+
+/**
+ * @brief Store @p style as the track's, without repainting
+ *        (::lh_ui_slider_change_track_style repaints).
+ * @param self  Not checked.
+ * @param style The caller's, kept alive while the slider uses it; ::lh_null for no
+ *              track.
+ */
+void
+lh_ui_slider_set_track_style(lh_ui_slider_t *self, const lh_ui_style_t *style);
+
+/**
+ * @brief Store @p style as the thumb's, without repainting
+ *        (::lh_ui_slider_change_thumb_style repaints).
+ * @param self  Not checked.
+ * @param style The caller's, kept alive while the slider uses it; ::lh_null for no
+ *              thumb.
+ */
+void
+lh_ui_slider_set_thumb_style(lh_ui_slider_t *self, const lh_ui_style_t *style);
 
 lh_u16_t
 lh_ui_slider_get_minimum(const lh_ui_slider_t *self);
@@ -99,6 +140,36 @@ lh_ui_slider_set_changed(lh_ui_slider_t *self, lh_ui_slider_changed_cb changed);
 void
 lh_ui_slider_set_vertical(lh_ui_slider_t *self, lh_bool_t vertical);
 
+/**
+ * @brief The rectangle the slider's parts lie in: @p bounds less the border and the
+ *        padding of the slider's style (::lh_ui_box_get_content), or @p bounds
+ *        itself for a slider with no style.
+ * @param self    Not checked.
+ * @param bounds  Where the slider is; not checked.
+ * @param content Receives the rectangle; not checked.
+ */
+void
+lh_ui_slider_get_content(const lh_ui_slider_t *self, const lh_ui_rect_t *bounds,
+                         lh_ui_rect_t *content);
+
+/**
+ * @brief The thumb's size along the axis for parts lying in @p content
+ *        (::lh_ui_slider_get_thumb_extent of its thickness across the axis).
+ * @param self    Not checked.
+ * @param content The parts' rectangle (::lh_ui_slider_get_content); not checked.
+ */
+lh_u16_t
+lh_ui_slider_get_thumb_size(const lh_ui_slider_t *self, const lh_ui_rect_t *content);
+
+/**
+ * @brief How far along @p travel the value puts the thumb: `travel` scaled by
+ *        where the value sits in the range, rounded down; 0 for an empty range.
+ * @param self   Not checked.
+ * @param travel The travel (::lh_ui_slider_get_travel).
+ */
+lh_u32_t
+lh_ui_slider_get_offset(const lh_ui_slider_t *self, lh_u32_t travel);
+
 void
 lh_ui_slider_set_step_v(lh_ui_slider_t *self, lh_u16_t step);
 
@@ -111,12 +182,33 @@ lh_ui_slider_change_vertical(lh_ui_slider_t *self, lh_bool_t vertical);
 void
 lh_ui_slider_bind_changed(lh_ui_slider_t *self, lh_ui_slider_changed_cb callback, void *context);
 
+/**
+ * @brief Set the track's style and repaint the slider when it changed.
+ * @param self  Not checked.
+ * @param style As for ::lh_ui_slider_set_track_style.
+ */
 void
-lh_ui_slider_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                   const lh_ui_rect_t *bounds, lh_bool_t focused);
+lh_ui_slider_change_track_style(lh_ui_slider_t *self, const lh_ui_style_t *style);
+
+/**
+ * @brief Set the thumb's style and repaint the slider when it changed.
+ * @param self  Not checked.
+ * @param style As for ::lh_ui_slider_set_thumb_style.
+ */
+void
+lh_ui_slider_change_thumb_style(lh_ui_slider_t *self, const lh_ui_style_t *style);
 
 void
 lh_ui_slider_init(lh_ui_slider_t *self, const lh_ui_rect_t *bounds, const lh_ui_style_t *style);
+
+/**
+ * @brief How far the thumb travels along the axis in @p content: its length less
+ *        the thumb, 0 when the thumb fills it.
+ * @param self    Not checked.
+ * @param content The parts' rectangle (::lh_ui_slider_get_content); not checked.
+ */
+lh_u32_t
+lh_ui_slider_get_travel(const lh_ui_slider_t *self, const lh_ui_rect_t *content);
 
 void
 lh_ui_slider_set_range(lh_ui_slider_t *self, lh_u16_t minimum, lh_u16_t maximum);
@@ -131,6 +223,22 @@ lh_ui_slider_set_range(lh_ui_slider_t *self, lh_u16_t minimum, lh_u16_t maximum)
  */
 lh_bool_t
 lh_ui_slider_try_step(lh_ui_object_t *object, lh_u8_t direction);
+
+/**
+ * @brief Where the parts sit in @p content: the track (a bar a quarter of the
+ *        thickness, at least 1, centred across the axis, from the thumb's centre at
+ *        one end to its centre at the other), its filled part up to the value
+ *        (from the left, or from the bottom of a vertical slider) and the thumb (a
+ *        square at the value).
+ * @param self    Not checked.
+ * @param content The parts' rectangle (::lh_ui_slider_get_content); not checked.
+ * @param track   Receives the track; not checked.
+ * @param fill    Receives the filled part, empty at the minimum; not checked.
+ * @param thumb   Receives the thumb; not checked.
+ */
+void
+lh_ui_slider_get_parts(const lh_ui_slider_t *self, const lh_ui_rect_t *content, lh_ui_rect_t *track,
+                       lh_ui_rect_t *fill, lh_ui_rect_t *thumb);
 
 /**
  * @brief Set the value from the pointer position along the track (the thumb centred
@@ -154,6 +262,10 @@ lh_ui_slider_set_from_pointer(lh_ui_scene_t *scene, lh_ui_slider_t *self, lh_s16
  */
 lh_ui_object_t *
 lh_ui_slider_move_focus(lh_ui_object_t *scope, const lh_ui_object_t *focused, lh_u8_t direction);
+
+void
+lh_ui_slider_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
+                   const lh_ui_rect_t *bounds, lh_bool_t focused);
 
 /**
  * @brief Class slot `pointer` of a slider: a press starts a drag and sets the value
