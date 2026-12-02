@@ -59,7 +59,17 @@ lh_ui_image_init(lh_ui_image_t *self, lh_u16_t width, lh_u16_t height, const lh_
     lh_ui_image_set_width(self, width);
     lh_ui_image_set_height(self, height);
     lh_ui_image_set_pixels(self, pixels);
-    lh_ui_image_set_opaque(
-        self, !lh_null_eq(pixels) &&
-                  lh_pixel_span_is_opaque_rgba(pixels, lh_cast_static(lh_usize_t, width) * height));
+    lh_ui_image_set_opaque(self, lh_bool_false);
+}
+
+void
+lh_ui_image_detect_opaque(lh_ui_image_t *self)
+{
+    const lh_u32_t *pixels = lh_ui_image_get_pixels(self);
+
+    lh_ui_image_set_opaque(self,
+                           !lh_null_eq(pixels) &&
+                               lh_pixel_span_is_opaque_rgba(
+                                   pixels, lh_cast_static(lh_usize_t, lh_ui_image_get_width(self)) *
+                                               lh_ui_image_get_height(self)));
 }

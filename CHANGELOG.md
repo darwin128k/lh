@@ -8,9 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 - **An opaque image is laid by stores alone.** `lh_ui_image_t` has a new field,
-  `opaque` (`lh_ui_image_is_opaque`, `lh_ui_image_set_opaque`), which
-  `lh_ui_image_init` fills once by looking at the pixels through the new
-  `lh_pixel_span_is_opaque_rgba`. The software painter samples such an image at
+  `opaque` (`lh_ui_image_is_opaque`, `lh_ui_image_set_opaque`), which the new
+  `lh_ui_image_detect_opaque` fills by looking at the pixels once through the new
+  `lh_pixel_span_is_opaque_rgba`; `lh_ui_image_init` stays a plain store (the
+  image not taken for opaque), and the owner of the pixels calls
+  `lh_ui_image_detect_opaque` after binding or changing them. The software painter samples such an image at
   full opacity straight into the target, with no run of colours on the stack and no
   look at each alpha: a 64 by 64 opaque image scaled to 256 by 256 went from 85 to
   44 µs on an i7-3770K (new bench `BM_ui_painter_soft_image_opaque`); the words

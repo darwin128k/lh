@@ -243,8 +243,8 @@ TEST(ui_painter_soft, an_opaque_image_is_the_same_words_as_the_general_path)
 
         lh_ui_image_init(&direct, 3U, 2U, source);
         lh_ui_image_init(&general, 3U, 2U, source);
+        lh_ui_image_detect_opaque(&direct);
         ASSERT_TRUE(lh_ui_image_is_opaque(&direct));
-        lh_ui_image_set_opaque(&general, lh_bool_false);
         lh_ui_painter_soft_set_images(&a.soft, &direct, 1U);
         lh_ui_painter_soft_set_images(&b.soft, &general, 1U);
         lh_ui_painter_soft_set_opacity(&a.soft, opacity);

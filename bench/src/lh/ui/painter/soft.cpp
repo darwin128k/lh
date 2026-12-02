@@ -250,6 +250,7 @@ BM_ui_painter_soft_image_opaque(benchmark::State &state)
         source[i] = (static_cast<lh_u32_t>(i * 2654435761U) & 0xFFFFFF00U) | 0xFFU;
     }
     lh_ui_image_init(&image, 64U, 64U, source.data());
+    lh_ui_image_detect_opaque(&image);
     lh_ui_painter_soft_set_images(&t.soft, &image, 1U);
     const lh_ui_rect_t box = rect(10, 10, 256, 256);
 
