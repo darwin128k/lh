@@ -40,9 +40,12 @@ it (`lh_ui_box_try_paint_object`), the same to the byte where no border is set,
 the label and the check box now drawing their style's border too. The slider
 paints through it as well, its track and thumb boxes of their own styles, and so
 does the progress bar, and the panel, whose second shadow of its own is gone.
-Left: the window, the keyboard, the text block and the input field, one at a
-time; then the scene paints every object's box itself
-and a widget draws only its content.
+The window is next, and it goes as a type: it is taken apart into bricks that
+are already in (layouts paint their box, `lh/ui/drag/handle.h`,
+`lh/ui/resize/grip.h`, a button for closing); the dialog and the window stack
+take any object, and the window becomes a composition in the example. Then the
+keyboard, the text block and the input field, one at a time; then the scene
+paints every object's box itself and a widget draws only its content.
 
 **The plan.** Bring it to the rules a step at a time, every step checked by
 `lh_test_ui`, `example/ui_window.c` and the painter bench

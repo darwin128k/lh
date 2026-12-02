@@ -4,6 +4,7 @@
 
 #include <lh/core/math.h>
 #include <lh/core/util/addr.h>
+#include <lh/ui/box.h>
 
 lh_ui_object_t *
 lh_ui_grid_layout_get_object_mut(lh_ui_grid_layout_t *self)
@@ -145,54 +146,6 @@ lh_ui_grid_layout_set_row_gap(lh_ui_grid_layout_t *self, lh_u16_t row_gap)
     self->row_gap = row_gap;
 }
 
-lh_u16_t
-lh_ui_grid_layout_get_padding_top(const lh_ui_grid_layout_t *self)
-{
-    return self->padding_top;
-}
-
-void
-lh_ui_grid_layout_set_padding_top(lh_ui_grid_layout_t *self, lh_u16_t padding_top)
-{
-    self->padding_top = padding_top;
-}
-
-lh_u16_t
-lh_ui_grid_layout_get_padding_right(const lh_ui_grid_layout_t *self)
-{
-    return self->padding_right;
-}
-
-void
-lh_ui_grid_layout_set_padding_right(lh_ui_grid_layout_t *self, lh_u16_t padding_right)
-{
-    self->padding_right = padding_right;
-}
-
-lh_u16_t
-lh_ui_grid_layout_get_padding_bottom(const lh_ui_grid_layout_t *self)
-{
-    return self->padding_bottom;
-}
-
-void
-lh_ui_grid_layout_set_padding_bottom(lh_ui_grid_layout_t *self, lh_u16_t padding_bottom)
-{
-    self->padding_bottom = padding_bottom;
-}
-
-lh_u16_t
-lh_ui_grid_layout_get_padding_left(const lh_ui_grid_layout_t *self)
-{
-    return self->padding_left;
-}
-
-void
-lh_ui_grid_layout_set_padding_left(lh_ui_grid_layout_t *self, lh_u16_t padding_left)
-{
-    self->padding_left = padding_left;
-}
-
 lh_u8_t
 lh_ui_grid_layout_get_columns(const lh_ui_grid_layout_t *self)
 {
@@ -210,11 +163,16 @@ lh_ui_grid_layout_get_row_height(const lh_ui_grid_layout_t *self, lh_u32_t row,
                : default_height;
 }
 
-static const lh_ui_object_class_t lh_ui_grid_layout_class = {lh_null, lh_ui_grid_layout_arrange,
-                                                             lh_null, lh_null,
-                                                             lh_null, lh_null,
-                                                             lh_null, lh_null,
-                                                             lh_null, lh_null};
+static const lh_ui_object_class_t lh_ui_grid_layout_class = {lh_ui_box_paint_object,
+                                                             lh_ui_grid_layout_arrange,
+                                                             lh_null,
+                                                             lh_null,
+                                                             lh_null,
+                                                             lh_null,
+                                                             lh_null,
+                                                             lh_null,
+                                                             lh_null,
+                                                             lh_null};
 
 void
 lh_ui_grid_layout_init(lh_ui_grid_layout_t *self, const lh_ui_rect_t *bounds, lh_u8_t columns)
@@ -232,10 +190,6 @@ lh_ui_grid_layout_init(lh_ui_grid_layout_t *self, const lh_ui_rect_t *bounds, lh
     lh_ui_grid_layout_set_vertical_alignment(self, LH_UI_LAYOUT_ALIGN_START);
     lh_ui_grid_layout_set_column_gap(self, 0);
     lh_ui_grid_layout_set_row_gap(self, 0);
-    lh_ui_grid_layout_set_padding_top(self, 0);
-    lh_ui_grid_layout_set_padding_right(self, 0);
-    lh_ui_grid_layout_set_padding_bottom(self, 0);
-    lh_ui_grid_layout_set_padding_left(self, 0);
 }
 
 void
@@ -281,12 +235,11 @@ lh_bool_t
 lh_ui_grid_layout_try_set_column_spans(lh_ui_grid_layout_t *self, const lh_u8_t *spans,
                                        lh_u8_t count)
 {
-    lh_u8_t index;
     if ((spans == lh_null && count != 0) || (spans != lh_null && count == 0))
     {
         return lh_bool_false;
     }
-    for (index = 0; index < count; ++index)
+    for (lh_u8_t index = 0; index < count; ++index)
     {
         if (spans[index] > lh_ui_grid_layout_get_column_count(self))
         {
@@ -357,42 +310,26 @@ lh_ui_grid_layout_set_alignment(lh_ui_grid_layout_t *self, lh_ui_layout_alignmen
 }
 
 void
-lh_ui_grid_layout_set_padding(lh_ui_grid_layout_t *self, lh_u16_t top, lh_u16_t right,
-                              lh_u16_t bottom, lh_u16_t left)
-{
-    if (lh_ui_grid_layout_get_padding_top(self) == top &&
-        lh_ui_grid_layout_get_padding_right(self) == right &&
-        lh_ui_grid_layout_get_padding_bottom(self) == bottom &&
-        lh_ui_grid_layout_get_padding_left(self) == left)
-    {
-        return;
-    }
-    lh_ui_grid_layout_set_padding_top(self, top);
-    lh_ui_grid_layout_set_padding_right(self, right);
-    lh_ui_grid_layout_set_padding_bottom(self, bottom);
-    lh_ui_grid_layout_set_padding_left(self, left);
-    lh_ui_object_invalidate_layout(lh_ui_grid_layout_get_object_mut(self));
-    lh_ui_object_invalidate(lh_ui_grid_layout_get_object_mut(self));
-}
-
-void
 lh_ui_grid_layout_arrange(lh_ui_object_t *object)
 {
     lh_ui_grid_layout_t *self = (lh_ui_grid_layout_t *)object;
     const lh_ui_object_t *child;
     const lh_ui_rect_t *parent_bounds = lh_ui_object_get_bounds(object);
-    lh_ui_rect_t output;
     lh_u32_t child_count = 0, row_height = 0, default_row_height;
-    lh_u32_t content_width, available_width, base_cell_width, remainder;
-    lh_u32_t fixed_width, flexible_columns, flexible_width, flexible_base, flexible_remainder;
-    lh_u32_t column, flexible_index, child_index, span, track, row_index;
-    lh_u32_t cell_x, cell_y, cell_width, width, height;
-    lh_u32_t x, y, horizontal_inset, vertical_inset;
-    lh_u16_t minimum, maximum;
     lh_u8_t columns = lh_ui_grid_layout_get_column_count(self) == 0
                           ? 1
                           : lh_ui_grid_layout_get_column_count(self);
+    /* The cells lie inside the box: its border and its padding, from its style. */
+    lh_u16_t inset_top;
+    lh_u16_t inset_right;
+    lh_u16_t inset_bottom;
+    lh_u16_t inset_left;
 
+    lh_ui_box_get_object_insets(object, &inset_top, &inset_right, &inset_bottom, &inset_left);
+
+    lh_u32_t height;
+    lh_u16_t minimum;
+    lh_u16_t maximum;
     for (child = lh_ui_object_get_first_child(object); child != lh_null;
          child = lh_ui_object_get_next_sibling(child))
     {
@@ -414,20 +351,20 @@ lh_ui_grid_layout_arrange(lh_ui_object_t *object)
         return;
     }
 
-    content_width = lh_ui_rect_get_width(parent_bounds);
-    content_width = content_width > (lh_u32_t)lh_ui_grid_layout_get_padding_left(self) +
-                                        lh_ui_grid_layout_get_padding_right(self)
-                        ? content_width - lh_ui_grid_layout_get_padding_left(self) -
-                              lh_ui_grid_layout_get_padding_right(self)
+    lh_u32_t content_width = lh_ui_rect_get_width(parent_bounds);
+    content_width = content_width > (lh_u32_t)inset_left + inset_right
+                        ? content_width - inset_left - inset_right
                         : 0;
+    lh_u32_t available_width;
     available_width =
         content_width > (lh_u32_t)(columns - 1u) * lh_ui_grid_layout_get_column_gap(self)
             ? content_width - (lh_u32_t)(columns - 1u) * lh_ui_grid_layout_get_column_gap(self)
             : 0;
-    base_cell_width = available_width / columns;
-    remainder = available_width % columns;
-    fixed_width = 0;
-    flexible_columns = 0;
+    lh_u32_t base_cell_width = available_width / columns;
+    lh_u32_t remainder = available_width % columns;
+    lh_u32_t fixed_width = 0;
+    lh_u32_t flexible_columns = 0;
+    lh_u32_t column;
     if (lh_ui_grid_layout_get_column_widths(self) != lh_null &&
         lh_ui_grid_layout_get_column_width_count(self) == columns)
     {
@@ -443,18 +380,26 @@ lh_ui_grid_layout_arrange(lh_ui_object_t *object)
             }
         }
     }
-    flexible_width = available_width > fixed_width ? available_width - fixed_width : 0;
-    flexible_base = flexible_columns == 0 ? 0 : flexible_width / flexible_columns;
-    flexible_remainder = flexible_columns == 0 ? 0 : flexible_width % flexible_columns;
+    lh_u32_t flexible_width = available_width > fixed_width ? available_width - fixed_width : 0;
+    lh_u32_t flexible_base = flexible_columns == 0 ? 0 : flexible_width / flexible_columns;
+    lh_u32_t flexible_remainder = flexible_columns == 0 ? 0 : flexible_width % flexible_columns;
     default_row_height = row_height;
     column = 0;
-    flexible_index = 0;
-    child_index = 0;
-    row_index = 0;
+    lh_u32_t flexible_index = 0;
+    lh_u32_t child_index = 0;
+    lh_u32_t row_index = 0;
     row_height = lh_ui_grid_layout_get_row_height(self, row_index, default_row_height);
-    cell_x = lh_ui_grid_layout_get_padding_left(self);
-    cell_y = lh_ui_grid_layout_get_padding_top(self);
+    lh_u32_t cell_x = inset_left;
+    lh_u32_t cell_y = inset_top;
 
+    lh_ui_rect_t output;
+    lh_u32_t span;
+    lh_u32_t cell_width;
+    lh_u32_t width;
+    lh_u32_t x;
+    lh_u32_t y;
+    lh_u32_t horizontal_inset;
+    lh_u32_t vertical_inset;
     for (child = lh_ui_object_get_first_child(object); child != lh_null;
          child = lh_ui_object_get_next_sibling(child))
     {
@@ -475,14 +420,14 @@ lh_ui_grid_layout_arrange(lh_ui_object_t *object)
         {
             column = 0;
             flexible_index = 0;
-            cell_x = lh_ui_grid_layout_get_padding_left(self);
+            cell_x = inset_left;
             cell_y += row_height + lh_ui_grid_layout_get_row_gap(self);
             ++row_index;
             row_height = lh_ui_grid_layout_get_row_height(self, row_index, default_row_height);
         }
 
         cell_width = 0;
-        for (track = column; track < column + span; ++track)
+        for (lh_u32_t track = column; track < column + span; ++track)
         {
             if (lh_ui_grid_layout_get_column_widths(self) != lh_null &&
                 lh_ui_grid_layout_get_column_width_count(self) == columns)
@@ -552,7 +497,7 @@ lh_ui_grid_layout_arrange(lh_ui_object_t *object)
         {
             column = 0;
             flexible_index = 0;
-            cell_x = lh_ui_grid_layout_get_padding_left(self);
+            cell_x = inset_left;
             cell_y += row_height + lh_ui_grid_layout_get_row_gap(self);
             ++row_index;
             row_height = lh_ui_grid_layout_get_row_height(self, row_index, default_row_height);

@@ -117,13 +117,9 @@ lh_ui_scroll_view_get_object_const(const lh_ui_scroll_view_t *self);
 lh_ui_layout_direction_t
 lh_ui_scroll_view_get_direction(const lh_ui_scroll_view_t *self);
 
-/** @brief Gap and content padding used by the embedded layout. */
+/** @brief Gap between the children of the embedded layout. */
 lh_u16_t
 lh_ui_scroll_view_get_gap(const lh_ui_scroll_view_t *self);
-
-void
-lh_ui_scroll_view_get_padding(const lh_ui_scroll_view_t *self, lh_u16_t *top, lh_u16_t *right,
-                              lh_u16_t *bottom, lh_u16_t *left);
 
 /**
  * @brief Set the space between the children.
@@ -136,22 +132,6 @@ lh_ui_scroll_view_get_padding(const lh_ui_scroll_view_t *self, lh_u16_t *top, lh
  */
 void
 lh_ui_scroll_view_set_gap(lh_ui_scroll_view_t *self, lh_u16_t gap);
-
-/**
- * @brief Set the space around the children.
- *
- * Run the scene layout before scrolling or reading the content extent after
- * changing this setting.
- *
- * @param self   Not ::lh_null.
- * @param top    Space above the children, in pixels.
- * @param right  Space right of the children, in pixels.
- * @param bottom Space below the children, in pixels.
- * @param left   Space left of the children, in pixels.
- */
-void
-lh_ui_scroll_view_set_padding(lh_ui_scroll_view_t *self, lh_u16_t top, lh_u16_t right,
-                              lh_u16_t bottom, lh_u16_t left);
 
 /**
  * @brief The slot that tracks a pointer of the view.
@@ -175,6 +155,20 @@ lh_u8_t
 lh_ui_scroll_view_find_free_pointer_slot(const lh_ui_scroll_view_t *self);
 
 /**
+ * @brief How far the children sit in from each side of the view: the border and
+ *        the padding of its style (::lh_ui_box_get_object_insets), 0 without one.
+ *
+ * @param self   Not checked.
+ * @param top    Receives the top inset; not checked.
+ * @param right  Receives the right inset; not checked.
+ * @param bottom Receives the bottom inset; not checked.
+ * @param left   Receives the left inset; not checked.
+ */
+void
+lh_ui_scroll_view_get_insets(const lh_ui_scroll_view_t *self, lh_u16_t *top, lh_u16_t *right,
+                             lh_u16_t *bottom, lh_u16_t *left);
+
+/**
  * @brief Whether the pointer @p pointer_id drags the view.
  *
  * @param self       Not ::lh_null.
@@ -195,6 +189,13 @@ void
 lh_ui_scroll_view_init(lh_ui_scroll_view_t *self, const lh_ui_rect_t *bounds, lh_u16_t gap);
 
 /**
+ * @brief Shift the children of @p self by the scroll offset along its axis, so they
+ *        paint where the scroll puts them. @param self Not ::lh_null.
+ */
+void
+lh_ui_scroll_view_sync_children_offset(lh_ui_scroll_view_t *self);
+
+/**
  * @brief The largest scroll offset the view may take, in pixels.
  *
  * The extent of the content is measured by the last layout pass, so the answer
@@ -209,13 +210,6 @@ lh_ui_scroll_view_init(lh_ui_scroll_view_t *self, const lh_ui_rect_t *bounds, lh
  */
 lh_u16_t
 lh_ui_scroll_view_get_max_offset(const lh_ui_scroll_view_t *self);
-
-/**
- * @brief Shift the children of @p self by the scroll offset along its axis, so they
- *        paint where the scroll puts them. @param self Not ::lh_null.
- */
-void
-lh_ui_scroll_view_sync_children_offset(lh_ui_scroll_view_t *self);
 
 /**
  * @brief Lay out the children and apply the current content translation.

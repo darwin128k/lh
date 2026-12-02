@@ -7,9 +7,5 @@
     direction_type direction;                                                                      \
     alignment_type alignment;                                                                      \
     alignment_type main_alignment;                                                                 \
-    extent_type gap;                                                                               \
-    extent_type padding_top;                                                                       \
-    extent_type padding_right;                                                                     \
-    extent_type padding_bottom;                                                                    \
-    extent_type padding_left
+    extent_type gap
 #endif

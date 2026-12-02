@@ -200,13 +200,6 @@ lh_ui_list_set_gap(lh_ui_list_t *self, lh_u16_t gap)
     lh_ui_scroll_view_set_gap(lh_ui_list_get_view_mut(self), gap);
 }
 
-void
-lh_ui_list_set_padding(lh_ui_list_t *self, lh_u16_t top, lh_u16_t right, lh_u16_t bottom,
-                       lh_u16_t left)
-{
-    lh_ui_scroll_view_set_padding(lh_ui_list_get_view_mut(self), top, right, bottom, left);
-}
-
 lh_u8_t
 lh_ui_list_get_pointer_slot(const lh_ui_list_t *self, lh_u8_t pointer_id)
 {

@@ -146,6 +146,23 @@ lh_ui_box_paint(lh_ui_painter_t *painter, const lh_ui_rect_t *bounds, const lh_u
     }
 }
 
+void
+lh_ui_box_get_object_insets(const lh_ui_object_t *object, lh_u16_t *top, lh_u16_t *right,
+                            lh_u16_t *bottom, lh_u16_t *left)
+{
+    const lh_ui_style_t *style = lh_ui_object_get_style(object);
+
+    if (lh_null_eq(style))
+    {
+        lh_ptr_deref(top) = 0U;
+        lh_ptr_deref(right) = 0U;
+        lh_ptr_deref(bottom) = 0U;
+        lh_ptr_deref(left) = 0U;
+        return;
+    }
+    lh_ui_box_get_insets(style, top, right, bottom, left);
+}
+
 lh_bool_t
 lh_ui_box_try_paint_object(lh_ui_painter_t *painter, const lh_ui_object_t *object,
                            const lh_ui_rect_t *bounds, lh_bool_t focused, lh_ui_rect_t *content)
@@ -160,4 +177,39 @@ lh_ui_box_try_paint_object(lh_ui_painter_t *painter, const lh_ui_object_t *objec
                     lh_ui_object_is_style_shadow_enabled(object));
     lh_ui_box_get_content(bounds, style, content);
     return lh_bool_true;
+}
+
+void
+lh_ui_box_arrange_fill(lh_ui_object_t *object)
+{
+    const lh_ui_rect_t *bounds = lh_ui_object_get_bounds(object);
+    const lh_ui_style_t *style = lh_ui_object_get_style(object);
+    lh_ui_rect_t content;
+
+    /* The content of the box in the object's own coordinates: the rule a painted box
+       uses (::lh_ui_box_get_content), from a corner at 0, 0. */
+    lh_ui_rect_set(&content, 0, 0, lh_ui_rect_get_width(bounds), lh_ui_rect_get_height(bounds));
+    if (!lh_null_eq(style))
+    {
+        lh_ui_rect_t local = content;
+
+        lh_ui_box_get_content(&local, style, &content);
+    }
+    for (lh_ui_object_t *child = lh_ui_object_get_first_child_mut(object); !lh_null_eq(child);
+         child = lh_ui_object_get_next_sibling_mut(child))
+    {
+        if (!lh_ui_object_is_collapsed(child))
+        {
+            lh_ui_object_set_layout_bounds(child, &content);
+        }
+    }
+}
+
+void
+lh_ui_box_paint_object(const lh_ui_object_t *object, lh_ui_painter_t *painter,
+                       const lh_ui_rect_t *bounds, lh_bool_t focused)
+{
+    lh_ui_rect_t content;
+
+    (void)lh_ui_box_try_paint_object(painter, object, bounds, focused, &content);
 }

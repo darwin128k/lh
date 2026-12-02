@@ -74,12 +74,12 @@ TEST(lh_ui_box, the_inner_rectangle_is_the_box_less_its_border)
 
 TEST(lh_ui_box, the_insets_are_the_visible_border_and_the_padding)
 {
-    lh_ui_style_t style;
     lh_u16_t top = 0U;
     lh_u16_t right = 0U;
     lh_u16_t bottom = 0U;
     lh_u16_t left = 0U;
 
+    lh_ui_style_t style;
     lh_ui_style_init(&style);
     lh_ui_style_set_padding(&style, 1U, 2U, 3U, 255U);
     EXPECT_EQ(lh_ui_box_get_border_width(&style), 0U);
@@ -262,4 +262,76 @@ TEST(lh_ui_box, an_object_paints_its_box_from_its_own_style_and_state)
     EXPECT_FALSE(lh_ui_object_is_style_shadow_enabled(&object));
     lh_ui_object_set_style_shadow_enabled(&object, lh_bool_true);
     EXPECT_TRUE(lh_ui_object_is_style_shadow_enabled(&object));
+}
+
+/* A container's insets: its style's border and padding, nothing without a style. */
+TEST(lh_ui_box, an_object_insets_its_content_by_its_style_or_not_at_all)
+{
+    const lh_ui_rect_t bounds = rect(0, 0, 10, 10);
+    lh_u16_t top = 9U;
+    lh_u16_t right = 9U;
+    lh_u16_t bottom = 9U;
+    lh_u16_t left = 9U;
+
+    lh_ui_object_t object;
+    lh_ui_object_init(&object, &bounds);
+    lh_ui_box_get_object_insets(&object, &top, &right, &bottom, &left);
+    EXPECT_EQ(top + right + bottom + left, 0);
+    lh_ui_style_t style;
+    lh_ui_style_init(&style);
+    lh_ui_style_set_padding(&style, 1U, 2U, 3U, 4U);
+    lh_ui_style_set_border(&style, 1U, 0xFFFFFFFFU);
+    lh_ui_object_set_style(&object, &style);
+    lh_ui_box_get_object_insets(&object, &top, &right, &bottom, &left);
+    EXPECT_EQ(top, 2U);
+    EXPECT_EQ(right, 3U);
+    EXPECT_EQ(bottom, 4U);
+    EXPECT_EQ(left, 5U);
+}
+
+/* The paint slot of a container: its box from its style, nothing without one. */
+TEST(lh_ui_box, the_paint_slot_paints_the_box_alone)
+{
+    const lh_ui_rect_t bounds = rect(0, 0, 4, 4);
+    canvas c(4U, 4U);
+
+    lh_ui_object_t object;
+    lh_ui_object_init(&object, &bounds);
+    lh_ui_box_paint_object(&object, &c.painter, &bounds, lh_bool_false);
+    EXPECT_EQ(c.at(0, 0), 0xFF000000U);
+    lh_ui_style_t style;
+    lh_ui_style_init(&style);
+    lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFU, 0x102030FFU);
+    lh_ui_object_set_style(&object, &style);
+    lh_ui_box_paint_object(&object, &c.painter, &bounds, lh_bool_false);
+    EXPECT_EQ(c.at(3, 3), 0xFF102030U);
+}
+
+/* A wrapper's children fill its content: the bounds less its style's border and
+   padding, in its own coordinates; a collapsed child is left alone. */
+TEST(lh_ui_box, filling_lays_every_child_over_the_content)
+{
+    const lh_ui_rect_t bounds = rect(30, 40, 20, 10);
+    const lh_ui_rect_t small = rect(0, 0, 1, 1);
+    lh_ui_object_t parent;
+    lh_ui_object_init(&parent, &bounds);
+    lh_ui_object_t first;
+    lh_ui_object_init(&first, &small);
+    lh_ui_object_t collapsed;
+    lh_ui_object_init(&collapsed, &small);
+    lh_ui_object_set_collapsed(&collapsed, lh_bool_true);
+    ASSERT_TRUE(lh_ui_object_try_add_child(&parent, &first));
+    ASSERT_TRUE(lh_ui_object_try_add_child(&parent, &collapsed));
+
+    lh_ui_box_arrange_fill(&parent);
+    expect_rect(*lh_ui_object_get_bounds(&first), 0, 0, 20, 10);
+    expect_rect(*lh_ui_object_get_bounds(&collapsed), 0, 0, 1, 1);
+
+    lh_ui_style_t style;
+    lh_ui_style_init(&style);
+    lh_ui_style_set_border(&style, 1U, 0xFFFFFFFFU);
+    lh_ui_style_set_padding(&style, 1U, 2U, 0U, 3U);
+    lh_ui_object_set_style(&parent, &style);
+    lh_ui_box_arrange_fill(&parent);
+    expect_rect(*lh_ui_object_get_bounds(&first), 4, 2, 13, 7);
 }

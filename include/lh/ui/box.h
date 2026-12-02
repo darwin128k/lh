@@ -120,6 +120,23 @@ lh_ui_box_paint(lh_ui_painter_t *painter, const lh_ui_rect_t *bounds, const lh_u
                 lh_ui_style_state_t state, lh_bool_t shadow);
 
 /**
+ * @brief How far the content of @p object sits in from each side of its box: the
+ *        insets of its style (::lh_ui_box_get_insets), or 0 on every side for an
+ *        object with no style.
+ *
+ * What a container takes off its bounds before it places its children.
+ *
+ * @param object The object; not checked.
+ * @param top    Receives the top inset; not checked.
+ * @param right  Receives the right inset; not checked.
+ * @param bottom Receives the bottom inset; not checked.
+ * @param left   Receives the left inset; not checked.
+ */
+void
+lh_ui_box_get_object_insets(const lh_ui_object_t *object, lh_u16_t *top, lh_u16_t *right,
+                            lh_u16_t *bottom, lh_u16_t *left);
+
+/**
  * @brief Paint the box of @p object at @p bounds and give the rectangle for its
  *        content: what an object's paint callback calls first.
  *
@@ -138,6 +155,35 @@ lh_ui_box_paint(lh_ui_painter_t *painter, const lh_ui_rect_t *bounds, const lh_u
 lh_bool_t
 lh_ui_box_try_paint_object(lh_ui_painter_t *painter, const lh_ui_object_t *object,
                            const lh_ui_rect_t *bounds, lh_bool_t focused, lh_ui_rect_t *content);
+
+/**
+ * @brief Lay every child of @p object over the whole of its content: the bounds
+ *        less the insets of its box (::lh_ui_box_get_object_insets), in the
+ *        object's own coordinates. Collapsed children are left as they are.
+ *
+ * The layout slot of a wrapper whose child (or children, stacked) fill it -- a drag
+ * handle around a title row.
+ *
+ * @param object The object; not checked.
+ */
+void
+lh_ui_box_arrange_fill(lh_ui_object_t *object);
+
+/**
+ * @brief Paint the box of @p object and nothing else: the paint slot of an object
+ *        whose look is its box alone -- a layout, a container.
+ *
+ * ::lh_ui_box_try_paint_object, the content's rectangle left unused; an object with
+ * no style paints nothing.
+ *
+ * @param object  The object; not checked.
+ * @param painter The painter; not checked.
+ * @param bounds  Where it is painted; not checked.
+ * @param focused Whether it has the focus.
+ */
+void
+lh_ui_box_paint_object(const lh_ui_object_t *object, lh_ui_painter_t *painter,
+                       const lh_ui_rect_t *bounds, lh_bool_t focused);
 
 LH_COMPILER_EXTERN_C_END
 

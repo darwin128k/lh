@@ -37,18 +37,6 @@ lh_ui_linear_layout_get_direction(const lh_ui_linear_layout_t *self);
 lh_u16_t
 lh_ui_linear_layout_get_gap(const lh_ui_linear_layout_t *self);
 
-lh_u16_t
-lh_ui_linear_layout_get_padding_top(const lh_ui_linear_layout_t *self);
-
-lh_u16_t
-lh_ui_linear_layout_get_padding_bottom(const lh_ui_linear_layout_t *self);
-
-lh_u16_t
-lh_ui_linear_layout_get_padding_left(const lh_ui_linear_layout_t *self);
-
-lh_u16_t
-lh_ui_linear_layout_get_padding_right(const lh_ui_linear_layout_t *self);
-
 /** @brief Child alignment across the cross axis. */
 lh_ui_layout_alignment_t
 lh_ui_linear_layout_get_alignment(const lh_ui_linear_layout_t *self);
@@ -73,19 +61,6 @@ lh_ui_linear_layout_set_alignment(lh_ui_linear_layout_t *self, lh_ui_layout_alig
 void
 lh_ui_linear_layout_set_main_alignment(lh_ui_linear_layout_t *self,
                                        lh_ui_layout_alignment_t alignment);
-
-/** @brief Store one padding edge without scheduling layout. */
-void
-lh_ui_linear_layout_set_padding_top(lh_ui_linear_layout_t *self, lh_u16_t value);
-
-void
-lh_ui_linear_layout_set_padding_right(lh_ui_linear_layout_t *self, lh_u16_t value);
-
-void
-lh_ui_linear_layout_set_padding_bottom(lh_ui_linear_layout_t *self, lh_u16_t value);
-
-void
-lh_ui_linear_layout_set_padding_left(lh_ui_linear_layout_t *self, lh_u16_t value);
 
 /**
  * @brief The part of @p amount a child of @p weight gets out of @p total_weight,
@@ -130,11 +105,6 @@ lh_ui_linear_layout_change_alignment(lh_ui_linear_layout_t *self,
 void
 lh_ui_linear_layout_change_main_alignment(lh_ui_linear_layout_t *self,
                                           lh_ui_layout_alignment_t alignment);
-
-/** @brief Set inner spacing in top, right, bottom, left order. */
-void
-lh_ui_linear_layout_set_padding(lh_ui_linear_layout_t *self, lh_u16_t top, lh_u16_t right,
-                                lh_u16_t bottom, lh_u16_t left);
 
 /**
  * @brief Settle how much of @p amount the growing (or shrinking) children can take:

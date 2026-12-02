@@ -40,27 +40,34 @@ virtual_list_noop_bind(lh_ui_object_t *, lh_u16_t, void *)
 
 TEST(lh_ui_list, lays_out_rows_and_uses_scene_focus_as_wrapping_selection)
 {
-    lh_ui_rect_t root_bounds, list_bounds, row_bounds;
-    lh_ui_object_t root, outsider;
-    lh_ui_list_t list;
-    lh_ui_button_t first, second;
-    lh_ui_scene_t scene;
     lh_ui_input_t input{};
 
+    lh_ui_rect_t root_bounds;
     lh_ui_rect_set(&root_bounds, 0, 0, 120, 40);
+    lh_ui_rect_t list_bounds;
     lh_ui_rect_set(&list_bounds, 4, 3, 100, 30);
+    lh_ui_rect_t row_bounds;
     lh_ui_rect_set(&row_bounds, 0, 0, 30, 5);
+    lh_ui_object_t root;
     lh_ui_object_init(&root, &root_bounds);
+    lh_ui_list_t list;
     lh_ui_list_init(&list, &list_bounds, 2);
-    lh_ui_list_set_padding(&list, 2, 4, 3, 5);
+    lh_ui_style_t padding_style;
+    lh_ui_style_init(&padding_style);
+    lh_ui_style_set_padding(&padding_style, 2, 4, 3, 5);
+    lh_ui_object_change_style(lh_ui_list_get_object_mut(&list), &padding_style);
+    lh_ui_button_t first;
     lh_ui_button_init(&first, &row_bounds, "FIRST", 5, nullptr);
+    lh_ui_button_t second;
     lh_ui_button_init(&second, &row_bounds, "SECOND", 6, nullptr);
+    lh_ui_object_t outsider;
     lh_ui_object_init(&outsider, &row_bounds);
     ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_list_get_object_mut(&list),
                                            lh_ui_button_get_object_mut(&first)));
     ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_list_get_object_mut(&list),
                                            lh_ui_button_get_object_mut(&second)));
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_list_get_object_mut(&list)));
+    lh_ui_scene_t scene;
     lh_ui_scene_init(&scene, &root);
 
     lh_ui_scene_layout(&scene);
@@ -86,16 +93,16 @@ TEST(lh_ui_list, lays_out_rows_and_uses_scene_focus_as_wrapping_selection)
 
 TEST(lh_ui_list, skips_disabled_rows_during_selection)
 {
-    lh_ui_rect_t bounds;
-    lh_ui_object_t root;
-    lh_ui_list_t list;
-    lh_ui_button_t enabled, disabled;
-    lh_ui_scene_t scene;
     lh_ui_input_t input{};
+    lh_ui_rect_t bounds;
     lh_ui_rect_set(&bounds, 0, 0, 80, 30);
+    lh_ui_object_t root;
     lh_ui_object_init(&root, &bounds);
+    lh_ui_list_t list;
     lh_ui_list_init(&list, &bounds, 0);
+    lh_ui_button_t enabled;
     lh_ui_button_init(&enabled, &bounds, "OK", 2, nullptr);
+    lh_ui_button_t disabled;
     lh_ui_button_init(&disabled, &bounds, "NO", 2, nullptr);
     lh_ui_object_set_enabled(lh_ui_button_get_object_mut(&disabled), lh_bool_false);
     ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_list_get_object_mut(&list),
@@ -103,6 +110,7 @@ TEST(lh_ui_list, skips_disabled_rows_during_selection)
     ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_list_get_object_mut(&list),
                                            lh_ui_button_get_object_mut(&disabled)));
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_list_get_object_mut(&list)));
+    lh_ui_scene_t scene;
     lh_ui_scene_init(&scene, &root);
 
     lh_ui_input_set_pressed(&input, LH_UI_INPUT_DOWN);
@@ -117,20 +125,21 @@ TEST(lh_ui_list, skips_disabled_rows_during_selection)
 
 TEST(lh_ui_list, scrolls_selected_rows_into_view)
 {
-    lh_ui_rect_t list_bounds, row_bounds;
-    lh_ui_list_t list;
-    lh_ui_button_t rows[5];
-    lh_ui_scene_t scene;
     lh_ui_input_t input{};
+    lh_ui_rect_t list_bounds;
     lh_ui_rect_set(&list_bounds, 0, 0, 60, 12);
+    lh_ui_rect_t row_bounds;
     lh_ui_rect_set(&row_bounds, 0, 0, 30, 6);
+    lh_ui_list_t list;
     lh_ui_list_init(&list, &list_bounds, 0);
+    lh_ui_button_t rows[5];
     for (lh_u8_t i = 0; i < 5; ++i)
     {
         lh_ui_button_init(&rows[i], &row_bounds, nullptr, 0, nullptr);
         ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_list_get_object_mut(&list),
                                                lh_ui_button_get_object_mut(&rows[i])));
     }
+    lh_ui_scene_t scene;
     lh_ui_scene_init(&scene, lh_ui_list_get_object_mut(&list));
     lh_ui_scene_layout(&scene);
     ASSERT_TRUE(lh_ui_list_try_set_selected(&list, &scene, lh_ui_button_get_object_mut(&rows[0])));
@@ -156,20 +165,21 @@ TEST(lh_ui_list, scrolls_selected_rows_into_view)
 
 TEST(lh_ui_list, spatial_navigation_scrolls_a_focused_row_into_view)
 {
-    lh_ui_rect_t list_bounds, row_bounds;
-    lh_ui_list_t list;
-    lh_ui_button_t rows[5];
-    lh_ui_scene_t scene;
     lh_ui_input_t input{};
+    lh_ui_rect_t list_bounds;
     lh_ui_rect_set(&list_bounds, 0, 0, 60, 12);
+    lh_ui_rect_t row_bounds;
     lh_ui_rect_set(&row_bounds, 0, 0, 30, 6);
+    lh_ui_list_t list;
     lh_ui_list_init(&list, &list_bounds, 0);
+    lh_ui_button_t rows[5];
     for (lh_u8_t i = 0; i < 5; ++i)
     {
         lh_ui_button_init(&rows[i], &row_bounds, nullptr, 0, nullptr);
         ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_list_get_object_mut(&list),
                                                lh_ui_button_get_object_mut(&rows[i])));
     }
+    lh_ui_scene_t scene;
     lh_ui_scene_init(&scene, lh_ui_list_get_object_mut(&list));
     lh_ui_scene_set_navigation_mode_v(&scene, LH_UI_SCENE_NAVIGATION_SPATIAL);
     lh_ui_scene_layout(&scene);
@@ -188,14 +198,14 @@ TEST(lh_ui_list, spatial_navigation_scrolls_a_focused_row_into_view)
 
 TEST(lh_ui_list, pointer_tap_activates_row_and_drag_or_wheel_scrolls)
 {
-    lh_ui_rect_t bounds, row_bounds;
-    lh_ui_list_t list;
-    lh_ui_button_t rows[5];
-    lh_ui_scene_t scene;
     int activations = 0;
+    lh_ui_rect_t bounds;
     lh_ui_rect_set(&bounds, 0, 0, 60, 12);
+    lh_ui_rect_t row_bounds;
     lh_ui_rect_set(&row_bounds, 0, 0, 30, 6);
+    lh_ui_list_t list;
     lh_ui_list_init(&list, &bounds, 0);
+    lh_ui_button_t rows[5];
     for (lh_u8_t i = 0; i < 5; ++i)
     {
         lh_ui_button_init(&rows[i], &row_bounds, nullptr, 0, nullptr);
@@ -203,6 +213,7 @@ TEST(lh_ui_list, pointer_tap_activates_row_and_drag_or_wheel_scrolls)
         ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_list_get_object_mut(&list),
                                                lh_ui_button_get_object_mut(&rows[i])));
     }
+    lh_ui_scene_t scene;
     lh_ui_scene_init(&scene, lh_ui_list_get_object_mut(&list));
     lh_ui_scene_layout(&scene);
 
@@ -225,27 +236,27 @@ TEST(lh_ui_list, pointer_tap_activates_row_and_drag_or_wheel_scrolls)
 
 TEST(lh_ui_list, virtual_source_reuses_a_bounded_row_pool_and_keeps_indexed_focus)
 {
-    lh_ui_rect_t bounds, row_bounds;
-    lh_ui_list_t list;
-    lh_ui_list_virtual_t virtual_state;
-    lh_ui_button_t rows[6];
     lh_ui_object_t *row_objects[6];
-    lh_u16_t indices[6];
-    lh_ui_scene_t scene;
     lh_ui_input_t input{};
     virtual_list_source source{};
     const lh_ui_object_class_t *object_class;
 
+    lh_ui_rect_t bounds;
     lh_ui_rect_set(&bounds, 0, 0, 60, 16);
+    lh_ui_rect_t row_bounds;
     lh_ui_rect_set(&row_bounds, 0, 0, 30, 8);
+    lh_ui_list_t list;
     lh_ui_list_init(&list, &bounds, 0);
     object_class = lh_ui_object_get_class(lh_ui_list_get_object_mut(&list));
+    lh_ui_button_t rows[6];
     for (lh_u8_t i = 0; i < 6; ++i)
     {
         lh_ui_button_init(&rows[i], &row_bounds, nullptr, 0, nullptr);
         row_objects[i] = lh_ui_button_get_object_mut(&rows[i]);
         ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_list_get_object_mut(&list), row_objects[i]));
     }
+    lh_ui_list_virtual_t virtual_state;
+    lh_u16_t indices[6];
     ASSERT_TRUE(lh_ui_list_try_set_virtual_source(&list, &virtual_state, row_objects, indices, 6,
                                                   100, 8, virtual_list_bind, &source));
     EXPECT_NE(lh_ui_object_get_class(lh_ui_list_get_object_mut(&list)), object_class);
@@ -255,6 +266,7 @@ TEST(lh_ui_list, virtual_source_reuses_a_bounded_row_pool_and_keeps_indexed_focu
     EXPECT_EQ(lh_ui_list_get_item_index(&list, row_objects[1]), 1);
     EXPECT_EQ(lh_ui_list_get_item_index(&list, row_objects[2]), 2);
 
+    lh_ui_scene_t scene;
     lh_ui_scene_init(&scene, lh_ui_list_get_object_mut(&list));
     lh_ui_scene_layout(&scene);
     ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, row_objects[0]));
@@ -352,24 +364,28 @@ TEST(lh_ui_list, virtual_source_reuses_a_bounded_row_pool_and_keeps_indexed_focu
 
 TEST(lh_ui_list, virtual_source_keeps_partially_visible_row_with_top_padding)
 {
-    lh_ui_rect_t bounds, row_bounds;
-    lh_ui_list_t list;
-    lh_ui_list_virtual_t virtual_state;
-    lh_ui_button_t rows[6];
     lh_ui_object_t *row_objects[6];
-    lh_u16_t indices[6];
     virtual_list_source source{};
 
+    lh_ui_rect_t bounds;
     lh_ui_rect_set(&bounds, 0, 0, 60, 16);
+    lh_ui_rect_t row_bounds;
     lh_ui_rect_set(&row_bounds, 0, 0, 30, 8);
+    lh_ui_list_t list;
     lh_ui_list_init(&list, &bounds, 0);
-    lh_ui_list_set_padding(&list, 8, 0, 0, 0);
+    lh_ui_style_t padding_style;
+    lh_ui_style_init(&padding_style);
+    lh_ui_style_set_padding(&padding_style, 8, 0, 0, 0);
+    lh_ui_object_change_style(lh_ui_list_get_object_mut(&list), &padding_style);
+    lh_ui_button_t rows[6];
     for (lh_u8_t i = 0; i < 6; ++i)
     {
         lh_ui_button_init(&rows[i], &row_bounds, nullptr, 0, nullptr);
         row_objects[i] = lh_ui_button_get_object_mut(&rows[i]);
         ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_list_get_object_mut(&list), row_objects[i]));
     }
+    lh_ui_list_virtual_t virtual_state;
+    lh_u16_t indices[6];
     ASSERT_TRUE(lh_ui_list_try_set_virtual_source(&list, &virtual_state, row_objects, indices, 6,
                                                   100, 8, virtual_list_bind, &source));
 
@@ -383,18 +399,19 @@ TEST(lh_ui_list, virtual_source_keeps_partially_visible_row_with_top_padding)
 
 TEST(lh_ui_list, virtual_source_rejects_invalid_pools_without_partial_registration)
 {
-    lh_ui_rect_t bounds, row_bounds;
-    lh_ui_list_t list;
     lh_ui_list_virtual_t virtual_state{};
-    lh_ui_button_t rows[6];
     lh_ui_object_t *row_objects[6];
     lh_ui_object_t *duplicate_rows[6];
-    lh_u16_t indices[6];
     virtual_list_source source{};
 
+    lh_ui_rect_t bounds;
     lh_ui_rect_set(&bounds, 0, 0, 60, 16);
+    lh_ui_rect_t row_bounds;
     lh_ui_rect_set(&row_bounds, 0, 0, 60, 8);
+    lh_ui_list_t list;
     lh_ui_list_init(&list, &bounds, 0);
+    lh_ui_button_t rows[6];
+    lh_u16_t indices[6];
     for (lh_u8_t i = 0; i < 6; ++i)
     {
         lh_ui_button_init(&rows[i], &row_bounds, nullptr, 0, nullptr);
@@ -421,26 +438,27 @@ TEST(lh_ui_list, virtual_source_rejects_invalid_pools_without_partial_registrati
 
 TEST(lh_ui_list, virtual_source_focuses_an_offscreen_item_by_model_index)
 {
-    lh_ui_rect_t bounds, row_bounds;
-    lh_ui_list_t list;
-    lh_ui_list_virtual_t virtual_state;
-    lh_ui_button_t rows[6];
     lh_ui_object_t *row_objects[6];
-    lh_u16_t indices[6];
-    lh_ui_scene_t scene;
     virtual_list_source source{};
 
+    lh_ui_rect_t bounds;
     lh_ui_rect_set(&bounds, 0, 0, 60, 16);
+    lh_ui_rect_t row_bounds;
     lh_ui_rect_set(&row_bounds, 0, 0, 30, 8);
+    lh_ui_list_t list;
     lh_ui_list_init(&list, &bounds, 0);
+    lh_ui_button_t rows[6];
     for (lh_u8_t i = 0; i < 6; ++i)
     {
         lh_ui_button_init(&rows[i], &row_bounds, nullptr, 0, nullptr);
         row_objects[i] = lh_ui_button_get_object_mut(&rows[i]);
         ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_list_get_object_mut(&list), row_objects[i]));
     }
+    lh_ui_list_virtual_t virtual_state;
+    lh_u16_t indices[6];
     ASSERT_TRUE(lh_ui_list_try_set_virtual_source(&list, &virtual_state, row_objects, indices, 6,
                                                   100, 8, virtual_list_bind, &source));
+    lh_ui_scene_t scene;
     lh_ui_scene_init(&scene, lh_ui_list_get_object_mut(&list));
     lh_ui_scene_layout(&scene);
 
@@ -453,26 +471,27 @@ TEST(lh_ui_list, virtual_source_focuses_an_offscreen_item_by_model_index)
 
 TEST(lh_ui_list, virtual_navigation_wraps_at_the_reachable_coordinate_limit)
 {
-    lh_ui_rect_t bounds, row_bounds;
-    lh_ui_list_t list;
-    lh_ui_list_virtual_t virtual_state;
-    lh_ui_button_t rows[6];
     lh_ui_object_t *row_objects[6];
-    lh_u16_t indices[6];
-    lh_ui_scene_t scene;
     lh_ui_input_t input{};
 
+    lh_ui_rect_t bounds;
     lh_ui_rect_set(&bounds, 0, 0, 60, 1);
+    lh_ui_rect_t row_bounds;
     lh_ui_rect_set(&row_bounds, 0, 0, 60, 1);
+    lh_ui_list_t list;
     lh_ui_list_init(&list, &bounds, 0);
+    lh_ui_button_t rows[6];
     for (lh_u8_t i = 0; i < 6; ++i)
     {
         lh_ui_button_init(&rows[i], &row_bounds, nullptr, 0, nullptr);
         row_objects[i] = lh_ui_button_get_object_mut(&rows[i]);
         ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_list_get_object_mut(&list), row_objects[i]));
     }
+    lh_ui_list_virtual_t virtual_state;
+    lh_u16_t indices[6];
     ASSERT_TRUE(lh_ui_list_try_set_virtual_source(&list, &virtual_state, row_objects, indices, 6,
                                                   65535, 1, virtual_list_noop_bind, nullptr));
+    lh_ui_scene_t scene;
     lh_ui_scene_init(&scene, lh_ui_list_get_object_mut(&list));
     lh_ui_scene_layout(&scene);
 
@@ -491,15 +510,14 @@ TEST(lh_ui_list, virtual_navigation_wraps_at_the_reachable_coordinate_limit)
 
 TEST(lh_ui_list, storage_accessors_round_trip_embedded_and_pointer_state)
 {
-    lh_ui_list_t list;
-    lh_ui_scroll_view_t view;
-    lh_ui_list_virtual_t source;
     lh_ui_rect_t bounds;
-    lh_ui_button_t button;
     const lh_ui_object_class_t *object_class;
     lh_ui_rect_set(&bounds, 0, 0, 32, 16);
+    lh_ui_scroll_view_t view;
     lh_ui_scroll_view_init(&view, &bounds, 0);
+    lh_ui_button_t button;
     lh_ui_button_init(&button, &bounds, nullptr, 0, nullptr);
+    lh_ui_list_t list;
     lh_ui_list_init(&list, &bounds, 0);
 
     lh_ui_list_set_view(&list, &view);
@@ -507,6 +525,7 @@ TEST(lh_ui_list, storage_accessors_round_trip_embedded_and_pointer_state)
     lh_ui_list_set_pointer_row(&list, 0, lh_ui_button_get_object_mut(&button));
     lh_ui_list_set_pointer_id(&list, 0, 7);
     lh_ui_list_set_pointer_active(&list, 0, lh_bool_true);
+    lh_ui_list_virtual_t source;
     lh_ui_list_set_virtual_source(&list, &source);
     EXPECT_EQ(lh_ui_object_get_class(lh_ui_list_get_object_mut(&list)), object_class);
 

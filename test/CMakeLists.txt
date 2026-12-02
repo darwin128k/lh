@@ -236,6 +236,7 @@ set(LH_TEST_UI_SOURCES
         ${LH_TEST_SRC_PATH}/lh/ui/checkbox.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/damage.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/dialog.cpp
+        ${LH_TEST_SRC_PATH}/lh/ui/drag/handle.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/grid/layout.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/image.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/image_view.cpp
@@ -255,6 +256,7 @@ set(LH_TEST_UI_SOURCES
         ${LH_TEST_SRC_PATH}/lh/ui/panel.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/progress.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/rect.cpp
+        ${LH_TEST_SRC_PATH}/lh/ui/resize/grip.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/scene.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/scene_paint.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/scene_pointer.cpp

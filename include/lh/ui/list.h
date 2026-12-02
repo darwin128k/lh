@@ -122,11 +122,6 @@ lh_ui_list_get_scroll_offset(const lh_ui_list_t *self);
 void
 lh_ui_list_set_gap(lh_ui_list_t *self, lh_u16_t gap);
 
-/** @brief Set inner spacing in top, right, bottom, left order. */
-void
-lh_ui_list_set_padding(lh_ui_list_t *self, lh_u16_t top, lh_u16_t right, lh_u16_t bottom,
-                       lh_u16_t left);
-
 /**
  * @brief Class slot `focus_move` of a list: up and down move the focus to the
  *        previous or next visible row, and stop at the ends.

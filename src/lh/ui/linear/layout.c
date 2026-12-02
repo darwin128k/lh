@@ -4,12 +4,18 @@
 
 #include <lh/core/math.h>
 #include <lh/core/util/addr.h>
+#include <lh/ui/box.h>
 
-static const lh_ui_object_class_t lh_ui_linear_layout_class = {lh_null, lh_ui_linear_layout_arrange,
-                                                               lh_null, lh_null,
-                                                               lh_null, lh_null,
-                                                               lh_null, lh_null,
-                                                               lh_null, lh_null};
+static const lh_ui_object_class_t lh_ui_linear_layout_class = {lh_ui_box_paint_object,
+                                                               lh_ui_linear_layout_arrange,
+                                                               lh_null,
+                                                               lh_null,
+                                                               lh_null,
+                                                               lh_null,
+                                                               lh_null,
+                                                               lh_null,
+                                                               lh_null,
+                                                               lh_null};
 
 lh_u32_t
 lh_ui_linear_layout_get_share(lh_u32_t amount, lh_u8_t weight, lh_u32_t total_weight)
@@ -26,11 +32,7 @@ lh_ui_linear_layout_place_children_simple(const lh_ui_linear_layout_place_state_
 {
     lh_ui_object_t *object = lh_ui_linear_layout_place_state_get_object(state);
     const lh_ui_object_t *child;
-    lh_ui_rect_t bounds;
-    lh_s32_t x, y;
     lh_u32_t cursor = lh_ui_linear_layout_place_state_get_cursor(state);
-    lh_u32_t step;
-    lh_u16_t width, height;
 
     for (child = lh_ui_object_get_first_child(object); child != lh_null;
          child = lh_ui_object_get_next_sibling(child))
@@ -39,14 +41,14 @@ lh_ui_linear_layout_place_children_simple(const lh_ui_linear_layout_place_state_
         {
             continue;
         }
-        width = lh_ui_object_get_preferred_width(child);
-        height = lh_ui_object_get_preferred_height(child);
-        x = lh_ui_linear_layout_place_state_get_direction(state) == LH_UI_LAYOUT_ROW
-                ? (lh_s32_t)cursor
-                : lh_ui_linear_layout_place_state_get_padding_left(state);
-        y = lh_ui_linear_layout_place_state_get_direction(state) == LH_UI_LAYOUT_COLUMN
-                ? (lh_s32_t)cursor
-                : lh_ui_linear_layout_place_state_get_padding_top(state);
+        lh_u16_t width = lh_ui_object_get_preferred_width(child);
+        lh_u16_t height = lh_ui_object_get_preferred_height(child);
+        lh_s32_t x = lh_ui_linear_layout_place_state_get_direction(state) == LH_UI_LAYOUT_ROW
+                         ? (lh_s32_t)cursor
+                         : lh_ui_linear_layout_place_state_get_padding_left(state);
+        lh_s32_t y = lh_ui_linear_layout_place_state_get_direction(state) == LH_UI_LAYOUT_COLUMN
+                         ? (lh_s32_t)cursor
+                         : lh_ui_linear_layout_place_state_get_padding_top(state);
         if (lh_ui_linear_layout_place_state_get_direction(state) == LH_UI_LAYOUT_ROW)
         {
             if (lh_ui_linear_layout_place_state_get_alignment(state) == LH_UI_LAYOUT_ALIGN_CENTER &&
@@ -87,12 +89,15 @@ lh_ui_linear_layout_place_children_simple(const lh_ui_linear_layout_place_state_
         }
         x = lh_math_min(x, LH_S16_T_MAX);
         y = lh_math_min(y, LH_S16_T_MAX);
+        lh_ui_rect_t bounds;
+
         lh_ui_rect_set(&bounds, (lh_s16_t)x, (lh_s16_t)y, width, height);
         lh_ui_object_set_layout_bounds((lh_ui_object_t *)child, &bounds);
-        step = (lh_u32_t)(lh_ui_linear_layout_place_state_get_direction(state) == LH_UI_LAYOUT_ROW
-                              ? width
-                              : height) +
-               lh_ui_linear_layout_place_state_get_gap(state);
+        const lh_u32_t step =
+            (lh_u32_t)(lh_ui_linear_layout_place_state_get_direction(state) == LH_UI_LAYOUT_ROW
+                           ? width
+                           : height) +
+            lh_ui_linear_layout_place_state_get_gap(state);
         cursor = step >= lh_cast_static(lh_u32_t, LH_S16_T_MAX) - cursor
                      ? lh_cast_static(lh_u32_t, LH_S16_T_MAX)
                      : cursor + step;
@@ -127,54 +132,6 @@ void
 lh_ui_linear_layout_set_gap(lh_ui_linear_layout_t *self, lh_u16_t gap)
 {
     self->gap = gap;
-}
-
-lh_u16_t
-lh_ui_linear_layout_get_padding_top(const lh_ui_linear_layout_t *self)
-{
-    return self->padding_top;
-}
-
-void
-lh_ui_linear_layout_set_padding_top(lh_ui_linear_layout_t *self, lh_u16_t value)
-{
-    self->padding_top = value;
-}
-
-lh_u16_t
-lh_ui_linear_layout_get_padding_bottom(const lh_ui_linear_layout_t *self)
-{
-    return self->padding_bottom;
-}
-
-void
-lh_ui_linear_layout_set_padding_bottom(lh_ui_linear_layout_t *self, lh_u16_t value)
-{
-    self->padding_bottom = value;
-}
-
-lh_u16_t
-lh_ui_linear_layout_get_padding_left(const lh_ui_linear_layout_t *self)
-{
-    return self->padding_left;
-}
-
-void
-lh_ui_linear_layout_set_padding_left(lh_ui_linear_layout_t *self, lh_u16_t value)
-{
-    self->padding_left = value;
-}
-
-lh_u16_t
-lh_ui_linear_layout_get_padding_right(const lh_ui_linear_layout_t *self)
-{
-    return self->padding_right;
-}
-
-void
-lh_ui_linear_layout_set_padding_right(lh_ui_linear_layout_t *self, lh_u16_t value)
-{
-    self->padding_right = value;
 }
 
 lh_ui_layout_alignment_t
@@ -214,13 +171,13 @@ lh_ui_linear_layout_prepare_allocation(const lh_ui_object_t *object, lh_bool_t h
 {
     const lh_ui_object_t *child;
     const lh_ui_layout_constraints_t *constraints;
-    lh_u16_t minimum, maximum, basis;
-    lh_u8_t weight;
-    lh_u32_t capacity, share, group_capacity, group_weight;
-    lh_u16_t candidate_capacity, candidate_weight, previous_capacity, previous_weight;
-    lh_bool_t found;
 
     *total_weight = 0;
+    lh_u8_t weight;
+    lh_u16_t minimum;
+    lh_u16_t maximum;
+    lh_u16_t basis;
+    lh_u32_t capacity;
     for (child = lh_ui_object_get_first_child(object); child != lh_null;
          child = lh_ui_object_get_next_sibling(child))
     {
@@ -244,8 +201,14 @@ lh_ui_linear_layout_prepare_allocation(const lh_ui_object_t *object, lh_bool_t h
         }
     }
 
-    previous_capacity = 0;
-    previous_weight = 1;
+    lh_u16_t previous_capacity = 0;
+    lh_u16_t previous_weight = 1;
+    lh_bool_t found;
+    lh_u32_t share;
+    lh_u32_t group_capacity;
+    lh_u32_t group_weight;
+    lh_u16_t candidate_capacity;
+    lh_u16_t candidate_weight;
     while (*amount != 0 && *total_weight != 0)
     {
         found = lh_bool_false;
@@ -335,8 +298,6 @@ lh_ui_linear_layout_place_children_complex(const lh_ui_linear_layout_place_state
 {
     lh_ui_object_t *object = lh_ui_linear_layout_place_state_get_object(state);
     const lh_ui_object_t *child;
-    lh_ui_rect_t output;
-    lh_s32_t x, y;
     lh_s32_t content_width = lh_ui_linear_layout_place_state_get_content_width(state);
     lh_s32_t content_height = lh_ui_linear_layout_place_state_get_content_height(state);
     lh_u32_t cursor = lh_ui_linear_layout_place_state_get_cursor(state), step;
@@ -346,24 +307,34 @@ lh_ui_linear_layout_place_children_complex(const lh_ui_linear_layout_place_state
              remaining_grow = lh_ui_linear_layout_place_state_get_remaining_grow(state);
     lh_u32_t remaining_shrink = lh_ui_linear_layout_place_state_get_remaining_shrink(state);
     lh_u32_t shrink_deficit = lh_ui_linear_layout_place_state_get_shrink_deficit(state);
-    lh_u32_t extra, shrink_amount;
     lh_u32_t allocation_free = lh_ui_linear_layout_place_state_get_allocation_free(state);
     lh_u32_t allocation_grow = lh_ui_linear_layout_place_state_get_allocation_grow(state);
     lh_u32_t allocation_shrink = lh_ui_linear_layout_place_state_get_allocation_shrink(state);
     lh_u32_t allocation_shrink_weight =
         lh_ui_linear_layout_place_state_get_allocation_shrink_weight(state);
-    lh_u16_t preferred_width, preferred_height, width, height, grow, minimum, maximum;
     lh_u16_t gap = lh_ui_linear_layout_place_state_get_gap(state),
              padding_top = lh_ui_linear_layout_place_state_get_padding_top(state),
              padding_left = lh_ui_linear_layout_place_state_get_padding_left(state);
-    lh_u8_t shrink;
     lh_ui_layout_direction_t direction = lh_ui_linear_layout_place_state_get_direction(state);
     lh_ui_layout_alignment_t alignment = lh_ui_linear_layout_place_state_get_alignment(state);
     const lh_ui_layout_constraints_t *constraints;
     lh_bool_t horizontal = lh_ui_linear_layout_place_state_is_horizontal(state);
-    lh_bool_t frozen;
 
     child = lh_ui_object_get_first_child(object);
+    lh_ui_rect_t output;
+    lh_u8_t shrink;
+    lh_bool_t frozen;
+    lh_s32_t x;
+    lh_s32_t y;
+    lh_u32_t extra;
+    lh_u32_t shrink_amount;
+    lh_u16_t preferred_width;
+    lh_u16_t preferred_height;
+    lh_u16_t width;
+    lh_u16_t height;
+    lh_u16_t grow;
+    lh_u16_t minimum;
+    lh_u16_t maximum;
     while (child != lh_null)
     {
         if (lh_ui_object_is_collapsed(child))
@@ -535,10 +506,6 @@ lh_ui_linear_layout_init(lh_ui_linear_layout_t *self, const lh_ui_rect_t *bounds
     lh_ui_linear_layout_set_alignment(self, LH_UI_LAYOUT_ALIGN_START);
     lh_ui_linear_layout_set_main_alignment(self, LH_UI_LAYOUT_ALIGN_START);
     lh_ui_linear_layout_set_gap(self, gap);
-    lh_ui_linear_layout_set_padding_top(self, 0);
-    lh_ui_linear_layout_set_padding_right(self, 0);
-    lh_ui_linear_layout_set_padding_bottom(self, 0);
-    lh_ui_linear_layout_set_padding_left(self, 0);
 }
 
 void
@@ -602,25 +569,6 @@ lh_ui_linear_layout_change_main_alignment(lh_ui_linear_layout_t *self,
 }
 
 void
-lh_ui_linear_layout_set_padding(lh_ui_linear_layout_t *self, lh_u16_t top, lh_u16_t right,
-                                lh_u16_t bottom, lh_u16_t left)
-{
-    if (lh_ui_linear_layout_get_padding_top(self) == top &&
-        lh_ui_linear_layout_get_padding_right(self) == right &&
-        lh_ui_linear_layout_get_padding_bottom(self) == bottom &&
-        lh_ui_linear_layout_get_padding_left(self) == left)
-    {
-        return;
-    }
-    lh_ui_linear_layout_set_padding_top(self, top);
-    lh_ui_linear_layout_set_padding_right(self, right);
-    lh_ui_linear_layout_set_padding_bottom(self, bottom);
-    lh_ui_linear_layout_set_padding_left(self, left);
-    lh_ui_object_invalidate_layout(lh_ui_linear_layout_get_object_mut(self));
-    lh_ui_object_invalidate(lh_ui_linear_layout_get_object_mut(self));
-}
-
-void
 lh_ui_linear_layout_place_children(const lh_ui_linear_layout_place_state_t *state)
 {
     if (lh_ui_linear_layout_place_state_is_simple(state))
@@ -639,32 +587,26 @@ lh_ui_linear_layout_arrange(lh_ui_object_t *object)
     lh_ui_linear_layout_t *self = (lh_ui_linear_layout_t *)object;
     const lh_ui_object_t *child;
     const lh_ui_rect_t *parent_bounds = lh_ui_object_get_bounds(object);
-    lh_s32_t content_width, content_height;
-    lh_u32_t cursor, total_main, total_grow, total_shrink, count;
-    lh_u32_t available_main, remaining_free, remaining_grow, remaining_shrink;
-    lh_u32_t shrink_deficit, main_offset;
-    lh_u32_t allocation_free, allocation_grow, allocation_shrink, allocation_shrink_weight;
-    lh_u16_t preferred_width, preferred_height, minimum, maximum;
-    lh_u16_t gap, padding_top, padding_right, padding_bottom, padding_left;
-    lh_ui_layout_direction_t direction;
-    lh_ui_layout_alignment_t alignment;
     const lh_ui_layout_constraints_t *constraints;
-    lh_u16_t target_baseline;
-    lh_bool_t horizontal, simple;
 
-    direction = lh_ui_linear_layout_get_direction(self);
-    alignment = lh_ui_linear_layout_get_alignment(self);
-    gap = lh_ui_linear_layout_get_gap(self);
-    padding_top = lh_ui_linear_layout_get_padding_top(self);
-    padding_right = lh_ui_linear_layout_get_padding_right(self);
-    padding_bottom = lh_ui_linear_layout_get_padding_bottom(self);
-    padding_left = lh_ui_linear_layout_get_padding_left(self);
-    horizontal = (lh_bool_t)(direction == LH_UI_LAYOUT_ROW);
+    lh_ui_layout_direction_t direction = lh_ui_linear_layout_get_direction(self);
+    lh_ui_layout_alignment_t alignment = lh_ui_linear_layout_get_alignment(self);
+    lh_u16_t gap = lh_ui_linear_layout_get_gap(self);
+    /* The children lie inside the box: its border and its padding, from its style. */
+    lh_u16_t padding_top;
+    lh_u16_t padding_right;
+    lh_u16_t padding_bottom;
+    lh_u16_t padding_left;
+    lh_ui_box_get_object_insets(object, &padding_top, &padding_right, &padding_bottom,
+                                &padding_left);
+    lh_bool_t horizontal = (lh_bool_t)(direction == LH_UI_LAYOUT_ROW);
 
-    cursor = direction == LH_UI_LAYOUT_ROW ? padding_left : padding_top;
+    lh_u32_t cursor = direction == LH_UI_LAYOUT_ROW ? padding_left : padding_top;
     cursor = lh_math_min(cursor, lh_cast_static(lh_u32_t, LH_S16_T_MAX));
-    content_width = (lh_s32_t)lh_ui_rect_get_width(parent_bounds) - padding_left - padding_right;
-    content_height = (lh_s32_t)lh_ui_rect_get_height(parent_bounds) - padding_top - padding_bottom;
+    lh_s32_t content_width =
+        (lh_s32_t)lh_ui_rect_get_width(parent_bounds) - padding_left - padding_right;
+    lh_s32_t content_height =
+        (lh_s32_t)lh_ui_rect_get_height(parent_bounds) - padding_top - padding_bottom;
     if (content_width < 0)
     {
         content_width = 0;
@@ -674,12 +616,16 @@ lh_ui_linear_layout_arrange(lh_ui_object_t *object)
         content_height = 0;
     }
 
-    total_main = 0;
-    total_grow = 0;
-    total_shrink = 0;
-    count = 0;
-    target_baseline = 0;
-    simple = (lh_bool_t)(alignment != LH_UI_LAYOUT_ALIGN_BASELINE);
+    lh_u32_t total_main = 0;
+    lh_u32_t total_grow = 0;
+    lh_u32_t total_shrink = 0;
+    lh_u32_t count = 0;
+    lh_u16_t target_baseline = 0;
+    lh_bool_t simple = (lh_bool_t)(alignment != LH_UI_LAYOUT_ALIGN_BASELINE);
+    lh_u16_t preferred_width;
+    lh_u16_t preferred_height;
+    lh_u16_t minimum;
+    lh_u16_t maximum;
     for (child = lh_ui_object_get_first_child(object); child != lh_null;
          child = lh_ui_object_get_next_sibling(child))
     {
@@ -728,13 +674,14 @@ lh_ui_linear_layout_arrange(lh_ui_object_t *object)
     {
         total_main += (count - 1) * gap;
     }
+    lh_u32_t available_main;
     available_main =
         (lh_u32_t)(lh_ui_linear_layout_get_direction(self) == LH_UI_LAYOUT_ROW ? content_width
                                                                                : content_height);
-    remaining_free = available_main > total_main ? available_main - total_main : 0;
-    remaining_grow = total_grow;
-    shrink_deficit = total_main > available_main ? total_main - available_main : 0;
-    remaining_shrink = total_shrink;
+    lh_u32_t remaining_free = available_main > total_main ? available_main - total_main : 0;
+    lh_u32_t remaining_grow = total_grow;
+    lh_u32_t shrink_deficit = total_main > available_main ? total_main - available_main : 0;
+    lh_u32_t remaining_shrink = total_shrink;
 
     if (total_grow != 0)
     {
@@ -746,11 +693,11 @@ lh_ui_linear_layout_arrange(lh_ui_object_t *object)
         lh_ui_linear_layout_prepare_allocation(object, horizontal, lh_bool_false, &shrink_deficit,
                                                &remaining_shrink);
     }
-    allocation_free = remaining_free;
-    allocation_grow = remaining_grow;
-    allocation_shrink = shrink_deficit;
-    allocation_shrink_weight = remaining_shrink;
-    main_offset = 0;
+    lh_u32_t allocation_free = remaining_free;
+    lh_u32_t allocation_grow = remaining_grow;
+    lh_u32_t allocation_shrink = shrink_deficit;
+    lh_u32_t allocation_shrink_weight = remaining_shrink;
+    lh_u32_t main_offset = 0;
     if (remaining_grow == 0)
     {
         if (lh_ui_linear_layout_get_main_alignment(self) == LH_UI_LAYOUT_ALIGN_CENTER)

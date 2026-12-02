@@ -586,6 +586,7 @@ if (LH_LIBRARY_OPTION_UI)
             ${LH_LIB_SRC_PATH}/ui/color.c
             ${LH_LIB_SRC_PATH}/ui/damage.c
             ${LH_LIB_SRC_PATH}/ui/dialog.c
+            ${LH_LIB_SRC_PATH}/ui/drag/handle.c
             ${LH_LIB_SRC_PATH}/ui/grid/layout.c
             ${LH_LIB_SRC_PATH}/ui/image.c
             ${LH_LIB_SRC_PATH}/ui/image_view.c
@@ -611,6 +612,7 @@ if (LH_LIBRARY_OPTION_UI)
             ${LH_LIB_SRC_PATH}/ui/panel.c
             ${LH_LIB_SRC_PATH}/ui/progress.c
             ${LH_LIB_SRC_PATH}/ui/rect.c
+            ${LH_LIB_SRC_PATH}/ui/resize/grip.c
             ${LH_LIB_SRC_PATH}/ui/scene.c
             ${LH_LIB_SRC_PATH}/ui/scene/layout.c
             ${LH_LIB_SRC_PATH}/ui/scene/paint/clip.c

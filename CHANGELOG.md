@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Layouts are boxes; a window's parts are bricks** (breaking). The UI is
+  composed: a window is a column, a title bar is a drag handle around a row of a
+  label and a button, a resize grip sits where the caller places it -- each part
+  one job, none knowing the others.
+  - The linear layout, the grid layout and the scroll view paint their style's box
+    (new `lh_ui_box_paint_object`, the paint slot of an object whose look is its
+    box) and place their children inside its border and padding (new
+    `lh_ui_box_get_object_insets`), as CSS does. Their own padding is gone:
+    `lh_ui_linear_layout_get/set_padding*`, `lh_ui_grid_layout_get/set_padding*`,
+    `lh_ui_scroll_view_set_padding` and `lh_ui_list_set_padding` are removed (a
+    style's padding takes their place), and `lh_ui_scroll_view_get_padding` is
+    `lh_ui_scroll_view_get_insets`. The layout tests keep every expected position,
+    their padding now from a style.
+  - New `lh/ui/drag/handle.h` (`lh_ui_drag_handle_*`): a box whose children fill
+    it and which moves its target when dragged; a press on a child that takes the
+    pointer, such as a close button, stays that child's.
+  - New `lh/ui/resize/grip.h` (`lh_ui_resize_grip_*`): an 8 by 8 box with three
+    dots that resizes its target when dragged, never below its minimum.
+  - New `lh_ui_box_arrange_fill`, the layout slot of a wrapper whose children fill
+    its content.
+
 - **The panel is a box; its own shadow is gone** (breaking). A panel paints its
   style's shadow, background and border through `lh_ui_box_try_paint_object`, as
   every object does, and lays its palette as a stepped gradient over the

@@ -68,22 +68,6 @@ lh_ui_grid_layout_get_column_gap(const lh_ui_grid_layout_t *self);
 lh_u16_t
 lh_ui_grid_layout_get_row_gap(const lh_ui_grid_layout_t *self);
 
-/** @brief Top inner spacing. */
-lh_u16_t
-lh_ui_grid_layout_get_padding_top(const lh_ui_grid_layout_t *self);
-
-/** @brief Right inner spacing. */
-lh_u16_t
-lh_ui_grid_layout_get_padding_right(const lh_ui_grid_layout_t *self);
-
-/** @brief Bottom inner spacing. */
-lh_u16_t
-lh_ui_grid_layout_get_padding_bottom(const lh_ui_grid_layout_t *self);
-
-/** @brief Left inner spacing. */
-lh_u16_t
-lh_ui_grid_layout_get_padding_left(const lh_ui_grid_layout_t *self);
-
 /** @brief Horizontal alignment within a cell. */
 lh_ui_layout_alignment_t
 lh_ui_grid_layout_get_horizontal_alignment(const lh_ui_grid_layout_t *self);
@@ -137,22 +121,6 @@ lh_ui_grid_layout_set_column_gap(lh_ui_grid_layout_t *self, lh_u16_t column_gap)
 /** @brief Store vertical row gap. */
 void
 lh_ui_grid_layout_set_row_gap(lh_ui_grid_layout_t *self, lh_u16_t row_gap);
-
-/** @brief Store top inner spacing. */
-void
-lh_ui_grid_layout_set_padding_top(lh_ui_grid_layout_t *self, lh_u16_t padding_top);
-
-/** @brief Store right inner spacing. */
-void
-lh_ui_grid_layout_set_padding_right(lh_ui_grid_layout_t *self, lh_u16_t padding_right);
-
-/** @brief Store bottom inner spacing. */
-void
-lh_ui_grid_layout_set_padding_bottom(lh_ui_grid_layout_t *self, lh_u16_t padding_bottom);
-
-/** @brief Store left inner spacing. */
-void
-lh_ui_grid_layout_set_padding_left(lh_ui_grid_layout_t *self, lh_u16_t padding_left);
 
 /** @brief Number of row-major columns; always at least one. */
 lh_u8_t
@@ -213,11 +181,6 @@ lh_ui_grid_layout_set_gap(lh_ui_grid_layout_t *self, lh_u16_t column_gap, lh_u16
 void
 lh_ui_grid_layout_set_alignment(lh_ui_grid_layout_t *self, lh_ui_layout_alignment_t horizontal,
                                 lh_ui_layout_alignment_t vertical);
-
-/** @brief Set inner spacing in top, right, bottom, left order. */
-void
-lh_ui_grid_layout_set_padding(lh_ui_grid_layout_t *self, lh_u16_t top, lh_u16_t right,
-                              lh_u16_t bottom, lh_u16_t left);
 
 /**
  * @brief The height of row @p row: its entry in the row height table when there is

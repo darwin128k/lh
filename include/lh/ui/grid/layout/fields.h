@@ -16,9 +16,5 @@
     alignment_type horizontal_alignment;                                                           \
     alignment_type vertical_alignment;                                                             \
     extent_type column_gap;                                                                        \
-    extent_type row_gap;                                                                           \
-    extent_type padding_top;                                                                       \
-    extent_type padding_right;                                                                     \
-    extent_type padding_bottom;                                                                    \
-    extent_type padding_left
+    extent_type row_gap
 #endif
