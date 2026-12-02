@@ -1,6 +1,7 @@
 /** @file fields.h @brief Fields of ::lh_ui_scene_t. */
 #ifndef LH_UI_SCENE_FIELDS_H
 #define LH_UI_SCENE_FIELDS_H
+
 #define lh_ui_scene_fields(object_ptr_type, theme_ptr_type, pointer_capacity)                      \
     object_ptr_type root;                                                                          \
     theme_ptr_type theme_ref;                                                                      \

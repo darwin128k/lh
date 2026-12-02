@@ -1,7 +1,4 @@
-extern "C"
-{
 #include <lh/ui/scene.h>
-}
 
 #include <gtest/gtest.h>
 

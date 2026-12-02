@@ -1,7 +1,4 @@
-extern "C"
-{
 #include <lh/ui/image.h>
-}
 
 #include <gtest/gtest.h>
 

@@ -1,9 +1,6 @@
-extern "C"
-{
 #include <lh/ui/layout/constraints.h>
 #include <lh/ui/linear/layout.h>
 #include <lh/ui/scene.h>
-}
 
 #include <gtest/gtest.h>
 
@@ -195,8 +192,7 @@ TEST(lh_ui_linear_layout, aligns_reported_text_baselines_and_bottom_aligns_other
     EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&first)), 6);
     EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&second)), 2);
     EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&plain)), 5);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&first)) +
-                  lh_ui_object_get_baseline(&first),
+    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&first)) + lh_ui_object_get_baseline(&first),
               lh_ui_rect_get_y(lh_ui_object_get_bounds(&second)) +
                   lh_ui_object_get_baseline(&second));
 

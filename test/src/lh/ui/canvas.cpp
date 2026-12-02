@@ -1,8 +1,5 @@
-extern "C"
-{
 #include <lh/ui/canvas.h>
 #include <lh/ui/scene.h>
-}
 
 #include <gtest/gtest.h>
 
@@ -34,8 +31,7 @@ fill_rect(void *context, const lh_ui_rect_t *bounds, lh_u32_t rgba)
 }
 
 static void
-draw_canvas(void *context, lh_ui_painter_t *painter, const lh_ui_rect_t *bounds,
-            lh_bool_t focused)
+draw_canvas(void *context, lh_ui_painter_t *painter, const lh_ui_rect_t *bounds, lh_bool_t focused)
 {
     auto *state = static_cast<canvas_state *>(context);
     state->focused = focused;

@@ -1,8 +1,5 @@
-extern "C"
-{
 #include <lh/ui/button.h>
 #include <lh/ui/list/virtual.h>
-}
 
 #include <gtest/gtest.h>
 

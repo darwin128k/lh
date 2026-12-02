@@ -5,7 +5,6 @@
 #include <lh/ui/scene.h>
 #include <lh/core/size.h>
 
-
 #if defined(LH_UI_CODE_BANKED)
 typedef struct lh_ui_scene_paint_call
 {
@@ -406,8 +405,7 @@ lh_ui_scene_try_traverse_focus(lh_ui_scene_t *self, lh_bool_t forward)
                         : lh_ui_scene_previous_depth_first(self->root, previous_focus);
         if (start == lh_null)
         {
-            start = forward ? self->root
-                            : lh_ui_scene_previous_depth_first(self->root, self->root);
+            start = forward ? self->root : lh_ui_scene_previous_depth_first(self->root, self->root);
         }
     }
     else
@@ -441,8 +439,7 @@ lh_ui_scene_try_traverse_focus(lh_ui_scene_t *self, lh_bool_t forward)
         if (current == lh_null)
         {
             current =
-                forward ? self->root
-                        : lh_ui_scene_previous_depth_first(self->root, self->root);
+                forward ? self->root : lh_ui_scene_previous_depth_first(self->root, self->root);
         }
     } while (current != start);
 

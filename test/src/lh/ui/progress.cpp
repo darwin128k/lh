@@ -1,7 +1,4 @@
-extern "C"
-{
 #include <lh/ui/progress.h>
-}
 
 #include <gtest/gtest.h>
 
@@ -15,11 +12,12 @@ struct fill_entry
     lh_u32_t color;
 };
 
-void capture_fill(void *context, const lh_ui_rect_t *bounds, lh_u32_t color)
+void
+capture_fill(void *context, const lh_ui_rect_t *bounds, lh_u32_t color)
 {
     static_cast<std::vector<fill_entry> *>(context)->push_back({*bounds, color});
 }
-}
+} // namespace
 
 TEST(lh_ui_progress, scales_horizontal_and_bottom_up_vertical_fill)
 {

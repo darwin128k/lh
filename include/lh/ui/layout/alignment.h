@@ -1,6 +1,7 @@
 /** @file alignment.h @brief Cross-axis alignment in a linear layout. */
 #ifndef LH_UI_LAYOUT_ALIGNMENT_H
 #define LH_UI_LAYOUT_ALIGNMENT_H
+
 typedef enum lh_ui_layout_alignment
 {
     LH_UI_LAYOUT_ALIGN_START = 0,

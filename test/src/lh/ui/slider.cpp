@@ -1,8 +1,5 @@
-extern "C"
-{
 #include <lh/ui/slider.h>
 #include <lh/ui/scene.h>
-}
 
 #include <gtest/gtest.h>
 
@@ -16,7 +13,8 @@ struct fill_entry
     lh_u32_t color;
 };
 
-void capture_fill(void *context, const lh_ui_rect_t *bounds, lh_u32_t color)
+void
+capture_fill(void *context, const lh_ui_rect_t *bounds, lh_u32_t color)
 {
     static_cast<std::vector<fill_entry> *>(context)->push_back({*bounds, color});
 }
@@ -27,13 +25,14 @@ struct changed_state
     lh_u16_t value = 0;
 };
 
-void on_changed(void *context, lh_ui_slider_t *, lh_u16_t value)
+void
+on_changed(void *context, lh_ui_slider_t *, lh_u16_t value)
 {
     auto *state = static_cast<changed_state *>(context);
     ++state->calls;
     state->value = value;
 }
-}
+} // namespace
 
 TEST(lh_ui_slider, paints_track_fill_and_thumb_from_range)
 {

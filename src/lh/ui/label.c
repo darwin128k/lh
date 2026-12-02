@@ -2,8 +2,6 @@
 
 #include <lh/ui/label.h>
 
-#include <lh/ui/painter.h>
-
 void
 lh_ui_label_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                   const lh_ui_rect_t *bounds, lh_bool_t focused)
@@ -57,14 +55,14 @@ lh_ui_label_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                    lh_ui_rect_get_height(bounds) > vertical
                        ? (lh_u16_t)(lh_ui_rect_get_height(bounds) - vertical)
                        : 0);
-    lh_ui_painter_draw_text(painter, &content, lh_ui_label_get_text(self), lh_ui_label_get_length(self),
-                            lh_ui_style_get_font(style), foreground,
+    lh_ui_painter_draw_text(painter, &content, lh_ui_label_get_text(self),
+                            lh_ui_label_get_length(self), lh_ui_style_get_font(style), foreground,
                             lh_ui_style_get_align(style));
 }
 
-static const lh_ui_object_class_t lh_ui_label_class = {
-    lh_ui_label_paint, lh_null, lh_null, lh_null, lh_null, lh_null, lh_null, lh_null,
-    lh_null, lh_null};
+static const lh_ui_object_class_t lh_ui_label_class = {lh_ui_label_paint, lh_null, lh_null, lh_null,
+                                                       lh_null,           lh_null, lh_null, lh_null,
+                                                       lh_null,           lh_null};
 
 lh_ui_object_t *
 lh_ui_label_get_object(lh_ui_label_t *self)
@@ -102,22 +100,26 @@ lh_ui_label_measure(lh_ui_label_t *self, lh_ui_painter_t *painter)
     if (style == lh_null ||
         !lh_ui_painter_try_measure_text(painter, self->text, self->length,
                                         lh_ui_style_get_font(style), &text_width, &text_height))
+    {
         return lh_bool_false;
+    }
     lh_ui_style_get_padding(style, &top, &right, &bottom, &left);
     width = (lh_u32_t)text_width + left + right;
     height = (lh_u32_t)text_height + top + bottom;
-    if (width > 65535u || height > 65535u) return lh_bool_false;
+    if (width > 65535u || height > 65535u)
+    {
+        return lh_bool_false;
+    }
     lh_ui_object_set_preferred_size(&self->object, (lh_u16_t)width, (lh_u16_t)height);
-    if (lh_ui_painter_try_get_font_metrics(painter, lh_ui_style_get_font(style),
-                                          &ascent, &descent, &line_gap))
+    if (lh_ui_painter_try_get_font_metrics(painter, lh_ui_style_get_font(style), &ascent, &descent,
+                                           &line_gap))
     {
         (void)descent;
         (void)line_gap;
         baseline = (lh_u32_t)top + ascent;
-        lh_ui_object_set_baseline(&self->object,
-                                  baseline < LH_UI_OBJECT_NO_BASELINE
-                                      ? (lh_u16_t)baseline
-                                      : LH_UI_OBJECT_NO_BASELINE);
+        lh_ui_object_set_baseline(&self->object, baseline < LH_UI_OBJECT_NO_BASELINE
+                                                     ? (lh_u16_t)baseline
+                                                     : LH_UI_OBJECT_NO_BASELINE);
     }
     else
     {
@@ -127,8 +129,8 @@ lh_ui_label_measure(lh_ui_label_t *self, lh_ui_painter_t *painter)
 }
 
 void
-lh_ui_label_init(lh_ui_label_t *self, const lh_ui_rect_t *bounds, const char *utf8,
-                 lh_u16_t length, const lh_ui_style_t *style)
+lh_ui_label_init(lh_ui_label_t *self, const lh_ui_rect_t *bounds, const char *utf8, lh_u16_t length,
+                 const lh_ui_style_t *style)
 {
     lh_ui_object_init(&self->object, bounds);
     lh_ui_object_set_class(&self->object, &lh_ui_label_class);
@@ -140,7 +142,10 @@ lh_ui_label_init(lh_ui_label_t *self, const lh_ui_rect_t *bounds, const char *ut
 void
 lh_ui_label_set_text(lh_ui_label_t *self, const char *utf8, lh_u16_t length)
 {
-    if (self->text == utf8 && self->length == length) return;
+    if (self->text == utf8 && self->length == length)
+    {
+        return;
+    }
     self->text = utf8;
     self->length = length;
     lh_ui_object_invalidate(&self->object);

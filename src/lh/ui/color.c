@@ -10,8 +10,7 @@ lh_ui_color_mix(lh_u32_t first, lh_u32_t last, lh_u8_t amount)
 
     for (lh_u8_t channel = 0; channel < 4; ++channel)
     {
-        lh_u16_t weighted = (lh_u16_t)(first >> 24) * inverse +
-                            (lh_u16_t)(last >> 24) * amount;
+        lh_u16_t weighted = (lh_u16_t)(first >> 24) * inverse + (lh_u16_t)(last >> 24) * amount;
         result = (result << 8) | ((weighted + 127u) / 255u);
         first <<= 8;
         last <<= 8;

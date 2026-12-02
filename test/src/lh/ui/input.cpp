@@ -1,7 +1,4 @@
-extern "C"
-{
 #include <lh/ui/input.h>
-}
 
 #include <gtest/gtest.h>
 

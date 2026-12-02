@@ -80,7 +80,6 @@ lh_ui_list_set_virtual_source(lh_ui_list_t *self, lh_ui_list_virtual_t *source)
     self->virtual_source = source;
 }
 
-
 lh_u8_t
 lh_ui_list_get_pointer_slot(const lh_ui_list_t *self, lh_u8_t pointer_id)
 {
@@ -110,7 +109,6 @@ lh_ui_list_find_free_pointer_slot(const lh_ui_list_t *self)
     return LH_UI_SCENE_POINTER_CAPACITY;
 }
 
-
 lh_ui_object_t *
 lh_ui_list_get_row(const lh_ui_list_t *self, const lh_ui_object_t *target)
 {
@@ -135,14 +133,12 @@ lh_ui_list_activate_row(lh_ui_object_t *row)
     }
 }
 
-
 lh_bool_t
 lh_ui_list_is_row(const lh_ui_object_t *row)
 {
     return (lh_bool_t)(lh_ui_object_is_focusable(row) && lh_ui_object_is_visible(row) &&
                        lh_ui_object_is_enabled(row));
 }
-
 
 static void
 lh_ui_list_arrange_object(lh_ui_object_t *object)
@@ -291,8 +287,6 @@ lh_ui_list_set_default_class(lh_ui_list_t *self)
 {
     lh_ui_list_set_object_class(self, &lh_ui_list_class);
 }
-
-
 
 lh_ui_object_t *
 lh_ui_list_get_object(lh_ui_list_t *self)

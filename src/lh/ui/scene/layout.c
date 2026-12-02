@@ -7,7 +7,8 @@
 #if defined(LH_UI_CODE_BANKED)
 static lh_ui_scene_t *lh_ui_scene_layout_target;
 LH_UI_CODE_BANK_1_NOINLINE
-static void lh_ui_scene_layout_banked(void);
+static void
+lh_ui_scene_layout_banked(void);
 #endif
 
 #if defined(LH_UI_CODE_BANKED)
@@ -25,7 +26,10 @@ lh_ui_scene_layout(lh_ui_scene_t *self)
     const lh_ui_object_class_t *class;
     lh_ui_object_layout_cb layout;
 
-    if (!lh_ui_object_is_layout_dirty(root)) return;
+    if (!lh_ui_object_is_layout_dirty(root))
+    {
+        return;
+    }
 
     /* Each node is cleared immediately before its callback. A callback that
        changes layout inputs therefore leaves its ancestors dirty for another

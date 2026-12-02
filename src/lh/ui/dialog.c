@@ -8,9 +8,16 @@ lh_ui_dialog_cancel(lh_ui_scene_t *scene, lh_ui_object_t *object)
     return lh_ui_dialog_try_close((lh_ui_dialog_t *)object, scene);
 }
 
-static const lh_ui_object_class_t lh_ui_dialog_class = {
-    lh_ui_dialog_paint, lh_ui_dialog_arrange, lh_null, lh_null,
-    lh_ui_dialog_pointer, lh_null, lh_null, lh_ui_dialog_cancel, lh_null, lh_null};
+static const lh_ui_object_class_t lh_ui_dialog_class = {lh_ui_dialog_paint,
+                                                        lh_ui_dialog_arrange,
+                                                        lh_null,
+                                                        lh_null,
+                                                        lh_ui_dialog_pointer,
+                                                        lh_null,
+                                                        lh_null,
+                                                        lh_ui_dialog_cancel,
+                                                        lh_null,
+                                                        lh_null};
 
 lh_ui_object_t *
 lh_ui_dialog_get_object(lh_ui_dialog_t *self)
@@ -37,11 +44,10 @@ lh_ui_dialog_is_open(const lh_ui_dialog_t *self)
 }
 
 void
-lh_ui_dialog_init(lh_ui_dialog_t *self, const lh_ui_rect_t *bounds,
-                  lh_u16_t window_width, lh_u16_t window_height,
-                  const char *title, lh_u16_t title_length, const lh_ui_style_t *style,
-                  lh_u8_t border_width, lh_u8_t title_height, lh_u16_t gap,
-                  lh_u32_t backdrop)
+lh_ui_dialog_init(lh_ui_dialog_t *self, const lh_ui_rect_t *bounds, lh_u16_t window_width,
+                  lh_u16_t window_height, const char *title, lh_u16_t title_length,
+                  const lh_ui_style_t *style, lh_u8_t border_width, lh_u8_t title_height,
+                  lh_u16_t gap, lh_u32_t backdrop)
 {
     lh_ui_rect_t window_bounds;
 
@@ -55,8 +61,8 @@ lh_ui_dialog_init(lh_ui_dialog_t *self, const lh_ui_rect_t *bounds,
     lh_ui_object_set_class(&self->object, &lh_ui_dialog_class);
     lh_ui_object_set_visible(&self->object, lh_bool_false);
     lh_ui_rect_set(&window_bounds, 0, 0, window_width, window_height);
-    lh_ui_window_init(&self->window, &window_bounds, title, title_length, style,
-                     border_width, title_height, gap);
+    lh_ui_window_init(&self->window, &window_bounds, title, title_length, style, border_width,
+                      title_height, gap);
     lh_ui_object_try_add_child(&self->object, lh_ui_window_get_object(&self->window));
     lh_ui_dialog_arrange(&self->object);
 }
@@ -64,7 +70,10 @@ lh_ui_dialog_init(lh_ui_dialog_t *self, const lh_ui_rect_t *bounds,
 void
 lh_ui_dialog_set_backdrop(lh_ui_dialog_t *self, lh_u32_t rgba)
 {
-    if (self->backdrop == rgba) return;
+    if (self->backdrop == rgba)
+    {
+        return;
+    }
     self->backdrop = rgba;
     lh_ui_object_invalidate(&self->object);
 }
@@ -149,11 +158,15 @@ lh_ui_dialog_arrange(lh_ui_object_t *object)
     self->window_width = lh_ui_rect_get_width(current_window);
     self->window_height = lh_ui_rect_get_height(current_window);
     if (self->window_width < lh_ui_rect_get_width(bounds))
+    {
         x = (lh_ui_rect_get_width(bounds) - self->window_width) / 2;
+    }
     if (self->window_height < lh_ui_rect_get_height(bounds))
+    {
         y = (lh_ui_rect_get_height(bounds) - self->window_height) / 2;
-    lh_ui_rect_set(&window_bounds, (lh_s16_t)x, (lh_s16_t)y,
-                   self->window_width, self->window_height);
+    }
+    lh_ui_rect_set(&window_bounds, (lh_s16_t)x, (lh_s16_t)y, self->window_width,
+                   self->window_height);
     lh_ui_object_set_layout_bounds(lh_ui_window_get_object(&self->window), &window_bounds);
 }
 
@@ -167,9 +180,8 @@ lh_ui_dialog_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
 }
 
 lh_bool_t
-lh_ui_dialog_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object,
-                     lh_ui_object_t *target, lh_u8_t pointer_id,
-                     lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y)
+lh_ui_dialog_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
+                     lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y)
 {
     (void)scene;
     (void)object;

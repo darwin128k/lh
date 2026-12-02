@@ -1,7 +1,4 @@
-extern "C"
-{
 #include <lh/ui/keyboard/key.h>
-}
 
 #include <gtest/gtest.h>
 

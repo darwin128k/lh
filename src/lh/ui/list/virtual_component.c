@@ -298,7 +298,8 @@ lh_ui_list_arrange_virtual(lh_ui_list_t *self)
             lh_ui_list_virtual_get_indices_mut(lh_ui_list_get_virtual_source_mut(self))[slot] =
                 LH_UI_LIST_NO_ITEM;
             lh_ui_object_set_visible(
-                lh_ui_list_virtual_get_rows(lh_ui_list_get_virtual_source(self))[slot], lh_bool_false);
+                lh_ui_list_virtual_get_rows(lh_ui_list_get_virtual_source(self))[slot],
+                lh_bool_false);
             continue;
         }
         item_index = candidate++;
@@ -548,9 +549,16 @@ lh_ui_list_arrange(lh_ui_object_t *object)
     }
 }
 
-static const lh_ui_object_class_t lh_ui_list_virtual_class = {
-    lh_null, lh_ui_list_arrange, lh_null, lh_ui_list_move_focus, lh_ui_list_pointer,
-    lh_null, lh_ui_list_focus_child, lh_null, lh_null, lh_null};
+static const lh_ui_object_class_t lh_ui_list_virtual_class = {lh_null,
+                                                              lh_ui_list_arrange,
+                                                              lh_null,
+                                                              lh_ui_list_move_focus,
+                                                              lh_ui_list_pointer,
+                                                              lh_null,
+                                                              lh_ui_list_focus_child,
+                                                              lh_null,
+                                                              lh_null,
+                                                              lh_null};
 
 lh_bool_t
 lh_ui_list_try_set_virtual_source(lh_ui_list_t *self, lh_ui_list_virtual_t *source,
@@ -757,6 +765,7 @@ lh_ui_list_try_set_selected_index(lh_ui_list_t *self, lh_ui_scene_t *scene, lh_u
     row = lh_ui_list_virtual_reveal(self, item_index);
     return row != lh_null && lh_ui_scene_try_set_focus(scene, row);
 }
+
 void
 lh_ui_list_scroll_by(lh_ui_list_t *self, lh_s16_t delta)
 {

@@ -1,6 +1,7 @@
 /** @file fields.h @brief Fields of ::lh_ui_grid_layout_t. */
 #ifndef LH_UI_GRID_LAYOUT_FIELDS_H
 #define LH_UI_GRID_LAYOUT_FIELDS_H
+
 #define lh_ui_grid_layout_fields(object_type, columns_type, alignment_type, extent_type,           \
                                  widths_ptr_type, count_type, spans_ptr_type,                      \
                                  row_heights_ptr_type)                                             \

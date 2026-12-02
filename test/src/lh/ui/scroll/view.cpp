@@ -1,24 +1,28 @@
-extern "C"
-{
 #include <lh/ui/scroll/view.h>
-}
 
 #include <gtest/gtest.h>
 
 static int pointer_child_down_count;
 static int pointer_child_cancel_count;
 
-static lh_bool_t pointer_child_handler(lh_ui_scene_t *, lh_ui_object_t *, lh_ui_object_t *,
-                                       lh_u8_t, lh_ui_pointer_action_t action, lh_s16_t, lh_s16_t)
+static lh_bool_t
+pointer_child_handler(lh_ui_scene_t *, lh_ui_object_t *, lh_ui_object_t *, lh_u8_t,
+                      lh_ui_pointer_action_t action, lh_s16_t, lh_s16_t)
 {
-    if (action == LH_UI_POINTER_DOWN) ++pointer_child_down_count;
-    if (action == LH_UI_POINTER_CANCEL) ++pointer_child_cancel_count;
+    if (action == LH_UI_POINTER_DOWN)
+    {
+        ++pointer_child_down_count;
+    }
+    if (action == LH_UI_POINTER_CANCEL)
+    {
+        ++pointer_child_cancel_count;
+    }
     return action == LH_UI_POINTER_DOWN ? lh_bool_true : lh_bool_false;
 }
 
 static const lh_ui_object_class_t pointer_child_class = {
-    nullptr, nullptr, nullptr, nullptr, pointer_child_handler, nullptr, nullptr, nullptr, nullptr,
-    nullptr};
+    nullptr, nullptr, nullptr, nullptr, pointer_child_handler,
+    nullptr, nullptr, nullptr, nullptr, nullptr};
 
 TEST(lh_ui_scroll_view, lays_out_content_and_clamps_pointer_drag_and_wheel)
 {

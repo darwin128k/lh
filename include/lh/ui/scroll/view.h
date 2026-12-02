@@ -2,6 +2,7 @@
  * @file view.h
  * @brief ::lh_ui_scroll_view_t — a clipped child container with configurable axis.
  */
+
 #ifndef LH_UI_SCROLL_VIEW_H
 #define LH_UI_SCROLL_VIEW_H
 
@@ -16,18 +17,31 @@ typedef struct lh_ui_scroll_view
                              LH_UI_SCENE_POINTER_CAPACITY);
 } lh_ui_scroll_view_t;
 
+LH_COMPILER_EXTERN_C_BEGIN
+
 /** @brief The object of the view, mutable. @param self Not ::lh_null. */
-lh_ui_object_t *lh_ui_scroll_view_get_object(lh_ui_scroll_view_t *self);
+lh_ui_object_t *
+lh_ui_scroll_view_get_object(lh_ui_scroll_view_t *self);
+
 /** @brief The object of the view. @param self Not ::lh_null. */
-const lh_ui_object_t *lh_ui_scroll_view_get_object_const(const lh_ui_scroll_view_t *self);
+const lh_ui_object_t *
+lh_ui_scroll_view_get_object_const(const lh_ui_scroll_view_t *self);
+
 /** @brief The current scroll offset, in pixels. @param self Not ::lh_null. */
-lh_u16_t lh_ui_scroll_view_get_offset(const lh_ui_scroll_view_t *self);
+lh_u16_t
+lh_ui_scroll_view_get_offset(const lh_ui_scroll_view_t *self);
+
 /** @brief The axis the view scrolls along. @param self Not ::lh_null. */
-lh_ui_layout_direction_t lh_ui_scroll_view_get_direction(const lh_ui_scroll_view_t *self);
+lh_ui_layout_direction_t
+lh_ui_scroll_view_get_direction(const lh_ui_scroll_view_t *self);
+
 /** @brief Gap and content padding used by the embedded layout. */
-lh_u16_t lh_ui_scroll_view_get_gap(const lh_ui_scroll_view_t *self);
-void lh_ui_scroll_view_get_padding(const lh_ui_scroll_view_t *self, lh_u16_t *top,
-                                   lh_u16_t *right, lh_u16_t *bottom, lh_u16_t *left);
+lh_u16_t
+lh_ui_scroll_view_get_gap(const lh_ui_scroll_view_t *self);
+
+void
+lh_ui_scroll_view_get_padding(const lh_ui_scroll_view_t *self, lh_u16_t *top, lh_u16_t *right,
+                              lh_u16_t *bottom, lh_u16_t *left);
 /**
  * @brief Whether the pointer @p pointer_id drags the view.
  *
@@ -35,7 +49,9 @@ void lh_ui_scroll_view_get_padding(const lh_ui_scroll_view_t *self, lh_u16_t *to
  * @param pointer_id Identifier of the pointer.
  * @return ::lh_bool_true when the pointer drags the view.
  */
-lh_bool_t lh_ui_scroll_view_is_dragging(const lh_ui_scroll_view_t *self, lh_u8_t pointer_id);
+lh_bool_t
+lh_ui_scroll_view_is_dragging(const lh_ui_scroll_view_t *self, lh_u8_t pointer_id);
+
 /**
  * @brief Prepare an empty view: no children, no offset.
  *
@@ -43,7 +59,9 @@ lh_bool_t lh_ui_scroll_view_is_dragging(const lh_ui_scroll_view_t *self, lh_u8_t
  * @param bounds Initial local bounds; not ::lh_null.
  * @param gap    Space between the children, in pixels.
  */
-void lh_ui_scroll_view_init(lh_ui_scroll_view_t *self, const lh_ui_rect_t *bounds, lh_u16_t gap);
+void
+lh_ui_scroll_view_init(lh_ui_scroll_view_t *self, const lh_ui_rect_t *bounds, lh_u16_t gap);
+
 /**
  * @brief Lay out the children and apply the current content translation.
  *
@@ -53,9 +71,13 @@ void lh_ui_scroll_view_init(lh_ui_scroll_view_t *self, const lh_ui_rect_t *bound
  *
  * @param self Not ::lh_null.
  */
-void lh_ui_scroll_view_apply(lh_ui_scroll_view_t *self);
+void
+lh_ui_scroll_view_apply(lh_ui_scroll_view_t *self);
+
 /** @brief Arrange children, using a caller-computed content endpoint. */
-void lh_ui_scroll_view_apply_with_extent(lh_ui_scroll_view_t *self, lh_u16_t extent);
+void
+lh_ui_scroll_view_apply_with_extent(lh_ui_scroll_view_t *self, lh_u16_t extent);
+
 /**
  * @brief Set the content endpoint for a custom virtual layout.
  *
@@ -66,7 +88,9 @@ void lh_ui_scroll_view_apply_with_extent(lh_ui_scroll_view_t *self, lh_u16_t ext
  * @param self Not ::lh_null.
  * @param extent Content endpoint in pixels.
  */
-void lh_ui_scroll_view_set_content_extent(lh_ui_scroll_view_t *self, lh_u16_t extent);
+void
+lh_ui_scroll_view_set_content_extent(lh_ui_scroll_view_t *self, lh_u16_t extent);
+
 /**
  * @brief Set the space between the children.
  *
@@ -76,14 +100,18 @@ void lh_ui_scroll_view_set_content_extent(lh_ui_scroll_view_t *self, lh_u16_t ex
  * @param self Not ::lh_null.
  * @param gap  Space between the children, in pixels.
  */
-void lh_ui_scroll_view_set_gap(lh_ui_scroll_view_t *self, lh_u16_t gap);
+void
+lh_ui_scroll_view_set_gap(lh_ui_scroll_view_t *self, lh_u16_t gap);
+
 /**
  * @brief Set the axis the view scrolls along; the offset goes back to zero.
  *
  * @param self      Not ::lh_null.
  * @param direction The axis.
  */
-void lh_ui_scroll_view_set_direction(lh_ui_scroll_view_t *self, lh_ui_layout_direction_t direction);
+void
+lh_ui_scroll_view_set_direction(lh_ui_scroll_view_t *self, lh_ui_layout_direction_t direction);
+
 /**
  * @brief Set the space around the children.
  *
@@ -96,8 +124,9 @@ void lh_ui_scroll_view_set_direction(lh_ui_scroll_view_t *self, lh_ui_layout_dir
  * @param bottom Space below the children, in pixels.
  * @param left   Space left of the children, in pixels.
  */
-void lh_ui_scroll_view_set_padding(lh_ui_scroll_view_t *self, lh_u16_t top, lh_u16_t right,
-                                   lh_u16_t bottom, lh_u16_t left);
+void
+lh_ui_scroll_view_set_padding(lh_ui_scroll_view_t *self, lh_u16_t top, lh_u16_t right,
+                              lh_u16_t bottom, lh_u16_t left);
 /**
  * @brief Scroll by @p delta pixels; the offset stays inside the content.
  *
@@ -108,7 +137,9 @@ void lh_ui_scroll_view_set_padding(lh_ui_scroll_view_t *self, lh_u16_t top, lh_u
  * @param self  Not ::lh_null.
  * @param delta Pixels to scroll; a negative delta scrolls back.
  */
-void lh_ui_scroll_view_scroll_by(lh_ui_scroll_view_t *self, lh_s16_t delta);
+void
+lh_ui_scroll_view_scroll_by(lh_ui_scroll_view_t *self, lh_s16_t delta);
+
 /**
  * @brief Scroll so that @p child is visible.
  *
@@ -119,7 +150,9 @@ void lh_ui_scroll_view_scroll_by(lh_ui_scroll_view_t *self, lh_s16_t delta);
  * @param self  Not ::lh_null.
  * @param child The child to show; not ::lh_null.
  */
-void lh_ui_scroll_view_ensure_visible(lh_ui_scroll_view_t *self, const lh_ui_object_t *child);
+void
+lh_ui_scroll_view_ensure_visible(lh_ui_scroll_view_t *self, const lh_ui_object_t *child);
+
 /**
  * @brief Let the view answer a pointer event: scroll it, or drag it.
  *
@@ -132,16 +165,18 @@ void lh_ui_scroll_view_ensure_visible(lh_ui_scroll_view_t *self, const lh_ui_obj
  * @param y          Pointer position in scene pixels.
  * @return ::lh_bool_true when the view took the event; ::lh_bool_false when it did not.
  */
-lh_bool_t lh_ui_scroll_view_try_handle_pointer(lh_ui_scroll_view_t *self, lh_ui_scene_t *scene,
-                                                lh_ui_object_t *target,
-                                                lh_ui_pointer_action_t action, lh_u8_t pointer_id,
-                                                lh_s16_t x, lh_s16_t y);
+lh_bool_t
+lh_ui_scroll_view_try_handle_pointer(lh_ui_scroll_view_t *self, lh_ui_scene_t *scene,
+                                     lh_ui_object_t *target, lh_ui_pointer_action_t action,
+                                     lh_u8_t pointer_id, lh_s16_t x, lh_s16_t y);
 /**
  * @brief Arrange children in content coordinates and sync the view translation.
  *
  * @param object The view object; not ::lh_null.
  */
-void lh_ui_scroll_view_arrange_object(lh_ui_object_t *object);
+void
+lh_ui_scroll_view_arrange_object(lh_ui_object_t *object);
+
 /**
  * @brief The pointer handler of the view: scroll it, or drag it.
  *
@@ -157,9 +192,10 @@ void lh_ui_scroll_view_arrange_object(lh_ui_object_t *object);
  * @param y          Pointer position in scene pixels.
  * @return ::lh_bool_true when the view took the event; ::lh_bool_false when it did not.
  */
-lh_bool_t lh_ui_scroll_view_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
-                                    lh_u8_t pointer_id, lh_ui_pointer_action_t action,
-                                    lh_s16_t x, lh_s16_t y);
+lh_bool_t
+lh_ui_scroll_view_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
+                          lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x,
+                          lh_s16_t y);
 /**
  * @brief The slot that tracks a pointer of the view.
  *
@@ -168,7 +204,9 @@ lh_bool_t lh_ui_scroll_view_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object
  * @return The slot index, or ::LH_UI_SCENE_POINTER_CAPACITY when the pointer
  *         is not tracked.
  */
-lh_u8_t lh_ui_scroll_view_get_pointer_slot(const lh_ui_scroll_view_t *self, lh_u8_t pointer_id);
+lh_u8_t
+lh_ui_scroll_view_get_pointer_slot(const lh_ui_scroll_view_t *self, lh_u8_t pointer_id);
+
 /**
  * @brief An unused slot of the view.
  *
@@ -176,7 +214,9 @@ lh_u8_t lh_ui_scroll_view_get_pointer_slot(const lh_ui_scroll_view_t *self, lh_u
  * @return The slot index, or ::LH_UI_SCENE_POINTER_CAPACITY when every slot is
  *         taken.
  */
-lh_u8_t lh_ui_scroll_view_find_free_pointer_slot(const lh_ui_scroll_view_t *self);
+lh_u8_t
+lh_ui_scroll_view_find_free_pointer_slot(const lh_ui_scroll_view_t *self);
+
 /**
  * @brief Whether a pointer drags the view instead of touching a child.
  *
@@ -189,8 +229,9 @@ lh_u8_t lh_ui_scroll_view_find_free_pointer_slot(const lh_ui_scroll_view_t *self
  * @param y          Pointer position in scene pixels.
  * @return ::lh_bool_true when the view takes the drag.
  */
-lh_bool_t lh_ui_scroll_view_should_intercept(const lh_ui_scroll_view_t *self, lh_u8_t pointer_id,
-                                             lh_s16_t x, lh_s16_t y);
+lh_bool_t
+lh_ui_scroll_view_should_intercept(const lh_ui_scroll_view_t *self, lh_u8_t pointer_id, lh_s16_t x,
+                                   lh_s16_t y);
 /**
  * @brief The pointer interceptor of the view: take the drag from a child.
  *
@@ -206,16 +247,19 @@ lh_bool_t lh_ui_scroll_view_should_intercept(const lh_ui_scroll_view_t *self, lh
  * @param y          Pointer position in scene pixels.
  * @return ::lh_bool_true when the view took the pointer; ::lh_bool_false when it did not.
  */
-lh_bool_t lh_ui_scroll_view_pointer_intercept(lh_ui_scene_t *scene, lh_ui_object_t *object,
-                                              lh_ui_object_t *target, lh_u8_t pointer_id,
-                                              lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y);
+lh_bool_t
+lh_ui_scroll_view_pointer_intercept(lh_ui_scene_t *scene, lh_ui_object_t *object,
+                                    lh_ui_object_t *target, lh_u8_t pointer_id,
+                                    lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y);
 /**
  * @brief The focus handler of the view: scroll the focused child into view.
  *
  * @param scope   The view object; not ::lh_null.
  * @param focused The focused child; may be ::lh_null.
  */
-void lh_ui_scroll_view_focus_child(lh_ui_object_t *scope, lh_ui_object_t *focused);
+void
+lh_ui_scroll_view_focus_child(lh_ui_object_t *scope, lh_ui_object_t *focused);
+
 /**
  * @brief The largest scroll offset the view may take, in pixels.
  *
@@ -229,7 +273,9 @@ void lh_ui_scroll_view_focus_child(lh_ui_object_t *scope, lh_ui_object_t *focuse
  * @return The offset in pixels, never above 32767; 0 when the content is
  *         empty.
  */
-lh_u16_t lh_ui_scroll_view_get_max_offset(const lh_ui_scroll_view_t *self);
+lh_u16_t
+lh_ui_scroll_view_get_max_offset(const lh_ui_scroll_view_t *self);
+
 /**
  * @brief The extent of the content along the scroll axis, in pixels.
  *
@@ -241,5 +287,9 @@ lh_u16_t lh_ui_scroll_view_get_max_offset(const lh_ui_scroll_view_t *self);
  * @param self Not ::lh_null.
  * @return The extent in pixels; 0 when the content is empty.
  */
-lh_u16_t lh_ui_scroll_view_get_content_extent(const lh_ui_scroll_view_t *self);
+lh_u16_t
+lh_ui_scroll_view_get_content_extent(const lh_ui_scroll_view_t *self);
+
+LH_COMPILER_EXTERN_C_END
+
 #endif

@@ -5,6 +5,7 @@
  * The value and range belong to the UI model. A painter maps the filled
  * rectangle to the target's available pixels or cells.
  */
+
 #ifndef LH_UI_PROGRESS_H
 #define LH_UI_PROGRESS_H
 
@@ -17,23 +18,44 @@ typedef struct lh_ui_progress
     lh_ui_progress_fields(lh_ui_object_t, lh_u16_t, lh_bool_t);
 } lh_ui_progress_t;
 
-lh_ui_object_t *lh_ui_progress_get_object(lh_ui_progress_t *self);
-lh_u16_t lh_ui_progress_get_minimum(const lh_ui_progress_t *self);
-lh_u16_t lh_ui_progress_get_maximum(const lh_ui_progress_t *self);
-lh_u16_t lh_ui_progress_get_value(const lh_ui_progress_t *self);
-lh_bool_t lh_ui_progress_is_vertical(const lh_ui_progress_t *self);
+LH_COMPILER_EXTERN_C_BEGIN
+
+lh_ui_object_t *
+lh_ui_progress_get_object(lh_ui_progress_t *self);
+
+lh_u16_t
+lh_ui_progress_get_minimum(const lh_ui_progress_t *self);
+
+lh_u16_t
+lh_ui_progress_get_maximum(const lh_ui_progress_t *self);
+
+lh_u16_t
+lh_ui_progress_get_value(const lh_ui_progress_t *self);
+
+lh_bool_t
+lh_ui_progress_is_vertical(const lh_ui_progress_t *self);
 
 /** @brief Clamp the current value into the new inclusive range. */
-void lh_ui_progress_set_range(lh_ui_progress_t *self, lh_u16_t minimum, lh_u16_t maximum);
+void
+lh_ui_progress_set_range(lh_ui_progress_t *self, lh_u16_t minimum, lh_u16_t maximum);
+
 /** @brief Set and clamp the current value; unchanged values do not invalidate. */
-void lh_ui_progress_set_value(lh_ui_progress_t *self, lh_u16_t value);
+void
+lh_ui_progress_set_value(lh_ui_progress_t *self, lh_u16_t value);
+
 /** @brief Select horizontal (false) or bottom-to-top vertical (true) fill. */
-void lh_ui_progress_set_vertical(lh_ui_progress_t *self, lh_bool_t vertical);
+void
+lh_ui_progress_set_vertical(lh_ui_progress_t *self, lh_bool_t vertical);
+
 /** @brief Initialize an empty 0–100 horizontal progress bar. */
-void lh_ui_progress_init(lh_ui_progress_t *self, const lh_ui_rect_t *bounds,
-                         const lh_ui_style_t *style);
+void
+lh_ui_progress_init(lh_ui_progress_t *self, const lh_ui_rect_t *bounds, const lh_ui_style_t *style);
+
 /** @brief Paint background and the range-scaled filled area. */
-void lh_ui_progress_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                          const lh_ui_rect_t *bounds, lh_bool_t focused);
+void
+lh_ui_progress_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
+                     const lh_ui_rect_t *bounds, lh_bool_t focused);
+
+LH_COMPILER_EXTERN_C_END
 
 #endif

@@ -211,6 +211,7 @@ typedef struct lh_ui_linear_layout_place_state
 
 #if defined(LH_UI_CODE_BANKED)
 static lh_ui_linear_layout_place_state_t lh_ui_linear_layout_banked_place_state;
+
 static struct
 {
     const lh_ui_object_t *object;
@@ -223,12 +224,11 @@ static struct
 LH_UI_CODE_BANK_0_NOINLINE static void
 lh_ui_linear_layout_prepare_allocation_banked(void)
 {
-    lh_ui_linear_layout_prepare_allocation(
-        lh_ui_linear_layout_allocation_state.object,
-        lh_ui_linear_layout_allocation_state.horizontal,
-        lh_ui_linear_layout_allocation_state.growing,
-        &lh_ui_linear_layout_allocation_state.amount,
-        &lh_ui_linear_layout_allocation_state.total_weight);
+    lh_ui_linear_layout_prepare_allocation(lh_ui_linear_layout_allocation_state.object,
+                                           lh_ui_linear_layout_allocation_state.horizontal,
+                                           lh_ui_linear_layout_allocation_state.growing,
+                                           &lh_ui_linear_layout_allocation_state.amount,
+                                           &lh_ui_linear_layout_allocation_state.total_weight);
 }
 
 static void
@@ -385,9 +385,13 @@ lh_ui_linear_layout_place_children_complex(const lh_ui_linear_layout_place_state
             {
                 lh_u16_t child_baseline = lh_ui_object_get_baseline(child);
                 if (child_baseline == LH_UI_OBJECT_NO_BASELINE || child_baseline > height)
+                {
                     child_baseline = height;
+                }
                 if (state->baseline >= child_baseline)
+                {
                     y += state->baseline - child_baseline;
+                }
             }
             else if (alignment == LH_UI_LAYOUT_ALIGN_CENTER && height <= content_height)
             {
@@ -532,8 +536,6 @@ lh_ui_linear_layout_place_banked(void)
 }
 #endif
 
-
-
 #if defined(LH_UI_CODE_BANKED)
 LH_UI_CODE_BANK_1_NOINLINE static void
 lh_ui_linear_layout_arrange_impl(lh_ui_object_t *object)
@@ -607,8 +609,13 @@ lh_ui_linear_layout_arrange(lh_ui_object_t *object)
         {
             lh_u16_t child_baseline = lh_ui_object_get_baseline(child);
             if (child_baseline == LH_UI_OBJECT_NO_BASELINE || child_baseline > preferred_height)
+            {
                 child_baseline = preferred_height;
-            if (child_baseline > target_baseline) target_baseline = child_baseline;
+            }
+            if (child_baseline > target_baseline)
+            {
+                target_baseline = child_baseline;
+            }
         }
         total_main += horizontal ? preferred_width : preferred_height;
         if ((horizontal ? preferred_width < maximum : preferred_height < maximum))
@@ -642,8 +649,8 @@ lh_ui_linear_layout_arrange(lh_ui_object_t *object)
     if (total_grow != 0)
     {
 #if defined(LH_UI_CODE_BANKED)
-        lh_ui_linear_layout_prepare_allocation_call(object, horizontal, lh_bool_true, &remaining_free,
-                                                    &remaining_grow);
+        lh_ui_linear_layout_prepare_allocation_call(object, horizontal, lh_bool_true,
+                                                    &remaining_free, &remaining_grow);
 #else
         lh_ui_linear_layout_prepare_allocation(object, horizontal, lh_bool_true, &remaining_free,
                                                &remaining_grow);
@@ -652,8 +659,8 @@ lh_ui_linear_layout_arrange(lh_ui_object_t *object)
     if (total_shrink != 0)
     {
 #if defined(LH_UI_CODE_BANKED)
-        lh_ui_linear_layout_prepare_allocation_call(object, horizontal, lh_bool_false, &shrink_deficit,
-                                                    &remaining_shrink);
+        lh_ui_linear_layout_prepare_allocation_call(object, horizontal, lh_bool_false,
+                                                    &shrink_deficit, &remaining_shrink);
 #else
         lh_ui_linear_layout_prepare_allocation(object, horizontal, lh_bool_false, &shrink_deficit,
                                                &remaining_shrink);
@@ -726,11 +733,12 @@ lh_ui_linear_layout_arrange(lh_ui_object_t *object)
 #endif
 
 #if defined(LH_UI_CODE_BANKED)
-static const lh_ui_object_class_t lh_ui_linear_layout_class = {lh_null,
-                                                               lh_ui_linear_layout_arrange_impl,
-                                                               lh_null, lh_null, lh_null,
-                                                               lh_null, lh_null, lh_null,
-                                                               lh_null, lh_null};
+static const lh_ui_object_class_t lh_ui_linear_layout_class = {
+    lh_null, lh_ui_linear_layout_arrange_impl,
+    lh_null, lh_null,
+    lh_null, lh_null,
+    lh_null, lh_null,
+    lh_null, lh_null};
 #else
 static const lh_ui_object_class_t lh_ui_linear_layout_class = {lh_null, lh_ui_linear_layout_arrange,
                                                                lh_null, lh_null,

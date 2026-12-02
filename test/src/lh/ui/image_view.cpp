@@ -1,9 +1,6 @@
-extern "C"
-{
 #include <lh/ui/image_view.h>
 #include <lh/ui/scene.h>
 #include <lh/test/ui/painter.h>
-}
 
 #include <gtest/gtest.h>
 
@@ -12,20 +9,26 @@ namespace
 lh_u16_t drawn_image;
 lh_ui_rect_t drawn_bounds;
 
-void image(void *, const lh_ui_rect_t *bounds, lh_u16_t id)
+void
+image(void *, const lh_ui_rect_t *bounds, lh_u16_t id)
 {
     drawn_image = id;
     lh_ui_rect_set(&drawn_bounds, lh_ui_rect_get_x(bounds), lh_ui_rect_get_y(bounds),
                    lh_ui_rect_get_width(bounds), lh_ui_rect_get_height(bounds));
 }
-lh_bool_t image_size(void *, lh_u16_t id, lh_u16_t *width, lh_u16_t *height)
+
+lh_bool_t
+image_size(void *, lh_u16_t id, lh_u16_t *width, lh_u16_t *height)
 {
-    if (id != 42) return lh_bool_false;
+    if (id != 42)
+    {
+        return lh_bool_false;
+    }
     *width = 12;
     *height = 9;
     return lh_bool_true;
 }
-}
+} // namespace
 
 TEST(lh_ui_image_view, paints_resource_through_generic_scene_painter)
 {

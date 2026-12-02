@@ -4,7 +4,6 @@
 
 #include <lh/ui/button.h>
 
-#include <lh/ui/painter.h>
 #if defined(LH_UI_CODE_BANKED)
 typedef struct lh_ui_button_paint_call
 {
@@ -15,7 +14,8 @@ typedef struct lh_ui_button_paint_call
 } lh_ui_button_paint_call_t;
 
 static lh_ui_button_paint_call_t lh_ui_button_paint_call;
-static void lh_ui_button_paint_banked(void);
+static void
+lh_ui_button_paint_banked(void);
 #endif
 
 #if defined(LH_UI_CODE_BANKED)

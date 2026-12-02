@@ -1,29 +1,32 @@
-extern "C"
-{
 #include <lh/ui/button.h>
 #include <lh/ui/scene.h>
-}
 
 #include <gtest/gtest.h>
 
 namespace
 {
-void pointer_activate(void *context, lh_ui_button_t *)
+void
+pointer_activate(void *context, lh_ui_button_t *)
 {
     ++*static_cast<int *>(context);
 }
 
 int intercepted_cancels;
 
-lh_bool_t observe_pointer_interception(lh_ui_scene_t *, lh_ui_object_t *, lh_ui_object_t *,
-                                       lh_u8_t, lh_ui_pointer_action_t action, lh_s16_t, lh_s16_t)
+lh_bool_t
+observe_pointer_interception(lh_ui_scene_t *, lh_ui_object_t *, lh_ui_object_t *, lh_u8_t,
+                             lh_ui_pointer_action_t action, lh_s16_t, lh_s16_t)
 {
-    if (action == LH_UI_POINTER_CANCEL) ++intercepted_cancels;
+    if (action == LH_UI_POINTER_CANCEL)
+    {
+        ++intercepted_cancels;
+    }
     return lh_bool_false;
 }
 
-lh_bool_t capture_pointer_move(lh_ui_scene_t *, lh_ui_object_t *, lh_ui_object_t *,
-                               lh_u8_t, lh_ui_pointer_action_t action, lh_s16_t, lh_s16_t)
+lh_bool_t
+capture_pointer_move(lh_ui_scene_t *, lh_ui_object_t *, lh_ui_object_t *, lh_u8_t,
+                     lh_ui_pointer_action_t action, lh_s16_t, lh_s16_t)
 {
     return action == LH_UI_POINTER_MOVE;
 }
@@ -32,7 +35,7 @@ const lh_ui_object_class_t interceptor_class{
     nullptr, nullptr, nullptr, nullptr, nullptr, observe_pointer_interception, nullptr};
 const lh_ui_object_class_t capture_move_class{
     nullptr, nullptr, nullptr, nullptr, nullptr, capture_pointer_move, nullptr};
-}
+} // namespace
 
 TEST(lh_ui_scene, pointer_capture_targets_topmost_object_and_activates_on_release)
 {
@@ -263,8 +266,7 @@ TEST(lh_ui_scene, removing_a_subtree_cancels_pointer_and_clears_scene_references
     ASSERT_TRUE(lh_ui_scene_try_set_focus_scope(&scene, lh_ui_button_get_object(&button)));
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 6, LH_UI_POINTER_DOWN, 12, 12));
 
-    ASSERT_TRUE(lh_ui_scene_try_remove_child(
-        &scene, &root, lh_ui_button_get_object(&button)));
+    ASSERT_TRUE(lh_ui_scene_try_remove_child(&scene, &root, lh_ui_button_get_object(&button)));
 
     EXPECT_EQ(intercepted_cancels, 1);
     EXPECT_EQ(lh_ui_scene_get_pointer_slot(&scene, 6), LH_UI_SCENE_POINTER_CAPACITY);

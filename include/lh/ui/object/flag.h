@@ -1,6 +1,7 @@
 /** @file flag.h @brief Flags common to every UI object. */
 #ifndef LH_UI_OBJECT_FLAG_H
 #define LH_UI_OBJECT_FLAG_H
+
 typedef enum lh_ui_object_flag
 {
     LH_UI_OBJECT_VISIBLE = 1,

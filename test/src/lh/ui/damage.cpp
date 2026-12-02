@@ -1,7 +1,4 @@
-extern "C"
-{
 #include <lh/ui/damage.h>
-}
 
 #include <gtest/gtest.h>
 

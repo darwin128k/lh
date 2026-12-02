@@ -1,9 +1,6 @@
-extern "C"
-{
 #include <lh/ui/checkbox.h>
 #include <lh/ui/input.h>
 #include <lh/ui/scene.h>
-}
 
 #include <gtest/gtest.h>
 
@@ -18,7 +15,8 @@ struct change_state
     lh_bool_t checked;
 };
 
-void checkbox_changed(void *context, lh_ui_checkbox_t *, lh_bool_t checked)
+void
+checkbox_changed(void *context, lh_ui_checkbox_t *, lh_bool_t checked)
 {
     auto *state = static_cast<change_state *>(context);
     ++state->count;
@@ -32,27 +30,29 @@ struct paint_trace
     int fills = 0;
 };
 
-void checkbox_fill(void *context, const lh_ui_rect_t *, lh_u32_t)
+void
+checkbox_fill(void *context, const lh_ui_rect_t *, lh_u32_t)
 {
     ++static_cast<paint_trace *>(context)->fills;
 }
 
-void checkbox_text(void *context, const lh_ui_rect_t *bounds, const char *text,
-                   lh_u16_t length, lh_u16_t, lh_u32_t, lh_u8_t)
+void
+checkbox_text(void *context, const lh_ui_rect_t *bounds, const char *text, lh_u16_t length,
+              lh_u16_t, lh_u32_t, lh_u8_t)
 {
     auto *trace = static_cast<paint_trace *>(context);
     trace->texts.emplace_back(text, length);
     trace->bounds.push_back(*bounds);
 }
 
-lh_bool_t checkbox_measure(void *, const char *, lh_u16_t length, lh_u16_t,
-                           lh_u16_t *width, lh_u16_t *height)
+lh_bool_t
+checkbox_measure(void *, const char *, lh_u16_t length, lh_u16_t, lh_u16_t *width, lh_u16_t *height)
 {
     *width = static_cast<lh_u16_t>(length * 8);
     *height = 8;
     return lh_bool_true;
 }
-}
+} // namespace
 
 TEST(lh_ui_checkbox, semantic_accept_toggles_and_notifies_after_value_change)
 {
@@ -120,8 +120,7 @@ TEST(lh_ui_checkbox, pointer_tap_toggles_but_disabled_control_does_not)
 
 TEST(lh_ui_checkbox, paints_ascii_state_marker_and_aligned_label)
 {
-    const lh_ui_painter_ops_t ops{nullptr, checkbox_fill, checkbox_text,
-                                  checkbox_measure, nullptr};
+    const lh_ui_painter_ops_t ops{nullptr, checkbox_fill, checkbox_text, checkbox_measure, nullptr};
     lh_ui_painter_t painter;
     lh_ui_style_t style;
     lh_ui_checkbox_t checkbox;

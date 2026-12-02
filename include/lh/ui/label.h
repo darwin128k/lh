@@ -5,6 +5,7 @@
  * The label does not copy its UTF-8 text. The caller owns the string and keeps
  * it alive while the label can be painted.
  */
+
 #ifndef LH_UI_LABEL_H
 #define LH_UI_LABEL_H
 
@@ -17,10 +18,20 @@ typedef struct lh_ui_label
     lh_ui_label_fields(lh_ui_object_t, const char *, lh_u16_t);
 } lh_ui_label_t;
 
-lh_ui_object_t *lh_ui_label_get_object(lh_ui_label_t *self);
-const lh_ui_object_t *lh_ui_label_get_object_const(const lh_ui_label_t *self);
-const char *lh_ui_label_get_text(const lh_ui_label_t *self);
-lh_u16_t lh_ui_label_get_length(const lh_ui_label_t *self);
+LH_COMPILER_EXTERN_C_BEGIN
+
+lh_ui_object_t *
+lh_ui_label_get_object(lh_ui_label_t *self);
+
+const lh_ui_object_t *
+lh_ui_label_get_object_const(const lh_ui_label_t *self);
+
+const char *
+lh_ui_label_get_text(const lh_ui_label_t *self);
+
+lh_u16_t
+lh_ui_label_get_length(const lh_ui_label_t *self);
+
 /**
  * @brief Measure this label with its style and update its preferred size.
  *
@@ -28,7 +39,9 @@ lh_u16_t lh_ui_label_get_length(const lh_ui_label_t *self);
  * style changes and before scene layout. Padding is included.
  * @return ::lh_bool_false when the painter cannot measure the font or size.
  */
-lh_bool_t lh_ui_label_measure(lh_ui_label_t *self, lh_ui_painter_t *painter);
+lh_bool_t
+lh_ui_label_measure(lh_ui_label_t *self, lh_ui_painter_t *painter);
+
 /**
  * @brief Paint the label: its background and its text.
  *
@@ -40,8 +53,9 @@ lh_bool_t lh_ui_label_measure(lh_ui_label_t *self, lh_ui_painter_t *painter);
  * @param bounds  The bounds of the label in scene pixels; not ::lh_null.
  * @param focused Whether the label holds the focus.
  */
-void lh_ui_label_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                       const lh_ui_rect_t *bounds, lh_bool_t focused);
+void
+lh_ui_label_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
+                  const lh_ui_rect_t *bounds, lh_bool_t focused);
 
 /**
  * @brief Initialize a visible label; bounds are copied, text/style are borrowed.
@@ -51,9 +65,13 @@ void lh_ui_label_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
  * @param length Bytes at @p utf8, not including a terminator.
  * @param style Caller-owned style; may be ::lh_null (label paints nothing).
  */
-void lh_ui_label_init(lh_ui_label_t *self, const lh_ui_rect_t *bounds, const char *utf8,
-                      lh_u16_t length, const lh_ui_style_t *style);
+void
+lh_ui_label_init(lh_ui_label_t *self, const lh_ui_rect_t *bounds, const char *utf8, lh_u16_t length,
+                 const lh_ui_style_t *style);
 /** @brief Replace the borrowed UTF-8 text. @param self Not ::lh_null. */
-void lh_ui_label_set_text(lh_ui_label_t *self, const char *utf8, lh_u16_t length);
+void
+lh_ui_label_set_text(lh_ui_label_t *self, const char *utf8, lh_u16_t length);
+
+LH_COMPILER_EXTERN_C_END
 
 #endif

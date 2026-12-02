@@ -1,8 +1,5 @@
-extern "C"
-{
 #include <lh/ui/scene.h>
 #include <lh/ui/text/field.h>
-}
 
 #include <gtest/gtest.h>
 
@@ -13,8 +10,8 @@ TEST(lh_ui_text_field, exposes_accessors_for_its_borrowed_buffer_state)
     char initial_buffer[8];
     char replacement_buffer[6] = "hello";
     lh_ui_rect_set(&bounds, 0, 0, 80, 16);
-    ASSERT_TRUE(lh_ui_text_field_try_init(&field, &bounds, initial_buffer,
-                                          sizeof(initial_buffer), nullptr));
+    ASSERT_TRUE(lh_ui_text_field_try_init(&field, &bounds, initial_buffer, sizeof(initial_buffer),
+                                          nullptr));
 
     EXPECT_EQ(lh_ui_text_field_get_buffer_mut(&field), initial_buffer);
     EXPECT_EQ(lh_ui_text_field_get_capacity(&field), sizeof(initial_buffer));
@@ -30,8 +27,7 @@ TEST(lh_ui_text_field, exposes_accessors_for_its_borrowed_buffer_state)
     EXPECT_EQ(lh_ui_text_field_get_capacity(&field), sizeof(replacement_buffer));
     EXPECT_EQ(lh_ui_text_field_get_length(&field), 5);
     EXPECT_EQ(lh_ui_text_field_get_cursor(&field), 5);
-    EXPECT_EQ(lh_ui_text_field_get_object_const(&field),
-              lh_ui_text_field_get_object(&field));
+    EXPECT_EQ(lh_ui_text_field_get_object_const(&field), lh_ui_text_field_get_object(&field));
 }
 
 struct lh_ui_text_field_paint_probe
@@ -52,21 +48,31 @@ lh_test_ui_text_field_draw(void *context, const lh_ui_rect_t *bounds, const char
                            lh_u16_t length, lh_u16_t, lh_u32_t, lh_u8_t)
 {
     auto *probe = static_cast<lh_ui_text_field_paint_probe *>(context);
-    if (probe->draws >= 2) return;
+    if (probe->draws >= 2)
+    {
+        return;
+    }
     lh_u8_t index = probe->draws++;
     probe->x[index] = lh_ui_rect_get_x(bounds);
     probe->length[index] = length;
     for (lh_u16_t i = 0; i < length && i < sizeof(probe->text[index]) - 1; ++i)
+    {
         probe->text[index][i] = text[i];
+    }
 }
 
 static lh_bool_t
-lh_test_ui_text_field_measure(void *, const char *text, lh_u16_t length, lh_u16_t,
-                              lh_u16_t *width, lh_u16_t *height)
+lh_test_ui_text_field_measure(void *, const char *text, lh_u16_t length, lh_u16_t, lh_u16_t *width,
+                              lh_u16_t *height)
 {
     lh_u16_t characters = 0;
     for (lh_u16_t i = 0; i < length; ++i)
-        if (((lh_u8_t)text[i] & 0xC0u) != 0x80u) ++characters;
+    {
+        if (((lh_u8_t)text[i] & 0xC0u) != 0x80u)
+        {
+            ++characters;
+        }
+    }
     *width = (lh_u16_t)(characters * 8u);
     *height = 8;
     return lh_bool_true;
@@ -83,7 +89,8 @@ TEST(lh_ui_text_field, edits_utf8_at_scalar_boundaries_without_allocating)
     ASSERT_TRUE(lh_ui_text_field_try_insert(&field, 'A'));
     ASSERT_TRUE(lh_ui_text_field_try_insert(&field, 0x1F642u));
     ASSERT_TRUE(lh_ui_text_field_try_insert(&field, 'B'));
-    EXPECT_STREQ(lh_ui_text_field_get_text(&field), "A\xF0\x9F\x99\x82" "B");
+    EXPECT_STREQ(lh_ui_text_field_get_text(&field), "A\xF0\x9F\x99\x82"
+                                                    "B");
     EXPECT_EQ(lh_ui_text_field_get_length(&field), 6);
     EXPECT_EQ(lh_ui_text_field_get_cursor(&field), 6);
 
@@ -96,11 +103,13 @@ TEST(lh_ui_text_field, edits_utf8_at_scalar_boundaries_without_allocating)
     lh_ui_scene_update(&scene, &input);
     EXPECT_EQ(lh_ui_text_field_get_cursor(&field), 5);
     ASSERT_TRUE(lh_ui_text_field_try_insert(&field, 'x'));
-    EXPECT_STREQ(lh_ui_text_field_get_text(&field), "A\xF0\x9F\x99\x82" "xB");
+    EXPECT_STREQ(lh_ui_text_field_get_text(&field), "A\xF0\x9F\x99\x82"
+                                                    "xB");
 
     lh_ui_input_set_text_action(&input, LH_UI_TEXT_ACTION_BACKSPACE);
     lh_ui_scene_update(&scene, &input);
-    EXPECT_STREQ(lh_ui_text_field_get_text(&field), "A\xF0\x9F\x99\x82" "B");
+    EXPECT_STREQ(lh_ui_text_field_get_text(&field), "A\xF0\x9F\x99\x82"
+                                                    "B");
     lh_ui_input_set_text_action(&input, LH_UI_TEXT_ACTION_DELETE);
     lh_ui_scene_update(&scene, &input);
     EXPECT_STREQ(lh_ui_text_field_get_text(&field), "A\xF0\x9F\x99\x82");
@@ -135,7 +144,10 @@ TEST(lh_ui_text_field, rejects_invalid_utf8_and_non_boundary_cursor_positions)
     EXPECT_FALSE(lh_ui_text_field_try_set_text(&field, "123456789012", 12));
     EXPECT_STREQ(lh_ui_text_field_get_text(&field), "ok");
     EXPECT_FALSE(lh_ui_text_field_try_set_cursor(&field, 3));
-    EXPECT_TRUE(lh_ui_text_field_try_set_text(&field, "A\xF0\x9F\x99\x82" "B", 6));
+    EXPECT_TRUE(lh_ui_text_field_try_set_text(&field,
+                                              "A\xF0\x9F\x99\x82"
+                                              "B",
+                                              6));
     EXPECT_FALSE(lh_ui_text_field_try_set_cursor(&field, 2));
     EXPECT_TRUE(lh_ui_text_field_try_set_cursor(&field, 5));
     EXPECT_EQ(lh_ui_text_field_get_cursor(&field), 5);

@@ -10,9 +10,8 @@ lh_ui_scene_try_cancel_scope(lh_ui_scene_t *self)
 {
     const lh_ui_object_t *focused = lh_ui_scene_get_focused(self);
     const lh_ui_object_t *scope = lh_ui_scene_get_focus_scope(self);
-    const lh_ui_object_t *current = focused != lh_null
-                                        ? focused
-                                        : (scope != lh_null ? scope : lh_ui_scene_get_root(self));
+    const lh_ui_object_t *current =
+        focused != lh_null ? focused : (scope != lh_null ? scope : lh_ui_scene_get_root(self));
     const lh_ui_object_class_t *class;
     lh_ui_object_cancel_cb cancel;
 
@@ -22,9 +21,15 @@ lh_ui_scene_try_cancel_scope(lh_ui_scene_t *self)
         if (class != lh_null)
         {
             cancel = lh_ui_object_class_get_cancel(class);
-            if (cancel != lh_null && cancel(self, (lh_ui_object_t *)current)) return lh_bool_true;
+            if (cancel != lh_null && cancel(self, (lh_ui_object_t *)current))
+            {
+                return lh_bool_true;
+            }
         }
-        if (current == scope) break;
+        if (current == scope)
+        {
+            break;
+        }
     }
     return lh_bool_false;
 }
@@ -41,17 +46,29 @@ lh_ui_scene_try_move_focus(lh_ui_scene_t *self, lh_u8_t direction)
     for (scope = focused; scope != lh_null; scope = lh_ui_object_get_parent(scope))
     {
         class = lh_ui_object_get_class(scope);
-        if (class == lh_null) continue;
+        if (class == lh_null)
+        {
+            continue;
+        }
         move = lh_ui_object_class_get_focus_move(class);
-        if (move == lh_null) continue;
+        if (move == lh_null)
+        {
+            continue;
+        }
         next = move((lh_ui_object_t *)scope, focused, direction);
-        if (next != lh_null && lh_ui_scene_try_set_focus(self, next)) return lh_bool_true;
+        if (next != lh_null && lh_ui_scene_try_set_focus(self, next))
+        {
+            return lh_bool_true;
+        }
         break;
     }
     if (lh_ui_scene_get_navigation_mode(self) == LH_UI_SCENE_NAVIGATION_SPATIAL)
+    {
         return lh_bool_false;
+    }
     return direction == LH_UI_INPUT_DOWN || direction == LH_UI_INPUT_RIGHT
-               ? lh_ui_scene_try_focus_next(self) : lh_ui_scene_try_focus_previous(self);
+               ? lh_ui_scene_try_focus_next(self)
+               : lh_ui_scene_try_focus_previous(self);
 }
 
 lh_bool_t
@@ -61,15 +78,22 @@ lh_ui_scene_try_text_input(lh_ui_scene_t *self, lh_u32_t codepoint)
     const lh_ui_object_class_t *class;
     lh_ui_object_text_input_cb text_input;
 
-    if (codepoint == 0 || codepoint > 0x10FFFFu ||
-        (codepoint >= 0xD800u && codepoint <= 0xDFFFu)) return lh_bool_false;
+    if (codepoint == 0 || codepoint > 0x10FFFFu || (codepoint >= 0xD800u && codepoint <= 0xDFFFu))
+    {
+        return lh_bool_false;
+    }
     focused = lh_ui_scene_get_focused(self);
-    if (focused == lh_null || !lh_ui_scene_is_eligible(self, focused)) return lh_bool_false;
+    if (focused == lh_null || !lh_ui_scene_is_eligible(self, focused))
+    {
+        return lh_bool_false;
+    }
     class = lh_ui_object_get_class(focused);
-    if (class == lh_null) return lh_bool_false;
+    if (class == lh_null)
+    {
+        return lh_bool_false;
+    }
     text_input = lh_ui_object_class_get_text_input(class);
-    return text_input == lh_null ? lh_bool_false
-                                 : text_input((lh_ui_object_t *)focused, codepoint);
+    return text_input == lh_null ? lh_bool_false : text_input((lh_ui_object_t *)focused, codepoint);
 }
 
 lh_bool_t
@@ -79,14 +103,22 @@ lh_ui_scene_try_text_action(lh_ui_scene_t *self, lh_u8_t action)
     const lh_ui_object_class_t *class;
     lh_ui_object_text_action_cb text_action;
 
-    if (action == LH_UI_TEXT_ACTION_NONE || action > LH_UI_TEXT_ACTION_END) return lh_bool_false;
+    if (action == LH_UI_TEXT_ACTION_NONE || action > LH_UI_TEXT_ACTION_END)
+    {
+        return lh_bool_false;
+    }
     focused = lh_ui_scene_get_focused(self);
-    if (focused == lh_null || !lh_ui_scene_is_eligible(self, focused)) return lh_bool_false;
+    if (focused == lh_null || !lh_ui_scene_is_eligible(self, focused))
+    {
+        return lh_bool_false;
+    }
     class = lh_ui_object_get_class(focused);
-    if (class == lh_null) return lh_bool_false;
+    if (class == lh_null)
+    {
+        return lh_bool_false;
+    }
     text_action = lh_ui_object_class_get_text_action(class);
-    return text_action == lh_null ? lh_bool_false
-                                  : text_action((lh_ui_object_t *)focused, action);
+    return text_action == lh_null ? lh_bool_false : text_action((lh_ui_object_t *)focused, action);
 }
 
 lh_u8_t
@@ -126,15 +158,14 @@ lh_ui_scene_update(lh_ui_scene_t *self, const lh_ui_input_t *input)
             held = (lh_u8_t)(held & (lh_u8_t)~LH_UI_INPUT_RIGHT);
         }
     }
-    directions = (lh_u8_t)(actions &
-                           (LH_UI_INPUT_UP | LH_UI_INPUT_DOWN |
-                            LH_UI_INPUT_LEFT | LH_UI_INPUT_RIGHT));
+    directions = (lh_u8_t)(actions & (LH_UI_INPUT_UP | LH_UI_INPUT_DOWN | LH_UI_INPUT_LEFT |
+                                      LH_UI_INPUT_RIGHT));
 
-    if (directions == 0 && (held & (LH_UI_INPUT_UP | LH_UI_INPUT_DOWN |
-                                   LH_UI_INPUT_LEFT | LH_UI_INPUT_RIGHT)) != 0)
+    if (directions == 0 &&
+        (held & (LH_UI_INPUT_UP | LH_UI_INPUT_DOWN | LH_UI_INPUT_LEFT | LH_UI_INPUT_RIGHT)) != 0)
     {
         lh_u8_t held_directions = (lh_u8_t)(held & (LH_UI_INPUT_UP | LH_UI_INPUT_DOWN |
-                                                     LH_UI_INPUT_LEFT | LH_UI_INPUT_RIGHT));
+                                                    LH_UI_INPUT_LEFT | LH_UI_INPUT_RIGHT));
         if ((held_directions & (lh_u8_t)(held_directions - 1)) == 0)
         {
             if (held_directions != self->repeat_action)
@@ -164,8 +195,8 @@ lh_ui_scene_update(lh_ui_scene_t *self, const lh_ui_input_t *input)
             self->repeat_counter = 0;
         }
     }
-    else if ((held & (LH_UI_INPUT_UP | LH_UI_INPUT_DOWN |
-                      LH_UI_INPUT_LEFT | LH_UI_INPUT_RIGHT)) == 0)
+    else if ((held & (LH_UI_INPUT_UP | LH_UI_INPUT_DOWN | LH_UI_INPUT_LEFT | LH_UI_INPUT_RIGHT)) ==
+             0)
     {
         self->repeat_action = 0;
         self->repeat_counter = 0;
@@ -176,9 +207,18 @@ lh_ui_scene_update(lh_ui_scene_t *self, const lh_ui_input_t *input)
         if (lh_ui_scene_get_navigation_mode(self) == LH_UI_SCENE_NAVIGATION_SPATIAL)
         {
             lh_ui_scene_direction_t direction = LH_UI_SCENE_DIRECTION_UP;
-            if (directions == LH_UI_INPUT_DOWN) direction = LH_UI_SCENE_DIRECTION_DOWN;
-            else if (directions == LH_UI_INPUT_LEFT) direction = LH_UI_SCENE_DIRECTION_LEFT;
-            else if (directions == LH_UI_INPUT_RIGHT) direction = LH_UI_SCENE_DIRECTION_RIGHT;
+            if (directions == LH_UI_INPUT_DOWN)
+            {
+                direction = LH_UI_SCENE_DIRECTION_DOWN;
+            }
+            else if (directions == LH_UI_INPUT_LEFT)
+            {
+                direction = LH_UI_SCENE_DIRECTION_LEFT;
+            }
+            else if (directions == LH_UI_INPUT_RIGHT)
+            {
+                direction = LH_UI_SCENE_DIRECTION_RIGHT;
+            }
             lh_ui_scene_try_focus_direction(self, direction);
         }
         else if (directions == LH_UI_INPUT_UP || directions == LH_UI_INPUT_LEFT)

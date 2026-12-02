@@ -1,8 +1,5 @@
-extern "C"
-{
 #include <lh/ui/grid/layout.h>
 #include <lh/ui/layout/constraints.h>
-}
 
 #include <gtest/gtest.h>
 

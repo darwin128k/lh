@@ -1,9 +1,6 @@
-extern "C"
-{
 #include <lh/ui/button.h>
 #include <lh/ui/input.h>
 #include <lh/ui/scene.h>
-}
 
 #include <gtest/gtest.h>
 

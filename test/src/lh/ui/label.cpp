@@ -1,8 +1,5 @@
-extern "C"
-{
 #include <lh/ui/label.h>
 #include <lh/ui/scene.h>
-}
 
 #include <gtest/gtest.h>
 
@@ -60,21 +57,25 @@ draw_image(void *, const lh_ui_rect_t *, lh_u16_t)
 }
 
 static lh_bool_t
-measure_text(void *, const char *, lh_u16_t length, lh_u16_t font,
-             lh_u16_t *width, lh_u16_t *height)
+measure_text(void *, const char *, lh_u16_t length, lh_u16_t font, lh_u16_t *width,
+             lh_u16_t *height)
 {
-    if (font != 6) return lh_bool_false;
+    if (font != 6)
+    {
+        return lh_bool_false;
+    }
     *width = (lh_u16_t)(length * 5u);
     *height = 8;
     return lh_bool_true;
 }
 
 static lh_bool_t
-get_font_metrics(void *, lh_u16_t font, lh_u16_t *ascent, lh_u16_t *descent,
-                 lh_u16_t *line_gap)
+get_font_metrics(void *, lh_u16_t font, lh_u16_t *ascent, lh_u16_t *descent, lh_u16_t *line_gap)
 {
     if (font != 6 || ascent == nullptr || descent == nullptr || line_gap == nullptr)
+    {
         return lh_bool_false;
+    }
     *ascent = 6;
     *descent = 2;
     *line_gap = 1;
@@ -122,8 +123,9 @@ TEST(lh_ui_label, paints_text_with_shared_focused_style_and_inset_bounds)
 
 TEST(lh_ui_label, measures_intrinsic_text_and_includes_effective_padding)
 {
-    const lh_ui_painter_ops_t ops = {set_clip, fill_rect, draw_text, measure_text, draw_image,
-                                     nullptr, nullptr, get_font_metrics, nullptr};
+    const lh_ui_painter_ops_t ops = {set_clip,     fill_rect,        draw_text,
+                                     measure_text, draw_image,       nullptr,
+                                     nullptr,      get_font_metrics, nullptr};
     lh_ui_painter_t painter;
     lh_ui_style_t style;
     lh_ui_label_t label;

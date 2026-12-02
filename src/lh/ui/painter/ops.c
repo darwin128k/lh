@@ -70,8 +70,7 @@ lh_ui_painter_ops_get_set_opacity(const lh_ui_painter_ops_t *self)
 }
 
 void
-lh_ui_painter_ops_set_set_opacity(lh_ui_painter_ops_t *self,
-                                  lh_ui_painter_opacity_cb callback)
+lh_ui_painter_ops_set_set_opacity(lh_ui_painter_ops_t *self, lh_ui_painter_opacity_cb callback)
 {
     self->set_opacity = callback;
 }
@@ -83,8 +82,7 @@ lh_ui_painter_ops_get_image_size(const lh_ui_painter_ops_t *self)
 }
 
 void
-lh_ui_painter_ops_set_image_size(lh_ui_painter_ops_t *self,
-                                 lh_ui_painter_image_size_cb callback)
+lh_ui_painter_ops_set_image_size(lh_ui_painter_ops_t *self, lh_ui_painter_image_size_cb callback)
 {
     self->get_image_size = callback;
 }

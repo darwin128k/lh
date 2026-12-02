@@ -1,9 +1,6 @@
-extern "C"
-{
 #include <lh/ui/nine_slice.h>
 #include <lh/ui/scene.h>
 #include <lh/test/ui/painter.h>
-}
 
 #include <gtest/gtest.h>
 
@@ -18,14 +15,18 @@ struct draw_call
 draw_call draw_calls[LH_UI_NINE_SLICE_PART_COUNT];
 lh_u8_t draw_count;
 
-void draw_image(void *, const lh_ui_rect_t *bounds, lh_u16_t image)
+void
+draw_image(void *, const lh_ui_rect_t *bounds, lh_u16_t image)
 {
-    if (draw_count >= LH_UI_NINE_SLICE_PART_COUNT) return;
+    if (draw_count >= LH_UI_NINE_SLICE_PART_COUNT)
+    {
+        return;
+    }
     draw_calls[draw_count].bounds = *bounds;
     draw_calls[draw_count].image = image;
     ++draw_count;
 }
-}
+} // namespace
 
 TEST(lh_ui_nine_slice, paints_nine_resources_in_row_major_rectangles)
 {
@@ -37,7 +38,10 @@ TEST(lh_ui_nine_slice, paints_nine_resources_in_row_major_rectangles)
     lh_u16_t images[LH_UI_NINE_SLICE_PART_COUNT];
     lh_ui_rect_t expected[LH_UI_NINE_SLICE_PART_COUNT];
 
-    for (lh_u8_t i = 0; i < LH_UI_NINE_SLICE_PART_COUNT; ++i) images[i] = (lh_u16_t)(10 + i);
+    for (lh_u8_t i = 0; i < LH_UI_NINE_SLICE_PART_COUNT; ++i)
+    {
+        images[i] = (lh_u16_t)(10 + i);
+    }
     lh_ui_rect_set(&bounds, 10, 20, 100, 80);
     lh_ui_rect_set(&viewport, 0, 0, 256, 240);
     lh_ui_nine_slice_init(&frame, &bounds, images, 4, 6, 8, 10);
@@ -76,7 +80,10 @@ TEST(lh_ui_nine_slice, clamps_insets_for_small_bounds_and_skips_empty_slots)
     lh_ui_painter_t painter;
     lh_u16_t images[LH_UI_NINE_SLICE_PART_COUNT];
 
-    for (lh_u8_t i = 0; i < LH_UI_NINE_SLICE_PART_COUNT; ++i) images[i] = (lh_u16_t)(20 + i);
+    for (lh_u8_t i = 0; i < LH_UI_NINE_SLICE_PART_COUNT; ++i)
+    {
+        images[i] = (lh_u16_t)(20 + i);
+    }
     lh_ui_rect_set(&bounds, 0, 0, 7, 5);
     lh_ui_nine_slice_init(&frame, &bounds, images, 4, 6, 4, 6);
     lh_ui_nine_slice_set_image(&frame, LH_UI_NINE_SLICE_TOP, LH_UI_NINE_SLICE_NO_IMAGE);

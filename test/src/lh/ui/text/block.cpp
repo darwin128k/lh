@@ -1,7 +1,4 @@
-extern "C"
-{
 #include <lh/ui/text/block.h>
-}
 
 #include <gtest/gtest.h>
 #include <string>
@@ -15,8 +12,8 @@ struct text_block_test_state
 };
 
 static void
-draw_text(void *context, const lh_ui_rect_t *bounds, const char *text, lh_u16_t length,
-          lh_u16_t, lh_u32_t, lh_u8_t)
+draw_text(void *context, const lh_ui_rect_t *bounds, const char *text, lh_u16_t length, lh_u16_t,
+          lh_u32_t, lh_u8_t)
 {
     auto *state = static_cast<text_block_test_state *>(context);
     if (state->draws < 4)
@@ -29,21 +26,25 @@ draw_text(void *context, const lh_ui_rect_t *bounds, const char *text, lh_u16_t 
 }
 
 static lh_bool_t
-measure_text(void *, const char *, lh_u16_t length, lh_u16_t font,
-             lh_u16_t *width, lh_u16_t *height)
+measure_text(void *, const char *, lh_u16_t length, lh_u16_t font, lh_u16_t *width,
+             lh_u16_t *height)
 {
-    if (font != 6) return lh_bool_false;
+    if (font != 6)
+    {
+        return lh_bool_false;
+    }
     *width = (lh_u16_t)(length * 5u);
     *height = 8;
     return lh_bool_true;
 }
 
 static lh_bool_t
-get_font_metrics(void *, lh_u16_t font, lh_u16_t *ascent, lh_u16_t *descent,
-                 lh_u16_t *line_gap)
+get_font_metrics(void *, lh_u16_t font, lh_u16_t *ascent, lh_u16_t *descent, lh_u16_t *line_gap)
 {
     if (font != 6 || ascent == nullptr || descent == nullptr || line_gap == nullptr)
+    {
         return lh_bool_false;
+    }
     *ascent = 6;
     *descent = 2;
     *line_gap = 0;
@@ -79,7 +80,7 @@ TEST(lh_ui_text_block, wraps_words_and_explicit_breaks_from_the_content_top)
 
 TEST(lh_ui_text_block, measures_height_using_the_current_content_width)
 {
-    const lh_ui_painter_ops_t ops = {nullptr, nullptr, draw_text, measure_text, nullptr,
+    const lh_ui_painter_ops_t ops = {nullptr, nullptr, draw_text,        measure_text, nullptr,
                                      nullptr, nullptr, get_font_metrics, nullptr};
     lh_ui_painter_t painter;
     lh_ui_style_t style;

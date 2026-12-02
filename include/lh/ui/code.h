@@ -7,6 +7,7 @@
  * before this header is included. Ordinary targets use the empty/direct
  * defaults and do not need a bank mapper.
  */
+
 #ifndef LH_UI_CODE_H
 #define LH_UI_CODE_H
 

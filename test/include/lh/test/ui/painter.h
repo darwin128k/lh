@@ -15,8 +15,8 @@ lh_test_ui_painter_ignore_fill(void *, const lh_ui_rect_t *, lh_u32_t)
 }
 
 static inline void
-lh_test_ui_painter_ignore_text(void *, const lh_ui_rect_t *, const char *, lh_u16_t,
-                               lh_u16_t, lh_u32_t, lh_u8_t)
+lh_test_ui_painter_ignore_text(void *, const lh_ui_rect_t *, const char *, lh_u16_t, lh_u16_t,
+                               lh_u32_t, lh_u8_t)
 {
 }
 
@@ -34,13 +34,9 @@ lh_test_ui_painter_ignore_measure(void *, const char *, lh_u16_t, lh_u16_t, lh_u
 static inline lh_ui_painter_ops_t
 lh_test_ui_painter_get_noop_ops(void)
 {
-    lh_ui_painter_ops_t ops = {
-        lh_test_ui_painter_ignore_clip,
-        lh_test_ui_painter_ignore_fill,
-        lh_test_ui_painter_ignore_text,
-        lh_test_ui_painter_ignore_measure,
-        lh_test_ui_painter_ignore_image,
-        nullptr};
+    lh_ui_painter_ops_t ops = {lh_test_ui_painter_ignore_clip,  lh_test_ui_painter_ignore_fill,
+                               lh_test_ui_painter_ignore_text,  lh_test_ui_painter_ignore_measure,
+                               lh_test_ui_painter_ignore_image, nullptr};
     return ops;
 }
 

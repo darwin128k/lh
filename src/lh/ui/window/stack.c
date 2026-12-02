@@ -42,8 +42,8 @@ lh_ui_window_stack_try_activate(lh_ui_window_stack_t *self, lh_ui_scene_t *scene
     lh_bool_t found = lh_bool_false;
 
     if (lh_ui_object_get_parent(object) != &self->object ||
-        lh_ui_scene_get_root(scene) != &self->object ||
-        !lh_ui_object_is_visible(object) || !lh_ui_object_is_enabled(object))
+        lh_ui_scene_get_root(scene) != &self->object || !lh_ui_object_is_visible(object) ||
+        !lh_ui_object_is_enabled(object))
     {
         return lh_bool_false;
     }
@@ -97,20 +97,20 @@ lh_ui_window_stack_try_close_active(lh_ui_window_stack_t *self, lh_ui_scene_t *s
     self->active = lh_null;
     if (next_active != lh_null)
     {
-        return lh_ui_window_stack_try_activate(self, scene,
-                                               (lh_ui_window_t *)next_active);
+        return lh_ui_window_stack_try_activate(self, scene, (lh_ui_window_t *)next_active);
     }
     return lh_bool_true;
 }
 
 void
-lh_ui_window_stack_close_active_callback(lh_ui_scene_t *scene,
-                                         lh_ui_window_t *window,
+lh_ui_window_stack_close_active_callback(lh_ui_scene_t *scene, lh_ui_window_t *window,
                                          void *context)
 {
     lh_ui_window_stack_t *self = (lh_ui_window_stack_t *)context;
     if (self == lh_null || scene == lh_null || window == lh_null ||
         lh_ui_window_stack_get_active(self) != window)
+    {
         return;
+    }
     lh_ui_window_stack_try_close_active(self, scene);
 }

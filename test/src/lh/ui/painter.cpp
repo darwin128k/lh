@@ -1,10 +1,7 @@
-extern "C"
-{
 #include <lh/ui/painter.h>
 #include <lh/ui/color.h>
 #include <lh/ui/button.h>
 #include <lh/ui/style.h>
-}
 
 #include <gtest/gtest.h>
 
@@ -59,8 +56,8 @@ fill_rect(void *context, const lh_ui_rect_t *bounds, lh_u32_t rgba)
 }
 
 static void
-draw_text(void *context, const lh_ui_rect_t *, const char *, lh_u16_t length, lh_u16_t font, lh_u32_t rgba,
-          lh_u8_t align)
+draw_text(void *context, const lh_ui_rect_t *, const char *, lh_u16_t length, lh_u16_t font,
+          lh_u32_t rgba, lh_u8_t align)
 {
     auto *state = static_cast<painter_state *>(context);
     state->text_length = length;
@@ -86,15 +83,18 @@ set_opacity(void *, lh_u8_t)
 static lh_bool_t
 get_image_size(void *, lh_u16_t image, lh_u16_t *width, lh_u16_t *height)
 {
-    if (image != 7 || width == nullptr || height == nullptr) return lh_bool_false;
+    if (image != 7 || width == nullptr || height == nullptr)
+    {
+        return lh_bool_false;
+    }
     *width = 12;
     *height = 9;
     return lh_bool_true;
 }
 
 static lh_bool_t
-measure_text(void *, const char *, lh_u16_t length, lh_u16_t font,
-             lh_u16_t *width, lh_u16_t *height)
+measure_text(void *, const char *, lh_u16_t length, lh_u16_t font, lh_u16_t *width,
+             lh_u16_t *height)
 {
     if (font != 3)
     {
@@ -108,12 +108,12 @@ measure_text(void *, const char *, lh_u16_t length, lh_u16_t font,
 }
 
 static lh_bool_t
-get_font_metrics(void *, lh_u16_t font, lh_u16_t *ascent, lh_u16_t *descent,
-                 lh_u16_t *line_gap)
+get_font_metrics(void *, lh_u16_t font, lh_u16_t *ascent, lh_u16_t *descent, lh_u16_t *line_gap)
 {
-    if ((font != 9 && font != 10) || ascent == nullptr || descent == nullptr ||
-        line_gap == nullptr)
+    if ((font != 9 && font != 10) || ascent == nullptr || descent == nullptr || line_gap == nullptr)
+    {
         return lh_bool_false;
+    }
     *ascent = font == 10 ? 65535 : 8;
     *descent = 2;
     *line_gap = 1;
@@ -121,13 +121,14 @@ get_font_metrics(void *, lh_u16_t font, lh_u16_t *ascent, lh_u16_t *descent,
 }
 
 static lh_bool_t
-get_glyph_metrics(void *, lh_u16_t font, lh_u32_t codepoint, lh_u16_t *advance,
-                  lh_s16_t *bearing_x, lh_s16_t *bearing_y, lh_u16_t *width,
-                  lh_u16_t *height)
+get_glyph_metrics(void *, lh_u16_t font, lh_u32_t codepoint, lh_u16_t *advance, lh_s16_t *bearing_x,
+                  lh_s16_t *bearing_y, lh_u16_t *width, lh_u16_t *height)
 {
     if (font != 9 || advance == nullptr || bearing_x == nullptr || bearing_y == nullptr ||
         width == nullptr || height == nullptr)
+    {
         return lh_bool_false;
+    }
     *bearing_x = 0;
     *bearing_y = 8;
     *height = 8;
@@ -151,9 +152,8 @@ get_glyph_metrics(void *, lh_u16_t font, lh_u32_t codepoint, lh_u16_t *advance,
 
 TEST(lh_ui_painter, exposes_font_metrics_and_measures_from_glyphs_when_text_measurement_is_absent)
 {
-    const lh_ui_painter_ops_t ops = {
-        nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-        get_font_metrics, get_glyph_metrics};
+    const lh_ui_painter_ops_t ops = {nullptr, nullptr, nullptr,          nullptr,          nullptr,
+                                     nullptr, nullptr, get_font_metrics, get_glyph_metrics};
     lh_ui_painter_t painter;
     lh_ui_painter_init(&painter, &ops, nullptr);
     lh_u16_t ascent = 0, descent = 0, gap = 0, width = 0, height = 0, advance = 0;
@@ -170,30 +170,29 @@ TEST(lh_ui_painter, exposes_font_metrics_and_measures_from_glyphs_when_text_meas
     EXPECT_EQ(bearing_y, 8);
     EXPECT_EQ(width, 8);
     EXPECT_EQ(height, 8);
-    EXPECT_TRUE(lh_ui_painter_try_measure_text_from_glyphs(&painter, "iW\nW", 4, 9,
-                                                          &width, &height));
+    EXPECT_TRUE(
+        lh_ui_painter_try_measure_text_from_glyphs(&painter, "iW\nW", 4, 9, &width, &height));
     EXPECT_EQ(width, 13);
     EXPECT_EQ(height, 22);
 
     width = 77;
     height = 88;
     const char malformed[] = {static_cast<char>(0xC0), static_cast<char>(0x80)};
-    EXPECT_FALSE(lh_ui_painter_try_measure_text_from_glyphs(&painter, malformed, 2, 9,
-                                                           &width, &height));
+    EXPECT_FALSE(
+        lh_ui_painter_try_measure_text_from_glyphs(&painter, malformed, 2, 9, &width, &height));
     EXPECT_EQ(width, 77);
     EXPECT_EQ(height, 88);
-    EXPECT_FALSE(lh_ui_painter_try_get_glyph_metrics(&painter, 9, 0xD800u, &advance,
-                                                     &bearing_x, &bearing_y, &width, &height));
-    EXPECT_FALSE(lh_ui_painter_try_measure_text_from_glyphs(&painter, "\n", 1, 10,
-                                                           &width, &height));
+    EXPECT_FALSE(lh_ui_painter_try_get_glyph_metrics(&painter, 9, 0xD800u, &advance, &bearing_x,
+                                                     &bearing_y, &width, &height));
+    EXPECT_FALSE(
+        lh_ui_painter_try_measure_text_from_glyphs(&painter, "\n", 1, 10, &width, &height));
     EXPECT_EQ(width, 77);
     EXPECT_EQ(height, 88);
 }
 
 TEST(lh_ui_painter, forwards_primitives_and_clip_to_backend)
 {
-    const lh_ui_painter_ops_t ops = {
-        set_clip, fill_rect, draw_text, measure_text, draw_image};
+    const lh_ui_painter_ops_t ops = {set_clip, fill_rect, draw_text, measure_text, draw_image};
     painter_state state{};
     lh_ui_painter_t painter;
     lh_ui_rect_t clip, bounds;
@@ -223,16 +222,14 @@ TEST(lh_ui_painter, forwards_primitives_and_clip_to_backend)
     EXPECT_EQ(state.images, 1);
 
     lh_u16_t text_width = 0, text_height = 0;
-    EXPECT_TRUE(lh_ui_painter_try_measure_text(&painter, text, 2, 3,
-                                               &text_width, &text_height));
+    EXPECT_TRUE(lh_ui_painter_try_measure_text(&painter, text, 2, 3, &text_width, &text_height));
     EXPECT_EQ(text_width, 12);
     EXPECT_EQ(text_height, 7);
 }
 
 TEST(lh_ui_painter, draws_a_clipped_coordinate_safe_flat_shadow)
 {
-    const lh_ui_painter_ops_t ops = {
-        set_clip, fill_rect, draw_text, measure_text, draw_image};
+    const lh_ui_painter_ops_t ops = {set_clip, fill_rect, draw_text, measure_text, draw_image};
     painter_state state{};
     lh_ui_painter_t painter;
     lh_ui_rect_t bounds;
@@ -257,8 +254,7 @@ TEST(lh_ui_button, hover_style_is_used_for_painting)
     lh_ui_button_t button;
     lh_ui_style_t style;
     lh_ui_painter_t painter;
-    const lh_ui_painter_ops_t ops = {
-        set_clip, fill_rect, draw_text, measure_text, draw_image};
+    const lh_ui_painter_ops_t ops = {set_clip, fill_rect, draw_text, measure_text, draw_image};
     painter_state state{};
 
     lh_ui_rect_set(&bounds, 0, 0, 40, 16);
@@ -280,8 +276,7 @@ TEST(lh_ui_button, paints_a_border_around_an_inset_opaque_face)
     lh_ui_button_t button;
     lh_ui_style_t style;
     lh_ui_painter_t painter;
-    const lh_ui_painter_ops_t ops = {
-        set_clip, fill_rect, draw_text, measure_text, draw_image};
+    const lh_ui_painter_ops_t ops = {set_clip, fill_rect, draw_text, measure_text, draw_image};
     painter_state state{};
     lh_ui_rect_set(&bounds, 10, 12, 40, 16);
     lh_ui_style_init(&style);
@@ -311,8 +306,7 @@ TEST(lh_ui_button, paints_border_strips_when_the_background_is_transparent)
     lh_ui_button_t button;
     lh_ui_style_t style;
     lh_ui_painter_t painter;
-    const lh_ui_painter_ops_t ops = {
-        set_clip, fill_rect, draw_text, measure_text, draw_image};
+    const lh_ui_painter_ops_t ops = {set_clip, fill_rect, draw_text, measure_text, draw_image};
     painter_state state{};
     lh_ui_rect_set(&bounds, 10, 12, 40, 16);
     lh_ui_style_init(&style);
@@ -336,8 +330,7 @@ TEST(lh_ui_button, paints_border_strips_when_the_background_is_transparent)
 TEST(lh_ui_painter, coalesces_adjacent_gradient_bands_with_the_same_color)
 {
     const lh_ui_painter_ops_t ops = {nullptr, fill_rect, nullptr, nullptr, nullptr};
-    const lh_u32_t palette[] = {0x112233FFu, 0x112233FFu, 0x445566FFu,
-                                0x445566FFu, 0x112233FFu};
+    const lh_u32_t palette[] = {0x112233FFu, 0x112233FFu, 0x445566FFu, 0x445566FFu, 0x112233FFu};
     lh_ui_painter_t painter;
     lh_ui_rect_t bounds;
     painter_state state{};
@@ -369,8 +362,8 @@ TEST(lh_ui_painter, treats_missing_backend_slots_as_unsupported_operations)
 
     EXPECT_NO_THROW(lh_ui_painter_set_clip(&painter, &bounds));
     EXPECT_NO_THROW(lh_ui_painter_fill_rect(&painter, &bounds, 0xFFFFFFFFu));
-    EXPECT_NO_THROW(lh_ui_painter_draw_text(&painter, &bounds, "x", 1, 0,
-                                            0xFFFFFFFFu, LH_UI_TEXT_ALIGN_LEFT));
+    EXPECT_NO_THROW(
+        lh_ui_painter_draw_text(&painter, &bounds, "x", 1, 0, 0xFFFFFFFFu, LH_UI_TEXT_ALIGN_LEFT));
     EXPECT_NO_THROW(lh_ui_painter_draw_image(&painter, &bounds, 1));
     lh_u16_t width = 99, height = 99;
     EXPECT_FALSE(lh_ui_painter_try_measure_text(&painter, "x", 1, 0, &width, &height));
@@ -381,33 +374,28 @@ TEST(lh_ui_painter, treats_missing_backend_slots_as_unsupported_operations)
 
 TEST(lh_ui_painter, reports_connected_backend_operations)
 {
-    lh_ui_painter_ops_t ops = {
-        set_clip, fill_rect, draw_text, measure_text, draw_image, set_opacity,
-        get_image_size, get_font_metrics, get_glyph_metrics};
+    lh_ui_painter_ops_t ops = {set_clip,       fill_rect,        draw_text,
+                               measure_text,   draw_image,       set_opacity,
+                               get_image_size, get_font_metrics, get_glyph_metrics};
     lh_ui_painter_t painter;
     painter_state state{};
     lh_ui_painter_init(&painter, &ops, &state);
 
-    lh_u16_t expected = LH_UI_PAINTER_CAPABILITY_CLIP |
-                        LH_UI_PAINTER_CAPABILITY_FILL_RECT |
-                        LH_UI_PAINTER_CAPABILITY_TEXT |
-                        LH_UI_PAINTER_CAPABILITY_TEXT_MEASURE |
-                        LH_UI_PAINTER_CAPABILITY_IMAGE |
-                        LH_UI_PAINTER_CAPABILITY_OPACITY |
+    lh_u16_t expected = LH_UI_PAINTER_CAPABILITY_CLIP | LH_UI_PAINTER_CAPABILITY_FILL_RECT |
+                        LH_UI_PAINTER_CAPABILITY_TEXT | LH_UI_PAINTER_CAPABILITY_TEXT_MEASURE |
+                        LH_UI_PAINTER_CAPABILITY_IMAGE | LH_UI_PAINTER_CAPABILITY_OPACITY |
                         LH_UI_PAINTER_CAPABILITY_IMAGE_SIZE |
                         LH_UI_PAINTER_CAPABILITY_FONT_METRICS |
                         LH_UI_PAINTER_CAPABILITY_GLYPH_METRICS;
     EXPECT_EQ(lh_ui_painter_get_capabilities(&painter), expected);
 
     lh_u16_t image_width = 0, image_height = 0;
-    EXPECT_TRUE(lh_ui_painter_try_get_image_size(&painter, 7,
-                                                 &image_width, &image_height));
+    EXPECT_TRUE(lh_ui_painter_try_get_image_size(&painter, 7, &image_width, &image_height));
     EXPECT_EQ(image_width, 12);
     EXPECT_EQ(image_height, 9);
     image_width = 44;
     image_height = 55;
-    EXPECT_FALSE(lh_ui_painter_try_get_image_size(&painter, 8,
-                                                  &image_width, &image_height));
+    EXPECT_FALSE(lh_ui_painter_try_get_image_size(&painter, 8, &image_width, &image_height));
     EXPECT_EQ(image_width, 44);
     EXPECT_EQ(image_height, 55);
 
@@ -417,11 +405,11 @@ TEST(lh_ui_painter, reports_connected_backend_operations)
     lh_ui_painter_ops_set_font_metrics(&ops, nullptr);
     lh_ui_painter_ops_set_glyph_metrics(&ops, nullptr);
     EXPECT_EQ(lh_ui_painter_get_capabilities(&painter),
-              expected & (lh_u16_t)~(LH_UI_PAINTER_CAPABILITY_TEXT |
-                                     LH_UI_PAINTER_CAPABILITY_OPACITY |
-                                     LH_UI_PAINTER_CAPABILITY_IMAGE_SIZE |
-                                     LH_UI_PAINTER_CAPABILITY_FONT_METRICS |
-                                     LH_UI_PAINTER_CAPABILITY_GLYPH_METRICS));
+              expected &
+                  (lh_u16_t) ~(LH_UI_PAINTER_CAPABILITY_TEXT | LH_UI_PAINTER_CAPABILITY_OPACITY |
+                               LH_UI_PAINTER_CAPABILITY_IMAGE_SIZE |
+                               LH_UI_PAINTER_CAPABILITY_FONT_METRICS |
+                               LH_UI_PAINTER_CAPABILITY_GLYPH_METRICS));
 }
 
 TEST(lh_ui_color, makes_a_ramp_across_all_rgba_channels)

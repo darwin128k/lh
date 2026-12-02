@@ -8,19 +8,20 @@ the entry is removed with it.
 
 **The debt.** `lh/ui` was moved from nesgfx (`ng/ui`) on 2026-12-02 as it was,
 renamed and nothing else, so the NES images built from it stayed the same to the
-byte. It does not yet do what `AGENTS.md` asks: on the day of the move the
-checkers reported 21 redundant includes, 557 missing blank lines and 11
-`extern "C"` blocks to rebuild; `scripts/audit_headers.py` found 209
-undocumented declarations in 97 headers; its sources hold `static` functions
-(179 lines with `static`), and fields are touched outside their level-1
-accessors. Its tests leave fields of the painter and class tables unset
-(120 `-Wmissing-field-initializers` warnings) and are named `<area>_<what>`
-rather than after the brick.
+byte. The mechanical part is paid (2026-12-02, the NES images still the same to
+the byte): it is formatted with lh's `.clang-format`, the include, layout and
+`extern "C"` checkers report 0, its function types are written the lh way
+(`typedef R(name_fn)(...)`) inside their blocks, and its tests include the
+headers without wrapping them. What is left: `scripts/audit_headers.py` finds
+undocumented declarations (209 in 97 headers on the day of the move); its
+sources hold `static` functions (179 lines with `static`), and fields are
+touched outside their level-1 accessors. Its tests leave fields of the painter
+and class tables unset (`-Wmissing-field-initializers`) and are named
+`<area>_<what>` rather than after the brick.
 
 **The plan.** Bring it to the rules a step at a time, every step checked
-against the nesgfx NES images (the same bytes, or a measured difference): the
-mechanical fixes first (includes, layout, `extern "C"`), then documentation,
-then the statics and the accessors.
+against the nesgfx NES images (the same bytes, or a measured difference):
+documentation next, then the statics and the accessors.
 
 ## The NES code placement in lh/ui
 

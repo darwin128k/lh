@@ -1,7 +1,4 @@
-extern "C"
-{
 #include <lh/ui/scene.h>
-}
 
 #include <gtest/gtest.h>
 
@@ -50,7 +47,8 @@ ignore_image(void *, const lh_ui_rect_t *, lh_u16_t)
 }
 
 static void
-paint_widget(const lh_ui_object_t *object, lh_ui_painter_t *painter, const lh_ui_rect_t *bounds, lh_bool_t focused)
+paint_widget(const lh_ui_object_t *object, lh_ui_painter_t *painter, const lh_ui_rect_t *bounds,
+             lh_bool_t focused)
 {
     paint_state->focused = focused;
     if (object == paint_state->watch_first)
@@ -76,13 +74,12 @@ paint_widget(const lh_ui_object_t *object, lh_ui_painter_t *painter, const lh_ui
     lh_ui_painter_fill_rect(painter, bounds, 0xFFFFFFFFu);
 }
 
-static const lh_ui_object_class_t paint_widget_class = {paint_widget, nullptr, nullptr, nullptr,
-                                                         nullptr, nullptr, nullptr, nullptr, nullptr,
-                                                         nullptr};
+static const lh_ui_object_class_t paint_widget_class = {
+    paint_widget, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
 
 static void
-paint_shadow_widget(const lh_ui_object_t *, lh_ui_painter_t *painter,
-                    const lh_ui_rect_t *bounds, lh_bool_t)
+paint_shadow_widget(const lh_ui_object_t *, lh_ui_painter_t *painter, const lh_ui_rect_t *bounds,
+                    lh_bool_t)
 {
     lh_ui_rect_set(&paint_state->shadow_clip, lh_ui_rect_get_x(&paint_state->clip),
                    lh_ui_rect_get_y(&paint_state->clip), lh_ui_rect_get_width(&paint_state->clip),
@@ -91,9 +88,16 @@ paint_shadow_widget(const lh_ui_object_t *, lh_ui_painter_t *painter,
     lh_ui_painter_fill_rect(painter, bounds, 0xFFFFFFFFu);
 }
 
-static const lh_ui_object_class_t shadow_widget_class = {paint_shadow_widget, nullptr, nullptr,
-                                                          nullptr, nullptr, nullptr, nullptr, nullptr,
-                                                          nullptr, nullptr};
+static const lh_ui_object_class_t shadow_widget_class = {paint_shadow_widget,
+                                                         nullptr,
+                                                         nullptr,
+                                                         nullptr,
+                                                         nullptr,
+                                                         nullptr,
+                                                         nullptr,
+                                                         nullptr,
+                                                         nullptr,
+                                                         nullptr};
 
 static void
 dispatch_paint(void *context, lh_ui_object_paint_cb paint, const lh_ui_object_t *object,

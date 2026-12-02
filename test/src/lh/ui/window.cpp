@@ -1,10 +1,7 @@
-extern "C"
-{
 #include <lh/ui/button.h>
 #include <lh/ui/linear/layout.h>
 #include <lh/ui/scene.h>
 #include <lh/ui/window.h>
-}
 
 #include <gtest/gtest.h>
 
@@ -29,7 +26,8 @@ struct window_close_state
 
 window_paint_state *paint_state;
 
-void close_window(lh_ui_scene_t *scene, lh_ui_window_t *window, void *context)
+void
+close_window(lh_ui_scene_t *scene, lh_ui_window_t *window, void *context)
 {
     auto *state = static_cast<window_close_state *>(context);
     ++state->calls;
@@ -38,21 +36,34 @@ void close_window(lh_ui_scene_t *scene, lh_ui_window_t *window, void *context)
     state->context = context;
 }
 
-void clip(void *, const lh_ui_rect_t *) {}
-void fill(void *, const lh_ui_rect_t *, lh_u32_t rgba)
+void
+clip(void *, const lh_ui_rect_t *)
 {
-    if (paint_state->fills == 0) paint_state->first_fill = rgba;
+}
+
+void
+fill(void *, const lh_ui_rect_t *, lh_u32_t rgba)
+{
+    if (paint_state->fills == 0)
+    {
+        paint_state->first_fill = rgba;
+    }
     ++paint_state->fills;
 }
-void text(void *, const lh_ui_rect_t *, const char *value, lh_u16_t length,
-          lh_u16_t, lh_u32_t, lh_u8_t)
+
+void
+text(void *, const lh_ui_rect_t *, const char *value, lh_u16_t length, lh_u16_t, lh_u32_t, lh_u8_t)
 {
     ++paint_state->text_calls;
     paint_state->text = value;
     paint_state->length = length;
 }
-void image(void *, const lh_ui_rect_t *, lh_u16_t) {}
+
+void
+image(void *, const lh_ui_rect_t *, lh_u16_t)
+{
 }
+} // namespace
 
 TEST(lh_ui_window, paints_frame_and_title_and_lays_out_content)
 {

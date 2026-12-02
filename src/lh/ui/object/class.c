@@ -61,4 +61,3 @@ lh_ui_object_class_get_text_action(const lh_ui_object_class_t *self)
 {
     return self->text_action;
 }
-

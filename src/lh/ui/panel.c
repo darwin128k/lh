@@ -13,7 +13,8 @@ typedef struct lh_ui_panel_paint_call
 } lh_ui_panel_paint_call_t;
 
 static lh_ui_panel_paint_call_t lh_ui_panel_paint_call;
-static void lh_ui_panel_paint_banked(void);
+static void
+lh_ui_panel_paint_banked(void);
 #endif
 
 #if defined(LH_UI_CODE_BANKED)
@@ -87,9 +88,9 @@ lh_ui_panel_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
 }
 #endif
 
-static const lh_ui_object_class_t lh_ui_panel_class = {
-    lh_ui_panel_paint, lh_null, lh_null, lh_null, lh_null, lh_null, lh_null, lh_null,
-    lh_null, lh_null};
+static const lh_ui_object_class_t lh_ui_panel_class = {lh_ui_panel_paint, lh_null, lh_null, lh_null,
+                                                       lh_null,           lh_null, lh_null, lh_null,
+                                                       lh_null,           lh_null};
 
 void
 lh_ui_panel_init(lh_ui_panel_t *self, const lh_ui_rect_t *bounds)
@@ -139,13 +140,17 @@ lh_ui_panel_set_shadow(lh_ui_panel_t *self, lh_u8_t x, lh_u8_t y, lh_u32_t rgba)
     else
     {
         style = lh_ui_object_get_style(&self->object);
-        if (style != lh_null) lh_ui_style_get_shadow(style, &style_x, &style_y, &style_color);
-        if ((style_color & 0xFFu) == 0) style_x = style_y = 0;
-        lh_ui_object_set_paint_outsets(&self->object,
-                                      style_y < 0 ? (lh_u8_t)-style_y : 0,
-                                      style_x > 0 ? (lh_u8_t)style_x : 0,
-                                      style_y > 0 ? (lh_u8_t)style_y : 0,
-                                      style_x < 0 ? (lh_u8_t)-style_x : 0);
+        if (style != lh_null)
+        {
+            lh_ui_style_get_shadow(style, &style_x, &style_y, &style_color);
+        }
+        if ((style_color & 0xFFu) == 0)
+        {
+            style_x = style_y = 0;
+        }
+        lh_ui_object_set_paint_outsets(
+            &self->object, style_y < 0 ? (lh_u8_t)-style_y : 0, style_x > 0 ? (lh_u8_t)style_x : 0,
+            style_y > 0 ? (lh_u8_t)style_y : 0, style_x < 0 ? (lh_u8_t)-style_x : 0);
     }
     lh_ui_object_invalidate(&self->object);
 }

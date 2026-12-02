@@ -1,7 +1,4 @@
-extern "C"
-{
 #include <lh/ui/rect.h>
-}
 
 #include <gtest/gtest.h>
 

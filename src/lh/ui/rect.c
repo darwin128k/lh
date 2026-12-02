@@ -54,7 +54,8 @@ lh_ui_rect_union(lh_ui_rect_t *out, const lh_ui_rect_t *a, const lh_ui_rect_t *b
     lh_s32_t bb = by + lh_ui_rect_get_height(b);
     lh_s32_t right = ar > br ? ar : br;
     lh_s32_t bottom = ab > bb ? ab : bb;
-    lh_ui_rect_set(out, (lh_s16_t)left, (lh_s16_t)top, (lh_u16_t)(right - left), (lh_u16_t)(bottom - top));
+    lh_ui_rect_set(out, (lh_s16_t)left, (lh_s16_t)top, (lh_u16_t)(right - left),
+                   (lh_u16_t)(bottom - top));
 }
 
 lh_bool_t

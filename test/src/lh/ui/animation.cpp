@@ -1,7 +1,4 @@
-extern "C"
-{
 #include <lh/ui/animation.h>
-}
 
 #include <gtest/gtest.h>
 

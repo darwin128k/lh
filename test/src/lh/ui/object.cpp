@@ -1,7 +1,4 @@
-extern "C"
-{
 #include <lh/ui/object.h>
-}
 
 #include <gtest/gtest.h>
 
@@ -195,8 +192,14 @@ TEST(lh_ui_object, paint_outsets_damage_old_and_new_visual_bounds)
     for (lh_u8_t i = 0; i < lh_ui_damage_get_size(&damage); ++i)
     {
         const lh_ui_rect_t *region = lh_ui_damage_get_rectangle(&damage, i);
-        if (lh_ui_rect_get_x(region) == 9 && lh_ui_rect_get_y(region) == 8) found_old = true;
-        if (lh_ui_rect_get_x(region) == 29 && lh_ui_rect_get_y(region) == 18) found_new = true;
+        if (lh_ui_rect_get_x(region) == 9 && lh_ui_rect_get_y(region) == 8)
+        {
+            found_old = true;
+        }
+        if (lh_ui_rect_get_x(region) == 29 && lh_ui_rect_get_y(region) == 18)
+        {
+            found_new = true;
+        }
     }
     EXPECT_TRUE(found_old);
     EXPECT_TRUE(found_new);

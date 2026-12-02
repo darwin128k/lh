@@ -12,9 +12,7 @@
 #ifndef LH_UI_SCENE_H
 #define LH_UI_SCENE_H
 
-#include <lh/ui/damage.h>
 #include <lh/ui/input.h>
-#include <lh/ui/object.h>
 #include <lh/ui/painter.h>
 #include <lh/ui/scene/fields.h>
 #include <lh/ui/scene/navigation.h>
@@ -35,35 +33,46 @@ typedef struct lh_ui_scene
     lh_ui_scene_fields(lh_ui_object_t *, const lh_ui_theme_t *, LH_UI_SCENE_POINTER_CAPACITY);
 } lh_ui_scene_t;
 
+LH_COMPILER_EXTERN_C_BEGIN
+
 /** @brief Root of the scene. @param self Not ::lh_null. */
 const lh_ui_object_t *
 lh_ui_scene_get_root(const lh_ui_scene_t *self);
+
 /** @brief Focused object, or ::lh_null. @param self Not ::lh_null. */
 const lh_ui_object_t *
 lh_ui_scene_get_focused(const lh_ui_scene_t *self);
+
 /** @brief Object currently under the most recently updated pointer, or
  * ::lh_null. */
 const lh_ui_object_t *
 lh_ui_scene_get_hovered(const lh_ui_scene_t *self);
+
 /** @brief Focus scope, or ::lh_null when focus may move through the full scene.
  */
 const lh_ui_object_t *
 lh_ui_scene_get_focus_scope(const lh_ui_scene_t *self);
+
 /** @brief Borrowed scene theme, or ::lh_null. */
 const lh_ui_theme_t *
 lh_ui_scene_get_theme(const lh_ui_scene_t *self);
+
 /** @brief Read the raw theme reference stored on the scene. */
 const lh_ui_theme_t *
 lh_ui_scene_get_theme_ref(const lh_ui_scene_t *self);
+
 /** @brief Replace the stored theme reference without resolving styles. */
 void
 lh_ui_scene_set_theme_ref(lh_ui_scene_t *self, const lh_ui_theme_t *theme);
+
 /** @brief Current directional focus-navigation policy. */
 lh_ui_scene_navigation_mode_t
 lh_ui_scene_get_navigation_mode(const lh_ui_scene_t *self);
+
 /** @brief Optional paint dispatcher, or ::lh_null for direct callback calls. */
 lh_ui_scene_paint_dispatch_cb
 lh_ui_scene_get_paint_dispatch(const lh_ui_scene_t *self);
+
 /** @brief Borrowed context passed to the optional paint dispatcher. */
 void *
 lh_ui_scene_get_paint_dispatch_context(const lh_ui_scene_t *self);
@@ -77,6 +86,7 @@ lh_ui_scene_get_paint_dispatch_context(const lh_ui_scene_t *self);
  */
 void
 lh_ui_scene_init(lh_ui_scene_t *self, lh_ui_object_t *root);
+
 /**
  * @brief Set an optional dispatcher for widget paint callbacks.
  *
@@ -93,17 +103,20 @@ lh_ui_scene_set_paint_dispatch(lh_ui_scene_t *self, lh_ui_scene_paint_dispatch_c
  */
 void
 lh_ui_scene_set_damage(lh_ui_scene_t *self, lh_ui_damage_t *damage);
+
 /** @brief Bind a caller-owned theme and resolve it for the current tree.
  * After changing object classes, tree membership, or theme rules, call
  * ::lh_ui_scene_sync_styles before painting to refresh resolved styles.
  */
 void
 lh_ui_scene_set_theme(lh_ui_scene_t *self, const lh_ui_theme_t *theme);
+
 /** @brief Select tree-order or spatial navigation for directional actions.
  * Invalid modes are ignored. New scenes start in tree-order mode.
  */
 void
 lh_ui_scene_set_navigation_mode(lh_ui_scene_t *self, lh_ui_scene_navigation_mode_t mode);
+
 /**
  * @brief Set focus, or clear it by passing ::lh_null.
  * @return ::lh_bool_true if focus was changed or cleared; false if the object is
@@ -111,10 +124,12 @@ lh_ui_scene_set_navigation_mode(lh_ui_scene_t *self, lh_ui_scene_navigation_mode
  */
 lh_bool_t
 lh_ui_scene_try_set_focus(lh_ui_scene_t *self, lh_ui_object_t *object);
+
 /** @brief Restrict focus to a visible, enabled @p scope and its descendants;
  * ::lh_null clears the restriction. */
 lh_bool_t
 lh_ui_scene_try_set_focus_scope(lh_ui_scene_t *self, lh_ui_object_t *scope);
+
 /**
  * @brief Detach a child while clearing scene references into its subtree.
  *
@@ -126,6 +141,7 @@ lh_ui_scene_try_set_focus_scope(lh_ui_scene_t *self, lh_ui_object_t *scope);
  */
 lh_bool_t
 lh_ui_scene_try_remove_child(lh_ui_scene_t *self, lh_ui_object_t *parent, lh_ui_object_t *child);
+
 /**
  * @brief Focus the next eligible object in depth-first insertion order,
  * wrapping at the end.
@@ -136,6 +152,7 @@ lh_ui_scene_try_remove_child(lh_ui_scene_t *self, lh_ui_object_t *parent, lh_ui_
  */
 lh_bool_t
 lh_ui_scene_try_focus_next(lh_ui_scene_t *self);
+
 /**
  * @brief Focus the previous eligible object in reverse depth-first order,
  * wrapping at the start.
@@ -146,24 +163,29 @@ lh_ui_scene_try_focus_next(lh_ui_scene_t *self);
  */
 lh_bool_t
 lh_ui_scene_try_focus_previous(lh_ui_scene_t *self);
+
 /** @brief Move focus to the nearest eligible visible or scroll-revealable
  * object. */
 lh_bool_t
 lh_ui_scene_try_focus_direction(lh_ui_scene_t *self, lh_ui_scene_direction_t direction);
+
 /** @brief Send a valid Unicode scalar to the focused object's handler.
  * @return ::lh_bool_true when that handler consumes it; otherwise ::lh_bool_false.
  */
 lh_bool_t
 lh_ui_scene_try_text_input(lh_ui_scene_t *self, lh_u32_t codepoint);
+
 /** @brief Send a text editing command to the focused object's handler. */
 lh_bool_t
 lh_ui_scene_try_text_action(lh_ui_scene_t *self, lh_u8_t action);
+
 /** @brief Process semantic actions and return actions left to application
  * policy. Directional held actions repeat after a short initial delay. Any text
  * codepoint in @p input is sent to the focused object before key actions.
  */
 lh_u8_t
 lh_ui_scene_update(lh_ui_scene_t *self, const lh_ui_input_t *input);
+
 /** @brief Dispatch one normalized mouse/touch event in scene pixel coordinates.
  *
  * The scene tracks up to ::LH_UI_SCENE_POINTER_CAPACITY pointers independently.
@@ -185,12 +207,14 @@ lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
  * skipped. */
 void
 lh_ui_scene_layout(lh_ui_scene_t *self);
+
 /** @brief Resolve theme styles and detect changed shared style revisions.
  * Call after mutating a theme/rule or a shared style, and after tree/class
  * changes when theme selectors depend on those objects. This walks the tree.
  */
 void
 lh_ui_scene_sync_styles(lh_ui_scene_t *self);
+
 /**
  * @brief Paint visible objects in tree order, clipping to ancestors and @p
  * viewport. Paint callbacks use the scene's current layout. Apply geometry and
@@ -223,6 +247,7 @@ lh_ui_scene_paint_damage(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
  */
 void
 lh_ui_scene_set_focused(lh_ui_scene_t *self, lh_ui_object_t *object);
+
 /**
  * @brief Whether an object belongs to the tree of the scene.
  *
@@ -233,6 +258,7 @@ lh_ui_scene_set_focused(lh_ui_scene_t *self, lh_ui_object_t *object);
  */
 lh_bool_t
 lh_ui_scene_contains(const lh_ui_scene_t *self, const lh_ui_object_t *object);
+
 /**
  * @brief Whether an object may take the focus in the scene.
  *
@@ -245,6 +271,7 @@ lh_ui_scene_contains(const lh_ui_scene_t *self, const lh_ui_object_t *object);
  */
 lh_bool_t
 lh_ui_scene_is_eligible(const lh_ui_scene_t *self, const lh_ui_object_t *object);
+
 /**
  * @brief The next object in depth-first order.
  *
@@ -254,6 +281,7 @@ lh_ui_scene_is_eligible(const lh_ui_scene_t *self, const lh_ui_object_t *object)
  */
 const lh_ui_object_t *
 lh_ui_scene_next_depth_first(const lh_ui_object_t *root, const lh_ui_object_t *object);
+
 /**
  * @brief The previous object in reverse depth-first order.
  *
@@ -263,6 +291,7 @@ lh_ui_scene_next_depth_first(const lh_ui_object_t *root, const lh_ui_object_t *o
  */
 const lh_ui_object_t *
 lh_ui_scene_previous_depth_first(const lh_ui_object_t *root, const lh_ui_object_t *object);
+
 /**
  * @brief Move the focus to the next or the previous eligible object.
  *
@@ -275,6 +304,7 @@ lh_ui_scene_previous_depth_first(const lh_ui_object_t *root, const lh_ui_object_
  */
 lh_bool_t
 lh_ui_scene_try_traverse_focus(lh_ui_scene_t *self, lh_bool_t forward);
+
 /**
  * @brief The bounds of an object in scene pixels.
  *
@@ -314,6 +344,7 @@ lh_ui_scene_try_get_clip(const lh_ui_scene_t *self, const lh_ui_object_t *object
  */
 const lh_ui_object_t *
 lh_ui_scene_next_after_subtree(const lh_ui_object_t *root, const lh_ui_object_t *object);
+
 /**
  * @brief Whether an object and all its ancestors are visible and enabled.
  *
@@ -322,6 +353,7 @@ lh_ui_scene_next_after_subtree(const lh_ui_object_t *root, const lh_ui_object_t 
  */
 lh_bool_t
 lh_ui_scene_is_enabled_chain(const lh_ui_object_t *object);
+
 /**
  * @brief The object under a point of the scene.
  *
@@ -335,6 +367,7 @@ lh_ui_scene_is_enabled_chain(const lh_ui_object_t *object);
  */
 const lh_ui_object_t *
 lh_ui_scene_hit_test(const lh_ui_scene_t *self, lh_s16_t x, lh_s16_t y);
+
 /**
  * @brief Activate an object, when it and its ancestors are visible and enabled.
  *
@@ -342,6 +375,7 @@ lh_ui_scene_hit_test(const lh_ui_scene_t *self, lh_s16_t x, lh_s16_t y);
  */
 void
 lh_ui_scene_activate_object(lh_ui_object_t *object);
+
 /**
  * @brief Offer a pointer event to the object under the pointer and to its
  * ancestors.
@@ -385,6 +419,7 @@ lh_ui_scene_try_dispatch_pointer_interceptors(lh_ui_scene_t *self, lh_ui_object_
  */
 lh_u8_t
 lh_ui_scene_get_pointer_slot(const lh_ui_scene_t *self, lh_u8_t pointer_id);
+
 /**
  * @brief An unused slot of the scene.
  *
@@ -394,6 +429,7 @@ lh_ui_scene_get_pointer_slot(const lh_ui_scene_t *self, lh_u8_t pointer_id);
  */
 lh_u8_t
 lh_ui_scene_find_free_pointer_slot(const lh_ui_scene_t *self);
+
 /**
  * @brief Paint the visible objects that intersect a region.
  *
@@ -420,5 +456,7 @@ lh_ui_scene_paint_region(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
  */
 lh_bool_t
 lh_ui_scene_try_move_focus(lh_ui_scene_t *self, lh_u8_t direction);
+
+LH_COMPILER_EXTERN_C_END
 
 #endif

@@ -43,9 +43,10 @@ lh_ui_input_set_held(lh_ui_input_t *self, lh_u8_t actions)
 void
 lh_ui_input_set_text_codepoint(lh_ui_input_t *self, lh_u32_t codepoint)
 {
-    if (codepoint == 0 || codepoint > 0x10FFFFu ||
-        (codepoint >= 0xD800u && codepoint <= 0xDFFFu))
+    if (codepoint == 0 || codepoint > 0x10FFFFu || (codepoint >= 0xD800u && codepoint <= 0xDFFFu))
+    {
         codepoint = 0;
+    }
     self->text_codepoint = codepoint;
 }
 
@@ -58,7 +59,10 @@ lh_ui_input_get_text_action(const lh_ui_input_t *self)
 void
 lh_ui_input_set_text_action(lh_ui_input_t *self, lh_u8_t action)
 {
-    if (action > LH_UI_TEXT_ACTION_END) action = LH_UI_TEXT_ACTION_NONE;
+    if (action > LH_UI_TEXT_ACTION_END)
+    {
+        action = LH_UI_TEXT_ACTION_NONE;
+    }
     self->text_action = action;
 }
 

@@ -10,6 +10,7 @@
  * Call ::lh_ui_scene_layout after tree or geometry
  * changes to run every layout in parent-first order.
  */
+
 #ifndef LH_UI_LINEAR_LAYOUT_H
 #define LH_UI_LINEAR_LAYOUT_H
 
@@ -24,29 +25,40 @@ typedef struct lh_ui_linear_layout
                                lh_u16_t);
 } lh_ui_linear_layout_t;
 
+LH_COMPILER_EXTERN_C_BEGIN
+
 /** @brief Embedded object to attach to a parent or use as a scene root. */
 lh_ui_object_t *
 lh_ui_linear_layout_get_object(lh_ui_linear_layout_t *self);
+
 /** @brief Main layout axis. */
 lh_ui_layout_direction_t
 lh_ui_linear_layout_get_direction(const lh_ui_linear_layout_t *self);
+
 /** @brief Gap between adjacent children. */
 lh_u16_t
 lh_ui_linear_layout_get_gap(const lh_ui_linear_layout_t *self);
+
 lh_u16_t
 lh_ui_linear_layout_get_padding_top(const lh_ui_linear_layout_t *self);
+
 lh_u16_t
 lh_ui_linear_layout_get_padding_bottom(const lh_ui_linear_layout_t *self);
+
 lh_u16_t
 lh_ui_linear_layout_get_padding_left(const lh_ui_linear_layout_t *self);
+
 lh_u16_t
 lh_ui_linear_layout_get_padding_right(const lh_ui_linear_layout_t *self);
+
 /** @brief Child alignment across the cross axis. */
 lh_ui_layout_alignment_t
 lh_ui_linear_layout_get_alignment(const lh_ui_linear_layout_t *self);
+
 /** @brief Alignment along the main axis: horizontal in a row, vertical in a column. */
 lh_ui_layout_alignment_t
 lh_ui_linear_layout_get_main_alignment(const lh_ui_linear_layout_t *self);
+
 /** @brief Store the main-axis direction without scheduling layout. */
 void
 lh_ui_linear_layout_set_direction_value(lh_ui_linear_layout_t *self,
@@ -54,6 +66,7 @@ lh_ui_linear_layout_set_direction_value(lh_ui_linear_layout_t *self,
 /** @brief Store the inter-child gap without scheduling layout. */
 void
 lh_ui_linear_layout_set_gap_value(lh_ui_linear_layout_t *self, lh_u16_t gap);
+
 /** @brief Store cross-axis alignment without scheduling layout. */
 void
 lh_ui_linear_layout_set_alignment_value(lh_ui_linear_layout_t *self,
@@ -65,12 +78,16 @@ lh_ui_linear_layout_set_main_alignment_value(lh_ui_linear_layout_t *self,
 /** @brief Store one padding edge without scheduling layout. */
 void
 lh_ui_linear_layout_set_padding_top_value(lh_ui_linear_layout_t *self, lh_u16_t value);
+
 void
 lh_ui_linear_layout_set_padding_right_value(lh_ui_linear_layout_t *self, lh_u16_t value);
+
 void
 lh_ui_linear_layout_set_padding_bottom_value(lh_ui_linear_layout_t *self, lh_u16_t value);
+
 void
 lh_ui_linear_layout_set_padding_left_value(lh_ui_linear_layout_t *self, lh_u16_t value);
+
 /**
  * @brief Arrange the direct children of the layout.
  *
@@ -83,6 +100,7 @@ lh_ui_linear_layout_set_padding_left_value(lh_ui_linear_layout_t *self, lh_u16_t
  */
 void
 lh_ui_linear_layout_arrange(lh_ui_object_t *object);
+
 /** @brief Initialize a detached row or column with a fixed inter-child gap. */
 void
 lh_ui_linear_layout_init(lh_ui_linear_layout_t *self, const lh_ui_rect_t *bounds,
@@ -90,15 +108,19 @@ lh_ui_linear_layout_init(lh_ui_linear_layout_t *self, const lh_ui_rect_t *bounds
 /** @brief Apply this container's layout to its direct children. */
 void
 lh_ui_linear_layout_apply(lh_ui_linear_layout_t *self);
+
 /** @brief Set the main axis; invalid values are ignored. */
 void
 lh_ui_linear_layout_set_direction(lh_ui_linear_layout_t *self, lh_ui_layout_direction_t direction);
+
 /** @brief Set the gap between adjacent children. */
 void
 lh_ui_linear_layout_set_gap(lh_ui_linear_layout_t *self, lh_u16_t gap);
+
 /** @brief Set cross-axis alignment; invalid values are ignored. */
 void
 lh_ui_linear_layout_set_alignment(lh_ui_linear_layout_t *self, lh_ui_layout_alignment_t alignment);
+
 /** @brief Set main-axis start, center, or end alignment; invalid values are ignored. */
 void
 lh_ui_linear_layout_set_main_alignment(lh_ui_linear_layout_t *self,
@@ -107,5 +129,7 @@ lh_ui_linear_layout_set_main_alignment(lh_ui_linear_layout_t *self,
 void
 lh_ui_linear_layout_set_padding(lh_ui_linear_layout_t *self, lh_u16_t top, lh_u16_t right,
                                 lh_u16_t bottom, lh_u16_t left);
+
+LH_COMPILER_EXTERN_C_END
 
 #endif

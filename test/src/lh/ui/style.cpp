@@ -1,7 +1,4 @@
-extern "C"
-{
 #include <lh/ui/style.h>
-}
 
 #include <gtest/gtest.h>
 
@@ -77,7 +74,8 @@ TEST(lh_ui_style, invalid_state_does_not_index_out_of_bounds)
     lh_ui_style_init(&style);
     lh_ui_style_set_colors(&style, static_cast<lh_ui_style_state_t>(255), 0, 0);
 
-    EXPECT_EQ(lh_ui_style_get_foreground(&style, static_cast<lh_ui_style_state_t>(255)), 0xFFFFFFFFu);
+    EXPECT_EQ(lh_ui_style_get_foreground(&style, static_cast<lh_ui_style_state_t>(255)),
+              0xFFFFFFFFu);
 }
 
 TEST(lh_ui_style, revision_changes_when_local_override_is_added_or_changed)
