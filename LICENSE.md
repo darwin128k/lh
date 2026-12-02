@@ -25,6 +25,16 @@ SOFTWARE.
 This project includes or is built from the following third-party material,
 which remains under its own license.
 
+### Roboto Regular
+
+- Version: 2.001047 (2015)
+- Copyright 2015 Google Inc. All Rights Reserved.
+- License: Apache License, Version 2.0 (see `licenses/Apache-2.0.txt`,
+  or https://www.apache.org/licenses/LICENSE-2.0)
+- File: `fonts/Roboto-Regular.ttf`
+- Used by: `src/lh/core/font/roboto.c` (glyph bitmaps generated from the font by
+  `scripts/font.py` and compiled into the library)
+
 ### Unicode Character Database
 
 - Version: 16.0.0 (`UnicodeData-16.0.0.txt`, `CaseFolding-16.0.0.txt`)

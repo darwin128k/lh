@@ -290,6 +290,22 @@ option(LH_LIBRARY_OPTION_WEB
         OFF)
 
 # -----------------------------------------------------------------------------
+# Option: LH_LIBRARY_OPTION_FONT_ROBOTO
+#
+# Roboto Regular at 16 px, 4 bits a pixel, Latin and Cyrillic, baked as the
+# lh_font_t lh_font_roboto (include/lh/core/font/roboto.h): about 11 KB of glyph
+# masks and their tables. Made by scripts/font.py from fonts/Roboto-Regular.ttf
+# (Apache License 2.0, LICENSE.md).
+#
+#   ON  — compile it (default): a program that shows text has a font to start with.
+#   OFF — leave it out: a program with its own fonts, or with no text, does not
+#         carry it.
+# -----------------------------------------------------------------------------
+option(LH_LIBRARY_OPTION_FONT_ROBOTO
+        "Bake Roboto 16 px (Latin, Cyrillic) into lh as lh_font_roboto."
+        ON)
+
+# -----------------------------------------------------------------------------
 # Option: LH_LIBRARY_OPTION_UI
 #
 # The retained user interface of lh/ui (include/lh/ui): objects, the scene, layout,

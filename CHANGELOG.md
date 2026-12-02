@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- `example/ui_window.c` (`LH_BUILD_EXAMPLES`, back as an option): a window with an
+  `lh/ui` scene — labels, a button that counts, a checkbox, a slider driving a
+  progress bar, a text field — drawn by `lh_ui_painter_soft_t` in Roboto into an
+  `lh/os/system/surface` and presented to an `lh/os/window`. Only the damaged
+  regions are drawn after the first frame, and the time of the last paint is
+  shown on screen (about 50–70 µs for a changed label and caret on an i7-3770K).
+- Roboto is back, in the core: `lh_font_roboto` (`lh/core/font/roboto.h`,
+  `LH_LIBRARY_OPTION_FONT_ROBOTO`, default `ON`), 16 px, 4 bits a pixel, 224
+  glyphs of Latin and Cyrillic over 7 runs, about 11 KB of masks. `scripts/font.py`
+  and `scripts/font-selftest.py` are back too and write `lh_font_t` /
+  `lh_pixel_mask_t` / `lh_font_range_t`, including only the headers lh's rules
+  allow; `fonts/Roboto-Regular.ttf` and its Apache 2.0 notice are back in
+  `LICENSE.md`.
+- `lh_ui_label_set_text` says what it does with text rewritten in place: it
+  compares only the pointer and the length, so the same buffer at the same
+  length is no change and the caller invalidates the label itself.
 - `lh_ui_painter_soft_t` (`lh/ui/painter/soft.h`): the software painter of
   `lh/ui`. It fills every slot of the painter contract by drawing into a buffer
   of `0xAARRGGBB` words the caller owns — clip, opacity, rectangles
@@ -21,7 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   i7-3770K (Release, medians of 5): a full 480x320 opaque fill 35 µs, translucent
   147 µs; a 48-character line 17 µs; a 480x320 screen of text (22 lines) 355 µs;
   a 64x64 image scaled to 256x256 420 µs; the first paint of a 480x320 scene of a
-  panel, 12 labels and 8 buttons 146 µs.
+  panel (filled), 12 labels and 8 buttons 198 µs.
 - `lh_pixel_argb_from_rgba` (`lh/core/pixel/argb.h`): a `0xRRGGBBAA` word, the
   colour of `lh/ui` and its images, as `0xAARRGGBB`.
 - **`lh/ui`**: a retained user interface, moved from nesgfx (`ng/ui`), where it

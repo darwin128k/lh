@@ -200,6 +200,13 @@
 #define LH_LIBRARY_OPTION_SQL_SQLITE @ValSqlSqlite@
 
 /**
+ * @def LH_LIBRARY_OPTION_FONT_ROBOTO
+ * @brief Roboto 16 px is baked into lh as ::lh_font_roboto (`lh/core/font/roboto.h`)
+ *        (::LH_LIBRARY_OPTION_OFF / ::LH_LIBRARY_OPTION_ON).
+ */
+#define LH_LIBRARY_OPTION_FONT_ROBOTO @ValFontRoboto@
+
+/**
  * @def LH_LIBRARY_OPTION_UI
  * @brief Compile the lh/ui retained interface (`lh/ui/...`) into lh
  *        (::LH_LIBRARY_OPTION_OFF / ::LH_LIBRARY_OPTION_ON). Needs no OS.

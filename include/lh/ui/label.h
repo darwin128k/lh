@@ -68,7 +68,18 @@ lh_ui_label_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
 void
 lh_ui_label_init(lh_ui_label_t *self, const lh_ui_rect_t *bounds, const char *utf8, lh_u16_t length,
                  const lh_ui_style_t *style);
-/** @brief Replace the borrowed UTF-8 text. @param self Not ::lh_null. */
+/**
+ * @brief Replace the borrowed UTF-8 text and mark the label changed.
+ *
+ * The label compares only the pointer and the length with what it has: the same
+ * buffer at the same length is taken as no change, and nothing is invalidated. A
+ * caller that rewrites the text in place (a counter in a fixed buffer) marks the
+ * label itself with ::lh_ui_object_invalidate.
+ *
+ * @param self   Not ::lh_null.
+ * @param utf8   The text; borrowed, must outlive its use.
+ * @param length Its bytes.
+ */
 void
 lh_ui_label_set_text(lh_ui_label_t *self, const char *utf8, lh_u16_t length);
 
