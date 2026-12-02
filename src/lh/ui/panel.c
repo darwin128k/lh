@@ -1,32 +1,10 @@
 /** @file panel.c @brief Palette-based panel background and shadow. */
 
-#include <lh/ui/code.h>
-
 #include <lh/ui/panel.h>
-#if defined(LH_UI_CODE_BANKED)
-typedef struct lh_ui_panel_paint_call
-{
-    const lh_ui_object_t *object;
-    lh_ui_painter_t *painter;
-    const lh_ui_rect_t *bounds;
-    lh_bool_t focused;
-} lh_ui_panel_paint_call_t;
 
-static lh_ui_panel_paint_call_t lh_ui_panel_paint_call;
-static void
-lh_ui_panel_paint_banked(void);
-#endif
-
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_2_NOINLINE
-static void
-lh_ui_panel_paint_impl(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                       const lh_ui_rect_t *bounds, lh_bool_t focused)
-#else
 void
 lh_ui_panel_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                   const lh_ui_rect_t *bounds, lh_bool_t focused)
-#endif
 {
     const lh_ui_panel_t *self = (const lh_ui_panel_t *)object;
     lh_u16_t width = lh_ui_rect_get_width(bounds);
@@ -67,26 +45,6 @@ lh_ui_panel_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
         lh_ui_painter_fill_gradient(painter, &face, self->palette, self->color_count);
     }
 }
-
-#if defined(LH_UI_CODE_BANKED)
-static void
-lh_ui_panel_paint_banked(void)
-{
-    lh_ui_panel_paint_impl(lh_ui_panel_paint_call.object, lh_ui_panel_paint_call.painter,
-                           lh_ui_panel_paint_call.bounds, lh_ui_panel_paint_call.focused);
-}
-
-void
-lh_ui_panel_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                  const lh_ui_rect_t *bounds, lh_bool_t focused)
-{
-    lh_ui_panel_paint_call.object = object;
-    lh_ui_panel_paint_call.painter = painter;
-    lh_ui_panel_paint_call.bounds = bounds;
-    lh_ui_panel_paint_call.focused = focused;
-    LH_UI_CALL_CODE_BANK(2, lh_ui_panel_paint_banked);
-}
-#endif
 
 static const lh_ui_object_class_t lh_ui_panel_class = {lh_ui_panel_paint, lh_null, lh_null, lh_null,
                                                        lh_null,           lh_null, lh_null, lh_null,

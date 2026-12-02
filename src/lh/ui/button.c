@@ -1,33 +1,10 @@
 /** @file button.c @brief Focusable button widget. */
 
-#include <lh/ui/code.h>
-
 #include <lh/ui/button.h>
 
-#if defined(LH_UI_CODE_BANKED)
-typedef struct lh_ui_button_paint_call
-{
-    const lh_ui_object_t *object;
-    lh_ui_painter_t *painter;
-    const lh_ui_rect_t *bounds;
-    lh_bool_t focused;
-} lh_ui_button_paint_call_t;
-
-static lh_ui_button_paint_call_t lh_ui_button_paint_call;
-static void
-lh_ui_button_paint_banked(void);
-#endif
-
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_3_NOINLINE
-static void
-lh_ui_button_paint_impl(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                        const lh_ui_rect_t *bounds, lh_bool_t focused)
-#else
 void
 lh_ui_button_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                    const lh_ui_rect_t *bounds, lh_bool_t focused)
-#endif
 {
     const lh_ui_button_t *self = (const lh_ui_button_t *)object;
     const lh_ui_style_t *style = lh_ui_object_get_style(object);
@@ -119,26 +96,6 @@ lh_ui_button_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                             lh_ui_button_get_length(self), lh_ui_style_get_font(style), foreground,
                             lh_ui_style_get_align(style));
 }
-
-#if defined(LH_UI_CODE_BANKED)
-static void
-lh_ui_button_paint_banked(void)
-{
-    lh_ui_button_paint_impl(lh_ui_button_paint_call.object, lh_ui_button_paint_call.painter,
-                            lh_ui_button_paint_call.bounds, lh_ui_button_paint_call.focused);
-}
-
-void
-lh_ui_button_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                   const lh_ui_rect_t *bounds, lh_bool_t focused)
-{
-    lh_ui_button_paint_call.object = object;
-    lh_ui_button_paint_call.painter = painter;
-    lh_ui_button_paint_call.bounds = bounds;
-    lh_ui_button_paint_call.focused = focused;
-    LH_UI_CALL_CODE_BANK(3, lh_ui_button_paint_banked);
-}
-#endif
 
 void
 lh_ui_button_activate_object(lh_ui_object_t *object)

@@ -1,16 +1,8 @@
 /** @file block.c @brief Word-wrapped text widget. */
 
-#include <lh/ui/code.h>
-
 #include <lh/ui/text/block.h>
 
-#if defined(LH_UI_CODE_BANKED)
-#    define LH_UI_TEXT_BLOCK_BANKED LH_UI_CODE_BANK_0_NOINLINE
-#else
-#    define LH_UI_TEXT_BLOCK_BANKED
-#endif
-
-LH_UI_TEXT_BLOCK_BANKED static lh_bool_t
+static lh_bool_t
 lh_ui_text_block_next_line(const char *text, lh_u16_t length, lh_u32_t *offset,
                            lh_ui_painter_t *painter, lh_u16_t font, lh_u16_t maximum_width,
                            lh_u16_t *line_start, lh_u16_t *line_length)
@@ -85,7 +77,7 @@ lh_ui_text_block_next_line(const char *text, lh_u16_t length, lh_u32_t *offset,
     return lh_bool_true;
 }
 
-LH_UI_TEXT_BLOCK_BANKED static lh_bool_t
+static lh_bool_t
 lh_ui_text_block_measure_lines(const lh_ui_text_block_t *self, lh_ui_painter_t *painter,
                                lh_u16_t font, lh_u16_t maximum_width, lh_u16_t *line_count,
                                lh_u16_t *line_height)
@@ -125,31 +117,31 @@ static const lh_ui_object_class_t lh_ui_text_block_class = {lh_ui_text_block_pai
                                                             lh_null,
                                                             lh_null};
 
-LH_UI_TEXT_BLOCK_BANKED lh_ui_object_t *
+lh_ui_object_t *
 lh_ui_text_block_get_object(lh_ui_text_block_t *self)
 {
     return &self->object;
 }
 
-LH_UI_TEXT_BLOCK_BANKED const lh_ui_object_t *
+const lh_ui_object_t *
 lh_ui_text_block_get_object_const(const lh_ui_text_block_t *self)
 {
     return &self->object;
 }
 
-LH_UI_TEXT_BLOCK_BANKED const char *
+const char *
 lh_ui_text_block_get_text(const lh_ui_text_block_t *self)
 {
     return self->text;
 }
 
-LH_UI_TEXT_BLOCK_BANKED lh_u16_t
+lh_u16_t
 lh_ui_text_block_get_length(const lh_ui_text_block_t *self)
 {
     return self->length;
 }
 
-LH_UI_TEXT_BLOCK_BANKED static lh_bool_t
+static lh_bool_t
 lh_ui_text_block_measure_impl(lh_ui_text_block_t *self, lh_ui_painter_t *painter)
 {
     const lh_ui_style_t *style = lh_ui_object_get_style(&self->object);
@@ -194,7 +186,7 @@ lh_ui_text_block_measure_impl(lh_ui_text_block_t *self, lh_ui_painter_t *painter
     return lh_bool_true;
 }
 
-LH_UI_TEXT_BLOCK_BANKED static void
+static void
 lh_ui_text_block_paint_impl(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                             const lh_ui_rect_t *bounds, lh_ui_style_state_t state, lh_u16_t font)
 {
@@ -273,13 +265,13 @@ lh_ui_text_block_paint_impl(const lh_ui_object_t *object, lh_ui_painter_t *paint
     }
 }
 
-LH_UI_TEXT_BLOCK_BANKED lh_bool_t
+lh_bool_t
 lh_ui_text_block_measure(lh_ui_text_block_t *self, lh_ui_painter_t *painter)
 {
     return lh_ui_text_block_measure_impl(self, painter);
 }
 
-LH_UI_TEXT_BLOCK_BANKED void
+void
 lh_ui_text_block_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                        const lh_ui_rect_t *bounds, lh_bool_t focused)
 {
@@ -293,7 +285,7 @@ lh_ui_text_block_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                                 lh_ui_style_get_font(style));
 }
 
-LH_UI_TEXT_BLOCK_BANKED void
+void
 lh_ui_text_block_init(lh_ui_text_block_t *self, const lh_ui_rect_t *bounds, const char *utf8,
                       lh_u16_t length, const lh_ui_style_t *style)
 {
@@ -304,7 +296,7 @@ lh_ui_text_block_init(lh_ui_text_block_t *self, const lh_ui_rect_t *bounds, cons
     self->length = length;
 }
 
-LH_UI_TEXT_BLOCK_BANKED void
+void
 lh_ui_text_block_set_text(lh_ui_text_block_t *self, const char *utf8, lh_u16_t length)
 {
     if (self->text == utf8 && self->length == length)

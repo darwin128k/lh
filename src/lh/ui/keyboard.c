@@ -1,114 +1,103 @@
 /** @file keyboard.c @brief Retained virtual-keyboard grid. */
 
-#include <lh/ui/code.h>
-
 #include <lh/ui/keyboard.h>
 
-#if defined(LH_UI_CODE_BANKED)
-#    define LH_UI_KEYBOARD_BANKED LH_UI_CODE_BANK_0_NOINLINE
-#    define LH_UI_KEYBOARD_DATA LH_UI_DATA_BANK_0
-#else
-#    define LH_UI_KEYBOARD_BANKED
-#    define LH_UI_KEYBOARD_DATA
-#endif
+static const lh_ui_object_class_t lh_ui_keyboard_class = {lh_ui_keyboard_paint,
+                                                          lh_null,
+                                                          lh_ui_keyboard_activate_object,
+                                                          lh_ui_keyboard_move_focus,
+                                                          lh_ui_keyboard_pointer,
+                                                          lh_null,
+                                                          lh_null,
+                                                          lh_null,
+                                                          lh_null,
+                                                          lh_null};
 
-static const lh_ui_object_class_t lh_ui_keyboard_class LH_UI_KEYBOARD_DATA = {
-    lh_ui_keyboard_paint,
-    lh_null,
-    lh_ui_keyboard_activate_object,
-    lh_ui_keyboard_move_focus,
-    lh_ui_keyboard_pointer,
-    lh_null,
-    lh_null,
-    lh_null,
-    lh_null,
-    lh_null};
-
-LH_UI_KEYBOARD_BANKED lh_ui_object_t *
+lh_ui_object_t *
 lh_ui_keyboard_get_object(lh_ui_keyboard_t *self)
 {
     return &self->object;
 }
 
-LH_UI_KEYBOARD_BANKED const lh_ui_object_t *
+const lh_ui_object_t *
 lh_ui_keyboard_get_object_const(const lh_ui_keyboard_t *self)
 {
     return &self->object;
 }
 
-LH_UI_KEYBOARD_BANKED const lh_ui_keyboard_key_t *
+const lh_ui_keyboard_key_t *
 lh_ui_keyboard_get_keys(const lh_ui_keyboard_t *self)
 {
     return self->keys;
 }
 
-LH_UI_KEYBOARD_BANKED void
+void
 lh_ui_keyboard_set_keys(lh_ui_keyboard_t *self, const lh_ui_keyboard_key_t *keys)
 {
     self->keys = keys;
 }
 
-LH_UI_KEYBOARD_BANKED lh_ui_keyboard_activate_cb
+lh_ui_keyboard_activate_cb
 lh_ui_keyboard_get_activate(const lh_ui_keyboard_t *self)
 {
     return self->activate;
 }
 
-LH_UI_KEYBOARD_BANKED void
+void
 lh_ui_keyboard_set_activate(lh_ui_keyboard_t *self, lh_ui_keyboard_activate_cb activate)
 {
     self->activate = activate;
 }
 
-LH_UI_KEYBOARD_BANKED void *
+void *
 lh_ui_keyboard_get_context(const lh_ui_keyboard_t *self)
 {
     return self->context;
 }
 
-LH_UI_KEYBOARD_BANKED void
+void
 lh_ui_keyboard_set_context(lh_ui_keyboard_t *self, void *context)
 {
     self->context = context;
 }
 
-LH_UI_KEYBOARD_BANKED lh_u8_t
+lh_u8_t
 lh_ui_keyboard_get_key_count(const lh_ui_keyboard_t *self)
 {
     return self->key_count;
 }
 
-LH_UI_KEYBOARD_BANKED void
+void
 lh_ui_keyboard_set_key_count(lh_ui_keyboard_t *self, lh_u8_t count)
 {
     self->key_count = count;
 }
 
-LH_UI_KEYBOARD_BANKED lh_u8_t
+lh_u8_t
 lh_ui_keyboard_get_columns(const lh_ui_keyboard_t *self)
 {
     return self->columns;
 }
 
-LH_UI_KEYBOARD_BANKED void
+void
 lh_ui_keyboard_set_columns(lh_ui_keyboard_t *self, lh_u8_t columns)
 {
     self->columns = columns;
 }
 
-LH_UI_KEYBOARD_BANKED lh_u8_t
+lh_u8_t
 lh_ui_keyboard_get_selected_index(const lh_ui_keyboard_t *self)
 {
     return self->selected;
 }
 
-LH_UI_KEYBOARD_BANKED void
+void
 lh_ui_keyboard_set_selected_index(lh_ui_keyboard_t *self, lh_u8_t index)
 {
     self->selected = index;
 }
 
-LH_UI_KEYBOARD_BANKED lh_bool_t
+lh_bool_t
 lh_ui_keyboard_try_init(lh_ui_keyboard_t *self, const lh_ui_rect_t *bounds,
                         const lh_ui_keyboard_key_t *keys, lh_u8_t count, lh_u8_t columns,
                         const lh_ui_style_t *style, lh_ui_keyboard_activate_cb activate,
@@ -153,7 +142,7 @@ lh_ui_keyboard_try_init(lh_ui_keyboard_t *self, const lh_ui_rect_t *bounds,
     return lh_bool_true;
 }
 
-LH_UI_KEYBOARD_BANKED lh_bool_t
+lh_bool_t
 lh_ui_keyboard_try_set_selected_index(lh_ui_keyboard_t *self, lh_u8_t index)
 {
     const lh_ui_keyboard_key_t *keys = lh_ui_keyboard_get_keys(self);
@@ -170,7 +159,7 @@ lh_ui_keyboard_try_set_selected_index(lh_ui_keyboard_t *self, lh_u8_t index)
     return lh_bool_true;
 }
 
-LH_UI_KEYBOARD_BANKED void
+void
 lh_ui_keyboard_activate(lh_ui_keyboard_t *self)
 {
     lh_ui_keyboard_activate_cb activate = lh_ui_keyboard_get_activate(self);
@@ -185,13 +174,13 @@ lh_ui_keyboard_activate(lh_ui_keyboard_t *self)
     }
 }
 
-LH_UI_KEYBOARD_BANKED void
+void
 lh_ui_keyboard_activate_object(lh_ui_object_t *object)
 {
     lh_ui_keyboard_activate((lh_ui_keyboard_t *)object);
 }
 
-LH_UI_KEYBOARD_BANKED lh_ui_object_t *
+lh_ui_object_t *
 lh_ui_keyboard_move_focus(lh_ui_object_t *scope, const lh_ui_object_t *focused, lh_u8_t direction)
 {
     lh_ui_keyboard_t *self = (lh_ui_keyboard_t *)scope;
@@ -257,7 +246,7 @@ lh_ui_keyboard_move_focus(lh_ui_object_t *scope, const lh_ui_object_t *focused, 
     return lh_null;
 }
 
-LH_UI_KEYBOARD_BANKED lh_bool_t
+lh_bool_t
 lh_ui_keyboard_pointer(lh_ui_scene_t *scene, lh_ui_object_t *handler, lh_ui_object_t *target,
                        lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y)
 {
@@ -312,7 +301,7 @@ lh_ui_keyboard_pointer(lh_ui_scene_t *scene, lh_ui_object_t *handler, lh_ui_obje
     return lh_bool_true;
 }
 
-LH_UI_KEYBOARD_BANKED void
+void
 lh_ui_keyboard_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                      const lh_ui_rect_t *bounds, lh_bool_t focused)
 {

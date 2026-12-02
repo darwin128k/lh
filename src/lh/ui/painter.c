@@ -1,7 +1,5 @@
 /** @file painter.c @brief Calls into the active UI painter backend. */
 
-#include <lh/ui/code.h>
-
 #include <lh/ui/painter.h>
 
 void
@@ -101,9 +99,6 @@ lh_ui_painter_fill_rect(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_u3
     }
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_NOINLINE
-#endif
 void
 lh_ui_painter_draw_shadow(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_s8_t offset_x,
                           lh_s8_t offset_y, lh_u32_t rgba)

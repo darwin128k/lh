@@ -1,12 +1,7 @@
 /** @file checkbox.c @brief Focusable boolean checkbox widget. */
 
-#include <lh/ui/code.h>
-
 #include <lh/ui/checkbox.h>
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_0
-#endif
 void
 lh_ui_checkbox_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                      const lh_ui_rect_t *bounds, lh_bool_t focused)
@@ -20,13 +15,8 @@ lh_ui_checkbox_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
     lh_u16_t marker_width = 32, marker_height, text_width = 0;
     lh_u8_t top, right, bottom, left;
     lh_u32_t foreground, background;
-#if defined(LH_UI_CODE_BANKED)
-    static const char unchecked_marker[] LH_UI_DATA_BANK_0 = "[ ] ";
-    static const char checked_marker[] LH_UI_DATA_BANK_0 = "[X] ";
-#else
     static const char unchecked_marker[] = "[ ] ";
     static const char checked_marker[] = "[X] ";
-#endif
     const char *marker;
     lh_ui_text_align_t align;
 
@@ -108,9 +98,6 @@ lh_ui_checkbox_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                             foreground, LH_UI_TEXT_ALIGN_LEFT);
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_0
-#endif
 void
 lh_ui_checkbox_activate_object(lh_ui_object_t *object)
 {
@@ -121,21 +108,16 @@ lh_ui_checkbox_activate_object(lh_ui_object_t *object)
     }
 }
 
-#if defined(LH_UI_CODE_BANKED)
-static const lh_ui_object_class_t lh_ui_checkbox_class LH_UI_DATA_BANK_0 = {
-#else
-static const lh_ui_object_class_t lh_ui_checkbox_class = {
-#endif
-    lh_ui_checkbox_paint,
-    lh_null,
-    lh_ui_checkbox_activate_object,
-    lh_null,
-    lh_null,
-    lh_null,
-    lh_null,
-    lh_null,
-    lh_null,
-    lh_null};
+static const lh_ui_object_class_t lh_ui_checkbox_class = {lh_ui_checkbox_paint,
+                                                          lh_null,
+                                                          lh_ui_checkbox_activate_object,
+                                                          lh_null,
+                                                          lh_null,
+                                                          lh_null,
+                                                          lh_null,
+                                                          lh_null,
+                                                          lh_null,
+                                                          lh_null};
 
 lh_ui_object_t *
 lh_ui_checkbox_get_object(lh_ui_checkbox_t *self)
@@ -161,9 +143,6 @@ lh_ui_checkbox_is_checked(const lh_ui_checkbox_t *self)
     return self->checked;
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_0
-#endif
 void
 lh_ui_checkbox_set_checked(lh_ui_checkbox_t *self, lh_bool_t checked)
 {

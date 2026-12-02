@@ -1,38 +1,8 @@
 /** @file window.c @brief Titled, framed UI container. */
 
-#include <lh/ui/code.h>
-
 #include <lh/ui/window.h>
 
 #include <lh/ui/scene.h>
-
-#if defined(LH_UI_CODE_BANKED)
-typedef struct lh_ui_window_paint_call
-{
-    const lh_ui_object_t *object;
-    lh_ui_painter_t *painter;
-    const lh_ui_rect_t *bounds;
-    lh_bool_t focused;
-} lh_ui_window_paint_call_t;
-
-static lh_ui_window_paint_call_t lh_ui_window_paint_call;
-static void
-lh_ui_window_paint_banked(void);
-
-typedef struct lh_ui_window_fill_call
-{
-    lh_ui_painter_t *painter;
-    lh_s32_t x;
-    lh_s32_t y;
-    lh_s32_t width;
-    lh_s32_t height;
-    lh_u32_t rgba;
-} lh_ui_window_fill_call_t;
-
-static lh_ui_window_fill_call_t lh_ui_window_fill_call;
-static void
-lh_ui_window_fill_banked(void);
-#endif
 
 static lh_bool_t
 lh_ui_window_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
@@ -148,16 +118,9 @@ lh_ui_window_arrange(lh_ui_object_t *object)
     }
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_2_NOINLINE
-static void
-lh_ui_window_fill_impl(lh_ui_painter_t *painter, lh_s32_t x, lh_s32_t y, lh_s32_t width,
-                       lh_s32_t height, lh_u32_t rgba)
-#else
 void
 lh_ui_window_fill(lh_ui_painter_t *painter, lh_s32_t x, lh_s32_t y, lh_s32_t width, lh_s32_t height,
                   lh_u32_t rgba)
-#endif
 {
     lh_ui_rect_t bounds;
     if (width <= 0 || height <= 0)
@@ -194,45 +157,11 @@ lh_ui_window_fill(lh_ui_painter_t *painter, lh_s32_t x, lh_s32_t y, lh_s32_t wid
     lh_ui_painter_fill_rect(painter, &bounds, rgba);
 }
 
-#if defined(LH_UI_CODE_BANKED)
-static void
-lh_ui_window_fill_banked(void)
-{
-    lh_ui_window_fill_impl(lh_ui_window_fill_call.painter, lh_ui_window_fill_call.x,
-                           lh_ui_window_fill_call.y, lh_ui_window_fill_call.width,
-                           lh_ui_window_fill_call.height, lh_ui_window_fill_call.rgba);
-}
+#define LH_UI_WINDOW_PAINT_FILL lh_ui_window_fill
 
-void
-lh_ui_window_fill(lh_ui_painter_t *painter, lh_s32_t x, lh_s32_t y, lh_s32_t width, lh_s32_t height,
-                  lh_u32_t rgba)
-{
-    lh_ui_window_fill_call.painter = painter;
-    lh_ui_window_fill_call.x = x;
-    lh_ui_window_fill_call.y = y;
-    lh_ui_window_fill_call.width = width;
-    lh_ui_window_fill_call.height = height;
-    lh_ui_window_fill_call.rgba = rgba;
-    LH_UI_CALL_CODE_BANK(2, lh_ui_window_fill_banked);
-}
-#endif
-
-#if defined(LH_UI_CODE_BANKED)
-#    define LH_UI_WINDOW_PAINT_FILL lh_ui_window_fill_impl
-#else
-#    define LH_UI_WINDOW_PAINT_FILL lh_ui_window_fill
-#endif
-
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_2_NOINLINE
-static void
-lh_ui_window_paint_impl(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                        const lh_ui_rect_t *bounds, lh_bool_t focused)
-#else
 void
 lh_ui_window_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                    const lh_ui_rect_t *bounds, lh_bool_t focused)
-#endif
 {
     const lh_ui_window_t *self = (const lh_ui_window_t *)object;
     const lh_ui_style_t *style = lh_ui_object_get_style(object);
@@ -328,26 +257,6 @@ lh_ui_window_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
     }
 }
 
-#if defined(LH_UI_CODE_BANKED)
-static void
-lh_ui_window_paint_banked(void)
-{
-    lh_ui_window_paint_impl(lh_ui_window_paint_call.object, lh_ui_window_paint_call.painter,
-                            lh_ui_window_paint_call.bounds, lh_ui_window_paint_call.focused);
-}
-
-void
-lh_ui_window_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                   const lh_ui_rect_t *bounds, lh_bool_t focused)
-{
-    lh_ui_window_paint_call.object = object;
-    lh_ui_window_paint_call.painter = painter;
-    lh_ui_window_paint_call.bounds = bounds;
-    lh_ui_window_paint_call.focused = focused;
-    LH_UI_CALL_CODE_BANK(2, lh_ui_window_paint_banked);
-}
-#endif
-
 static const lh_ui_object_class_t lh_ui_window_class = {lh_ui_window_paint,
                                                         lh_ui_window_arrange,
                                                         lh_null,
@@ -380,9 +289,6 @@ static const lh_ui_object_class_t lh_ui_window_close_class = {lh_ui_window_paint
                                                               lh_null,
                                                               lh_null};
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_0_NOINLINE
-#endif
 static lh_bool_t
 lh_ui_window_try_start_resize(lh_ui_scene_t *scene, lh_ui_window_t *self, lh_u8_t pointer_id,
                               lh_s16_t x, lh_s16_t y)
@@ -420,9 +326,6 @@ lh_ui_window_try_start_resize(lh_ui_scene_t *scene, lh_ui_window_t *self, lh_u8_
     return lh_bool_true;
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_0_NOINLINE
-#endif
 static lh_bool_t
 lh_ui_window_try_start_drag(lh_ui_scene_t *scene, lh_ui_window_t *self, lh_u8_t pointer_id,
                             lh_s16_t x, lh_s16_t y)
@@ -497,9 +400,6 @@ lh_ui_window_try_get_close_bounds(lh_ui_scene_t *scene, lh_ui_window_t *self, lh
     return lh_bool_true;
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_0_NOINLINE
-#endif
 static lh_bool_t
 lh_ui_window_close_pointer(lh_ui_scene_t *scene, lh_ui_window_t *self, lh_u8_t pointer_id,
                            lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y)
@@ -557,9 +457,6 @@ lh_ui_window_close_pointer(lh_ui_scene_t *scene, lh_ui_window_t *self, lh_u8_t p
     return lh_bool_true;
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_0_NOINLINE
-#endif
 static lh_bool_t
 lh_ui_window_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
                      lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y)
@@ -612,9 +509,6 @@ lh_ui_window_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_
     return lh_bool_false;
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_0_NOINLINE
-#endif
 static lh_bool_t
 lh_ui_window_close_pointer_route(lh_ui_scene_t *scene, lh_ui_object_t *object,
                                  lh_ui_object_t *target, lh_u8_t pointer_id,
@@ -632,9 +526,6 @@ lh_ui_window_close_pointer_route(lh_ui_scene_t *scene, lh_ui_object_t *object,
     return lh_ui_window_pointer(scene, object, target, pointer_id, action, x, y);
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_0_NOINLINE
-#endif
 static lh_bool_t
 lh_ui_window_close_pointer_intercept(lh_ui_scene_t *scene, lh_ui_object_t *object,
                                      lh_ui_object_t *target, lh_u8_t pointer_id,
@@ -643,9 +534,6 @@ lh_ui_window_close_pointer_intercept(lh_ui_scene_t *scene, lh_ui_object_t *objec
     return lh_ui_window_close_pointer_route(scene, object, target, pointer_id, action, x, y);
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_0_NOINLINE
-#endif
 static lh_bool_t
 lh_ui_window_pointer_intercept(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
                                lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x,
@@ -654,9 +542,6 @@ lh_ui_window_pointer_intercept(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_
     return lh_ui_window_pointer(scene, object, target, pointer_id, action, x, y);
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_0_NOINLINE
-#endif
 static lh_bool_t
 lh_ui_window_resizable_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
                                lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x,
@@ -707,9 +592,6 @@ lh_ui_window_resizable_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_
     return lh_ui_window_pointer(scene, object, target, pointer_id, action, x, y);
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_0_NOINLINE
-#endif
 static lh_bool_t
 lh_ui_window_resizable_pointer_intercept(lh_ui_scene_t *scene, lh_ui_object_t *object,
                                          lh_ui_object_t *target, lh_u8_t pointer_id,

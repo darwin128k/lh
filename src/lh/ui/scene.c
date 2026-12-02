@@ -1,36 +1,7 @@
 /** @file scene.c @brief Root object and focus traversal for a UI scene. */
 
-#include <lh/ui/code.h>
-
 #include <lh/ui/scene.h>
 #include <lh/core/size.h>
-
-#if defined(LH_UI_CODE_BANKED)
-typedef struct lh_ui_scene_paint_call
-{
-    const lh_ui_scene_t *scene;
-    const lh_ui_object_class_t *class;
-    const lh_ui_object_t *object;
-    lh_ui_painter_t *painter;
-    const lh_ui_rect_t *bounds;
-    lh_bool_t focused;
-} lh_ui_scene_paint_call_t;
-
-typedef struct lh_ui_scene_paint_region_call
-{
-    const lh_ui_scene_t *scene;
-    lh_ui_painter_t *painter;
-    const lh_ui_rect_t *viewport;
-    const lh_ui_rect_t *region;
-} lh_ui_scene_paint_region_call_t;
-
-static lh_ui_scene_paint_call_t lh_ui_scene_paint_call;
-static lh_ui_scene_paint_region_call_t lh_ui_scene_paint_region_call;
-static void
-lh_ui_scene_invoke_paint_banked(void);
-static void
-lh_ui_scene_paint_region_banked(void);
-#endif
 
 const lh_ui_object_t *
 lh_ui_scene_get_root(const lh_ui_scene_t *self)
@@ -594,9 +565,6 @@ lh_ui_scene_try_get_absolute_bounds(const lh_ui_scene_t *self, const lh_ui_objec
     return lh_bool_false;
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_1_NOINLINE
-#endif
 static lh_bool_t
 lh_ui_scene_try_get_clip_impl(const lh_ui_scene_t *self, const lh_ui_object_t *object,
                               const lh_ui_rect_t *viewport, const lh_ui_rect_t *local_visual,
@@ -675,52 +643,15 @@ lh_ui_scene_try_get_clip_impl(const lh_ui_scene_t *self, const lh_ui_object_t *o
     return lh_ui_rect_intersect(clip, &ancestor, viewport);
 }
 
-#if defined(LH_UI_CODE_BANKED)
-typedef struct lh_ui_scene_clip_call
-{
-    const lh_ui_scene_t *scene;
-    const lh_ui_object_t *object;
-    const lh_ui_rect_t *viewport;
-    const lh_ui_rect_t *local_visual;
-    lh_ui_rect_t *bounds;
-    lh_ui_rect_t *clip;
-    lh_bool_t result;
-} lh_ui_scene_clip_call_t;
-
-static lh_ui_scene_clip_call_t lh_ui_scene_clip_call;
-
-/* Mainline-only banked worker for the cold deep-clip overlay. */
-LH_UI_CODE_BANK_1_NOINLINE static void
-lh_ui_scene_try_get_clip_banked(void)
-{
-    lh_ui_scene_clip_call.result = lh_ui_scene_try_get_clip_impl(
-        lh_ui_scene_clip_call.scene, lh_ui_scene_clip_call.object, lh_ui_scene_clip_call.viewport,
-        lh_ui_scene_clip_call.local_visual, lh_ui_scene_clip_call.bounds,
-        lh_ui_scene_clip_call.clip);
-}
-#endif
-
 static lh_bool_t
 lh_ui_scene_try_get_clip_internal(const lh_ui_scene_t *self, const lh_ui_object_t *object,
                                   const lh_ui_rect_t *viewport, const lh_ui_rect_t *local_visual,
                                   lh_ui_rect_t *bounds, lh_ui_rect_t *clip)
 {
-#if defined(LH_UI_CODE_BANKED)
-    lh_ui_scene_clip_call.scene = self;
-    lh_ui_scene_clip_call.object = object;
-    lh_ui_scene_clip_call.viewport = viewport;
-    lh_ui_scene_clip_call.local_visual = local_visual;
-    lh_ui_scene_clip_call.bounds = bounds;
-    lh_ui_scene_clip_call.clip = clip;
-    LH_UI_CALL_CODE_BANK(1, lh_ui_scene_try_get_clip_banked);
-    return lh_ui_scene_clip_call.result;
-#else
     return lh_ui_scene_try_get_clip_impl(self, object, viewport, local_visual, bounds, clip);
-#endif
 }
 
 #if defined(LH_UI_SMALL_STACK)
-LH_UI_CODE_NOINLINE
 #endif
 lh_bool_t
 lh_ui_scene_try_get_clip(const lh_ui_scene_t *self, const lh_ui_object_t *object,
@@ -759,21 +690,11 @@ lh_ui_scene_next_after_subtree(const lh_ui_object_t *root, const lh_ui_object_t 
     ((lh_u16_t)((value) + (lh_u16_t)LH_UI_SCENE_PAINT_CLIP_ORIGIN_LIMIT) <                         \
      2u * LH_UI_SCENE_PAINT_CLIP_ORIGIN_LIMIT)
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_0_NOINLINE static void
-lh_ui_scene_invoke_paint_impl(const lh_ui_scene_t *scene, const lh_ui_object_class_t *class,
-                              const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                              const lh_ui_rect_t *bounds, lh_bool_t focused)
-#else
 static void
 lh_ui_scene_invoke_paint(const lh_ui_scene_t *scene, lh_ui_object_paint_cb paint,
                          const lh_ui_object_t *object, lh_ui_painter_t *painter,
                          const lh_ui_rect_t *bounds, lh_bool_t focused)
-#endif
 {
-#if defined(LH_UI_CODE_BANKED)
-    lh_ui_object_paint_cb paint = lh_ui_object_class_get_paint(class);
-#endif
     if (paint == lh_null)
     {
         return;
@@ -789,32 +710,6 @@ lh_ui_scene_invoke_paint(const lh_ui_scene_t *scene, lh_ui_object_paint_cb paint
         paint(object, painter, bounds, focused);
     }
 }
-
-#if defined(LH_UI_CODE_BANKED)
-static void
-lh_ui_scene_invoke_paint(const lh_ui_scene_t *scene, const lh_ui_object_class_t *class,
-                         const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                         const lh_ui_rect_t *bounds, lh_bool_t focused)
-{
-    lh_ui_scene_paint_call.scene = scene;
-    lh_ui_scene_paint_call.class = class;
-    lh_ui_scene_paint_call.object = object;
-    lh_ui_scene_paint_call.painter = painter;
-    lh_ui_scene_paint_call.bounds = bounds;
-    lh_ui_scene_paint_call.focused = focused;
-    LH_UI_CALL_CODE_BANK(0, lh_ui_scene_invoke_paint_banked);
-}
-#endif
-
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_0_NOINLINE static void
-lh_ui_scene_invoke_paint_banked(void)
-{
-    lh_ui_scene_invoke_paint_impl(lh_ui_scene_paint_call.scene, lh_ui_scene_paint_call.class,
-                                  lh_ui_scene_paint_call.object, lh_ui_scene_paint_call.painter,
-                                  lh_ui_scene_paint_call.bounds, lh_ui_scene_paint_call.focused);
-}
-#endif
 
 typedef struct lh_ui_scene_paint_clip
 {
@@ -848,15 +743,9 @@ lh_ui_scene_get_ancestor_opacity(const lh_ui_object_t *object)
     return opacity;
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_3_NOINLINE static void
-lh_ui_scene_paint_region_impl(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
-                              const lh_ui_rect_t *viewport, const lh_ui_rect_t *region)
-#else
 void
 lh_ui_scene_paint_region(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
                          const lh_ui_rect_t *viewport, const lh_ui_rect_t *region)
-#endif
 {
     const lh_ui_object_t *root = self->root;
     const lh_ui_object_t *object = root;
@@ -967,17 +856,12 @@ lh_ui_scene_paint_region(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
                 {
                     lh_ui_painter_set_opacity(painter, opacity);
                     lh_ui_painter_set_clip(painter, &clip);
-#if defined(LH_UI_CODE_BANKED)
-                    lh_ui_scene_invoke_paint(self, class, object, painter, &bounds,
-                                             object == self->focused);
-#else
                     lh_ui_object_paint_cb paint = lh_ui_object_class_get_paint(class);
                     if (paint != lh_null)
                     {
                         lh_ui_scene_invoke_paint(self, paint, object, painter, &bounds,
                                                  object == self->focused);
                     }
-#endif
                 }
                 next = visible ? lh_ui_object_get_first_child(object) : lh_null;
                 if (next != lh_null)
@@ -1022,27 +906,6 @@ lh_ui_scene_paint_region(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
     }
     lh_ui_painter_set_opacity(painter, 255);
 }
-
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_3_NOINLINE static void
-lh_ui_scene_paint_region_banked(void)
-{
-    lh_ui_scene_paint_region_impl(
-        lh_ui_scene_paint_region_call.scene, lh_ui_scene_paint_region_call.painter,
-        lh_ui_scene_paint_region_call.viewport, lh_ui_scene_paint_region_call.region);
-}
-
-void
-lh_ui_scene_paint_region(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
-                         const lh_ui_rect_t *viewport, const lh_ui_rect_t *region)
-{
-    lh_ui_scene_paint_region_call.scene = self;
-    lh_ui_scene_paint_region_call.painter = painter;
-    lh_ui_scene_paint_region_call.viewport = viewport;
-    lh_ui_scene_paint_region_call.region = region;
-    LH_UI_CALL_CODE_BANK(3, lh_ui_scene_paint_region_banked);
-}
-#endif
 
 void
 lh_ui_scene_paint(const lh_ui_scene_t *self, lh_ui_painter_t *painter, const lh_ui_rect_t *viewport)

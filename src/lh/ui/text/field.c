@@ -1,26 +1,7 @@
 /** @file field.c @brief Fixed-capacity UTF-8 text entry widget. */
 
-#include <lh/ui/code.h>
-
 #include <lh/ui/text/field.h>
 #include <lh/core/str/utf8.h>
-#if defined(LH_UI_CODE_BANKED)
-#    include "../object/region.h"
-#endif
-
-#if defined(LH_UI_CODE_BANKED)
-#    define LH_UI_TEXT_FIELD_BANKED LH_UI_CODE_BANK_0_NOINLINE
-#    define LH_UI_TEXT_FIELD_EDIT LH_UI_CODE_BANK_1_NOINLINE
-#    define LH_UI_TEXT_FIELD_PAINT_BANKED LH_UI_CODE_BANK_2_NOINLINE
-#    define LH_UI_TEXT_FIELD_FIXED LH_UI_CODE_NOINLINE
-#    define LH_UI_TEXT_FIELD_DATA LH_UI_DATA_BANK_0
-#else
-#    define LH_UI_TEXT_FIELD_BANKED
-#    define LH_UI_TEXT_FIELD_EDIT
-#    define LH_UI_TEXT_FIELD_PAINT_BANKED
-#    define LH_UI_TEXT_FIELD_FIXED
-#    define LH_UI_TEXT_FIELD_DATA
-#endif
 
 static lh_bool_t
 lh_ui_text_field_validate_printable_utf8(const char *text, lh_u16_t length)
@@ -107,14 +88,14 @@ lh_ui_text_field_visible_start(const lh_ui_text_field_t *self, lh_ui_painter_t *
     return offset;
 }
 
-LH_UI_TEXT_FIELD_BANKED static lh_bool_t
+static lh_bool_t
 lh_ui_text_field_receive_scalar(lh_ui_object_t *object, lh_u32_t codepoint)
 {
     (void)lh_ui_text_field_try_insert((lh_ui_text_field_t *)object, codepoint);
     return lh_bool_true;
 }
 
-LH_UI_TEXT_FIELD_BANKED static lh_bool_t
+static lh_bool_t
 lh_ui_text_field_receive_action(lh_ui_object_t *object, lh_u8_t action)
 {
     lh_ui_text_field_t *self = (lh_ui_text_field_t *)object;
@@ -174,17 +155,16 @@ lh_ui_text_field_receive_action(lh_ui_object_t *object, lh_u8_t action)
     }
 }
 
-static const lh_ui_object_class_t lh_ui_text_field_class LH_UI_TEXT_FIELD_DATA = {
-    lh_ui_text_field_paint,
-    lh_null,
-    lh_null,
-    lh_null,
-    lh_null,
-    lh_null,
-    lh_null,
-    lh_null,
-    lh_ui_text_field_receive_scalar,
-    lh_ui_text_field_receive_action};
+static const lh_ui_object_class_t lh_ui_text_field_class = {lh_ui_text_field_paint,
+                                                            lh_null,
+                                                            lh_null,
+                                                            lh_null,
+                                                            lh_null,
+                                                            lh_null,
+                                                            lh_null,
+                                                            lh_null,
+                                                            lh_ui_text_field_receive_scalar,
+                                                            lh_ui_text_field_receive_action};
 
 lh_ui_object_t *
 lh_ui_text_field_get_object(lh_ui_text_field_t *self)
@@ -252,7 +232,7 @@ lh_ui_text_field_set_cursor(lh_ui_text_field_t *self, lh_u16_t cursor)
     self->cursor = cursor;
 }
 
-LH_UI_TEXT_FIELD_BANKED lh_bool_t
+lh_bool_t
 lh_ui_text_field_try_init(lh_ui_text_field_t *self, const lh_ui_rect_t *bounds, char *buffer,
                           lh_u16_t capacity, const lh_ui_style_t *style)
 {
@@ -272,7 +252,7 @@ lh_ui_text_field_try_init(lh_ui_text_field_t *self, const lh_ui_rect_t *bounds, 
     return lh_bool_true;
 }
 
-LH_UI_TEXT_FIELD_FIXED lh_bool_t
+lh_bool_t
 lh_ui_text_field_try_set_text(lh_ui_text_field_t *self, const char *utf8, lh_u16_t length)
 {
     char *buffer = lh_ui_text_field_get_buffer_mut(self);
@@ -306,20 +286,9 @@ lh_ui_text_field_try_set_text(lh_ui_text_field_t *self, const char *utf8, lh_u16
     return lh_bool_true;
 }
 
-#if defined(LH_UI_CODE_BANKED)
-static struct
-{
-    lh_ui_text_field_t *self;
-    lh_u32_t codepoint;
-    lh_bool_t result;
-} lh_ui_text_field_insert_call;
+#define LH_UI_TEXT_FIELD_INSERT_ATTRIBUTE
+#define LH_UI_TEXT_FIELD_INSERT_NAME lh_ui_text_field_try_insert
 
-#    define LH_UI_TEXT_FIELD_INSERT_ATTRIBUTE LH_UI_TEXT_FIELD_EDIT
-#    define LH_UI_TEXT_FIELD_INSERT_NAME lh_ui_text_field_try_insert_impl
-#else
-#    define LH_UI_TEXT_FIELD_INSERT_ATTRIBUTE LH_UI_TEXT_FIELD_BANKED
-#    define LH_UI_TEXT_FIELD_INSERT_NAME lh_ui_text_field_try_insert
-#endif
 LH_UI_TEXT_FIELD_INSERT_ATTRIBUTE lh_bool_t
 LH_UI_TEXT_FIELD_INSERT_NAME(lh_ui_text_field_t *self, lh_u32_t codepoint)
 {
@@ -356,33 +325,11 @@ LH_UI_TEXT_FIELD_INSERT_NAME(lh_ui_text_field_t *self, lh_u32_t codepoint)
     }
     lh_ui_text_field_set_length(self, (lh_u16_t)(length + count));
     lh_ui_text_field_set_cursor(self, (lh_u16_t)(cursor + count));
-#if defined(LH_UI_CODE_BANKED)
-    lh_ui_object_invalidate_region_1(lh_ui_text_field_get_object(self));
-#else
     lh_ui_object_invalidate(lh_ui_text_field_get_object(self));
-#endif
     return lh_bool_true;
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_TEXT_FIELD_EDIT static void
-lh_ui_text_field_insert_invoke(void)
-{
-    lh_ui_text_field_insert_call.result = lh_ui_text_field_try_insert_impl(
-        lh_ui_text_field_insert_call.self, lh_ui_text_field_insert_call.codepoint);
-}
-
-LH_UI_TEXT_FIELD_BANKED lh_bool_t
-lh_ui_text_field_try_insert(lh_ui_text_field_t *self, lh_u32_t codepoint)
-{
-    lh_ui_text_field_insert_call.self = self;
-    lh_ui_text_field_insert_call.codepoint = codepoint;
-    LH_UI_CALL_CODE_BANK(1, lh_ui_text_field_insert_invoke);
-    return lh_ui_text_field_insert_call.result;
-}
-#endif
-
-LH_UI_TEXT_FIELD_FIXED lh_bool_t
+lh_bool_t
 lh_ui_text_field_try_set_cursor(lh_ui_text_field_t *self, lh_u16_t byte_offset)
 {
     if (byte_offset > lh_ui_text_field_get_length(self) ||
@@ -430,7 +377,7 @@ lh_ui_text_field_measure(lh_ui_text_field_t *self, lh_ui_painter_t *painter)
     return lh_bool_true;
 }
 
-LH_UI_TEXT_FIELD_PAINT_BANKED void
+void
 lh_ui_text_field_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                        const lh_ui_rect_t *bounds, lh_bool_t focused)
 {

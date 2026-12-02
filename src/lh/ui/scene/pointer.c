@@ -1,17 +1,6 @@
 /** @file pointer.c @brief Pointer routing for a retained UI scene. */
 
-#include <lh/ui/code.h>
-
 #include <lh/ui/scene.h>
-
-#if defined(LH_UI_CODE_BANKED)
-static lh_ui_scene_t *lh_ui_scene_pointer_scene;
-static lh_u8_t lh_ui_scene_pointer_id;
-static lh_ui_pointer_action_t lh_ui_scene_pointer_action;
-static lh_s16_t lh_ui_scene_pointer_x;
-static lh_s16_t lh_ui_scene_pointer_y;
-static lh_bool_t lh_ui_scene_pointer_result;
-#endif
 
 static void
 lh_ui_scene_set_hovered(lh_ui_scene_t *self, lh_u8_t pointer_id, lh_ui_object_t *target)
@@ -242,16 +231,9 @@ lh_ui_scene_find_free_pointer_slot(const lh_ui_scene_t *self)
     return LH_UI_SCENE_POINTER_CAPACITY;
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_0_NOINLINE
-static lh_bool_t
-lh_ui_scene_try_pointer_event_impl(lh_ui_scene_t *self, lh_u8_t pointer_id,
-                                   lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y)
-#else
 lh_bool_t
 lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
                               lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y)
-#endif
 {
     const lh_ui_object_t *target;
     const lh_ui_object_t *under_pointer;
@@ -453,27 +435,3 @@ lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
     }
     return lh_bool_false;
 }
-
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_0_NOINLINE
-static void
-lh_ui_scene_try_pointer_event_banked(void)
-{
-    lh_ui_scene_pointer_result = lh_ui_scene_try_pointer_event_impl(
-        lh_ui_scene_pointer_scene, lh_ui_scene_pointer_id, lh_ui_scene_pointer_action,
-        lh_ui_scene_pointer_x, lh_ui_scene_pointer_y);
-}
-
-lh_bool_t
-lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
-                              lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y)
-{
-    lh_ui_scene_pointer_scene = self;
-    lh_ui_scene_pointer_id = pointer_id;
-    lh_ui_scene_pointer_action = action;
-    lh_ui_scene_pointer_x = x;
-    lh_ui_scene_pointer_y = y;
-    LH_UI_CALL_CODE_BANK(0, lh_ui_scene_try_pointer_event_banked);
-    return lh_ui_scene_pointer_result;
-}
-#endif

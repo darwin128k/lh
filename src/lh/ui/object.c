@@ -1,20 +1,12 @@
 /** @file object.c @brief Common UI object state and tree links. */
 
-#include <lh/ui/code.h>
-
 #include <lh/ui/object.h>
-#if defined(LH_UI_CODE_BANKED)
-#    include "object/region.h"
-#endif
 
 #define LH_UI_OBJECT_STATE_LAYOUT_DIRTY ((lh_u8_t)1u)
 #define LH_UI_OBJECT_STATE_LOCAL_STYLE ((lh_u8_t)2u)
 
 static void
 lh_ui_object_set_bounds_value(lh_ui_object_t *self, const lh_ui_rect_t *bounds);
-
-#if defined(LH_UI_CODE_BANKED)
-#endif
 
 lh_ui_damage_t *
 lh_ui_object_get_tree_damage(const lh_ui_object_t *self)
@@ -63,9 +55,6 @@ lh_ui_object_get_paint_bounds(const lh_ui_object_t *self, lh_ui_rect_t *bounds)
                    (lh_u16_t)width, (lh_u16_t)height);
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_1_NOINLINE
-#endif
 static void
 lh_ui_object_invalidate_impl(const lh_ui_object_t *self)
 {
@@ -103,90 +92,10 @@ lh_ui_object_invalidate_impl(const lh_ui_object_t *self)
     lh_ui_object_mark_local_paint_bounds(damage, &bounds, x, y);
 }
 
-#if defined(LH_UI_CODE_BANKED)
-/* Mainline-only scratch for the cold invalidation overlay. Interrupt handlers
-   must not enter UI invalidation; the target adapter restores its prior code
-   region before returning. */
-static const lh_ui_object_t *lh_ui_object_invalidate_target;
-
-LH_UI_CODE_BANK_1_NOINLINE
-static void
-lh_ui_object_invalidate_banked(void)
-{
-    lh_ui_object_invalidate_impl(lh_ui_object_invalidate_target);
-}
-
-/* UI work already running from bank 1 must not nest the mapper trampoline. */
-LH_UI_CODE_BANK_1_NOINLINE void
-lh_ui_object_invalidate_region_1(const lh_ui_object_t *self)
-{
-    lh_ui_object_invalidate_impl(self);
-}
-
-/* Linear layout's bank-2 worker cannot enter the bank-1 invalidation trampoline.
-   Keep this narrow copy beside the worker that needs it. */
-static void
-lh_ui_object_invalidate_layout_change(const lh_ui_object_t *self)
-{
-    const lh_ui_object_t *current;
-    lh_ui_damage_t *damage = lh_ui_object_get_tree_damage(self);
-    lh_s32_t x = 0;
-    lh_s32_t y = 0;
-    const lh_ui_object_t *parent;
-    lh_ui_rect_t bounds;
-
-    if (damage == lh_null)
-    {
-        return;
-    }
-    current = self;
-    while (current != lh_null)
-    {
-        const lh_ui_rect_t *local = lh_ui_object_get_bounds(current);
-        x += lh_ui_rect_get_x(local);
-        y += lh_ui_rect_get_y(local);
-        parent = lh_ui_object_get_parent(current);
-        if (parent == lh_null)
-        {
-            break;
-        }
-        x += lh_ui_object_get_children_offset_x(parent);
-        y += lh_ui_object_get_children_offset_y(parent);
-        current = parent;
-    }
-    if (x < -32768L || x > 32767L || y < -32768L || y > 32767L)
-    {
-        return;
-    }
-    lh_ui_object_get_paint_bounds(self, &bounds);
-    lh_ui_object_mark_local_paint_bounds(damage, &bounds, x, y);
-}
-
-LH_UI_CODE_BANK_2_NOINLINE void
-lh_ui_object_set_layout_bounds_region_2(lh_ui_object_t *self, const lh_ui_rect_t *bounds)
-{
-    if (lh_ui_rect_get_x(lh_ui_object_get_bounds(self)) == lh_ui_rect_get_x(bounds) &&
-        lh_ui_rect_get_y(lh_ui_object_get_bounds(self)) == lh_ui_rect_get_y(bounds) &&
-        lh_ui_rect_get_width(lh_ui_object_get_bounds(self)) == lh_ui_rect_get_width(bounds) &&
-        lh_ui_rect_get_height(lh_ui_object_get_bounds(self)) == lh_ui_rect_get_height(bounds))
-    {
-        return;
-    }
-    lh_ui_object_invalidate_layout_change(self);
-    lh_ui_object_set_bounds_value(self, bounds);
-    lh_ui_object_invalidate_layout_change(self);
-}
-#endif
-
 void
 lh_ui_object_invalidate(const lh_ui_object_t *self)
 {
-#if defined(LH_UI_CODE_BANKED)
-    lh_ui_object_invalidate_target = self;
-    LH_UI_CALL_CODE_BANK(1, lh_ui_object_invalidate_banked);
-#else
     lh_ui_object_invalidate_impl(self);
-#endif
 }
 
 void

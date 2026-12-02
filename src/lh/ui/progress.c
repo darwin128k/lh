@@ -1,7 +1,5 @@
 /** @file progress.c @brief Range-backed progress meter. */
 
-#include <lh/ui/code.h>
-
 #include <lh/ui/progress.h>
 
 static const lh_ui_object_class_t lh_ui_progress_class = {lh_ui_progress_paint,
@@ -102,9 +100,6 @@ lh_ui_progress_set_vertical(lh_ui_progress_t *self, lh_bool_t vertical)
     lh_ui_object_invalidate(&self->object);
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_0
-#endif
 void
 lh_ui_progress_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                      const lh_ui_rect_t *bounds, lh_bool_t focused)

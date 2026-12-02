@@ -1,24 +1,9 @@
 /** @file layout.c @brief Parent-first layout pass for a UI scene. */
 
-#include <lh/ui/code.h>
-
 #include <lh/ui/scene.h>
 
-#if defined(LH_UI_CODE_BANKED)
-static lh_ui_scene_t *lh_ui_scene_layout_target;
-LH_UI_CODE_BANK_1_NOINLINE
-static void
-lh_ui_scene_layout_banked(void);
-#endif
-
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_1_NOINLINE
-static void
-lh_ui_scene_layout_impl(lh_ui_scene_t *self)
-#else
 void
 lh_ui_scene_layout(lh_ui_scene_t *self)
-#endif
 {
     const lh_ui_object_t *root = self->root;
     const lh_ui_object_t *object = root;
@@ -71,18 +56,3 @@ lh_ui_scene_layout(lh_ui_scene_t *self)
         }
     }
 }
-
-#if defined(LH_UI_CODE_BANKED)
-static void
-lh_ui_scene_layout_banked(void)
-{
-    lh_ui_scene_layout_impl(lh_ui_scene_layout_target);
-}
-
-void
-lh_ui_scene_layout(lh_ui_scene_t *self)
-{
-    lh_ui_scene_layout_target = self;
-    LH_UI_CALL_CODE_BANK(1, lh_ui_scene_layout_banked);
-}
-#endif

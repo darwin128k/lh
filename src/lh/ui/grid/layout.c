@@ -1,7 +1,5 @@
 /** @file layout.c @brief Row-major grid layout with explicit tracks and spans. */
 
-#include <lh/ui/code.h>
-
 #include <lh/ui/grid/layout.h>
 
 lh_ui_object_t *
@@ -98,10 +96,6 @@ lh_ui_grid_layout_get_columns(const lh_ui_grid_layout_t *self)
     return columns == 0 ? 1 : columns;
 }
 
-#if defined(LH_UI_CODE_BANKED)
-static lh_ui_object_t *lh_ui_grid_layout_arrange_target;
-#endif
-
 static lh_u16_t
 lh_ui_grid_layout_clamp(lh_u16_t value, lh_u16_t minimum, lh_u16_t maximum)
 {
@@ -147,9 +141,6 @@ lh_ui_grid_layout_get_row_height(const lh_ui_grid_layout_t *self, lh_u32_t row,
                : default_height;
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_0_NOINLINE
-#endif
 static void
 lh_ui_grid_layout_arrange_impl(lh_ui_object_t *object)
 {
@@ -347,23 +338,10 @@ lh_ui_grid_layout_arrange_impl(lh_ui_object_t *object)
     }
 }
 
-#if defined(LH_UI_CODE_BANKED)
-LH_UI_CODE_BANK_0_NOINLINE static void
-lh_ui_grid_layout_arrange_banked(void)
-{
-    lh_ui_grid_layout_arrange_impl(lh_ui_grid_layout_arrange_target);
-}
-#endif
-
 void
 lh_ui_grid_layout_arrange(lh_ui_object_t *object)
 {
-#if defined(LH_UI_CODE_BANKED)
-    lh_ui_grid_layout_arrange_target = object;
-    LH_UI_CALL_CODE_BANK(0, lh_ui_grid_layout_arrange_banked);
-#else
     lh_ui_grid_layout_arrange_impl(object);
-#endif
 }
 
 static const lh_ui_object_class_t lh_ui_grid_layout_class = {lh_null, lh_ui_grid_layout_arrange,

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- `lh/ui` no longer carries nesgfx's MMC3 code placement: the
+  `#if LH_UI_CODE_BANKED` branches, the `LH_UI_CODE_*` / `LH_UI_DATA_BANK_*`
+  attributes and each widget's placement macros, the bank-switching trampolines,
+  `lh/ui/code.h` and the private `object/region.h` are gone (806 lines from 16
+  files). nesgfx, the only user, is frozen; a placement a host needs comes back
+  as a contract it fills, not as a configuration `#if` in portable code. The 188
+  `lh_test_ui` tests pass unchanged.
 - `example/ui_window.c` (`LH_BUILD_EXAMPLES`, back as an option): a window with an
   `lh/ui` scene — labels, a button that counts, a checkbox, a slider driving a
   progress bar, a text field — drawn by `lh_ui_painter_soft_t` in Roboto into an
