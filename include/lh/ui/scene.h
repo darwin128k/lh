@@ -83,24 +83,6 @@ lh_ui_scene_get_paint_dispatch(const lh_ui_scene_t *self);
 void *
 lh_ui_scene_get_paint_dispatch_context(const lh_ui_scene_t *self);
 
-/** @brief Select tree-order or spatial navigation for directional actions.
- * Invalid modes are ignored. New scenes start in tree-order mode.
- */
-void
-lh_ui_scene_set_navigation_mode(lh_ui_scene_t *self, lh_ui_scene_navigation_mode_t mode);
-
-/**
- * @brief Set the focus of the scene, without checking the eligibility.
- *
- * The object and its ancestors are notified about the new focus. Use
- * ::lh_ui_scene_try_set_focus to check the eligibility first.
- *
- * @param self   Not ::lh_null.
- * @param object The focused object, or ::lh_null to clear the focus.
- */
-void
-lh_ui_scene_set_focused(lh_ui_scene_t *self, lh_ui_object_t *object);
-
 /**
  * @brief The next object in depth-first order.
  *
@@ -236,6 +218,41 @@ lh_ui_scene_get_repeat_counter(const lh_ui_scene_t *self);
 void
 lh_ui_scene_set_repeat_counter(lh_ui_scene_t *self, lh_u8_t repeat_counter);
 
+/** @brief Store @p paint_dispatch as the paint dispatch of the scene. @param self Not ::lh_null. */
+void
+lh_ui_scene_set_paint_dispatch(lh_ui_scene_t *self, lh_ui_scene_paint_dispatch_cb paint_dispatch);
+
+/** @brief Store @p focused as the focused of the scene. @param self Not ::lh_null. */
+void
+lh_ui_scene_set_focused(lh_ui_scene_t *self, lh_ui_object_t *focused);
+
+/** @brief Store @p hovered as the hovered of the scene. @param self Not ::lh_null. */
+void
+lh_ui_scene_set_hovered(lh_ui_scene_t *self, lh_ui_object_t *hovered);
+
+/** @brief Store @p navigation_mode as the navigation mode of the scene. @param self Not ::lh_null.
+ */
+void
+lh_ui_scene_set_navigation_mode(lh_ui_scene_t *self, lh_u8_t navigation_mode);
+
+/** @brief Select tree-order or spatial navigation for directional actions.
+ * Invalid modes are ignored. New scenes start in tree-order mode.
+ */
+void
+lh_ui_scene_set_navigation_mode_v(lh_ui_scene_t *self, lh_ui_scene_navigation_mode_t mode);
+
+/**
+ * @brief Set the focus of the scene, without checking the eligibility.
+ *
+ * The object and its ancestors are notified about the new focus. Use
+ * ::lh_ui_scene_try_set_focus to check the eligibility first.
+ *
+ * @param self   Not ::lh_null.
+ * @param object The focused object, or ::lh_null to clear the focus.
+ */
+void
+lh_ui_scene_change_focused(lh_ui_scene_t *self, lh_ui_object_t *object);
+
 /** @brief Borrowed scene theme, or ::lh_null. */
 const lh_ui_theme_t *
 lh_ui_scene_get_theme(const lh_ui_scene_t *self);
@@ -250,8 +267,8 @@ lh_ui_scene_get_theme(const lh_ui_scene_t *self);
  * ::lh_null restores direct callback invocation.
  */
 void
-lh_ui_scene_set_paint_dispatch(lh_ui_scene_t *self, lh_ui_scene_paint_dispatch_cb dispatch,
-                               void *context);
+lh_ui_scene_bind_paint_dispatch(lh_ui_scene_t *self, lh_ui_scene_paint_dispatch_cb dispatch,
+                                void *context);
 
 /** @brief Bind an optional caller-owned journal, which must outlive the scene.
  */
@@ -313,7 +330,7 @@ lh_ui_scene_try_get_visual_clip(const lh_ui_scene_t *self, const lh_ui_object_t 
 
 /**
  * @brief Call @p paint for @p object, through the scene's paint dispatcher when one is
- *        set (::lh_ui_scene_set_paint_dispatch), directly otherwise; nothing for no
+ *        set (::lh_ui_scene_bind_paint_dispatch), directly otherwise; nothing for no
  *        paint.
  * @param scene   The scene.
  * @param paint   The object's paint slot, or ::lh_null.
@@ -640,7 +657,7 @@ lh_ui_scene_try_move_focus(lh_ui_scene_t *self, lh_u8_t direction);
  * @param target     The object under it, or ::lh_null.
  */
 void
-lh_ui_scene_set_hovered(lh_ui_scene_t *self, lh_u8_t pointer_id, lh_ui_object_t *target);
+lh_ui_scene_change_hovered(lh_ui_scene_t *self, lh_u8_t pointer_id, lh_ui_object_t *target);
 
 /**
  * @brief Forget the hovered object when pointer @p pointer_id is the one hovering, and
@@ -659,7 +676,7 @@ lh_ui_scene_clear_hovered(lh_ui_scene_t *self, lh_u8_t pointer_id);
  * @param pressed The new state.
  */
 void
-lh_ui_scene_set_pointer_pressed(lh_ui_scene_t *self, lh_u8_t slot, lh_bool_t pressed);
+lh_ui_scene_change_pointer_pressed(lh_ui_scene_t *self, lh_u8_t slot, lh_bool_t pressed);
 
 /**
  * @brief Hand a cancel action to the cancel slots from the focused object (or the focus

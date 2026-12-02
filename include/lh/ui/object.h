@@ -28,7 +28,7 @@ struct lh_ui_object
 };
 
 /** @brief Sentinel returned when this object does not expose a text baseline. */
-#define LH_UI_OBJECT_NO_BASELINE 65535u
+#define LH_UI_OBJECT_NO_BASELINE LH_U16_T_MAX
 
 LH_COMPILER_EXTERN_C_BEGIN
 
@@ -202,6 +202,33 @@ lh_ui_object_get_paint_outset_left(const lh_ui_object_t *self);
 void
 lh_ui_object_set_paint_outset_left(lh_ui_object_t *self, lh_u8_t paint_outset_left);
 
+/** @brief Store @p style as the style of the object. @param self Not ::lh_null. */
+void
+lh_ui_object_set_style(lh_ui_object_t *self, const lh_ui_style_t *style);
+
+/** @brief Store @p layout_constraints as the layout constraints of the object. @param self Not
+ * ::lh_null. */
+void
+lh_ui_object_set_layout_constraints(lh_ui_object_t *self,
+                                    const lh_ui_layout_constraints_t *layout_constraints);
+
+/** @brief Store @p baseline as the baseline of the object. @param self Not ::lh_null. */
+void
+lh_ui_object_set_baseline(lh_ui_object_t *self, lh_u16_t baseline);
+
+/** @brief Store @p layout_grow as the layout grow of the object. @param self Not ::lh_null. */
+void
+lh_ui_object_set_layout_grow(lh_ui_object_t *self, lh_u8_t layout_grow);
+
+/** @brief Store @p damage as the damage of the object. @param self Not ::lh_null. */
+void
+lh_ui_object_set_damage(lh_ui_object_t *self, lh_ui_damage_t *damage);
+
+/** @brief Store @p children_offset as the children offset of the object. @param self Not ::lh_null.
+ */
+void
+lh_ui_object_set_children_offset(lh_ui_object_t *self, lh_s16_t children_offset);
+
 /** @brief X translation applied to children by the single-axis content offset. */
 lh_s16_t
 lh_ui_object_get_children_offset_x(const lh_ui_object_t *self);
@@ -318,11 +345,11 @@ lh_ui_object_get_style_state(const lh_ui_object_t *self, lh_bool_t focused);
  * Rows without a baseline use their bottom edge as the fallback.
  */
 void
-lh_ui_object_set_baseline(lh_ui_object_t *self, lh_u16_t baseline);
+lh_ui_object_change_baseline(lh_ui_object_t *self, lh_u16_t baseline);
 
 /** @brief Set the linear-layout main-axis growth weight; zero keeps preferred size. */
 void
-lh_ui_object_set_layout_grow(lh_ui_object_t *self, lh_u8_t weight);
+lh_ui_object_change_layout_grow(lh_ui_object_t *self, lh_u8_t weight);
 
 /** @brief Mark the object's visible bounds dirty in its attached scene journal. */
 void
@@ -330,7 +357,7 @@ lh_ui_object_invalidate(const lh_ui_object_t *self);
 
 /** @brief Set a single-axis translation for the content of this container. */
 void
-lh_ui_object_set_children_offset(lh_ui_object_t *self, lh_s16_t offset, lh_bool_t horizontal);
+lh_ui_object_change_children_offset(lh_ui_object_t *self, lh_s16_t offset, lh_bool_t horizontal);
 
 /** @brief Set paint overflow margins; damage covers both old and new visual bounds. */
 void
@@ -350,8 +377,8 @@ lh_ui_object_set_layout_bounds(lh_ui_object_t *self, const lh_ui_rect_t *bounds)
  * Run ::lh_ui_scene_layout after changing the constraints binding.
  */
 void
-lh_ui_object_set_layout_constraints(lh_ui_object_t *self,
-                                    const lh_ui_layout_constraints_t *constraints);
+lh_ui_object_change_layout_constraints(lh_ui_object_t *self,
+                                       const lh_ui_layout_constraints_t *constraints);
 
 /** @brief Bind shared immutable widget behavior; @p class remains caller-owned. */
 void
@@ -371,7 +398,7 @@ lh_ui_object_set_flag(lh_ui_object_t *self, lh_ui_object_flag_t flag, lh_bool_t 
 
 /** @brief Bind the scene damage journal on a detached/root object. */
 void
-lh_ui_object_set_damage(lh_ui_object_t *self, lh_ui_damage_t *damage);
+lh_ui_object_change_damage(lh_ui_object_t *self, lh_ui_damage_t *damage);
 
 /**
  * @brief Append a detached object as the last child.
@@ -476,7 +503,7 @@ lh_ui_object_init(lh_ui_object_t *self, const lh_ui_rect_t *bounds);
 
 /** @brief Bind a local shared style override; ::lh_null returns to the scene theme. */
 void
-lh_ui_object_set_style(lh_ui_object_t *self, const lh_ui_style_t *style);
+lh_ui_object_change_style(lh_ui_object_t *self, const lh_ui_style_t *style);
 
 /** @brief Set the scene-resolved style unless a local non-null style overrides it. */
 void

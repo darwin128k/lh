@@ -100,6 +100,11 @@ lh_ui_scroll_view_get_pointer_dragging(const lh_ui_scroll_view_t *self);
 lh_u8_t *
 lh_ui_scroll_view_get_pointer_dragging_mut(lh_ui_scroll_view_t *self);
 
+/** @brief Store @p content_extent as the content extent of the scroll view. @param self Not
+ * ::lh_null. */
+void
+lh_ui_scroll_view_set_content_extent(lh_ui_scroll_view_t *self, lh_u16_t content_extent);
+
 /** @brief The object of the view, mutable. @param self Not ::lh_null. */
 lh_ui_object_t *
 lh_ui_scroll_view_get_object_mut(lh_ui_scroll_view_t *self);
@@ -235,7 +240,7 @@ lh_ui_scroll_view_apply(lh_ui_scroll_view_t *self);
  * @param extent Content endpoint in pixels.
  */
 void
-lh_ui_scroll_view_set_content_extent(lh_ui_scroll_view_t *self, lh_u16_t extent);
+lh_ui_scroll_view_change_content_extent(lh_ui_scroll_view_t *self, lh_u16_t extent);
 
 /**
  * @brief Scroll by @p delta pixels; the offset stays inside the content.

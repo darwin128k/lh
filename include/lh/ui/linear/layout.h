@@ -59,35 +59,33 @@ lh_ui_linear_layout_get_main_alignment(const lh_ui_linear_layout_t *self);
 
 /** @brief Store the main-axis direction without scheduling layout. */
 void
-lh_ui_linear_layout_set_direction_value(lh_ui_linear_layout_t *self,
-                                        lh_ui_layout_direction_t direction);
+lh_ui_linear_layout_set_direction(lh_ui_linear_layout_t *self, lh_ui_layout_direction_t direction);
 
 /** @brief Store the inter-child gap without scheduling layout. */
 void
-lh_ui_linear_layout_set_gap_value(lh_ui_linear_layout_t *self, lh_u16_t gap);
+lh_ui_linear_layout_set_gap(lh_ui_linear_layout_t *self, lh_u16_t gap);
 
 /** @brief Store cross-axis alignment without scheduling layout. */
 void
-lh_ui_linear_layout_set_alignment_value(lh_ui_linear_layout_t *self,
-                                        lh_ui_layout_alignment_t alignment);
+lh_ui_linear_layout_set_alignment(lh_ui_linear_layout_t *self, lh_ui_layout_alignment_t alignment);
 
 /** @brief Store main-axis alignment without scheduling layout. */
 void
-lh_ui_linear_layout_set_main_alignment_value(lh_ui_linear_layout_t *self,
-                                             lh_ui_layout_alignment_t alignment);
+lh_ui_linear_layout_set_main_alignment(lh_ui_linear_layout_t *self,
+                                       lh_ui_layout_alignment_t alignment);
 
 /** @brief Store one padding edge without scheduling layout. */
 void
-lh_ui_linear_layout_set_padding_top_value(lh_ui_linear_layout_t *self, lh_u16_t value);
+lh_ui_linear_layout_set_padding_top(lh_ui_linear_layout_t *self, lh_u16_t value);
 
 void
-lh_ui_linear_layout_set_padding_right_value(lh_ui_linear_layout_t *self, lh_u16_t value);
+lh_ui_linear_layout_set_padding_right(lh_ui_linear_layout_t *self, lh_u16_t value);
 
 void
-lh_ui_linear_layout_set_padding_bottom_value(lh_ui_linear_layout_t *self, lh_u16_t value);
+lh_ui_linear_layout_set_padding_bottom(lh_ui_linear_layout_t *self, lh_u16_t value);
 
 void
-lh_ui_linear_layout_set_padding_left_value(lh_ui_linear_layout_t *self, lh_u16_t value);
+lh_ui_linear_layout_set_padding_left(lh_ui_linear_layout_t *self, lh_u16_t value);
 
 /**
  * @brief The part of @p amount a child of @p weight gets out of @p total_weight,
@@ -116,20 +114,22 @@ lh_ui_linear_layout_init(lh_ui_linear_layout_t *self, const lh_ui_rect_t *bounds
 
 /** @brief Set the main axis; invalid values are ignored. */
 void
-lh_ui_linear_layout_set_direction(lh_ui_linear_layout_t *self, lh_ui_layout_direction_t direction);
+lh_ui_linear_layout_change_direction(lh_ui_linear_layout_t *self,
+                                     lh_ui_layout_direction_t direction);
 
 /** @brief Set the gap between adjacent children. */
 void
-lh_ui_linear_layout_set_gap(lh_ui_linear_layout_t *self, lh_u16_t gap);
+lh_ui_linear_layout_change_gap(lh_ui_linear_layout_t *self, lh_u16_t gap);
 
 /** @brief Set cross-axis alignment; invalid values are ignored. */
 void
-lh_ui_linear_layout_set_alignment(lh_ui_linear_layout_t *self, lh_ui_layout_alignment_t alignment);
+lh_ui_linear_layout_change_alignment(lh_ui_linear_layout_t *self,
+                                     lh_ui_layout_alignment_t alignment);
 
 /** @brief Set main-axis start, center, or end alignment; invalid values are ignored. */
 void
-lh_ui_linear_layout_set_main_alignment(lh_ui_linear_layout_t *self,
-                                       lh_ui_layout_alignment_t alignment);
+lh_ui_linear_layout_change_main_alignment(lh_ui_linear_layout_t *self,
+                                          lh_ui_layout_alignment_t alignment);
 
 /** @brief Set inner spacing in top, right, bottom, left order. */
 void

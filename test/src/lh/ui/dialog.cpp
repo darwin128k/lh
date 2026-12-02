@@ -22,9 +22,9 @@ TEST(lh_ui_dialog, centers_modal_window_scopes_focus_and_restores_previous_focus
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_button_get_object_mut(&background_button)));
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_dialog_get_object_mut(&dialog)));
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_button_get_object_mut(&later_button)));
-    ASSERT_TRUE(
-        lh_ui_object_try_add_child(lh_ui_window_get_object_mut(lh_ui_dialog_get_window(&dialog)),
-                                   lh_ui_button_get_object_mut(&accept_button)));
+    ASSERT_TRUE(lh_ui_object_try_add_child(
+        lh_ui_window_get_object_mut(lh_ui_dialog_get_window_mut(&dialog)),
+        lh_ui_button_get_object_mut(&accept_button)));
     lh_ui_scene_init(&scene, &root);
     lh_ui_scene_layout(&scene);
     EXPECT_EQ(lh_ui_scene_hit_test(&scene, 2, 2), lh_ui_button_get_object_mut(&later_button));
@@ -38,18 +38,18 @@ TEST(lh_ui_dialog, centers_modal_window_scopes_focus_and_restores_previous_focus
     EXPECT_FALSE(
         lh_ui_scene_try_set_focus(&scene, lh_ui_button_get_object_mut(&background_button)));
     EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(
-                  lh_ui_window_get_object_mut(lh_ui_dialog_get_window(&dialog)))),
+                  lh_ui_window_get_object_mut(lh_ui_dialog_get_window_mut(&dialog)))),
               20);
     EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(
-                  lh_ui_window_get_object_mut(lh_ui_dialog_get_window(&dialog)))),
+                  lh_ui_window_get_object_mut(lh_ui_dialog_get_window_mut(&dialog)))),
               20);
     EXPECT_EQ(lh_ui_scene_hit_test(&scene, 2, 2), lh_ui_dialog_get_object_mut(&dialog));
     EXPECT_TRUE(lh_ui_scene_try_pointer_event(&scene, 0, LH_UI_POINTER_DOWN, 2, 2));
     EXPECT_TRUE(lh_ui_scene_try_pointer_event(&scene, 0, LH_UI_POINTER_UP, 2, 2));
 
-    lh_ui_window_t *window = lh_ui_dialog_get_window(&dialog);
+    lh_ui_window_t *window = lh_ui_dialog_get_window_mut(&dialog);
     lh_ui_window_set_resize_minimum_size(window, 32, 24);
-    lh_ui_window_set_resizable(window, lh_bool_true);
+    lh_ui_window_change_resizable(window, lh_bool_true);
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 3, LH_UI_POINTER_DOWN, 79, 59));
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 3, LH_UI_POINTER_MOVE, 89, 69));
     lh_ui_scene_layout(&scene);
@@ -83,15 +83,15 @@ TEST(lh_ui_dialog, nested_dialogs_must_close_from_the_top_and_restore_parent_foc
     lh_ui_dialog_init(&nested, &nested_bounds, 48, 32, "DETAILS", 7, nullptr, 1, 8, 0, 0x101020FFu);
     lh_ui_button_init(&nested_button, &button_bounds, "DONE", 4, nullptr);
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_dialog_get_object_mut(&parent)));
-    ASSERT_TRUE(
-        lh_ui_object_try_add_child(lh_ui_window_get_object_mut(lh_ui_dialog_get_window(&parent)),
-                                   lh_ui_button_get_object_mut(&parent_button)));
-    ASSERT_TRUE(
-        lh_ui_object_try_add_child(lh_ui_window_get_object_mut(lh_ui_dialog_get_window(&parent)),
-                                   lh_ui_dialog_get_object_mut(&nested)));
-    ASSERT_TRUE(
-        lh_ui_object_try_add_child(lh_ui_window_get_object_mut(lh_ui_dialog_get_window(&nested)),
-                                   lh_ui_button_get_object_mut(&nested_button)));
+    ASSERT_TRUE(lh_ui_object_try_add_child(
+        lh_ui_window_get_object_mut(lh_ui_dialog_get_window_mut(&parent)),
+        lh_ui_button_get_object_mut(&parent_button)));
+    ASSERT_TRUE(lh_ui_object_try_add_child(
+        lh_ui_window_get_object_mut(lh_ui_dialog_get_window_mut(&parent)),
+        lh_ui_dialog_get_object_mut(&nested)));
+    ASSERT_TRUE(lh_ui_object_try_add_child(
+        lh_ui_window_get_object_mut(lh_ui_dialog_get_window_mut(&nested)),
+        lh_ui_button_get_object_mut(&nested_button)));
     lh_ui_scene_init(&scene, &root);
     lh_ui_scene_layout(&scene);
 
@@ -133,9 +133,9 @@ TEST(lh_ui_dialog, closing_falls_back_when_saved_focus_scope_was_hidden)
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_dialog_get_object_mut(&dialog)));
     ASSERT_TRUE(lh_ui_object_try_add_child(&background_scope,
                                            lh_ui_button_get_object_mut(&background_button)));
-    ASSERT_TRUE(
-        lh_ui_object_try_add_child(lh_ui_window_get_object_mut(lh_ui_dialog_get_window(&dialog)),
-                                   lh_ui_button_get_object_mut(&accept_button)));
+    ASSERT_TRUE(lh_ui_object_try_add_child(
+        lh_ui_window_get_object_mut(lh_ui_dialog_get_window_mut(&dialog)),
+        lh_ui_button_get_object_mut(&accept_button)));
     lh_ui_scene_init(&scene, &root);
     lh_ui_scene_layout(&scene);
     ASSERT_TRUE(lh_ui_scene_try_set_focus_scope(&scene, &background_scope));
@@ -165,9 +165,9 @@ TEST(lh_ui_dialog, scene_cancel_closes_dialog_and_restores_focus)
     lh_ui_button_init(&dialog_button, &button_bounds, "CONTINUE", 8, nullptr);
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_button_get_object_mut(&background_button)));
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_dialog_get_object_mut(&dialog)));
-    ASSERT_TRUE(
-        lh_ui_object_try_add_child(lh_ui_window_get_object_mut(lh_ui_dialog_get_window(&dialog)),
-                                   lh_ui_button_get_object_mut(&dialog_button)));
+    ASSERT_TRUE(lh_ui_object_try_add_child(
+        lh_ui_window_get_object_mut(lh_ui_dialog_get_window_mut(&dialog)),
+        lh_ui_button_get_object_mut(&dialog_button)));
     lh_ui_scene_init(&scene, &root);
     lh_ui_scene_layout(&scene);
     ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_button_get_object_mut(&background_button)));

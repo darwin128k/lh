@@ -45,19 +45,19 @@ lh_ui_list_get_virtual_extent(const lh_ui_list_t *self, lh_u16_t padding_top)
     {
         return 0;
     }
-    room = 65535u - padding_top;
+    room = LH_U16_T_MAX - padding_top;
     gap = lh_ui_scroll_view_get_gap(lh_ui_list_get_view(self));
     gaps = (lh_u32_t)(lh_ui_list_virtual_get_item_count(lh_ui_list_get_virtual_source(self)) - 1u) *
            gap;
     if (gaps > room)
     {
-        return 65535u;
+        return LH_U16_T_MAX;
     }
     room -= gaps;
     if (lh_ui_list_virtual_get_row_height(lh_ui_list_get_virtual_source(self)) >
         room / lh_ui_list_virtual_get_item_count(lh_ui_list_get_virtual_source(self)))
     {
-        return 65535u;
+        return LH_U16_T_MAX;
     }
     return (
         lh_u16_t)(padding_top + gaps +
@@ -144,7 +144,8 @@ lh_ui_list_virtual_assign(lh_ui_list_t *self, lh_u8_t slot, lh_u16_t item_index,
     const lh_ui_rect_t *old_bounds;
 
     if (item_index >= lh_ui_list_virtual_get_item_count(lh_ui_list_get_virtual_source(self)) ||
-        padding_top > 32767u || item_index > (lh_u16_t)((32767u - padding_top) / stride))
+        padding_top > LH_S16_T_MAX ||
+        item_index > (lh_u16_t)((LH_S16_T_MAX - padding_top) / stride))
     {
         lh_ui_list_virtual_get_indices_mut(lh_ui_list_get_virtual_source_mut(self))[slot] =
             LH_UI_LIST_NO_ITEM;
@@ -237,7 +238,7 @@ lh_ui_list_arrange_virtual(lh_ui_list_t *self)
     lh_ui_scroll_view_get_padding(lh_ui_list_get_view_mut(self), &padding_top, lh_null, lh_null,
                                   lh_null);
     extent = lh_ui_list_get_virtual_extent(self, padding_top);
-    lh_ui_scroll_view_set_content_extent(lh_ui_list_get_view_mut(self), extent);
+    lh_ui_scroll_view_change_content_extent(lh_ui_list_get_view_mut(self), extent);
     offset = lh_ui_scroll_view_get_offset(lh_ui_list_get_view_mut(self));
     stride = (lh_u32_t)lh_ui_list_virtual_get_row_height(lh_ui_list_get_virtual_source(self)) +
              lh_ui_scroll_view_get_gap(lh_ui_list_get_view_mut(self));
@@ -308,7 +309,7 @@ lh_ui_list_virtual_reveal(lh_ui_list_t *self, lh_u16_t item_index)
         return lh_null;
     }
     lh_ui_scroll_view_get_padding(lh_ui_list_get_view_mut(self), &top, lh_null, &bottom, lh_null);
-    if (top > 32767u || item_index > (lh_u16_t)((32767u - top) / stride))
+    if (top > LH_S16_T_MAX || item_index > (lh_u16_t)((LH_S16_T_MAX - top) / stride))
     {
         return lh_null;
     }
@@ -407,7 +408,7 @@ lh_ui_list_try_set_virtual_source(lh_ui_list_t *self, lh_ui_list_virtual_t *sour
         return lh_bool_false;
     }
     stride = (lh_u32_t)row_height + lh_ui_scroll_view_get_gap(lh_ui_list_get_view_mut(self));
-    if (stride == 0 || stride > 32767u)
+    if (stride == 0 || stride > lh_cast_static(lh_u32_t, LH_S16_T_MAX))
     {
         return lh_bool_false;
     }
@@ -642,11 +643,11 @@ lh_ui_list_move_focus(lh_ui_object_t *scope, const lh_ui_object_t *focused, lh_u
         }
         lh_ui_scroll_view_get_padding(lh_ui_list_get_view_mut(self), &padding_top, lh_null, lh_null,
                                       lh_null);
-        if (padding_top > 32767u)
+        if (padding_top > LH_S16_T_MAX)
         {
             return lh_null;
         }
-        reachable_count = (32767u - padding_top) / stride + 1u;
+        reachable_count = (LH_S16_T_MAX - padding_top) / stride + 1u;
         maximum_index =
             reachable_count > lh_ui_list_virtual_get_item_count(lh_ui_list_get_virtual_source(self))
                 ? (lh_u16_t)(lh_ui_list_virtual_get_item_count(

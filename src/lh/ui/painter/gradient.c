@@ -30,7 +30,7 @@ lh_ui_painter_fill_gradient(lh_ui_painter_t *self, const lh_ui_rect_t *bounds,
     lh_u8_t remainder = (lh_u8_t)(height % color_count);
     lh_u16_t error = 0;
 
-    for (lh_u8_t i = 0; i < color_count && y <= 32767L; ++i)
+    for (lh_u8_t i = 0; i < color_count && y <= LH_S16_T_MAX; ++i)
     {
         lh_u16_t band_height = base_height;
         error += remainder;

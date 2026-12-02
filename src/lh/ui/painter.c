@@ -1,6 +1,7 @@
 /** @file painter.c @brief Calls into the active UI painter backend. */
 
 #include <lh/ui/painter.h>
+#include <lh/core/util/interval.h>
 
 const lh_ui_painter_ops_t *
 lh_ui_painter_get_ops(const lh_ui_painter_t *self)
@@ -233,10 +234,8 @@ lh_ui_painter_draw_shadow(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_
     {
         return;
     }
-    if ((offset_x > 0 && x > (lh_s16_t)(32767 - offset_x)) ||
-        (offset_x < 0 && x < (lh_s16_t)(-32768 - offset_x)) ||
-        (offset_y > 0 && y > (lh_s16_t)(32767 - offset_y)) ||
-        (offset_y < 0 && y < (lh_s16_t)(-32768 - offset_y)))
+    if (lh_interval_closed_is_add_overflow(x, offset_x, LH_S16_T_MIN, LH_S16_T_MAX) ||
+        lh_interval_closed_is_add_overflow(y, offset_y, LH_S16_T_MIN, LH_S16_T_MAX))
     {
         return;
     }

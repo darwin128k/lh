@@ -25,14 +25,14 @@ TEST(lh_ui_input, accepts_only_unicode_scalar_text_events)
     EXPECT_EQ(lh_ui_input_get_text_codepoint(&input), 0u);
     EXPECT_EQ(lh_ui_input_get_text_action(&input), LH_UI_TEXT_ACTION_NONE);
 
-    lh_ui_input_set_text_codepoint(&input, 0x1F642u);
+    lh_ui_input_set_text_codepoint_v(&input, 0x1F642u);
     EXPECT_EQ(lh_ui_input_get_text_codepoint(&input), 0x1F642u);
-    lh_ui_input_set_text_codepoint(&input, 0xD800u);
+    lh_ui_input_set_text_codepoint_v(&input, 0xD800u);
     EXPECT_EQ(lh_ui_input_get_text_codepoint(&input), 0u);
-    lh_ui_input_set_text_codepoint(&input, 0x110000u);
+    lh_ui_input_set_text_codepoint_v(&input, 0x110000u);
     EXPECT_EQ(lh_ui_input_get_text_codepoint(&input), 0u);
-    lh_ui_input_set_text_action(&input, LH_UI_TEXT_ACTION_BACKSPACE);
+    lh_ui_input_set_text_action_v(&input, LH_UI_TEXT_ACTION_BACKSPACE);
     EXPECT_EQ(lh_ui_input_get_text_action(&input), LH_UI_TEXT_ACTION_BACKSPACE);
-    lh_ui_input_set_text_action(&input, 255);
+    lh_ui_input_set_text_action_v(&input, 255);
     EXPECT_EQ(lh_ui_input_get_text_action(&input), LH_UI_TEXT_ACTION_NONE);
 }

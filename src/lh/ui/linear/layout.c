@@ -85,21 +85,17 @@ lh_ui_linear_layout_place_children_simple(const lh_ui_linear_layout_place_state_
                 width = (lh_u16_t)lh_ui_linear_layout_place_state_get_content_width(state);
             }
         }
-        if (x > 32767)
-        {
-            x = 32767;
-        }
-        if (y > 32767)
-        {
-            y = 32767;
-        }
+        x = lh_math_min(x, LH_S16_T_MAX);
+        y = lh_math_min(y, LH_S16_T_MAX);
         lh_ui_rect_set(&bounds, (lh_s16_t)x, (lh_s16_t)y, width, height);
         lh_ui_object_set_layout_bounds((lh_ui_object_t *)child, &bounds);
         step = (lh_u32_t)(lh_ui_linear_layout_place_state_get_direction(state) == LH_UI_LAYOUT_ROW
                               ? width
                               : height) +
                lh_ui_linear_layout_place_state_get_gap(state);
-        cursor = step >= 32767u - cursor ? 32767u : cursor + step;
+        cursor = step >= lh_cast_static(lh_u32_t, LH_S16_T_MAX) - cursor
+                     ? lh_cast_static(lh_u32_t, LH_S16_T_MAX)
+                     : cursor + step;
     }
 }
 
@@ -116,8 +112,7 @@ lh_ui_linear_layout_get_direction(const lh_ui_linear_layout_t *self)
 }
 
 void
-lh_ui_linear_layout_set_direction_value(lh_ui_linear_layout_t *self,
-                                        lh_ui_layout_direction_t direction)
+lh_ui_linear_layout_set_direction(lh_ui_linear_layout_t *self, lh_ui_layout_direction_t direction)
 {
     self->direction = direction;
 }
@@ -129,7 +124,7 @@ lh_ui_linear_layout_get_gap(const lh_ui_linear_layout_t *self)
 }
 
 void
-lh_ui_linear_layout_set_gap_value(lh_ui_linear_layout_t *self, lh_u16_t gap)
+lh_ui_linear_layout_set_gap(lh_ui_linear_layout_t *self, lh_u16_t gap)
 {
     self->gap = gap;
 }
@@ -141,7 +136,7 @@ lh_ui_linear_layout_get_padding_top(const lh_ui_linear_layout_t *self)
 }
 
 void
-lh_ui_linear_layout_set_padding_top_value(lh_ui_linear_layout_t *self, lh_u16_t value)
+lh_ui_linear_layout_set_padding_top(lh_ui_linear_layout_t *self, lh_u16_t value)
 {
     self->padding_top = value;
 }
@@ -153,7 +148,7 @@ lh_ui_linear_layout_get_padding_bottom(const lh_ui_linear_layout_t *self)
 }
 
 void
-lh_ui_linear_layout_set_padding_bottom_value(lh_ui_linear_layout_t *self, lh_u16_t value)
+lh_ui_linear_layout_set_padding_bottom(lh_ui_linear_layout_t *self, lh_u16_t value)
 {
     self->padding_bottom = value;
 }
@@ -165,7 +160,7 @@ lh_ui_linear_layout_get_padding_left(const lh_ui_linear_layout_t *self)
 }
 
 void
-lh_ui_linear_layout_set_padding_left_value(lh_ui_linear_layout_t *self, lh_u16_t value)
+lh_ui_linear_layout_set_padding_left(lh_ui_linear_layout_t *self, lh_u16_t value)
 {
     self->padding_left = value;
 }
@@ -177,7 +172,7 @@ lh_ui_linear_layout_get_padding_right(const lh_ui_linear_layout_t *self)
 }
 
 void
-lh_ui_linear_layout_set_padding_right_value(lh_ui_linear_layout_t *self, lh_u16_t value)
+lh_ui_linear_layout_set_padding_right(lh_ui_linear_layout_t *self, lh_u16_t value)
 {
     self->padding_right = value;
 }
@@ -189,8 +184,7 @@ lh_ui_linear_layout_get_alignment(const lh_ui_linear_layout_t *self)
 }
 
 void
-lh_ui_linear_layout_set_alignment_value(lh_ui_linear_layout_t *self,
-                                        lh_ui_layout_alignment_t alignment)
+lh_ui_linear_layout_set_alignment(lh_ui_linear_layout_t *self, lh_ui_layout_alignment_t alignment)
 {
     self->alignment = alignment;
 }
@@ -202,8 +196,8 @@ lh_ui_linear_layout_get_main_alignment(const lh_ui_linear_layout_t *self)
 }
 
 void
-lh_ui_linear_layout_set_main_alignment_value(lh_ui_linear_layout_t *self,
-                                             lh_ui_layout_alignment_t alignment)
+lh_ui_linear_layout_set_main_alignment(lh_ui_linear_layout_t *self,
+                                       lh_ui_layout_alignment_t alignment)
 {
     self->main_alignment = alignment;
 }
@@ -274,7 +268,7 @@ lh_ui_linear_layout_prepare_allocation(const lh_ui_object_t *object, lh_bool_t h
                      : constraints == lh_null ? 0
                                               : lh_ui_layout_constraints_get_shrink(constraints);
             capacity = growing ? (lh_u32_t)maximum - basis : (lh_u32_t)basis - minimum;
-            if (weight == 0 || capacity == 0 || capacity > 65535u)
+            if (weight == 0 || capacity == 0 || capacity > LH_U16_T_MAX)
             {
                 continue;
             }
@@ -379,10 +373,12 @@ lh_ui_linear_layout_place_children_complex(const lh_ui_linear_layout_place_state
         }
         lh_ui_layout_constraints_get_limits(lh_ui_object_get_layout_constraints(child), horizontal,
                                             &minimum, &maximum);
-        preferred_width = lh_math_clamp(lh_ui_object_get_preferred_width(child),
-                                        horizontal ? minimum : 0, horizontal ? maximum : 65535u);
-        preferred_height = lh_math_clamp(lh_ui_object_get_preferred_height(child),
-                                         horizontal ? 0 : minimum, horizontal ? 65535u : maximum);
+        preferred_width =
+            lh_math_clamp(lh_ui_object_get_preferred_width(child), horizontal ? minimum : 0,
+                          horizontal ? maximum : LH_U16_T_MAX);
+        preferred_height =
+            lh_math_clamp(lh_ui_object_get_preferred_height(child), horizontal ? 0 : minimum,
+                          horizontal ? LH_U16_T_MAX : maximum);
         grow = lh_ui_object_get_layout_grow(child);
         constraints = lh_ui_object_get_layout_constraints(child);
         shrink = constraints == lh_null ? 0 : lh_ui_layout_constraints_get_shrink(constraints);
@@ -515,19 +511,15 @@ lh_ui_linear_layout_place_children_complex(const lh_ui_linear_layout_place_state
                 width = lh_math_clamp((lh_u16_t)content_width, minimum, maximum);
             }
         }
-        if (x > 32767)
-        {
-            x = 32767;
-        }
-        if (y > 32767)
-        {
-            y = 32767;
-        }
+        x = lh_math_min(x, LH_S16_T_MAX);
+        y = lh_math_min(y, LH_S16_T_MAX);
         lh_ui_rect_set(&output, (lh_s16_t)x, (lh_s16_t)y, width, height);
         lh_ui_object_set_layout_bounds((lh_ui_object_t *)child, &output);
 
         step = (lh_u32_t)(direction == LH_UI_LAYOUT_ROW ? width : height) + gap;
-        cursor = step >= 32767u - cursor ? 32767u : cursor + step;
+        cursor = step >= lh_cast_static(lh_u32_t, LH_S16_T_MAX) - cursor
+                     ? lh_cast_static(lh_u32_t, LH_S16_T_MAX)
+                     : cursor + step;
         child = lh_ui_object_get_next_sibling(child);
     }
 }
@@ -538,19 +530,20 @@ lh_ui_linear_layout_init(lh_ui_linear_layout_t *self, const lh_ui_rect_t *bounds
 {
     lh_ui_object_init(lh_ui_linear_layout_get_object_mut(self), bounds);
     lh_ui_object_set_class(lh_ui_linear_layout_get_object_mut(self), &lh_ui_linear_layout_class);
-    lh_ui_linear_layout_set_direction_value(
-        self, direction == LH_UI_LAYOUT_COLUMN ? LH_UI_LAYOUT_COLUMN : LH_UI_LAYOUT_ROW);
-    lh_ui_linear_layout_set_alignment_value(self, LH_UI_LAYOUT_ALIGN_START);
-    lh_ui_linear_layout_set_main_alignment_value(self, LH_UI_LAYOUT_ALIGN_START);
-    lh_ui_linear_layout_set_gap_value(self, gap);
-    lh_ui_linear_layout_set_padding_top_value(self, 0);
-    lh_ui_linear_layout_set_padding_right_value(self, 0);
-    lh_ui_linear_layout_set_padding_bottom_value(self, 0);
-    lh_ui_linear_layout_set_padding_left_value(self, 0);
+    lh_ui_linear_layout_set_direction(self, direction == LH_UI_LAYOUT_COLUMN ? LH_UI_LAYOUT_COLUMN
+                                                                             : LH_UI_LAYOUT_ROW);
+    lh_ui_linear_layout_set_alignment(self, LH_UI_LAYOUT_ALIGN_START);
+    lh_ui_linear_layout_set_main_alignment(self, LH_UI_LAYOUT_ALIGN_START);
+    lh_ui_linear_layout_set_gap(self, gap);
+    lh_ui_linear_layout_set_padding_top(self, 0);
+    lh_ui_linear_layout_set_padding_right(self, 0);
+    lh_ui_linear_layout_set_padding_bottom(self, 0);
+    lh_ui_linear_layout_set_padding_left(self, 0);
 }
 
 void
-lh_ui_linear_layout_set_direction(lh_ui_linear_layout_t *self, lh_ui_layout_direction_t direction)
+lh_ui_linear_layout_change_direction(lh_ui_linear_layout_t *self,
+                                     lh_ui_layout_direction_t direction)
 {
     if (direction == LH_UI_LAYOUT_ROW || direction == LH_UI_LAYOUT_COLUMN)
     {
@@ -558,26 +551,27 @@ lh_ui_linear_layout_set_direction(lh_ui_linear_layout_t *self, lh_ui_layout_dire
         {
             return;
         }
-        lh_ui_linear_layout_set_direction_value(self, direction);
+        lh_ui_linear_layout_set_direction(self, direction);
         lh_ui_object_invalidate_layout(lh_ui_linear_layout_get_object_mut(self));
         lh_ui_object_invalidate(lh_ui_linear_layout_get_object_mut(self));
     }
 }
 
 void
-lh_ui_linear_layout_set_gap(lh_ui_linear_layout_t *self, lh_u16_t gap)
+lh_ui_linear_layout_change_gap(lh_ui_linear_layout_t *self, lh_u16_t gap)
 {
     if (lh_ui_linear_layout_get_gap(self) == gap)
     {
         return;
     }
-    lh_ui_linear_layout_set_gap_value(self, gap);
+    lh_ui_linear_layout_set_gap(self, gap);
     lh_ui_object_invalidate_layout(lh_ui_linear_layout_get_object_mut(self));
     lh_ui_object_invalidate(lh_ui_linear_layout_get_object_mut(self));
 }
 
 void
-lh_ui_linear_layout_set_alignment(lh_ui_linear_layout_t *self, lh_ui_layout_alignment_t alignment)
+lh_ui_linear_layout_change_alignment(lh_ui_linear_layout_t *self,
+                                     lh_ui_layout_alignment_t alignment)
 {
     if (alignment >= LH_UI_LAYOUT_ALIGN_START && alignment <= LH_UI_LAYOUT_ALIGN_BASELINE)
     {
@@ -585,15 +579,15 @@ lh_ui_linear_layout_set_alignment(lh_ui_linear_layout_t *self, lh_ui_layout_alig
         {
             return;
         }
-        lh_ui_linear_layout_set_alignment_value(self, alignment);
+        lh_ui_linear_layout_set_alignment(self, alignment);
         lh_ui_object_invalidate_layout(lh_ui_linear_layout_get_object_mut(self));
         lh_ui_object_invalidate(lh_ui_linear_layout_get_object_mut(self));
     }
 }
 
 void
-lh_ui_linear_layout_set_main_alignment(lh_ui_linear_layout_t *self,
-                                       lh_ui_layout_alignment_t alignment)
+lh_ui_linear_layout_change_main_alignment(lh_ui_linear_layout_t *self,
+                                          lh_ui_layout_alignment_t alignment)
 {
     if (alignment >= LH_UI_LAYOUT_ALIGN_START && alignment <= LH_UI_LAYOUT_ALIGN_END)
     {
@@ -601,7 +595,7 @@ lh_ui_linear_layout_set_main_alignment(lh_ui_linear_layout_t *self,
         {
             return;
         }
-        lh_ui_linear_layout_set_main_alignment_value(self, alignment);
+        lh_ui_linear_layout_set_main_alignment(self, alignment);
         lh_ui_object_invalidate_layout(lh_ui_linear_layout_get_object_mut(self));
         lh_ui_object_invalidate(lh_ui_linear_layout_get_object_mut(self));
     }
@@ -618,10 +612,10 @@ lh_ui_linear_layout_set_padding(lh_ui_linear_layout_t *self, lh_u16_t top, lh_u1
     {
         return;
     }
-    lh_ui_linear_layout_set_padding_top_value(self, top);
-    lh_ui_linear_layout_set_padding_right_value(self, right);
-    lh_ui_linear_layout_set_padding_bottom_value(self, bottom);
-    lh_ui_linear_layout_set_padding_left_value(self, left);
+    lh_ui_linear_layout_set_padding_top(self, top);
+    lh_ui_linear_layout_set_padding_right(self, right);
+    lh_ui_linear_layout_set_padding_bottom(self, bottom);
+    lh_ui_linear_layout_set_padding_left(self, left);
     lh_ui_object_invalidate_layout(lh_ui_linear_layout_get_object_mut(self));
     lh_ui_object_invalidate(lh_ui_linear_layout_get_object_mut(self));
 }
@@ -668,10 +662,7 @@ lh_ui_linear_layout_arrange(lh_ui_object_t *object)
     horizontal = (lh_bool_t)(direction == LH_UI_LAYOUT_ROW);
 
     cursor = direction == LH_UI_LAYOUT_ROW ? padding_left : padding_top;
-    if (cursor > 32767u)
-    {
-        cursor = 32767u;
-    }
+    cursor = lh_math_min(cursor, lh_cast_static(lh_u32_t, LH_S16_T_MAX));
     content_width = (lh_s32_t)lh_ui_rect_get_width(parent_bounds) - padding_left - padding_right;
     content_height = (lh_s32_t)lh_ui_rect_get_height(parent_bounds) - padding_top - padding_bottom;
     if (content_width < 0)
@@ -698,10 +689,12 @@ lh_ui_linear_layout_arrange(lh_ui_object_t *object)
         }
         lh_ui_layout_constraints_get_limits(lh_ui_object_get_layout_constraints(child), horizontal,
                                             &minimum, &maximum);
-        preferred_width = lh_math_clamp(lh_ui_object_get_preferred_width(child),
-                                        horizontal ? minimum : 0, horizontal ? maximum : 65535u);
-        preferred_height = lh_math_clamp(lh_ui_object_get_preferred_height(child),
-                                         horizontal ? 0 : minimum, horizontal ? 65535u : maximum);
+        preferred_width =
+            lh_math_clamp(lh_ui_object_get_preferred_width(child), horizontal ? minimum : 0,
+                          horizontal ? maximum : LH_U16_T_MAX);
+        preferred_height =
+            lh_math_clamp(lh_ui_object_get_preferred_height(child), horizontal ? 0 : minimum,
+                          horizontal ? LH_U16_T_MAX : maximum);
         if (horizontal && alignment == LH_UI_LAYOUT_ALIGN_BASELINE)
         {
             lh_u16_t child_baseline = lh_ui_object_get_baseline(child);
@@ -769,7 +762,9 @@ lh_ui_linear_layout_arrange(lh_ui_object_t *object)
             main_offset = remaining_free;
         }
     }
-    cursor = main_offset >= 32767u - cursor ? 32767u : cursor + main_offset;
+    cursor = main_offset >= lh_cast_static(lh_u32_t, LH_S16_T_MAX) - cursor
+                 ? lh_cast_static(lh_u32_t, LH_S16_T_MAX)
+                 : cursor + main_offset;
 
     lh_ui_linear_layout_place_state_t state;
     lh_ui_linear_layout_place_state_set_object(lh_addr_of(state), object);

@@ -125,7 +125,7 @@ compose(char *out, size_t room, const char *prefix, unsigned value, const char *
 static void
 show(lh_ui_label_t *label, const char *text, lh_u16_t length)
 {
-    lh_ui_label_set_text(label, text, length);
+    lh_ui_label_change_text(label, text, length);
     lh_ui_object_invalidate(lh_ui_label_get_object_mut(label));
 }
 
@@ -160,7 +160,7 @@ on_slider(void *context, struct lh_ui_slider *slider, lh_u16_t value)
 {
     struct demo *d = (struct demo *)context;
     (void)slider;
-    lh_ui_progress_set_value(&d->progress, value);
+    lh_ui_progress_change_value(&d->progress, value);
 }
 
 /* -- building the scene ---------------------------------------------------------- */
@@ -237,7 +237,7 @@ build(struct demo *d)
 
     r = rect(0, 0, DEMO_WIDTH, DEMO_HEIGHT);
     lh_ui_panel_init(&d->panel, &r);
-    lh_ui_object_set_style(lh_ui_panel_get_object_mut(&d->panel), &d->panel_style);
+    lh_ui_object_change_style(lh_ui_panel_get_object_mut(&d->panel), &d->panel_style);
     /* A panel's face is its own palette, not its style: one colour is a flat fill. */
     lh_ui_panel_set_background(&d->panel, panel_face, 1U);
 
@@ -265,14 +265,14 @@ build(struct demo *d)
     r = rect(24, 204, 300, 24);
     lh_ui_slider_init(&d->slider, &r, &d->slider_style);
     lh_ui_slider_set_range(&d->slider, 0U, 100U);
-    lh_ui_slider_set_step(&d->slider, 5U);
-    lh_ui_slider_set_value(&d->slider, 40U);
-    lh_ui_slider_set_changed(&d->slider, on_slider, d);
+    lh_ui_slider_set_step_v(&d->slider, 5U);
+    lh_ui_slider_change_value(&d->slider, 40U);
+    lh_ui_slider_bind_changed(&d->slider, on_slider, d);
     add(d, lh_ui_slider_get_object_mut(&d->slider));
     r = rect(340, 210, 276, 12);
     lh_ui_progress_init(&d->progress, &r, &d->bar_style);
     lh_ui_progress_set_range(&d->progress, 0U, 100U);
-    lh_ui_progress_set_value(&d->progress, 40U);
+    lh_ui_progress_change_value(&d->progress, 40U);
     add(d, lh_ui_progress_get_object_mut(&d->progress));
 
     r = rect(24, 252, 400, 32);

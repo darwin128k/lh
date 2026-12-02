@@ -217,7 +217,7 @@ BM_ui_painter_soft_scene_first_paint(benchmark::State &state)
     static const lh_u32_t panel_face[1] = {0x202830FFU};
 
     lh_ui_panel_init(&panel, &bounds);
-    lh_ui_object_set_style(lh_ui_panel_get_object_mut(&panel), &panel_style);
+    lh_ui_object_change_style(lh_ui_panel_get_object_mut(&panel), &panel_style);
     lh_ui_panel_set_background(&panel, panel_face, 1U);
     for (int i = 0; i < 12; ++i)
     {

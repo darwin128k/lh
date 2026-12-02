@@ -56,7 +56,7 @@ lh_ui_canvas_init(lh_ui_canvas_t *self, const lh_ui_rect_t *bounds, lh_ui_canvas
 }
 
 void
-lh_ui_canvas_set_draw(lh_ui_canvas_t *self, lh_ui_canvas_draw_cb draw, void *context)
+lh_ui_canvas_change_draw(lh_ui_canvas_t *self, lh_ui_canvas_draw_cb draw, void *context)
 {
     if (lh_ui_canvas_get_draw(self) == draw && lh_ui_canvas_get_context(self) == context)
     {

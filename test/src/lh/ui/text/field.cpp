@@ -99,26 +99,26 @@ TEST(lh_ui_text_field, edits_utf8_at_scalar_boundaries_without_allocating)
     lh_ui_input_init(&input);
     lh_ui_scene_init(&scene, lh_ui_text_field_get_object_mut(&field));
     ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_text_field_get_object_mut(&field)));
-    lh_ui_input_set_text_action(&input, LH_UI_TEXT_ACTION_LEFT);
+    lh_ui_input_set_text_action_v(&input, LH_UI_TEXT_ACTION_LEFT);
     lh_ui_scene_update(&scene, &input);
     EXPECT_EQ(lh_ui_text_field_get_cursor(&field), 5);
     ASSERT_TRUE(lh_ui_text_field_try_insert(&field, 'x'));
     EXPECT_STREQ(lh_ui_text_field_get_text(&field), "A\xF0\x9F\x99\x82"
                                                     "xB");
 
-    lh_ui_input_set_text_action(&input, LH_UI_TEXT_ACTION_BACKSPACE);
+    lh_ui_input_set_text_action_v(&input, LH_UI_TEXT_ACTION_BACKSPACE);
     lh_ui_scene_update(&scene, &input);
     EXPECT_STREQ(lh_ui_text_field_get_text(&field), "A\xF0\x9F\x99\x82"
                                                     "B");
-    lh_ui_input_set_text_action(&input, LH_UI_TEXT_ACTION_DELETE);
+    lh_ui_input_set_text_action_v(&input, LH_UI_TEXT_ACTION_DELETE);
     lh_ui_scene_update(&scene, &input);
     EXPECT_STREQ(lh_ui_text_field_get_text(&field), "A\xF0\x9F\x99\x82");
     EXPECT_EQ(lh_ui_text_field_get_cursor(&field), 5);
 
-    lh_ui_input_set_text_action(&input, LH_UI_TEXT_ACTION_HOME);
+    lh_ui_input_set_text_action_v(&input, LH_UI_TEXT_ACTION_HOME);
     lh_ui_scene_update(&scene, &input);
     EXPECT_EQ(lh_ui_text_field_get_cursor(&field), 0);
-    lh_ui_input_set_text_action(&input, LH_UI_TEXT_ACTION_END);
+    lh_ui_input_set_text_action_v(&input, LH_UI_TEXT_ACTION_END);
     lh_ui_scene_update(&scene, &input);
     EXPECT_EQ(lh_ui_text_field_get_cursor(&field), 5);
     EXPECT_FALSE(lh_ui_text_field_try_insert(&field, 0xD800u));
@@ -174,7 +174,7 @@ TEST(lh_ui_text_field, consumes_horizontal_navigation_before_scene_focus_travers
     lh_ui_input_init(&input);
     lh_ui_input_set_pressed(&input, LH_UI_INPUT_LEFT);
     lh_ui_input_set_held(&input, LH_UI_INPUT_LEFT);
-    lh_ui_input_set_text_action(&input, LH_UI_TEXT_ACTION_LEFT);
+    lh_ui_input_set_text_action_v(&input, LH_UI_TEXT_ACTION_LEFT);
 
     lh_ui_scene_update(&scene, &input);
 

@@ -270,17 +270,38 @@ lh_ui_window_is_close_pressed(const lh_ui_window_t *self);
 void
 lh_ui_window_set_close_pressed(lh_ui_window_t *self, lh_bool_t close_pressed);
 
+/** @brief Store @p title as the title of the window. @param self Not ::lh_null. */
+void
+lh_ui_window_set_title(lh_ui_window_t *self, const char *title);
+
+/** @brief Store @p gap as the gap of the window. @param self Not ::lh_null. */
+void
+lh_ui_window_set_gap(lh_ui_window_t *self, lh_u16_t gap);
+
+/** @brief Store @p draggable as the draggable of the window. @param self Not ::lh_null. */
+void
+lh_ui_window_set_draggable(lh_ui_window_t *self, lh_bool_t draggable);
+
+/** @brief Store @p resizable as the resizable of the window. @param self Not ::lh_null. */
+void
+lh_ui_window_set_resizable(lh_ui_window_t *self, lh_bool_t resizable);
+
+/** @brief Store @p close_callback as the close callback of the window. @param self Not ::lh_null.
+ */
+void
+lh_ui_window_set_close_callback(lh_ui_window_t *self, lh_ui_window_close_cb close_callback);
+
 /** @brief Const embedded object. */
 const lh_ui_object_t *
 lh_ui_window_get_object_const(const lh_ui_window_t *self);
 
 /** @brief Enable or disable title-bar pointer dragging. New windows are draggable. */
 void
-lh_ui_window_set_draggable(lh_ui_window_t *self, lh_bool_t draggable);
+lh_ui_window_change_draggable(lh_ui_window_t *self, lh_bool_t draggable);
 
 /** @brief Enable or disable bottom-right corner resizing. New windows are fixed-size. */
 void
-lh_ui_window_set_resizable(lh_ui_window_t *self, lh_bool_t resizable);
+lh_ui_window_change_resizable(lh_ui_window_t *self, lh_bool_t resizable);
 
 /**
  * @brief Bind the optional title-bar close control.
@@ -290,8 +311,8 @@ lh_ui_window_set_resizable(lh_ui_window_t *self, lh_bool_t resizable);
  * the window. The application owns the close policy; null disables the control.
  */
 void
-lh_ui_window_set_close_callback(lh_ui_window_t *self, lh_ui_window_close_cb callback,
-                                void *context);
+lh_ui_window_change_close_callback(lh_ui_window_t *self, lh_ui_window_close_cb callback,
+                                   void *context);
 
 /** @brief Set the minimum dimensions enforced while resizing; each is clamped to at least one. */
 void
@@ -322,11 +343,11 @@ lh_ui_window_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
 
 /** @brief Replace borrowed title text; title may be null only when length is zero. */
 void
-lh_ui_window_set_title(lh_ui_window_t *self, const char *title, lh_u16_t length);
+lh_ui_window_change_title(lh_ui_window_t *self, const char *title, lh_u16_t length);
 
 /** @brief Set spacing between content children. */
 void
-lh_ui_window_set_gap(lh_ui_window_t *self, lh_u16_t gap);
+lh_ui_window_change_gap(lh_ui_window_t *self, lh_u16_t gap);
 
 /** @brief Set additional content insets in top, right, bottom, left order. */
 void

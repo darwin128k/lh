@@ -43,17 +43,25 @@ lh_ui_progress_set_minimum(lh_ui_progress_t *self, lh_u16_t minimum);
 void
 lh_ui_progress_set_maximum(lh_ui_progress_t *self, lh_u16_t maximum);
 
+/** @brief Store @p value as the value of the progress. @param self Not ::lh_null. */
+void
+lh_ui_progress_set_value(lh_ui_progress_t *self, lh_u16_t value);
+
+/** @brief Store @p vertical as the vertical of the progress. @param self Not ::lh_null. */
+void
+lh_ui_progress_set_vertical(lh_ui_progress_t *self, lh_bool_t vertical);
+
 /** @brief Clamp the current value into the new inclusive range. */
 void
 lh_ui_progress_set_range(lh_ui_progress_t *self, lh_u16_t minimum, lh_u16_t maximum);
 
 /** @brief Set and clamp the current value; unchanged values do not invalidate. */
 void
-lh_ui_progress_set_value(lh_ui_progress_t *self, lh_u16_t value);
+lh_ui_progress_change_value(lh_ui_progress_t *self, lh_u16_t value);
 
 /** @brief Select horizontal (false) or bottom-to-top vertical (true) fill. */
 void
-lh_ui_progress_set_vertical(lh_ui_progress_t *self, lh_bool_t vertical);
+lh_ui_progress_change_vertical(lh_ui_progress_t *self, lh_bool_t vertical);
 
 /** @brief Initialize an empty 0–100 horizontal progress bar. */
 void

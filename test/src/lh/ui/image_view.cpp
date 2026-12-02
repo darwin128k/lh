@@ -61,7 +61,7 @@ TEST(lh_ui_image_view, contain_preserves_aspect_ratio_and_centers_the_image)
     lh_ui_rect_set(&bounds, 20, 30, 10, 10);
     lh_ui_rect_set(&viewport, 0, 0, 256, 240);
     lh_ui_image_view_init(&view, &bounds, 42);
-    lh_ui_image_view_set_fit(&view, LH_UI_IMAGE_FIT_CONTAIN);
+    lh_ui_image_view_change_fit(&view, LH_UI_IMAGE_FIT_CONTAIN);
     lh_ui_scene_init(&scene, lh_ui_image_view_get_object_mut(&view));
     lh_ui_painter_init(&painter, &ops, nullptr);
 
@@ -89,7 +89,7 @@ TEST(lh_ui_image_view, measurement_updates_preferred_size_for_layout)
     EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_image_view_get_object_mut(&view)), 12);
     EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_image_view_get_object_mut(&view)), 9);
 
-    lh_ui_image_view_set_image(&view, 99);
+    lh_ui_image_view_change_image(&view, 99);
     EXPECT_FALSE(lh_ui_image_view_measure(&view, &painter));
     EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_image_view_get_object_mut(&view)), 12);
     EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_image_view_get_object_mut(&view)), 9);

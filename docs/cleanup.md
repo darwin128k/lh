@@ -16,25 +16,12 @@ headers without wrapping them. What is left: `scripts/audit_headers.py` finds
 undocumented declarations (209 in 97 headers on the day of the move, 232 in 111
 on 2026-12-02). The `static` functions are paid (2026-12-02): all 80 are public,
 documented bricks or gone; the 26 `static` lines left are file-local data. The
-raw fields are mostly paid (2026-12-02): `check-fields.py` found 902 accesses
-outside level-1 accessors and finds 76 now. Two kinds are left:
-
-- **A field whose level-1 name is taken by a composite.** `lh_ui_label_set_text`,
-  `lh_ui_slider_set_value`, `lh_ui_object_set_style`, `lh_ui_window_set_title`,
-  `lh_ui_style_get_padding_top` and their kin are named like level-1 accessors,
-  but they validate, invalidate, take two fields at once or resolve a style
-  through its parents. The `*_init` functions and the style's own `get_*` /
-  `set_*` therefore still write those fields directly. Calling the composite
-  there instead changes what the code does: it invalidates a half-built object,
-  or it reads the resolved value where the code wants its own. Paying this
-  means renaming the composites (for example `lh_ui_label_set_text` to a verb
-  that says it invalidates) so the level-1 name is free. That changes the
-  public API, so it is the owner's decision.
-- **A level-1 accessor named apart from its field.** For example
-  `lh_ui_object_get_class` for `object_class`, `lh_ui_scroll_view_get_offset`
-  for `scroll_offset`, `lh_ui_linear_layout_set_gap_value` for `gap`,
-  `lh_ui_painter_ops_get_image_size` for `get_image_size`. The checker counts
-  these, though they follow the rule in substance.
+raw fields are paid (2026-12-02). `check-fields.py` found 902 accesses outside
+level-1 accessors, and the 17 it still finds sit inside level-1 accessors named
+apart from their field. For example, `lh_ui_object_get_class` serves
+`object_class`, `lh_ui_scroll_view_get_offset` serves `scroll_offset`, and
+`lh_ui_painter_ops_get_image_size` serves a field that is itself named
+`get_image_size`. They follow the rule in substance.
 
 `lh/ui/image_resource.h` (`lh_ui_image_resource_t`) is used by nothing in the
 tree and has neither accessors nor a `fields.h`; it stays until the owner
@@ -45,4 +32,4 @@ rather than after the brick.
 **The plan.** Bring it to the rules a step at a time, every step checked by
 `lh_test_ui`, `example/ui_window.c` and the painter bench
 (`bench/src/lh/ui/painter/soft.cpp`); nesgfx is frozen and no longer a check:
-the names taken by composites next (with the owner), then the documentation.
+the documentation next.

@@ -46,13 +46,13 @@ TEST(lh_ui_theme, resolves_first_match_fallback_and_local_overrides)
     EXPECT_EQ(lh_ui_object_get_style(&first), &first_style);
     EXPECT_EQ(lh_ui_object_get_style(&second), &second_style);
 
-    lh_ui_object_set_style(&first, &local_style);
+    lh_ui_object_change_style(&first, &local_style);
     lh_ui_theme_rule_set_style(&rules[0], &second_style);
     lh_ui_scene_sync_styles(&scene);
     EXPECT_EQ(lh_ui_object_get_style(&first), &local_style);
     EXPECT_EQ(lh_ui_object_get_style(&second), &second_style);
 
-    lh_ui_object_set_style(&first, nullptr);
+    lh_ui_object_change_style(&first, nullptr);
     lh_ui_scene_sync_styles(&scene);
     EXPECT_EQ(lh_ui_object_get_style(&first), &second_style);
 

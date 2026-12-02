@@ -3,9 +3,9 @@
 #include <lh/ui/scene.h>
 
 void
-lh_ui_scene_set_hovered(lh_ui_scene_t *self, lh_u8_t pointer_id, lh_ui_object_t *target)
+lh_ui_scene_change_hovered(lh_ui_scene_t *self, lh_u8_t pointer_id, lh_ui_object_t *target)
 {
-    lh_ui_object_t *previous = self->hovered;
+    lh_ui_object_t *previous = lh_ui_scene_get_hovered_mut(self);
 
     if (previous != target)
     {
@@ -17,7 +17,7 @@ lh_ui_scene_set_hovered(lh_ui_scene_t *self, lh_u8_t pointer_id, lh_ui_object_t 
         {
             lh_ui_object_set_hovered(target, lh_bool_true);
         }
-        self->hovered = target;
+        lh_ui_scene_set_hovered(self, target);
     }
     lh_ui_scene_set_hovered_pointer_id(self, pointer_id);
     lh_ui_scene_set_has_hovered_pointer(self, lh_bool_true);
@@ -35,12 +35,12 @@ lh_ui_scene_clear_hovered(lh_ui_scene_t *self, lh_u8_t pointer_id)
     {
         lh_ui_object_set_hovered(lh_ui_scene_get_hovered_mut(self), lh_bool_false);
     }
-    self->hovered = lh_null;
+    lh_ui_scene_set_hovered(self, lh_null);
     lh_ui_scene_set_has_hovered_pointer(self, lh_bool_false);
 }
 
 void
-lh_ui_scene_set_pointer_pressed(lh_ui_scene_t *self, lh_u8_t slot, lh_bool_t pressed)
+lh_ui_scene_change_pointer_pressed(lh_ui_scene_t *self, lh_u8_t slot, lh_bool_t pressed)
 {
     lh_ui_object_t *target = lh_ui_scene_get_pointer_target(self)[slot];
     lh_bool_t object_pressed = lh_bool_false;
@@ -247,7 +247,7 @@ lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
     if (action == LH_UI_POINTER_WHEEL_UP || action == LH_UI_POINTER_WHEEL_DOWN)
     {
         under_pointer = lh_ui_scene_hit_test(self, x, y);
-        lh_ui_scene_set_hovered(self, pointer_id, (lh_ui_object_t *)under_pointer);
+        lh_ui_scene_change_hovered(self, pointer_id, (lh_ui_object_t *)under_pointer);
         if (under_pointer == lh_null)
         {
             return lh_bool_false;
@@ -269,7 +269,7 @@ lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
             return lh_bool_false;
         }
         target = lh_ui_scene_hit_test(self, x, y);
-        lh_ui_scene_set_hovered(self, pointer_id, (lh_ui_object_t *)target);
+        lh_ui_scene_change_hovered(self, pointer_id, (lh_ui_object_t *)target);
         if (target == lh_null)
         {
             return lh_bool_false;
@@ -277,10 +277,10 @@ lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
         lh_ui_scene_get_pointer_target_mut(self)[slot] = (lh_ui_object_t *)target;
         lh_ui_scene_get_pointer_ids_mut(self)[slot] = pointer_id;
         lh_ui_scene_get_pointer_active_mut(self)[slot] = lh_bool_true;
-        lh_ui_scene_set_pointer_pressed(self, slot, lh_bool_true);
+        lh_ui_scene_change_pointer_pressed(self, slot, lh_bool_true);
         if (lh_ui_object_is_focusable(target))
         {
-            lh_ui_scene_set_focused(self, (lh_ui_object_t *)target);
+            lh_ui_scene_change_focused(self, (lh_ui_object_t *)target);
         }
         lh_ui_scene_try_dispatch_pointer_interceptors(
             self, (lh_ui_object_t *)lh_ui_object_get_parent(target), (lh_ui_object_t *)target,
@@ -302,7 +302,7 @@ lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
             return lh_bool_false;
         }
         target = lh_ui_scene_hit_test(self, x, y);
-        lh_ui_scene_set_hovered(self, pointer_id, (lh_ui_object_t *)target);
+        lh_ui_scene_change_hovered(self, pointer_id, (lh_ui_object_t *)target);
         return lh_bool_true;
     }
     if (action != LH_UI_POINTER_CANCEL &&
@@ -328,7 +328,7 @@ lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
             lh_ui_scene_try_dispatch_pointer_bubble(self, cancel_target, pointer_id,
                                                     LH_UI_POINTER_CANCEL, x, y);
         }
-        lh_ui_scene_set_pointer_pressed(self, slot, lh_bool_false);
+        lh_ui_scene_change_pointer_pressed(self, slot, lh_bool_false);
         lh_ui_scene_get_pointer_target_mut(self)[slot] = lh_null;
         lh_ui_scene_get_pointer_capture_mut(self)[slot] = lh_null;
         lh_ui_scene_get_pointer_active_mut(self)[slot] = lh_bool_false;
@@ -343,13 +343,13 @@ lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
                                     : (lh_ui_object_t *)lh_ui_object_get_parent(
                                           lh_ui_scene_get_pointer_target(self)[slot]);
         under_pointer = lh_ui_scene_hit_test(self, x, y);
-        lh_ui_scene_set_hovered(self, pointer_id, (lh_ui_object_t *)under_pointer);
+        lh_ui_scene_change_hovered(self, pointer_id, (lh_ui_object_t *)under_pointer);
         target = lh_ui_scene_get_pointer_target(self)[slot];
         lh_ui_object_t *interceptor = lh_ui_scene_try_dispatch_pointer_interceptors(
             self, start, (lh_ui_object_t *)target, pointer_id, action, x, y);
         if (interceptor != lh_null)
         {
-            lh_ui_scene_set_pointer_pressed(self, slot, lh_bool_false);
+            lh_ui_scene_change_pointer_pressed(self, slot, lh_bool_false);
             if (capture != lh_null)
             {
                 class = lh_ui_object_get_class(capture);
@@ -363,7 +363,7 @@ lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
             lh_ui_scene_get_pointer_capture_mut(self)[slot] = interceptor;
             return lh_bool_true;
         }
-        lh_ui_scene_set_pointer_pressed(
+        lh_ui_scene_change_pointer_pressed(
             self, slot,
             (lh_bool_t)(lh_ui_scene_get_pointer_capture(self)[slot] ==
                             lh_ui_scene_get_pointer_target(self)[slot] ||
@@ -385,7 +385,7 @@ lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
     {
         lh_ui_object_t *capture = lh_ui_scene_get_pointer_capture(self)[slot];
         under_pointer = lh_ui_scene_hit_test(self, x, y);
-        lh_ui_scene_set_hovered(self, pointer_id, (lh_ui_object_t *)under_pointer);
+        lh_ui_scene_change_hovered(self, pointer_id, (lh_ui_object_t *)under_pointer);
         lh_ui_scene_try_dispatch_pointer_interceptors(
             self,
             capture != lh_null ? (lh_ui_object_t *)lh_ui_object_get_parent(capture)
@@ -406,7 +406,7 @@ lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
         {
             lh_ui_scene_activate_object(lh_ui_scene_get_pointer_target(self)[slot]);
         }
-        lh_ui_scene_set_pointer_pressed(self, slot, lh_bool_false);
+        lh_ui_scene_change_pointer_pressed(self, slot, lh_bool_false);
         lh_ui_scene_get_pointer_target_mut(self)[slot] = lh_null;
         lh_ui_scene_get_pointer_capture_mut(self)[slot] = lh_null;
         lh_ui_scene_get_pointer_active_mut(self)[slot] = lh_bool_false;
@@ -431,7 +431,7 @@ lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
                          lh_ui_scene_get_pointer_target(self)[slot], pointer_id, action, x, y);
             }
         }
-        lh_ui_scene_set_pointer_pressed(self, slot, lh_bool_false);
+        lh_ui_scene_change_pointer_pressed(self, slot, lh_bool_false);
         lh_ui_scene_get_pointer_target_mut(self)[slot] = lh_null;
         lh_ui_scene_get_pointer_capture_mut(self)[slot] = lh_null;
         lh_ui_scene_get_pointer_active_mut(self)[slot] = lh_bool_false;

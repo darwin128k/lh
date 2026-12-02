@@ -80,13 +80,13 @@ lh_ui_dialog_set_window_height(lh_ui_dialog_t *self, lh_u16_t window_height);
 void
 lh_ui_dialog_set_open(lh_ui_dialog_t *self, lh_bool_t open);
 
-/** @brief The embedded window; append caller-owned dialog content to it. */
-lh_ui_window_t *
-lh_ui_dialog_get_window(lh_ui_dialog_t *self);
+/** @brief Store @p backdrop as the backdrop of the dialog. @param self Not ::lh_null. */
+void
+lh_ui_dialog_set_backdrop(lh_ui_dialog_t *self, lh_u32_t backdrop);
 
 /** @brief Change the overlay fill colour. */
 void
-lh_ui_dialog_set_backdrop(lh_ui_dialog_t *self, lh_u32_t rgba);
+lh_ui_dialog_change_backdrop(lh_ui_dialog_t *self, lh_u32_t rgba);
 
 /**
  * @brief Open a scene member, save focus, and move focus into the dialog.

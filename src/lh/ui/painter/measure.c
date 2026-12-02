@@ -48,7 +48,7 @@ lh_ui_painter_try_measure_text_from_glyphs(lh_ui_painter_t *self, const char *ut
             lh_s16_t bearing_x, bearing_y;
             if (!get_glyph_metrics(context, font, codepoint, &advance, &bearing_x, &bearing_y,
                                    &glyph_width, &glyph_height) ||
-                current_width > 65535u - advance)
+                current_width > lh_cast_static(lh_u32_t, LH_U16_T_MAX) - advance)
             {
                 return lh_bool_false;
             }
@@ -63,7 +63,7 @@ lh_ui_painter_try_measure_text_from_glyphs(lh_ui_painter_t *self, const char *ut
     {
         maximum_width = current_width;
     }
-    if (maximum_width > 65535u || (line_height != 0 && lines > 65535u / line_height))
+    if (maximum_width > LH_U16_T_MAX || (line_height != 0 && lines > LH_U16_T_MAX / line_height))
     {
         return lh_bool_false;
     }

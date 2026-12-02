@@ -37,6 +37,10 @@ lh_ui_label_get_object(const lh_ui_label_t *self);
 void
 lh_ui_label_set_length(lh_ui_label_t *self, lh_u16_t length);
 
+/** @brief Store @p text as the text of the label. @param self Not ::lh_null. */
+void
+lh_ui_label_set_text(lh_ui_label_t *self, const char *text);
+
 const lh_ui_object_t *
 lh_ui_label_get_object_const(const lh_ui_label_t *self);
 
@@ -90,7 +94,7 @@ lh_ui_label_init(lh_ui_label_t *self, const lh_ui_rect_t *bounds, const char *ut
  * @param length Its bytes.
  */
 void
-lh_ui_label_set_text(lh_ui_label_t *self, const char *utf8, lh_u16_t length);
+lh_ui_label_change_text(lh_ui_label_t *self, const char *utf8, lh_u16_t length);
 
 LH_COMPILER_EXTERN_C_END
 

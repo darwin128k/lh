@@ -56,6 +56,10 @@ lh_ui_text_block_get_object(const lh_ui_text_block_t *self);
 void
 lh_ui_text_block_set_length(lh_ui_text_block_t *self, lh_u16_t length);
 
+/** @brief Store @p text as the text of the text block. @param self Not ::lh_null. */
+void
+lh_ui_text_block_set_text(lh_ui_text_block_t *self, const char *text);
+
 const lh_ui_object_t *
 lh_ui_text_block_get_object_const(const lh_ui_text_block_t *self);
 
@@ -66,7 +70,7 @@ lh_ui_text_block_init(lh_ui_text_block_t *self, const lh_ui_rect_t *bounds, cons
 
 /** @brief Replace borrowed UTF-8 text and invalidate the object's bounds. */
 void
-lh_ui_text_block_set_text(lh_ui_text_block_t *self, const char *utf8, lh_u16_t length);
+lh_ui_text_block_change_text(lh_ui_text_block_t *self, const char *utf8, lh_u16_t length);
 
 /**
  * @brief How many lines the text of @p self takes at @p maximum_width, and how tall

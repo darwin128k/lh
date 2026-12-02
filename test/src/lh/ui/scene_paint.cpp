@@ -128,7 +128,7 @@ TEST(lh_ui_scene, optional_paint_dispatch_wraps_callbacks_and_can_be_cleared)
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, &widget));
     state.watch_first = &widget;
     lh_ui_scene_init(&scene, &root);
-    lh_ui_scene_set_paint_dispatch(&scene, dispatch_paint, &state);
+    lh_ui_scene_bind_paint_dispatch(&scene, dispatch_paint, &state);
     EXPECT_EQ(lh_ui_scene_get_paint_dispatch(&scene), dispatch_paint);
     EXPECT_EQ(lh_ui_scene_get_paint_dispatch_context(&scene), &state);
 
@@ -136,7 +136,7 @@ TEST(lh_ui_scene, optional_paint_dispatch_wraps_callbacks_and_can_be_cleared)
     EXPECT_EQ(state.dispatch_calls, 1);
     EXPECT_EQ(state.first_calls, 1);
 
-    lh_ui_scene_set_paint_dispatch(&scene, nullptr, &state);
+    lh_ui_scene_bind_paint_dispatch(&scene, nullptr, &state);
     EXPECT_EQ(lh_ui_scene_get_paint_dispatch(&scene), nullptr);
     EXPECT_EQ(lh_ui_scene_get_paint_dispatch_context(&scene), nullptr);
     lh_ui_scene_paint(&scene, &painter, &viewport);
@@ -528,7 +528,7 @@ TEST(lh_ui_scene, explicit_style_sync_invalidates_objects_that_share_a_style)
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_object_init(&child, &child_bounds);
     lh_ui_object_set_class(&child, &paint_widget_class);
-    lh_ui_object_set_style(&child, &style);
+    lh_ui_object_change_style(&child, &style);
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, &child));
     lh_ui_scene_init(&scene, &root);
     lh_ui_scene_set_damage(&scene, &damage);
@@ -560,10 +560,10 @@ TEST(lh_ui_scene, preserves_clipping_and_sibling_order_after_a_deep_branch)
     lh_ui_object_init(&root, &viewport);
     lh_ui_rect_set(&bounds, 3, 4, 40, 40);
     lh_ui_object_init(&first, &bounds);
-    lh_ui_object_set_children_offset(&first, 5, lh_bool_true);
+    lh_ui_object_change_children_offset(&first, 5, lh_bool_true);
     lh_ui_rect_set(&bounds, 2, 3, 24, 30);
     lh_ui_object_init(&second, &bounds);
-    lh_ui_object_set_children_offset(&second, -2, lh_bool_false);
+    lh_ui_object_change_children_offset(&second, -2, lh_bool_false);
     lh_ui_rect_set(&bounds, 3, 4, 12, 10);
     lh_ui_object_init(&third, &bounds);
     lh_ui_rect_set(&bounds, 2, 2, 20, 10);

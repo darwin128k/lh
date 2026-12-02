@@ -181,7 +181,7 @@ TEST(lh_ui_label, text_changes_invalidate_the_label_bounds)
     lh_ui_scene_set_damage(&scene, &damage);
     lh_ui_damage_clear(&damage);
 
-    lh_ui_label_set_text(&label, second, 3);
+    lh_ui_label_change_text(&label, second, 3);
 
     ASSERT_EQ(lh_ui_damage_get_size(&damage), 1);
     EXPECT_EQ(lh_ui_rect_get_x(lh_ui_damage_get_rectangle(&damage, 0)), 5);

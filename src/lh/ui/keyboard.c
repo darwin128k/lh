@@ -3,6 +3,7 @@
 #include <lh/ui/keyboard.h>
 
 #include <lh/core/util/addr.h>
+#include <lh/core/util/interval.h>
 
 static const lh_ui_object_class_t lh_ui_keyboard_class = {lh_ui_keyboard_paint,
                                                           lh_null,
@@ -139,7 +140,7 @@ lh_ui_keyboard_try_init(lh_ui_keyboard_t *self, const lh_ui_rect_t *bounds,
 
     lh_ui_object_init(lh_ui_keyboard_get_object_mut(self), bounds);
     lh_ui_object_set_class(lh_ui_keyboard_get_object_mut(self), &lh_ui_keyboard_class);
-    lh_ui_object_set_style(lh_ui_keyboard_get_object_mut(self), style);
+    lh_ui_object_change_style(lh_ui_keyboard_get_object_mut(self), style);
     lh_ui_object_set_focusable(lh_ui_keyboard_get_object_mut(self), lh_bool_true);
     lh_ui_keyboard_set_keys(self, keys);
     lh_ui_keyboard_set_activate(self, activate);
@@ -217,7 +218,8 @@ lh_ui_keyboard_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
         lh_bool_t selected = (lh_bool_t)(focused && index == selected_index);
 
         if (lh_ui_keyboard_key_get_value(&keys[index]) == 0 || right <= left || bottom <= top ||
-            x < -32768L || x > 32767L || y < -32768L || y > 32767L)
+            !lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, x) ||
+            !lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, y))
         {
             continue;
         }
@@ -230,7 +232,8 @@ lh_ui_keyboard_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
         }
         x += padding_left;
         y += padding_top;
-        if (x < -32768L || x > 32767L || y < -32768L || y > 32767L)
+        if (!lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, x) ||
+            !lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, y))
         {
             continue;
         }
@@ -243,7 +246,8 @@ lh_ui_keyboard_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                            : 0);
         lh_ui_painter_draw_text(painter, &text, lh_ui_keyboard_key_get_label(&keys[index]),
                                 lh_ui_keyboard_key_get_label_length(&keys[index]),
-                                lh_ui_style_get_font(style), foreground, LH_UI_TEXT_ALIGN_CENTER);
+                                lh_ui_style_resolve_font(style), foreground,
+                                LH_UI_TEXT_ALIGN_CENTER);
     }
 }
 

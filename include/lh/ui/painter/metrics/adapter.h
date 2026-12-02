@@ -34,9 +34,16 @@ lh_ui_painter_metrics_adapter_get_ops(const lh_ui_painter_metrics_adapter_t *sel
 lh_ui_painter_t *
 lh_ui_painter_metrics_adapter_get_painter_mut(lh_ui_painter_metrics_adapter_t *self);
 
-/** @brief Get the adapted painter used by scenes and widgets. @param self Not ::lh_null. */
-lh_ui_painter_t *
-lh_ui_painter_metrics_adapter_get_painter(lh_ui_painter_metrics_adapter_t *self);
+/** @brief Store @p ops as the ops of the painter metrics adapter. @param self Not ::lh_null. */
+void
+lh_ui_painter_metrics_adapter_set_ops(lh_ui_painter_metrics_adapter_t *self,
+                                      lh_ui_painter_ops_t ops);
+
+/** @brief Store @p source as the source of the painter metrics adapter. @param self Not ::lh_null.
+ */
+void
+lh_ui_painter_metrics_adapter_set_source(lh_ui_painter_metrics_adapter_t *self,
+                                         lh_ui_painter_t *source);
 
 /**
  * @brief Slot `set_clip`: passed to the source painter.
@@ -128,8 +135,8 @@ lh_ui_painter_metrics_adapter_on_get_glyph_metrics(void *context, lh_u16_t font,
 
 /** @brief Replace the non-null operation table and rebind the adapted painter. */
 void
-lh_ui_painter_metrics_adapter_set_ops(lh_ui_painter_metrics_adapter_t *self,
-                                      const lh_ui_painter_ops_t *ops);
+lh_ui_painter_metrics_adapter_change_ops(lh_ui_painter_metrics_adapter_t *self,
+                                         const lh_ui_painter_ops_t *ops);
 
 /**
  * @brief Build the adapter's operation table from the source painter's: the source's
@@ -146,8 +153,8 @@ lh_ui_painter_metrics_adapter_bind_ops(lh_ui_painter_metrics_adapter_t *self);
  * Pass the same source again after changing its mutable operation table.
  */
 void
-lh_ui_painter_metrics_adapter_set_source(lh_ui_painter_metrics_adapter_t *self,
-                                         lh_ui_painter_t *source);
+lh_ui_painter_metrics_adapter_change_source(lh_ui_painter_metrics_adapter_t *self,
+                                            lh_ui_painter_t *source);
 
 /**
  * @brief Initialize over a distinct source painter that remains alive while the adapter is used.

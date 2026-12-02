@@ -507,10 +507,7 @@ lh_ui_grid_layout_arrange(lh_ui_object_t *object)
                 cell_width += lh_ui_grid_layout_get_column_gap(self);
             }
         }
-        if (cell_width > 65535u)
-        {
-            cell_width = 65535u;
-        }
+        cell_width = lh_math_min(cell_width, LH_U16_T_MAX);
 
         lh_ui_layout_constraints_get_limits(lh_ui_object_get_layout_constraints(child),
                                             lh_bool_true, &minimum, &maximum);
@@ -545,14 +542,8 @@ lh_ui_grid_layout_arrange(lh_ui_object_t *object)
                 : 0;
         x = cell_x + horizontal_inset;
         y = cell_y + vertical_inset;
-        if (x > 32767u)
-        {
-            x = 32767u;
-        }
-        if (y > 32767u)
-        {
-            y = 32767u;
-        }
+        x = lh_math_min(x, lh_cast_static(lh_u32_t, LH_S16_T_MAX));
+        y = lh_math_min(y, lh_cast_static(lh_u32_t, LH_S16_T_MAX));
         lh_ui_rect_set(&output, (lh_s16_t)x, (lh_s16_t)y, (lh_u16_t)width, (lh_u16_t)height);
         lh_ui_object_set_layout_bounds((lh_ui_object_t *)child, &output);
 

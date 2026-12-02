@@ -42,9 +42,6 @@ lh_ui_slider_is_vertical(const lh_ui_slider_t *self);
 lh_bool_t
 lh_ui_slider_is_dragging(const lh_ui_slider_t *self);
 
-void
-lh_ui_slider_set_step(lh_ui_slider_t *self, lh_u16_t step);
-
 /**
  * @brief The size of a slider's thumb along its axis for a track @p cross_extent
  *        thick: at most 8 pixels, 0 for no thickness.
@@ -86,14 +83,33 @@ lh_ui_slider_set_drag_pointer_id(lh_ui_slider_t *self, lh_u8_t drag_pointer_id);
 void
 lh_ui_slider_set_dragging(lh_ui_slider_t *self, lh_bool_t dragging);
 
+/** @brief Store @p value as the value of the slider. @param self Not ::lh_null. */
 void
 lh_ui_slider_set_value(lh_ui_slider_t *self, lh_u16_t value);
 
+/** @brief Store @p step as the step of the slider. @param self Not ::lh_null. */
+void
+lh_ui_slider_set_step(lh_ui_slider_t *self, lh_u16_t step);
+
+/** @brief Store @p changed as the changed of the slider. @param self Not ::lh_null. */
+void
+lh_ui_slider_set_changed(lh_ui_slider_t *self, lh_ui_slider_changed_cb changed);
+
+/** @brief Store @p vertical as the vertical of the slider. @param self Not ::lh_null. */
 void
 lh_ui_slider_set_vertical(lh_ui_slider_t *self, lh_bool_t vertical);
 
 void
-lh_ui_slider_set_changed(lh_ui_slider_t *self, lh_ui_slider_changed_cb callback, void *context);
+lh_ui_slider_set_step_v(lh_ui_slider_t *self, lh_u16_t step);
+
+void
+lh_ui_slider_change_value(lh_ui_slider_t *self, lh_u16_t value);
+
+void
+lh_ui_slider_change_vertical(lh_ui_slider_t *self, lh_bool_t vertical);
+
+void
+lh_ui_slider_bind_changed(lh_ui_slider_t *self, lh_ui_slider_changed_cb callback, void *context);
 
 void
 lh_ui_slider_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,

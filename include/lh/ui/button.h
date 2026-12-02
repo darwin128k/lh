@@ -88,7 +88,7 @@ lh_ui_button_activate_object(lh_ui_object_t *object);
 
 /** @brief Replace the borrowed label text. */
 void
-lh_ui_button_set_text(lh_ui_button_t *self, const char *text, lh_u16_t length);
+lh_ui_button_change_text(lh_ui_button_t *self, const char *text, lh_u16_t length);
 
 /** @brief Bind a borrowed activation callback and context; either may be null. */
 void

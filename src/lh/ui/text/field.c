@@ -3,6 +3,8 @@
 #include <lh/ui/text/field.h>
 
 #include <lh/core/str/utf8.h>
+#include <lh/core/math.h>
+#include <lh/core/util/interval.h>
 
 lh_bool_t
 lh_ui_text_field_is_printable_utf8(const char *text, lh_u16_t length)
@@ -151,7 +153,7 @@ lh_ui_text_field_try_init(lh_ui_text_field_t *self, const lh_ui_rect_t *bounds, 
     }
     lh_ui_object_init(lh_ui_text_field_get_object_mut(self), bounds);
     lh_ui_object_set_class(lh_ui_text_field_get_object_mut(self), &lh_ui_text_field_class);
-    lh_ui_object_set_style(lh_ui_text_field_get_object_mut(self), style);
+    lh_ui_object_change_style(lh_ui_text_field_get_object_mut(self), style);
     lh_ui_object_set_focusable(lh_ui_text_field_get_object_mut(self), lh_bool_true);
     lh_ui_text_field_set_buffer(self, buffer);
     lh_ui_text_field_set_capacity(self, capacity);
@@ -266,7 +268,7 @@ lh_ui_text_field_measure(lh_ui_text_field_t *self, lh_ui_painter_t *painter)
     if (style == lh_null ||
         !lh_ui_painter_try_measure_text(painter, lh_ui_text_field_get_text(self),
                                         lh_ui_text_field_get_length(self),
-                                        lh_ui_style_get_font(style), &width, &height))
+                                        lh_ui_style_resolve_font(style), &width, &height))
     {
         return lh_bool_false;
     }
@@ -277,7 +279,7 @@ lh_ui_text_field_measure(lh_ui_text_field_t *self, lh_ui_painter_t *painter)
     {
         measured_width = (lh_u32_t)height + left + right;
     }
-    if (measured_width > 65535u || measured_height > 65535u)
+    if (measured_width > LH_U16_T_MAX || measured_height > LH_U16_T_MAX)
     {
         return lh_bool_false;
     }
@@ -404,7 +406,7 @@ lh_ui_text_field_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
     state = lh_ui_object_get_style_state(object, focused);
     lh_ui_style_get_colors(style, state, &foreground, &background);
     lh_ui_style_get_padding(style, &top, &right, &bottom, &left);
-    font = lh_ui_style_get_font(style);
+    font = lh_ui_style_resolve_font(style);
     if (focused &&
         !lh_ui_painter_try_measure_text(painter, "_", 1, font, &caret_width, &line_height))
     {
@@ -422,22 +424,8 @@ lh_ui_text_field_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                          : 0;
     content_x = (lh_s32_t)lh_ui_rect_get_x(bounds) + left;
     content_y = (lh_s32_t)lh_ui_rect_get_y(bounds) + top;
-    if (content_x > 32767L)
-    {
-        content_x = 32767L;
-    }
-    if (content_x < -32768L)
-    {
-        content_x = -32768L;
-    }
-    if (content_y > 32767L)
-    {
-        content_y = 32767L;
-    }
-    if (content_y < -32768L)
-    {
-        content_y = -32768L;
-    }
+    content_x = lh_math_clamp(content_x, LH_S16_T_MIN, LH_S16_T_MAX);
+    content_y = lh_math_clamp(content_y, LH_S16_T_MIN, LH_S16_T_MAX);
     lh_ui_rect_set(&content, (lh_s16_t)content_x, (lh_s16_t)content_y, content_width,
                    content_height);
     if (focused)
@@ -463,8 +451,8 @@ lh_ui_text_field_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
     {
         caret_x = content_x;
     }
-    if (caret_x < -32768L || caret_x > 32767L || caret_x >= content_x + content_width ||
-        content_height == 0)
+    if (!lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, caret_x) ||
+        caret_x >= content_x + content_width || content_height == 0)
     {
         return;
     }

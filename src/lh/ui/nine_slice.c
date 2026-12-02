@@ -191,7 +191,7 @@ lh_ui_nine_slice_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
 
     for (lh_u8_t row = 0; row < 3; ++row)
     {
-        if (rows[row] == 0 || y[row] > 32767L)
+        if (rows[row] == 0 || y[row] > LH_S16_T_MAX)
         {
             continue;
         }
@@ -200,7 +200,8 @@ lh_ui_nine_slice_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
             lh_u8_t part = (lh_u8_t)(row * 3u + column);
             lh_u16_t image = lh_ui_nine_slice_get_image(self, (lh_ui_nine_slice_part_t)part);
             lh_ui_rect_t patch;
-            if (columns[column] == 0 || image == LH_UI_NINE_SLICE_NO_IMAGE || x[column] > 32767L)
+            if (columns[column] == 0 || image == LH_UI_NINE_SLICE_NO_IMAGE ||
+                x[column] > LH_S16_T_MAX)
             {
                 continue;
             }

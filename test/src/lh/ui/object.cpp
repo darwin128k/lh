@@ -32,11 +32,11 @@ TEST(lh_ui_object, baseline_is_an_optional_layout_property)
     lh_ui_object_init(&object, &bounds);
     lh_ui_object_clear_layout_dirty(&object);
 
-    lh_ui_object_set_baseline(&object, 7);
+    lh_ui_object_change_baseline(&object, 7);
 
     EXPECT_EQ(lh_ui_object_get_baseline(&object), 7);
     EXPECT_TRUE(lh_ui_object_is_layout_dirty(&object));
-    lh_ui_object_set_baseline(&object, LH_UI_OBJECT_NO_BASELINE);
+    lh_ui_object_change_baseline(&object, LH_UI_OBJECT_NO_BASELINE);
     EXPECT_EQ(lh_ui_object_get_baseline(&object), LH_UI_OBJECT_NO_BASELINE);
 }
 
@@ -150,7 +150,7 @@ TEST(lh_ui_object, unchanged_layout_bounds_do_not_create_damage)
     lh_ui_rect_set(&viewport, 0, 0, 64, 48);
     lh_ui_object_init(&object, &bounds);
     lh_ui_damage_init(&damage, rectangles, 4, &viewport);
-    lh_ui_object_set_damage(&object, &damage);
+    lh_ui_object_change_damage(&object, &damage);
     lh_ui_damage_clear(&damage);
 
     lh_ui_object_set_layout_bounds(&object, &bounds);
@@ -174,7 +174,7 @@ TEST(lh_ui_object, paint_outsets_damage_old_and_new_visual_bounds)
     lh_ui_object_init(&object, &object_bounds);
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, &object));
     lh_ui_damage_init(&damage, rectangles, 4, &viewport);
-    lh_ui_object_set_damage(&root, &damage);
+    lh_ui_object_change_damage(&root, &damage);
     lh_ui_damage_clear(&damage);
 
     lh_ui_object_set_paint_outsets(&object, 2, 3, 4, 1);

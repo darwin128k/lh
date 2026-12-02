@@ -56,16 +56,6 @@ lh_ui_slider_is_dragging(const lh_ui_slider_t *self)
     return self->dragging;
 }
 
-void
-lh_ui_slider_set_step(lh_ui_slider_t *self, lh_u16_t step)
-{
-    if (step == 0)
-    {
-        step = 1;
-    }
-    self->step = step;
-}
-
 lh_u16_t
 lh_ui_slider_get_thumb_extent(lh_u16_t cross_extent)
 {
@@ -127,6 +117,40 @@ lh_ui_slider_set_dragging(lh_ui_slider_t *self, lh_bool_t dragging)
 void
 lh_ui_slider_set_value(lh_ui_slider_t *self, lh_u16_t value)
 {
+    self->value = value;
+}
+
+void
+lh_ui_slider_set_step(lh_ui_slider_t *self, lh_u16_t step)
+{
+    self->step = step;
+}
+
+void
+lh_ui_slider_set_changed(lh_ui_slider_t *self, lh_ui_slider_changed_cb changed)
+{
+    self->changed = changed;
+}
+
+void
+lh_ui_slider_set_vertical(lh_ui_slider_t *self, lh_bool_t vertical)
+{
+    self->vertical = vertical;
+}
+
+void
+lh_ui_slider_set_step_v(lh_ui_slider_t *self, lh_u16_t step)
+{
+    if (step == 0)
+    {
+        step = 1;
+    }
+    lh_ui_slider_set_step(self, step);
+}
+
+void
+lh_ui_slider_change_value(lh_ui_slider_t *self, lh_u16_t value)
+{
     if (value < lh_ui_slider_get_minimum(self))
     {
         value = lh_ui_slider_get_minimum(self);
@@ -135,11 +159,11 @@ lh_ui_slider_set_value(lh_ui_slider_t *self, lh_u16_t value)
     {
         value = lh_ui_slider_get_maximum(self);
     }
-    if (self->value == value)
+    if (lh_ui_slider_get_value(self) == value)
     {
         return;
     }
-    self->value = value;
+    lh_ui_slider_set_value(self, value);
     lh_ui_object_invalidate(lh_ui_slider_get_object_mut(self));
     if (lh_ui_slider_get_changed(self) != lh_null)
     {
@@ -148,21 +172,21 @@ lh_ui_slider_set_value(lh_ui_slider_t *self, lh_u16_t value)
 }
 
 void
-lh_ui_slider_set_vertical(lh_ui_slider_t *self, lh_bool_t vertical)
+lh_ui_slider_change_vertical(lh_ui_slider_t *self, lh_bool_t vertical)
 {
     vertical = vertical ? lh_bool_true : lh_bool_false;
-    if (self->vertical == vertical)
+    if (lh_ui_slider_is_vertical(self) == vertical)
     {
         return;
     }
-    self->vertical = vertical;
+    lh_ui_slider_set_vertical(self, vertical);
     lh_ui_object_invalidate(lh_ui_slider_get_object_mut(self));
 }
 
 void
-lh_ui_slider_set_changed(lh_ui_slider_t *self, lh_ui_slider_changed_cb callback, void *context)
+lh_ui_slider_bind_changed(lh_ui_slider_t *self, lh_ui_slider_changed_cb callback, void *context)
 {
-    self->changed = callback;
+    lh_ui_slider_set_changed(self, callback);
     lh_ui_slider_set_context(self, context);
 }
 
@@ -247,16 +271,16 @@ lh_ui_slider_init(lh_ui_slider_t *self, const lh_ui_rect_t *bounds, const lh_ui_
 {
     lh_ui_object_init(lh_ui_slider_get_object_mut(self), bounds);
     lh_ui_object_set_class(lh_ui_slider_get_object_mut(self), &lh_ui_slider_class);
-    lh_ui_object_set_style(lh_ui_slider_get_object_mut(self), style);
+    lh_ui_object_change_style(lh_ui_slider_get_object_mut(self), style);
     lh_ui_object_set_focusable(lh_ui_slider_get_object_mut(self), lh_bool_true);
     lh_ui_slider_set_minimum(self, 0);
     lh_ui_slider_set_maximum(self, 100);
-    self->value = 0;
-    self->step = 1;
-    self->changed = lh_null;
+    lh_ui_slider_set_value(self, 0);
+    lh_ui_slider_set_step(self, 1);
+    lh_ui_slider_set_changed(self, lh_null);
     lh_ui_slider_set_context(self, lh_null);
     lh_ui_slider_set_drag_pointer_id(self, 0);
-    self->vertical = lh_bool_false;
+    lh_ui_slider_set_vertical(self, lh_bool_false);
     lh_ui_slider_set_dragging(self, lh_bool_false);
 }
 
@@ -285,7 +309,7 @@ lh_ui_slider_set_range(lh_ui_slider_t *self, lh_u16_t minimum, lh_u16_t maximum)
     {
         lh_ui_object_invalidate(lh_ui_slider_get_object_mut(self));
     }
-    lh_ui_slider_set_value(self, old_value);
+    lh_ui_slider_change_value(self, old_value);
 }
 
 lh_bool_t
@@ -329,7 +353,7 @@ lh_ui_slider_try_step(lh_ui_object_t *object, lh_u8_t direction)
                     ? value - lh_ui_slider_get_step(self)
                     : lh_ui_slider_get_minimum(self);
     }
-    lh_ui_slider_set_value(self, (lh_u16_t)value);
+    lh_ui_slider_change_value(self, (lh_u16_t)value);
     return lh_bool_true;
 }
 
@@ -372,7 +396,7 @@ lh_ui_slider_set_from_pointer(lh_ui_scene_t *scene, lh_ui_slider_t *self, lh_s16
         value = lh_ui_slider_get_minimum(self) +
                 (range == 0 ? 0 : (offset * range + travel / 2) / travel);
     }
-    lh_ui_slider_set_value(self, (lh_u16_t)value);
+    lh_ui_slider_change_value(self, (lh_u16_t)value);
 }
 
 lh_ui_object_t *

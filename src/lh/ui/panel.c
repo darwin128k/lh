@@ -100,7 +100,7 @@ lh_ui_panel_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
         lh_s32_t shadow_y = (lh_s32_t)y + lh_ui_panel_get_shadow_y(self);
         width -= lh_ui_panel_get_shadow_x(self);
         height -= lh_ui_panel_get_shadow_y(self);
-        if (shadow_x <= 32767L && shadow_y <= 32767L)
+        if (shadow_x <= LH_S16_T_MAX && shadow_y <= LH_S16_T_MAX)
         {
             lh_ui_rect_t shadow;
             lh_ui_rect_set(&shadow, (lh_s16_t)shadow_x, (lh_s16_t)shadow_y, width, height);

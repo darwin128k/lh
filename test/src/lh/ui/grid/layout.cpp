@@ -52,7 +52,7 @@ TEST(lh_ui_grid_layout, aligns_and_stretches_children_with_constraints)
     lh_ui_grid_layout_set_alignment(&grid, LH_UI_LAYOUT_ALIGN_STRETCH, LH_UI_LAYOUT_ALIGN_CENTER);
     lh_ui_object_init(&child, &child_bounds);
     lh_ui_layout_constraints_init(&constraints, 12, 0, 15, 20, 0);
-    lh_ui_object_set_layout_constraints(&child, &constraints);
+    lh_ui_object_change_layout_constraints(&child, &constraints);
     ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object_mut(&grid), &child));
 
     lh_ui_grid_layout_apply(&grid);

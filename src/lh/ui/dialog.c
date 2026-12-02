@@ -107,20 +107,20 @@ lh_ui_dialog_set_open(lh_ui_dialog_t *self, lh_bool_t open)
     self->open = open;
 }
 
-lh_ui_window_t *
-lh_ui_dialog_get_window(lh_ui_dialog_t *self)
+void
+lh_ui_dialog_set_backdrop(lh_ui_dialog_t *self, lh_u32_t backdrop)
 {
-    return lh_ui_dialog_get_window_mut(self);
+    self->backdrop = backdrop;
 }
 
 void
-lh_ui_dialog_set_backdrop(lh_ui_dialog_t *self, lh_u32_t rgba)
+lh_ui_dialog_change_backdrop(lh_ui_dialog_t *self, lh_u32_t rgba)
 {
-    if (self->backdrop == rgba)
+    if (lh_ui_dialog_get_backdrop(self) == rgba)
     {
         return;
     }
-    self->backdrop = rgba;
+    lh_ui_dialog_set_backdrop(self, rgba);
     lh_ui_object_invalidate(lh_ui_dialog_get_object_mut(self));
 }
 
@@ -151,7 +151,7 @@ lh_ui_dialog_try_open(lh_ui_dialog_t *self, lh_ui_scene_t *scene)
     lh_ui_dialog_set_open(self, lh_bool_true);
     if (!lh_ui_scene_try_focus_next(scene))
     {
-        lh_ui_scene_set_focused(scene, lh_null);
+        lh_ui_scene_change_focused(scene, lh_null);
     }
     return lh_bool_true;
 }
@@ -171,7 +171,7 @@ lh_ui_dialog_try_close(lh_ui_dialog_t *self, lh_ui_scene_t *scene)
 
     scope = lh_ui_dialog_get_previous_focus_scope(self);
     focus = lh_ui_dialog_get_previous_focus(self);
-    lh_ui_scene_set_focused(scene, lh_null);
+    lh_ui_scene_change_focused(scene, lh_null);
     lh_ui_object_set_visible(lh_ui_dialog_get_object_mut(self), lh_bool_false);
     if (scope != lh_null &&
         (!lh_ui_scene_contains(scene, scope) || !lh_ui_scene_is_enabled_chain(scope)))
@@ -248,7 +248,7 @@ lh_ui_dialog_init(lh_ui_dialog_t *self, const lh_ui_rect_t *bounds, lh_u16_t win
     lh_ui_dialog_set_previous_focus_scope(self, lh_null);
     lh_ui_dialog_set_window_width(self, window_width);
     lh_ui_dialog_set_window_height(self, window_height);
-    self->backdrop = backdrop;
+    lh_ui_dialog_set_backdrop(self, backdrop);
     lh_ui_dialog_set_open(self, lh_bool_false);
     lh_ui_object_set_class(lh_ui_dialog_get_object_mut(self), &lh_ui_dialog_class);
     lh_ui_object_set_visible(lh_ui_dialog_get_object_mut(self), lh_bool_false);

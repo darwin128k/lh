@@ -106,7 +106,7 @@ TEST(lh_ui_canvas, replacing_draw_callback_invalidates_its_bounds)
     lh_ui_scene_set_damage(&scene, &damage);
     lh_ui_damage_clear(&damage);
 
-    lh_ui_canvas_set_draw(&canvas, nullptr, nullptr);
+    lh_ui_canvas_change_draw(&canvas, nullptr, nullptr);
 
     ASSERT_EQ(lh_ui_damage_get_size(&damage), 1);
     const lh_ui_rect_t *dirty = lh_ui_damage_get_rectangle(&damage, 0);

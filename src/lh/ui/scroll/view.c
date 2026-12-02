@@ -2,6 +2,7 @@
 #include <lh/ui/scroll/view.h>
 
 #include <lh/core/util/addr.h>
+#include <lh/core/math.h>
 
 lh_u16_t
 lh_ui_scroll_view_get_content_extent(const lh_ui_scroll_view_t *self)
@@ -105,6 +106,12 @@ lh_ui_scroll_view_get_pointer_dragging_mut(lh_ui_scroll_view_t *self)
     return self->pointer_dragging;
 }
 
+void
+lh_ui_scroll_view_set_content_extent(lh_ui_scroll_view_t *self, lh_u16_t content_extent)
+{
+    self->content_extent = content_extent;
+}
+
 lh_u8_t
 lh_ui_scroll_view_get_pointer_slot(const lh_ui_scroll_view_t *self, lh_u8_t pointer_id)
 {
@@ -183,7 +190,7 @@ lh_ui_scroll_view_get_padding(const lh_ui_scroll_view_t *self, lh_u16_t *top, lh
 void
 lh_ui_scroll_view_set_gap(lh_ui_scroll_view_t *self, lh_u16_t gap)
 {
-    lh_ui_linear_layout_set_gap(lh_ui_scroll_view_get_layout_mut(self), gap);
+    lh_ui_linear_layout_change_gap(lh_ui_scroll_view_get_layout_mut(self), gap);
 }
 
 void
@@ -210,7 +217,7 @@ lh_ui_scroll_view_sync_children_offset(lh_ui_scroll_view_t *self)
 {
     lh_s16_t offset = (lh_s16_t)(0 - (lh_s32_t)lh_ui_scroll_view_get_offset(self));
     lh_ui_object_t *object = lh_ui_scroll_view_get_object_mut(self);
-    lh_ui_object_set_children_offset(
+    lh_ui_object_change_children_offset(
         object, offset, (lh_bool_t)(lh_ui_scroll_view_get_direction(self) == LH_UI_LAYOUT_ROW));
 }
 
@@ -235,10 +242,7 @@ lh_ui_scroll_view_get_max_offset(const lh_ui_scroll_view_t *self)
     {
         return 0;
     }
-    if (maximum > 32767L)
-    {
-        maximum = 32767L;
-    }
+    maximum = lh_math_min(maximum, LH_S16_T_MAX);
     return (lh_u16_t)maximum;
 }
 
@@ -257,7 +261,7 @@ lh_ui_scroll_view_init(lh_ui_scroll_view_t *self, const lh_ui_rect_t *bounds, lh
     lh_ui_linear_layout_init(lh_ui_scroll_view_get_layout_mut(self), bounds, LH_UI_LAYOUT_COLUMN,
                              gap);
     lh_ui_scroll_view_set_scroll_offset(self, 0);
-    self->content_extent = 0;
+    lh_ui_scroll_view_set_content_extent(self, 0);
     for (lh_u8_t i = 0; i < LH_UI_SCENE_POINTER_CAPACITY; ++i)
     {
         lh_ui_scroll_view_get_pointer_start_x_mut(self)[i] = 0;
@@ -267,8 +271,8 @@ lh_ui_scroll_view_init(lh_ui_scroll_view_t *self, const lh_ui_rect_t *bounds, lh
         lh_ui_scroll_view_get_pointer_active_mut(self)[i] = lh_bool_false;
         lh_ui_scroll_view_get_pointer_dragging_mut(self)[i] = lh_bool_false;
     }
-    lh_ui_linear_layout_set_alignment(lh_ui_scroll_view_get_layout_mut(self),
-                                      LH_UI_LAYOUT_ALIGN_STRETCH);
+    lh_ui_linear_layout_change_alignment(lh_ui_scroll_view_get_layout_mut(self),
+                                         LH_UI_LAYOUT_ALIGN_STRETCH);
     lh_ui_object_set_class(lh_ui_scroll_view_get_object_mut(self), &lh_ui_scroll_view_class);
 }
 
@@ -329,7 +333,8 @@ lh_ui_scroll_view_apply(lh_ui_scroll_view_t *self)
         }
         has_child = lh_bool_true;
     }
-    self->content_extent = (lh_u16_t)(content_end > 65535L ? 65535L : content_end);
+    lh_ui_scroll_view_set_content_extent(
+        self, (lh_u16_t)(content_end > LH_U16_T_MAX ? LH_U16_T_MAX : content_end));
 
     {
         lh_u16_t maximum = lh_ui_scroll_view_get_max_offset(self);
@@ -342,10 +347,10 @@ lh_ui_scroll_view_apply(lh_ui_scroll_view_t *self)
 }
 
 void
-lh_ui_scroll_view_set_content_extent(lh_ui_scroll_view_t *self, lh_u16_t extent)
+lh_ui_scroll_view_change_content_extent(lh_ui_scroll_view_t *self, lh_u16_t extent)
 {
     lh_u16_t maximum;
-    self->content_extent = extent;
+    lh_ui_scroll_view_set_content_extent(self, extent);
     maximum = lh_ui_scroll_view_get_max_offset(self);
     if (lh_ui_scroll_view_get_offset(self) > maximum)
     {
@@ -445,10 +450,7 @@ lh_ui_scroll_view_ensure_visible(lh_ui_scroll_view_t *self, const lh_ui_object_t
     {
         offset = 0;
     }
-    if (offset > 32767L)
-    {
-        offset = 32767L;
-    }
+    offset = lh_math_min(offset, LH_S16_T_MAX);
     {
         lh_u16_t maximum = lh_ui_scroll_view_get_max_offset(self);
         if (offset > maximum)
@@ -482,13 +484,13 @@ void
 lh_ui_scroll_view_apply_with_extent(lh_ui_scroll_view_t *self, lh_u16_t extent)
 {
     lh_ui_linear_layout_apply(lh_ui_scroll_view_get_layout_mut(self));
-    lh_ui_scroll_view_set_content_extent(self, extent);
+    lh_ui_scroll_view_change_content_extent(self, extent);
 }
 
 void
 lh_ui_scroll_view_set_direction(lh_ui_scroll_view_t *self, lh_ui_layout_direction_t direction)
 {
-    lh_ui_linear_layout_set_direction(lh_ui_scroll_view_get_layout_mut(self), direction);
+    lh_ui_linear_layout_change_direction(lh_ui_scroll_view_get_layout_mut(self), direction);
     lh_ui_scroll_view_set_scroll_offset(self, 0);
     lh_ui_scroll_view_apply(self);
 }
@@ -562,14 +564,7 @@ lh_ui_scroll_view_try_handle_pointer(lh_ui_scroll_view_t *self, lh_ui_scene_t *s
         if (lh_ui_scroll_view_get_pointer_dragging(self)[slot])
         {
             delta = (lh_s32_t)lh_ui_scroll_view_get_pointer_last_position(self)[slot] - position;
-            if (delta < -32768L)
-            {
-                delta = -32768L;
-            }
-            if (delta > 32767L)
-            {
-                delta = 32767L;
-            }
+            delta = lh_math_clamp(delta, LH_S16_T_MIN, LH_S16_T_MAX);
             lh_ui_scroll_view_scroll_by(self, (lh_s16_t)delta);
             lh_ui_scroll_view_get_pointer_last_position_mut(self)[slot] = position;
         }

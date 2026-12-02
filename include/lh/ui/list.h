@@ -22,7 +22,7 @@ typedef struct lh_ui_list
 } lh_ui_list_t;
 
 /** @brief Sentinel returned for a row that is not currently bound to an item. */
-#define LH_UI_LIST_NO_ITEM 65535u
+#define LH_UI_LIST_NO_ITEM LH_U16_T_MAX
 
 LH_COMPILER_EXTERN_C_BEGIN
 

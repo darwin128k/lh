@@ -5,6 +5,7 @@
 #include <lh/core/size.h>
 #include <lh/core/util/addr.h>
 #include <lh/ui/scene/paint/clip.h>
+#include <lh/core/util/interval.h>
 
 const lh_ui_object_t *
 lh_ui_scene_get_root(const lh_ui_scene_t *self)
@@ -70,47 +71,6 @@ void
 lh_ui_scene_set_theme_ref(lh_ui_scene_t *self, const lh_ui_theme_t *theme)
 {
     self->theme_ref = theme;
-}
-
-void
-lh_ui_scene_set_navigation_mode(lh_ui_scene_t *self, lh_ui_scene_navigation_mode_t mode)
-{
-    if (mode == LH_UI_SCENE_NAVIGATION_TREE || mode == LH_UI_SCENE_NAVIGATION_SPATIAL)
-    {
-        self->navigation_mode = (lh_u8_t)mode;
-    }
-}
-
-void
-lh_ui_scene_set_focused(lh_ui_scene_t *self, lh_ui_object_t *object)
-{
-    lh_ui_object_t *current;
-    const lh_ui_object_class_t *class;
-    lh_ui_object_focus_child_cb focus_child;
-
-    if (self->focused == object)
-    {
-        return;
-    }
-    if (self->focused != lh_null)
-    {
-        lh_ui_object_invalidate(self->focused);
-    }
-    self->focused = object;
-    if (self->focused != lh_null)
-    {
-        lh_ui_object_invalidate(self->focused);
-    }
-    for (current = object; current != lh_null;
-         current = (lh_ui_object_t *)lh_ui_object_get_parent(current))
-    {
-        class = lh_ui_object_get_class(current);
-        focus_child = class == lh_null ? lh_null : lh_ui_object_class_get_focus_child(class);
-        if (focus_child != lh_null)
-        {
-            focus_child(current, object);
-        }
-    }
 }
 
 lh_bool_t
@@ -348,6 +308,71 @@ lh_ui_scene_set_repeat_counter(lh_ui_scene_t *self, lh_u8_t repeat_counter)
     self->repeat_counter = repeat_counter;
 }
 
+void
+lh_ui_scene_set_paint_dispatch(lh_ui_scene_t *self, lh_ui_scene_paint_dispatch_cb paint_dispatch)
+{
+    self->paint_dispatch = paint_dispatch;
+}
+
+void
+lh_ui_scene_set_focused(lh_ui_scene_t *self, lh_ui_object_t *focused)
+{
+    self->focused = focused;
+}
+
+void
+lh_ui_scene_set_hovered(lh_ui_scene_t *self, lh_ui_object_t *hovered)
+{
+    self->hovered = hovered;
+}
+
+void
+lh_ui_scene_set_navigation_mode(lh_ui_scene_t *self, lh_u8_t navigation_mode)
+{
+    self->navigation_mode = navigation_mode;
+}
+
+void
+lh_ui_scene_set_navigation_mode_v(lh_ui_scene_t *self, lh_ui_scene_navigation_mode_t mode)
+{
+    if (mode == LH_UI_SCENE_NAVIGATION_TREE || mode == LH_UI_SCENE_NAVIGATION_SPATIAL)
+    {
+        lh_ui_scene_set_navigation_mode(self, (lh_u8_t)mode);
+    }
+}
+
+void
+lh_ui_scene_change_focused(lh_ui_scene_t *self, lh_ui_object_t *object)
+{
+    lh_ui_object_t *current;
+    const lh_ui_object_class_t *class;
+    lh_ui_object_focus_child_cb focus_child;
+
+    if (lh_ui_scene_get_focused(self) == object)
+    {
+        return;
+    }
+    if (lh_ui_scene_get_focused(self) != lh_null)
+    {
+        lh_ui_object_invalidate(lh_ui_scene_get_focused(self));
+    }
+    lh_ui_scene_set_focused(self, object);
+    if (lh_ui_scene_get_focused(self) != lh_null)
+    {
+        lh_ui_object_invalidate(lh_ui_scene_get_focused(self));
+    }
+    for (current = object; current != lh_null;
+         current = (lh_ui_object_t *)lh_ui_object_get_parent(current))
+    {
+        class = lh_ui_object_get_class(current);
+        focus_child = class == lh_null ? lh_null : lh_ui_object_class_get_focus_child(class);
+        if (focus_child != lh_null)
+        {
+            focus_child(current, object);
+        }
+    }
+}
+
 const lh_ui_theme_t *
 lh_ui_scene_get_theme(const lh_ui_scene_t *self)
 {
@@ -355,17 +380,17 @@ lh_ui_scene_get_theme(const lh_ui_scene_t *self)
 }
 
 void
-lh_ui_scene_set_paint_dispatch(lh_ui_scene_t *self, lh_ui_scene_paint_dispatch_cb dispatch,
-                               void *context)
+lh_ui_scene_bind_paint_dispatch(lh_ui_scene_t *self, lh_ui_scene_paint_dispatch_cb dispatch,
+                                void *context)
 {
-    self->paint_dispatch = dispatch;
+    lh_ui_scene_set_paint_dispatch(self, dispatch);
     lh_ui_scene_set_paint_dispatch_context(self, dispatch == lh_null ? lh_null : context);
 }
 
 void
 lh_ui_scene_set_damage(lh_ui_scene_t *self, lh_ui_damage_t *damage)
 {
-    lh_ui_object_set_damage(lh_ui_scene_get_root_mut(self), damage);
+    lh_ui_object_change_damage(lh_ui_scene_get_root_mut(self), damage);
 }
 
 lh_bool_t
@@ -421,7 +446,8 @@ lh_ui_scene_try_get_absolute_bounds(const lh_ui_scene_t *self, const lh_ui_objec
         y += lh_ui_rect_get_y(local);
         if (current == lh_ui_scene_get_root(self))
         {
-            if (x < -32768L || x > 32767L || y < -32768L || y > 32767L)
+            if (!lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, x) ||
+                !lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, y))
             {
                 return lh_bool_false;
             }
@@ -483,8 +509,8 @@ lh_ui_scene_try_get_visual_clip(const lh_ui_scene_t *self, const lh_ui_object_t 
         lh_s16_t offset_y = lh_ui_object_get_children_offset_y(parent);
         relative_x -= (lh_s32_t)lh_ui_rect_get_x(local) + offset_x;
         relative_y -= (lh_s32_t)lh_ui_rect_get_y(local) + offset_y;
-        if (relative_x < -32768L || relative_x > 32767L || relative_y < -32768L ||
-            relative_y > 32767L)
+        if (!lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, relative_x) ||
+            !lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, relative_y))
         {
             return lh_bool_false;
         }
@@ -501,7 +527,8 @@ lh_ui_scene_try_get_visual_clip(const lh_ui_scene_t *self, const lh_ui_object_t 
         y += (lh_s32_t)lh_ui_rect_get_y(local) + offset_y;
     }
 
-    if (x < -32768L || x > 32767L || y < -32768L || y > 32767L)
+    if (!lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, x) ||
+        !lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, y))
     {
         return lh_bool_false;
     }
@@ -511,7 +538,8 @@ lh_ui_scene_try_get_visual_clip(const lh_ui_scene_t *self, const lh_ui_object_t 
 
     x += lh_ui_rect_get_x(clip);
     y += lh_ui_rect_get_y(clip);
-    if (x < -32768L || x > 32767L || y < -32768L || y > 32767L)
+    if (!lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, x) ||
+        !lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, y))
     {
         return lh_bool_false;
     }
@@ -566,9 +594,9 @@ lh_ui_scene_init(lh_ui_scene_t *self, lh_ui_object_t *root)
     lh_ui_scene_set_root(self, root);
     lh_ui_scene_set_theme_ref(self, lh_null);
     lh_ui_object_invalidate_layout(root);
-    lh_ui_scene_set_paint_dispatch(self, lh_null, lh_null);
-    self->focused = lh_null;
-    self->hovered = lh_null;
+    lh_ui_scene_bind_paint_dispatch(self, lh_null, lh_null);
+    lh_ui_scene_set_focused(self, lh_null);
+    lh_ui_scene_set_hovered(self, lh_null);
     lh_ui_scene_set_focus_scope(self, lh_null);
     lh_ui_scene_set_hovered_pointer_id(self, 0);
     lh_ui_scene_set_has_hovered_pointer(self, lh_bool_false);
@@ -582,8 +610,8 @@ lh_ui_scene_init(lh_ui_scene_t *self, lh_ui_object_t *root)
     }
     lh_ui_scene_set_repeat_action(self, 0);
     lh_ui_scene_set_repeat_counter(self, 0);
-    self->navigation_mode = LH_UI_SCENE_NAVIGATION_TREE;
-    lh_ui_object_set_damage(root, lh_null);
+    lh_ui_scene_set_navigation_mode(self, LH_UI_SCENE_NAVIGATION_TREE);
+    lh_ui_object_change_damage(root, lh_null);
 }
 
 lh_bool_t
@@ -662,7 +690,7 @@ lh_ui_scene_try_set_focus_scope(lh_ui_scene_t *self, lh_ui_object_t *scope)
     if (lh_ui_scene_get_focused(self) != lh_null &&
         !lh_ui_scene_is_eligible(self, lh_ui_scene_get_focused(self)))
     {
-        lh_ui_scene_set_focused(self, lh_null);
+        lh_ui_scene_change_focused(self, lh_null);
     }
     return lh_bool_true;
 }
@@ -672,14 +700,14 @@ lh_ui_scene_try_set_focus(lh_ui_scene_t *self, lh_ui_object_t *object)
 {
     if (object == lh_null)
     {
-        lh_ui_scene_set_focused(self, lh_null);
+        lh_ui_scene_change_focused(self, lh_null);
         return lh_bool_true;
     }
     if (!lh_ui_scene_is_eligible(self, object))
     {
         return lh_bool_false;
     }
-    lh_ui_scene_set_focused(self, object);
+    lh_ui_scene_change_focused(self, object);
     return lh_bool_true;
 }
 
@@ -710,7 +738,7 @@ lh_ui_scene_try_traverse_focus(lh_ui_scene_t *self, lh_bool_t forward)
     }
     if (start == lh_null)
     {
-        lh_ui_scene_set_focused(self, lh_null);
+        lh_ui_scene_change_focused(self, lh_null);
         return lh_bool_false;
     }
 
@@ -727,7 +755,7 @@ lh_ui_scene_try_traverse_focus(lh_ui_scene_t *self, lh_bool_t forward)
         }
         if (lh_ui_scene_is_eligible(self, current))
         {
-            lh_ui_scene_set_focused(self, (lh_ui_object_t *)current);
+            lh_ui_scene_change_focused(self, (lh_ui_object_t *)current);
             return lh_bool_true;
         }
         current = forward ? lh_ui_scene_next_depth_first(lh_ui_scene_get_root(self), current)
@@ -740,7 +768,7 @@ lh_ui_scene_try_traverse_focus(lh_ui_scene_t *self, lh_bool_t forward)
         }
     } while (current != start);
 
-    lh_ui_scene_set_focused(self, lh_null);
+    lh_ui_scene_change_focused(self, lh_null);
     return lh_bool_false;
 }
 
@@ -816,8 +844,9 @@ lh_ui_scene_paint_region(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
                     {
                         lh_s32_t visual_x = (lh_s32_t)x + lh_ui_rect_get_x(&local_visual);
                         lh_s32_t visual_y = (lh_s32_t)y + lh_ui_rect_get_y(&local_visual);
-                        if (visual_x >= -32768L && visual_x <= 32767L && visual_y >= -32768L &&
-                            visual_y <= 32767L)
+                        if (lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX,
+                                                              visual_x) &&
+                            lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, visual_y))
                         {
                             lh_ui_rect_t visual;
                             lh_ui_rect_set(&visual, (lh_s16_t)visual_x, (lh_s16_t)visual_y,
@@ -935,7 +964,7 @@ lh_ui_scene_try_remove_child(lh_ui_scene_t *self, lh_ui_object_t *parent, lh_ui_
     if (lh_ui_scene_get_focused(self) != lh_null &&
         lh_ui_scene_is_in_subtree(child, lh_ui_scene_get_focused(self)))
     {
-        lh_ui_scene_set_focused(self, lh_null);
+        lh_ui_scene_change_focused(self, lh_null);
     }
     if (lh_ui_scene_get_focus_scope(self) != lh_null &&
         lh_ui_scene_is_in_subtree(child, lh_ui_scene_get_focus_scope(self)))
@@ -946,7 +975,7 @@ lh_ui_scene_try_remove_child(lh_ui_scene_t *self, lh_ui_object_t *parent, lh_ui_
         lh_ui_scene_is_in_subtree(child, lh_ui_scene_get_hovered(self)))
     {
         lh_ui_object_set_hovered(lh_ui_scene_get_hovered_mut(self), lh_bool_false);
-        self->hovered = lh_null;
+        lh_ui_scene_set_hovered(self, lh_null);
         lh_ui_scene_set_has_hovered_pointer(self, lh_bool_false);
     }
     return lh_ui_object_try_remove_child(parent, child);

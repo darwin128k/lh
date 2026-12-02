@@ -3,6 +3,8 @@
 #include <lh/ui/object.h>
 
 #include <lh/core/util/addr.h>
+#include <lh/core/math.h>
+#include <lh/core/util/interval.h>
 
 #define LH_UI_OBJECT_STATE_LAYOUT_DIRTY ((lh_u8_t)1u)
 #define LH_UI_OBJECT_STATE_LOCAL_STYLE ((lh_u8_t)2u)
@@ -15,7 +17,8 @@ lh_ui_object_mark_local_paint_bounds(lh_ui_damage_t *damage, const lh_ui_rect_t 
     lh_s32_t y = origin_y + lh_ui_rect_get_y(local_bounds);
     lh_ui_rect_t absolute;
 
-    if (x < -32768L || x > 32767L || y < -32768L || y > 32767L)
+    if (!lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, x) ||
+        !lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, y))
     {
         return;
     }
@@ -246,6 +249,43 @@ lh_ui_object_set_paint_outset_left(lh_ui_object_t *self, lh_u8_t paint_outset_le
     self->paint_outset_left = paint_outset_left;
 }
 
+void
+lh_ui_object_set_style(lh_ui_object_t *self, const lh_ui_style_t *style)
+{
+    self->style = style;
+}
+
+void
+lh_ui_object_set_layout_constraints(lh_ui_object_t *self,
+                                    const lh_ui_layout_constraints_t *layout_constraints)
+{
+    self->layout_constraints = layout_constraints;
+}
+
+void
+lh_ui_object_set_baseline(lh_ui_object_t *self, lh_u16_t baseline)
+{
+    self->baseline = baseline;
+}
+
+void
+lh_ui_object_set_layout_grow(lh_ui_object_t *self, lh_u8_t layout_grow)
+{
+    self->layout_grow = layout_grow;
+}
+
+void
+lh_ui_object_set_damage(lh_ui_object_t *self, lh_ui_damage_t *damage)
+{
+    self->damage = damage;
+}
+
+void
+lh_ui_object_set_children_offset(lh_ui_object_t *self, lh_s16_t children_offset)
+{
+    self->children_offset = children_offset;
+}
+
 lh_ui_damage_t *
 lh_ui_object_get_tree_damage(const lh_ui_object_t *self)
 {
@@ -266,14 +306,8 @@ lh_ui_object_get_paint_bounds(const lh_ui_object_t *self, lh_ui_rect_t *bounds)
     lh_u32_t height = (lh_u32_t)lh_ui_rect_get_height(lh_ui_object_get_bounds(self)) +
                       lh_ui_object_get_paint_outset_top(self) +
                       lh_ui_object_get_paint_outset_bottom(self);
-    if (width > 65535u)
-    {
-        width = 65535u;
-    }
-    if (height > 65535u)
-    {
-        height = 65535u;
-    }
+    width = lh_math_min(width, LH_U16_T_MAX);
+    height = lh_math_min(height, LH_U16_T_MAX);
     lh_ui_rect_set(bounds, -(lh_s16_t)lh_ui_object_get_paint_outset_left(self),
                    -(lh_s16_t)lh_ui_object_get_paint_outset_top(self), (lh_u16_t)width,
                    (lh_u16_t)height);
@@ -461,7 +495,8 @@ lh_ui_object_invalidate(const lh_ui_object_t *self)
         y += lh_ui_object_get_children_offset_y(parent);
         current = parent;
     }
-    if (x < -32768L || x > 32767L || y < -32768L || y > 32767L)
+    if (!lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, x) ||
+        !lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, y))
     {
         return;
     }
@@ -492,39 +527,39 @@ lh_ui_object_get_style_state(const lh_ui_object_t *self, lh_bool_t focused)
 }
 
 void
-lh_ui_object_set_baseline(lh_ui_object_t *self, lh_u16_t baseline)
+lh_ui_object_change_baseline(lh_ui_object_t *self, lh_u16_t baseline)
 {
-    if (self->baseline == baseline)
+    if (lh_ui_object_get_baseline(self) == baseline)
     {
         return;
     }
-    self->baseline = baseline;
+    lh_ui_object_set_baseline(self, baseline);
     lh_ui_object_invalidate_layout(self);
 }
 
 void
-lh_ui_object_set_layout_grow(lh_ui_object_t *self, lh_u8_t weight)
+lh_ui_object_change_layout_grow(lh_ui_object_t *self, lh_u8_t weight)
 {
-    if (self->layout_grow == weight)
+    if (lh_ui_object_get_layout_grow(self) == weight)
     {
         return;
     }
-    self->layout_grow = weight;
+    lh_ui_object_set_layout_grow(self, weight);
     lh_ui_object_invalidate_layout(self);
 }
 
 void
-lh_ui_object_set_damage(lh_ui_object_t *self, lh_ui_damage_t *damage)
+lh_ui_object_change_damage(lh_ui_object_t *self, lh_ui_damage_t *damage)
 {
-    self->damage = damage;
+    lh_ui_object_set_damage(self, damage);
     lh_ui_object_invalidate(self);
 }
 
 void
-lh_ui_object_set_children_offset(lh_ui_object_t *self, lh_s16_t offset, lh_bool_t horizontal)
+lh_ui_object_change_children_offset(lh_ui_object_t *self, lh_s16_t offset, lh_bool_t horizontal)
 {
     lh_u8_t previous_flags = lh_ui_object_get_flags(self);
-    lh_s16_t previous_offset = self->children_offset;
+    lh_s16_t previous_offset = lh_ui_object_get_children_offset(self);
     if (horizontal)
     {
         lh_ui_object_set_flags(self, lh_ui_object_get_flags(self) |
@@ -539,7 +574,7 @@ lh_ui_object_set_children_offset(lh_ui_object_t *self, lh_s16_t offset, lh_bool_
     {
         return;
     }
-    self->children_offset = offset;
+    lh_ui_object_set_children_offset(self, offset);
     /* The node bounds do not change, so its current area covers the old and
        new positions of all clipped descendants. */
     lh_ui_object_invalidate(self);
@@ -594,16 +629,16 @@ lh_ui_object_set_layout_bounds(lh_ui_object_t *self, const lh_ui_rect_t *bounds)
 }
 
 void
-lh_ui_object_set_layout_constraints(lh_ui_object_t *self,
-                                    const lh_ui_layout_constraints_t *constraints)
+lh_ui_object_change_layout_constraints(lh_ui_object_t *self,
+                                       const lh_ui_layout_constraints_t *constraints)
 {
-    if (self->layout_constraints == constraints)
+    if (lh_ui_object_get_layout_constraints(self) == constraints)
     {
         return;
     }
     lh_ui_object_invalidate_layout(self);
     lh_ui_object_invalidate(self);
-    self->layout_constraints = constraints;
+    lh_ui_object_set_layout_constraints(self, constraints);
     lh_ui_object_invalidate(self);
 }
 
@@ -829,27 +864,27 @@ void
 lh_ui_object_init(lh_ui_object_t *self, const lh_ui_rect_t *bounds)
 {
     lh_ui_object_set_parent(self, lh_null);
-    self->damage = lh_null;
+    lh_ui_object_set_damage(self, lh_null);
     lh_ui_object_set_paint_outset_top(self, 0);
     lh_ui_object_set_paint_outset_right(self, 0);
     lh_ui_object_set_paint_outset_bottom(self, 0);
     lh_ui_object_set_paint_outset_left(self, 0);
-    self->baseline = LH_UI_OBJECT_NO_BASELINE;
+    lh_ui_object_set_baseline(self, LH_UI_OBJECT_NO_BASELINE);
     lh_ui_object_set_bounds(self, bounds);
     lh_ui_object_set_first_child(self, lh_null);
     lh_ui_object_set_next_sibling(self, lh_null);
     lh_ui_object_set_object_class(self, lh_null);
-    self->style = lh_null;
-    self->layout_constraints = lh_null;
+    lh_ui_object_set_style(self, lh_null);
+    lh_ui_object_set_layout_constraints(self, lh_null);
     lh_ui_object_set_flags(self, LH_UI_OBJECT_VISIBLE | LH_UI_OBJECT_ENABLED);
     lh_ui_object_set_state(self, LH_UI_OBJECT_STATE_LAYOUT_DIRTY);
-    self->layout_grow = 0;
+    lh_ui_object_set_layout_grow(self, 0);
     lh_ui_object_set_style_revision(self, 0);
-    self->children_offset = 0;
+    lh_ui_object_set_children_offset(self, 0);
 }
 
 void
-lh_ui_object_set_style(lh_ui_object_t *self, const lh_ui_style_t *style)
+lh_ui_object_change_style(lh_ui_object_t *self, const lh_ui_style_t *style)
 {
     if (style != lh_null)
     {
@@ -861,14 +896,15 @@ lh_ui_object_set_style(lh_ui_object_t *self, const lh_ui_style_t *style)
         lh_ui_object_set_state(self, lh_ui_object_get_state(self) &
                                          ((lh_u8_t)~LH_UI_OBJECT_STATE_LOCAL_STYLE));
     }
-    if (self->style == style)
+    if (lh_ui_object_get_style(self) == style)
     {
         return;
     }
     lh_ui_object_invalidate_layout(self);
     lh_ui_object_invalidate(self);
-    self->style = style;
-    lh_ui_object_set_style_revision(self, style == lh_null ? 0 : lh_ui_style_get_revision(style));
+    lh_ui_object_set_style(self, style);
+    lh_ui_object_set_style_revision(self,
+                                    style == lh_null ? 0 : lh_ui_style_resolve_revision(style));
     lh_ui_object_update_style_shadow(self);
     lh_ui_object_invalidate(self);
 }
@@ -883,8 +919,9 @@ lh_ui_object_set_theme_style(lh_ui_object_t *self, const lh_ui_style_t *style)
     }
     lh_ui_object_invalidate_layout(self);
     lh_ui_object_invalidate(self);
-    self->style = style;
-    lh_ui_object_set_style_revision(self, style == lh_null ? 0 : lh_ui_style_get_revision(style));
+    lh_ui_object_set_style(self, style);
+    lh_ui_object_set_style_revision(self,
+                                    style == lh_null ? 0 : lh_ui_style_resolve_revision(style));
     lh_ui_object_update_style_shadow(self);
     lh_ui_object_invalidate(self);
 }
@@ -897,7 +934,7 @@ lh_ui_object_sync_style(lh_ui_object_t *self)
     {
         return;
     }
-    revision = lh_ui_style_get_revision(lh_ui_object_get_style(self));
+    revision = lh_ui_style_resolve_revision(lh_ui_object_get_style(self));
     if (lh_ui_object_get_style_revision(self) == revision)
     {
         return;

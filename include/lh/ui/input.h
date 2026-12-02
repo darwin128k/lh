@@ -38,17 +38,25 @@ lh_ui_input_set_pressed(lh_ui_input_t *self, lh_u8_t actions);
 void
 lh_ui_input_set_held(lh_ui_input_t *self, lh_u8_t actions);
 
-/** @brief Set one Unicode scalar text event; invalid scalars become no event. */
-void
-lh_ui_input_set_text_codepoint(lh_ui_input_t *self, lh_u32_t codepoint);
-
 /** @brief Editing command this frame, or ::LH_UI_TEXT_ACTION_NONE. */
 lh_u8_t
 lh_ui_input_get_text_action(const lh_ui_input_t *self);
 
+/** @brief Store @p text_codepoint as the text codepoint of the input. @param self Not ::lh_null. */
+void
+lh_ui_input_set_text_codepoint(lh_ui_input_t *self, lh_u32_t text_codepoint);
+
+/** @brief Store @p text_action as the text action of the input. @param self Not ::lh_null. */
+void
+lh_ui_input_set_text_action(lh_ui_input_t *self, lh_u8_t text_action);
+
+/** @brief Set one Unicode scalar text event; invalid scalars become no event. */
+void
+lh_ui_input_set_text_codepoint_v(lh_ui_input_t *self, lh_u32_t codepoint);
+
 /** @brief Set one platform-neutral text editing command; unknown values become none. */
 void
-lh_ui_input_set_text_action(lh_ui_input_t *self, lh_u8_t action);
+lh_ui_input_set_text_action_v(lh_ui_input_t *self, lh_u8_t action);
 
 void
 lh_ui_input_init(lh_ui_input_t *self);

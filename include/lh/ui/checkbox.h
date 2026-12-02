@@ -50,15 +50,27 @@ lh_ui_checkbox_get_context(const lh_ui_checkbox_t *self);
 void
 lh_ui_checkbox_set_context(lh_ui_checkbox_t *self, void *context);
 
+/** @brief Store @p text as the text of the checkbox. @param self Not ::lh_null. */
+void
+lh_ui_checkbox_set_text(lh_ui_checkbox_t *self, const char *text);
+
+/** @brief Store @p checked as the checked of the checkbox. @param self Not ::lh_null. */
 void
 lh_ui_checkbox_set_checked(lh_ui_checkbox_t *self, lh_bool_t checked);
 
+/** @brief Store @p changed as the changed of the checkbox. @param self Not ::lh_null. */
 void
-lh_ui_checkbox_set_text(lh_ui_checkbox_t *self, const char *text, lh_u16_t length);
+lh_ui_checkbox_set_changed(lh_ui_checkbox_t *self, lh_ui_checkbox_changed_cb changed);
 
 void
-lh_ui_checkbox_set_changed(lh_ui_checkbox_t *self, lh_ui_checkbox_changed_cb callback,
-                           void *context);
+lh_ui_checkbox_change_checked(lh_ui_checkbox_t *self, lh_bool_t checked);
+
+void
+lh_ui_checkbox_change_text(lh_ui_checkbox_t *self, const char *text, lh_u16_t length);
+
+void
+lh_ui_checkbox_bind_changed(lh_ui_checkbox_t *self, lh_ui_checkbox_changed_cb callback,
+                            void *context);
 
 void
 lh_ui_checkbox_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,

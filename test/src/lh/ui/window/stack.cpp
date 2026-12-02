@@ -68,7 +68,7 @@ TEST(lh_ui_window_stack, close_control_removes_active_window_and_restores_previo
     lh_ui_scene_init(&scene, lh_ui_window_stack_get_object_mut(&stack));
     ASSERT_TRUE(lh_ui_window_stack_try_activate(&stack, &scene, &first));
     ASSERT_TRUE(lh_ui_window_stack_try_activate(&stack, &scene, &second));
-    lh_ui_window_set_close_callback(&second, lh_ui_window_stack_close_active_callback, &stack);
+    lh_ui_window_change_close_callback(&second, lh_ui_window_stack_close_active_callback, &stack);
 
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 1, LH_UI_POINTER_DOWN, 115, 25));
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 1, LH_UI_POINTER_UP, 115, 25));

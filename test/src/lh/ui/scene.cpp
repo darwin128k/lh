@@ -150,7 +150,7 @@ TEST(lh_ui_scene, sends_text_codepoints_only_to_the_focused_handler)
     lh_ui_scene_init(&scene, &root);
     ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, &first.object));
     lh_ui_input_init(&input);
-    lh_ui_input_set_text_codepoint(&input, 0x1F642u);
+    lh_ui_input_set_text_codepoint_v(&input, 0x1F642u);
 
     lh_ui_scene_update(&scene, &input);
 
@@ -239,7 +239,7 @@ TEST(lh_ui_scene, spatial_navigation_chooses_nearest_visible_object_in_each_dire
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, &disabled));
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, &hidden));
     lh_ui_scene_init(&scene, &root);
-    lh_ui_scene_set_navigation_mode(&scene, LH_UI_SCENE_NAVIGATION_SPATIAL);
+    lh_ui_scene_set_navigation_mode_v(&scene, LH_UI_SCENE_NAVIGATION_SPATIAL);
     EXPECT_EQ(lh_ui_scene_get_navigation_mode(&scene), LH_UI_SCENE_NAVIGATION_SPATIAL);
     ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, &source));
 

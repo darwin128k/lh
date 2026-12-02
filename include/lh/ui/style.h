@@ -131,9 +131,49 @@ lh_ui_style_get_overrides(const lh_ui_style_t *self);
 void
 lh_ui_style_set_overrides(lh_ui_style_t *self, lh_u8_t overrides);
 
-/** @brief Effective revision: the newest revision in @p self's parent chain. */
+/** @brief The foreground of the style. @param self Not ::lh_null. */
+const lh_u32_t *
+lh_ui_style_get_foreground(const lh_ui_style_t *self);
+
+/** @brief The background of the style. @param self Not ::lh_null. */
+const lh_u32_t *
+lh_ui_style_get_background(const lh_ui_style_t *self);
+
+/** @brief The font of the style. @param self Not ::lh_null. */
+lh_u16_t
+lh_ui_style_get_font(const lh_ui_style_t *self);
+
+/** @brief The align of the style. @param self Not ::lh_null. */
+lh_ui_text_align_t
+lh_ui_style_get_align(const lh_ui_style_t *self);
+
+/** @brief The padding top of the style. @param self Not ::lh_null. */
+lh_u8_t
+lh_ui_style_get_padding_top(const lh_ui_style_t *self);
+
+/** @brief The padding right of the style. @param self Not ::lh_null. */
+lh_u8_t
+lh_ui_style_get_padding_right(const lh_ui_style_t *self);
+
+/** @brief The padding bottom of the style. @param self Not ::lh_null. */
+lh_u8_t
+lh_ui_style_get_padding_bottom(const lh_ui_style_t *self);
+
+/** @brief The padding left of the style. @param self Not ::lh_null. */
+lh_u8_t
+lh_ui_style_get_padding_left(const lh_ui_style_t *self);
+
+/** @brief Store @p opacity as the opacity of the style. @param self Not ::lh_null. */
+void
+lh_ui_style_set_opacity(lh_ui_style_t *self, lh_u8_t opacity);
+
+/** @brief The revision of the style. @param self Not ::lh_null. */
 lh_u16_t
 lh_ui_style_get_revision(const lh_ui_style_t *self);
+
+/** @brief Effective revision: the newest revision in @p self's parent chain. */
+lh_u16_t
+lh_ui_style_resolve_revision(const lh_ui_style_t *self);
 
 /** @brief Initialize defaults and start the style revision. */
 void
@@ -158,10 +198,10 @@ lh_ui_style_get_colors(const lh_ui_style_t *self, lh_ui_style_state_t state, lh_
                        lh_u32_t *background);
 
 lh_u16_t
-lh_ui_style_get_font(const lh_ui_style_t *self);
+lh_ui_style_resolve_font(const lh_ui_style_t *self);
 
 lh_ui_text_align_t
-lh_ui_style_get_align(const lh_ui_style_t *self);
+lh_ui_style_resolve_align(const lh_ui_style_t *self);
 
 /** @brief Read the inherited rectangular shadow offset and RGBA colour. */
 void
@@ -216,27 +256,27 @@ lh_ui_style_set_border(lh_ui_style_t *self, lh_u8_t width, lh_u32_t rgba);
 
 /** @brief Set opacity for this object's paint subtree; parent and child values multiply. */
 void
-lh_ui_style_set_opacity(lh_ui_style_t *self, lh_u8_t opacity);
+lh_ui_style_change_opacity(lh_ui_style_t *self, lh_u8_t opacity);
 
 /** @brief Foreground for @p state; invalid states use normal. @param self Not ::lh_null. */
 lh_u32_t
-lh_ui_style_get_foreground(const lh_ui_style_t *self, lh_ui_style_state_t state);
+lh_ui_style_resolve_foreground(const lh_ui_style_t *self, lh_ui_style_state_t state);
 
 /** @brief Background for @p state; invalid states use normal. @param self Not ::lh_null. */
 lh_u32_t
-lh_ui_style_get_background(const lh_ui_style_t *self, lh_ui_style_state_t state);
+lh_ui_style_resolve_background(const lh_ui_style_t *self, lh_ui_style_state_t state);
 
 lh_u8_t
-lh_ui_style_get_padding_top(const lh_ui_style_t *self);
+lh_ui_style_resolve_padding_top(const lh_ui_style_t *self);
 
 lh_u8_t
-lh_ui_style_get_padding_right(const lh_ui_style_t *self);
+lh_ui_style_resolve_padding_right(const lh_ui_style_t *self);
 
 lh_u8_t
-lh_ui_style_get_padding_bottom(const lh_ui_style_t *self);
+lh_ui_style_resolve_padding_bottom(const lh_ui_style_t *self);
 
 lh_u8_t
-lh_ui_style_get_padding_left(const lh_ui_style_t *self);
+lh_ui_style_resolve_padding_left(const lh_ui_style_t *self);
 
 /** @brief Read all four padding values with one inheritance lookup.
  * @param self Not ::lh_null. Any output pointer may be ::lh_null.

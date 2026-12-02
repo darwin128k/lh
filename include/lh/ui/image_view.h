@@ -31,9 +31,17 @@ lh_ui_image_view_get_image(const lh_ui_image_view_t *self);
 lh_ui_image_fit_t
 lh_ui_image_view_get_fit(const lh_ui_image_view_t *self);
 
-/** @brief Set the scaling mode; invalid values are ignored. */
+/** @brief Store @p image as the image of the image view. @param self Not ::lh_null. */
+void
+lh_ui_image_view_set_image(lh_ui_image_view_t *self, lh_u16_t image);
+
+/** @brief Store @p fit as the fit of the image view. @param self Not ::lh_null. */
 void
 lh_ui_image_view_set_fit(lh_ui_image_view_t *self, lh_ui_image_fit_t fit);
+
+/** @brief Set the scaling mode; invalid values are ignored. */
+void
+lh_ui_image_view_change_fit(lh_ui_image_view_t *self, lh_ui_image_fit_t fit);
 
 /** @brief Ask the active painter for the image's intrinsic size in pixels. */
 lh_bool_t
@@ -44,7 +52,7 @@ void
 lh_ui_image_view_init(lh_ui_image_view_t *self, const lh_ui_rect_t *bounds, lh_u16_t image);
 
 void
-lh_ui_image_view_set_image(lh_ui_image_view_t *self, lh_u16_t image);
+lh_ui_image_view_change_image(lh_ui_image_view_t *self, lh_u16_t image);
 
 /**
  * @brief Class slot `paint` of a stretching image view: the image fills @p bounds,

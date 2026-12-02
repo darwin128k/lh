@@ -88,7 +88,7 @@ lh_ui_layout_constraints_get_limits(const lh_ui_layout_constraints_t *self, lh_b
     if (lh_null_eq(self))
     {
         *minimum = 0;
-        *maximum = 65535u;
+        *maximum = LH_U16_T_MAX;
         return;
     }
     *minimum = horizontal ? lh_ui_layout_constraints_get_minimum_width(self)

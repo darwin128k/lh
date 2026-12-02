@@ -26,7 +26,7 @@ typedef enum lh_ui_nine_slice_part
 } lh_ui_nine_slice_part_t;
 
 /** @brief Skip an image slot when painting a partial frame. */
-#define LH_UI_NINE_SLICE_NO_IMAGE 65535u
+#define LH_UI_NINE_SLICE_NO_IMAGE LH_U16_T_MAX
 
 /** @brief Allocation-free image frame with fixed edge insets. */
 typedef struct lh_ui_nine_slice

@@ -140,7 +140,7 @@ lh_ui_scene_update(lh_ui_scene_t *self, const lh_ui_input_t *input)
     focused = lh_ui_scene_get_focused(self);
     if (focused != lh_null && !lh_ui_scene_is_eligible(self, focused))
     {
-        lh_ui_scene_set_focused(self, lh_null);
+        lh_ui_scene_change_focused(self, lh_null);
     }
 
     lh_ui_scene_try_text_input(self, lh_ui_input_get_text_codepoint(input));

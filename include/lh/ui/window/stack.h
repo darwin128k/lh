@@ -64,7 +64,7 @@ lh_ui_window_stack_try_close_active(lh_ui_window_stack_t *self, lh_ui_scene_t *s
 /**
  * @brief Callback adapter that closes the active window in a stack.
  *
- * Bind it with lh_ui_window_set_close_callback and pass the stack as context.
+ * Bind it with lh_ui_window_change_close_callback and pass the stack as context.
  * Requests for a non-active window are ignored.
  */
 void

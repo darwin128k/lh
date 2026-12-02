@@ -44,6 +44,18 @@ lh_ui_image_view_get_fit(const lh_ui_image_view_t *self)
 }
 
 void
+lh_ui_image_view_set_image(lh_ui_image_view_t *self, lh_u16_t image)
+{
+    self->image = image;
+}
+
+void
+lh_ui_image_view_set_fit(lh_ui_image_view_t *self, lh_ui_image_fit_t fit)
+{
+    self->fit = fit;
+}
+
+void
 lh_ui_image_view_paint_stretch(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                                const lh_ui_rect_t *bounds, lh_bool_t focused)
 {
@@ -98,17 +110,17 @@ lh_ui_image_view_paint_contain(const lh_ui_object_t *object, lh_ui_painter_t *pa
 }
 
 void
-lh_ui_image_view_set_fit(lh_ui_image_view_t *self, lh_ui_image_fit_t fit)
+lh_ui_image_view_change_fit(lh_ui_image_view_t *self, lh_ui_image_fit_t fit)
 {
     if (fit != LH_UI_IMAGE_FIT_STRETCH && fit != LH_UI_IMAGE_FIT_CONTAIN)
     {
         return;
     }
-    if (self->fit == fit)
+    if (lh_ui_image_view_get_fit(self) == fit)
     {
         return;
     }
-    self->fit = fit;
+    lh_ui_image_view_set_fit(self, fit);
     lh_ui_object_set_class(lh_ui_image_view_get_object_mut(self),
                            fit == LH_UI_IMAGE_FIT_CONTAIN ? &lh_ui_image_view_contain_class
                                                           : &lh_ui_image_view_stretch_class);
@@ -127,18 +139,18 @@ lh_ui_image_view_init(lh_ui_image_view_t *self, const lh_ui_rect_t *bounds, lh_u
 {
     lh_ui_object_init(lh_ui_image_view_get_object_mut(self), bounds);
     lh_ui_object_set_class(lh_ui_image_view_get_object_mut(self), &lh_ui_image_view_stretch_class);
-    self->image = image;
-    self->fit = LH_UI_IMAGE_FIT_STRETCH;
+    lh_ui_image_view_set_image(self, image);
+    lh_ui_image_view_set_fit(self, LH_UI_IMAGE_FIT_STRETCH);
 }
 
 void
-lh_ui_image_view_set_image(lh_ui_image_view_t *self, lh_u16_t image)
+lh_ui_image_view_change_image(lh_ui_image_view_t *self, lh_u16_t image)
 {
-    if (self->image == image)
+    if (lh_ui_image_view_get_image(self) == image)
     {
         return;
     }
-    self->image = image;
+    lh_ui_image_view_set_image(self, image);
     lh_ui_object_invalidate(lh_ui_image_view_get_object_mut(self));
 }
 

@@ -3,6 +3,7 @@
 #include <lh/ui/button.h>
 
 #include <lh/core/util/addr.h>
+#include <lh/core/math.h>
 
 static const lh_ui_object_class_t lh_ui_button_class = {lh_ui_button_paint,
                                                         lh_null,
@@ -142,22 +143,8 @@ lh_ui_button_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
 
     horizontal = (lh_u16_t)padding_left + padding_right;
     vertical = (lh_u16_t)padding_top + padding_bottom;
-    if (x > 32767L)
-    {
-        x = 32767L;
-    }
-    if (x < -32768L)
-    {
-        x = -32768L;
-    }
-    if (y > 32767L)
-    {
-        y = 32767L;
-    }
-    if (y < -32768L)
-    {
-        y = -32768L;
-    }
+    x = lh_math_clamp(x, LH_S16_T_MIN, LH_S16_T_MAX);
+    y = lh_math_clamp(y, LH_S16_T_MIN, LH_S16_T_MAX);
     lh_ui_rect_set(&content, (lh_s16_t)x, (lh_s16_t)y,
                    lh_ui_rect_get_width(bounds) > horizontal
                        ? (lh_u16_t)(lh_ui_rect_get_width(bounds) - horizontal)
@@ -166,8 +153,8 @@ lh_ui_button_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                        ? (lh_u16_t)(lh_ui_rect_get_height(bounds) - vertical)
                        : 0);
     lh_ui_painter_draw_text(painter, &content, lh_ui_button_get_text(self),
-                            lh_ui_button_get_length(self), lh_ui_style_get_font(style), foreground,
-                            lh_ui_style_get_align(style));
+                            lh_ui_button_get_length(self), lh_ui_style_resolve_font(style),
+                            foreground, lh_ui_style_resolve_align(style));
 }
 
 void
@@ -181,7 +168,7 @@ lh_ui_button_activate_object(lh_ui_object_t *object)
 }
 
 void
-lh_ui_button_set_text(lh_ui_button_t *self, const char *text, lh_u16_t length)
+lh_ui_button_change_text(lh_ui_button_t *self, const char *text, lh_u16_t length)
 {
     if (lh_ui_button_get_text(self) == text && lh_ui_button_get_length(self) == length)
     {
@@ -205,10 +192,10 @@ lh_ui_button_init(lh_ui_button_t *self, const lh_ui_rect_t *bounds, const char *
 {
     lh_ui_object_init(lh_ui_button_get_object_mut(self), bounds);
     lh_ui_object_set_class(lh_ui_button_get_object_mut(self), &lh_ui_button_class);
-    lh_ui_object_set_style(lh_ui_button_get_object_mut(self), style);
+    lh_ui_object_change_style(lh_ui_button_get_object_mut(self), style);
     lh_ui_object_set_style_shadow_enabled(lh_ui_button_get_object_mut(self), lh_bool_true);
     lh_ui_object_set_focusable(lh_ui_button_get_object_mut(self), lh_bool_true);
     lh_ui_button_set_activate_callback(self, lh_null);
     lh_ui_button_set_context(self, lh_null);
-    lh_ui_button_set_text(self, text, length);
+    lh_ui_button_change_text(self, text, length);
 }

@@ -173,6 +173,66 @@ lh_ui_style_set_overrides(lh_ui_style_t *self, lh_u8_t overrides)
     self->overrides = overrides;
 }
 
+const lh_u32_t *
+lh_ui_style_get_foreground(const lh_ui_style_t *self)
+{
+    return self->foreground;
+}
+
+const lh_u32_t *
+lh_ui_style_get_background(const lh_ui_style_t *self)
+{
+    return self->background;
+}
+
+lh_u16_t
+lh_ui_style_get_font(const lh_ui_style_t *self)
+{
+    return self->font;
+}
+
+lh_ui_text_align_t
+lh_ui_style_get_align(const lh_ui_style_t *self)
+{
+    return self->align;
+}
+
+lh_u8_t
+lh_ui_style_get_padding_top(const lh_ui_style_t *self)
+{
+    return self->padding_top;
+}
+
+lh_u8_t
+lh_ui_style_get_padding_right(const lh_ui_style_t *self)
+{
+    return self->padding_right;
+}
+
+lh_u8_t
+lh_ui_style_get_padding_bottom(const lh_ui_style_t *self)
+{
+    return self->padding_bottom;
+}
+
+lh_u8_t
+lh_ui_style_get_padding_left(const lh_ui_style_t *self)
+{
+    return self->padding_left;
+}
+
+void
+lh_ui_style_set_opacity(lh_ui_style_t *self, lh_u8_t opacity)
+{
+    self->opacity = opacity;
+}
+
+lh_u16_t
+lh_ui_style_get_revision(const lh_ui_style_t *self)
+{
+    return self->revision;
+}
+
 void
 lh_ui_style_touch(lh_ui_style_t *self)
 {
@@ -215,17 +275,17 @@ lh_ui_style_find_color_override(const lh_ui_style_t *self, lh_u8_t color_overrid
 }
 
 lh_u16_t
-lh_ui_style_get_revision(const lh_ui_style_t *self)
+lh_ui_style_resolve_revision(const lh_ui_style_t *self)
 {
-    lh_u16_t revision = self->revision;
+    lh_u16_t revision = lh_ui_style_get_revision(self);
     lh_u16_t distance;
 
     for (self = lh_ui_style_get_parent(self); self != lh_null; self = lh_ui_style_get_parent(self))
     {
-        distance = (lh_u16_t)(self->revision - revision);
+        distance = (lh_u16_t)(lh_ui_style_get_revision(self) - revision);
         if (distance != 0 && distance < 0x8000u)
         {
-            revision = self->revision;
+            revision = lh_ui_style_get_revision(self);
         }
     }
     return revision;
@@ -250,7 +310,7 @@ lh_ui_style_init(lh_ui_style_t *self)
     lh_ui_style_set_shadow_color(self, 0);
     lh_ui_style_set_border_width(self, 0);
     lh_ui_style_set_border_color(self, 0);
-    self->opacity = 255;
+    lh_ui_style_set_opacity(self, 255);
     lh_ui_style_set_revision(self, lh_ui_style_revision_clock);
     lh_ui_style_set_parent(self, lh_null);
     lh_ui_style_set_color_overrides(self, 0);
@@ -271,26 +331,26 @@ lh_ui_style_get_colors(const lh_ui_style_t *self, lh_ui_style_state_t state, lh_
     source = lh_ui_style_find_color_override(self, LH_UI_STYLE_OVERRIDE_COLOR(index));
     if (foreground != lh_null)
     {
-        *foreground = source->foreground[index];
+        *foreground = lh_ui_style_get_foreground(source)[index];
     }
     if (background != lh_null)
     {
-        *background = source->background[index];
+        *background = lh_ui_style_get_background(source)[index];
     }
 }
 
 lh_u16_t
-lh_ui_style_get_font(const lh_ui_style_t *self)
+lh_ui_style_resolve_font(const lh_ui_style_t *self)
 {
     const lh_ui_style_t *source = lh_ui_style_find_override(self, LH_UI_STYLE_OVERRIDE_TEXT);
-    return source->font;
+    return lh_ui_style_get_font(source);
 }
 
 lh_ui_text_align_t
-lh_ui_style_get_align(const lh_ui_style_t *self)
+lh_ui_style_resolve_align(const lh_ui_style_t *self)
 {
     const lh_ui_style_t *source = lh_ui_style_find_override(self, LH_UI_STYLE_OVERRIDE_TEXT);
-    return source->align;
+    return lh_ui_style_get_align(source);
 }
 
 static const lh_ui_style_t *
@@ -362,14 +422,14 @@ lh_ui_style_set_border(lh_ui_style_t *self, lh_u8_t width, lh_u32_t rgba)
 }
 
 void
-lh_ui_style_set_opacity(lh_ui_style_t *self, lh_u8_t opacity)
+lh_ui_style_change_opacity(lh_ui_style_t *self, lh_u8_t opacity)
 {
     if ((lh_ui_style_get_overrides(self) & LH_UI_STYLE_OVERRIDE_OPACITY) != 0 &&
-        self->opacity == opacity)
+        lh_ui_style_get_opacity(self) == opacity)
     {
         return;
     }
-    self->opacity = opacity;
+    lh_ui_style_set_opacity(self, opacity);
     lh_ui_style_set_overrides(self,
                               lh_ui_style_get_overrides(self) | (LH_UI_STYLE_OVERRIDE_OPACITY));
     lh_ui_style_touch(self);
@@ -409,7 +469,8 @@ lh_ui_style_set_colors(lh_ui_style_t *self, lh_ui_style_state_t state, lh_u32_t 
     }
     override = LH_UI_STYLE_OVERRIDE_COLOR(index);
     if ((lh_ui_style_get_color_overrides(self) & override) != 0 &&
-        self->foreground[index] == foreground && self->background[index] == background)
+        lh_ui_style_get_foreground(self)[index] == foreground &&
+        lh_ui_style_get_background(self)[index] == background)
     {
         return;
     }
@@ -422,8 +483,8 @@ lh_ui_style_set_colors(lh_ui_style_t *self, lh_ui_style_state_t state, lh_u32_t 
 void
 lh_ui_style_set_text(lh_ui_style_t *self, lh_u16_t font, lh_ui_text_align_t align)
 {
-    if ((lh_ui_style_get_overrides(self) & LH_UI_STYLE_OVERRIDE_TEXT) != 0 && self->font == font &&
-        self->align == align)
+    if ((lh_ui_style_get_overrides(self) & LH_UI_STYLE_OVERRIDE_TEXT) != 0 &&
+        lh_ui_style_get_font(self) == font && lh_ui_style_get_align(self) == align)
     {
         return;
     }
@@ -438,8 +499,9 @@ lh_ui_style_set_padding(lh_ui_style_t *self, lh_u8_t top, lh_u8_t right, lh_u8_t
                         lh_u8_t left)
 {
     if ((lh_ui_style_get_overrides(self) & LH_UI_STYLE_OVERRIDE_PADDING) != 0 &&
-        self->padding_top == top && self->padding_right == right &&
-        self->padding_bottom == bottom && self->padding_left == left)
+        lh_ui_style_get_padding_top(self) == top && lh_ui_style_get_padding_right(self) == right &&
+        lh_ui_style_get_padding_bottom(self) == bottom &&
+        lh_ui_style_get_padding_left(self) == left)
     {
         return;
     }
@@ -470,7 +532,7 @@ lh_ui_style_set_shadow(lh_ui_style_t *self, lh_s8_t x, lh_s8_t y, lh_u32_t rgba)
 }
 
 lh_u32_t
-lh_ui_style_get_foreground(const lh_ui_style_t *self, lh_ui_style_state_t state)
+lh_ui_style_resolve_foreground(const lh_ui_style_t *self, lh_ui_style_state_t state)
 {
     lh_u32_t foreground;
     lh_ui_style_get_colors(self, state, &foreground, lh_null);
@@ -478,7 +540,7 @@ lh_ui_style_get_foreground(const lh_ui_style_t *self, lh_ui_style_state_t state)
 }
 
 lh_u32_t
-lh_ui_style_get_background(const lh_ui_style_t *self, lh_ui_style_state_t state)
+lh_ui_style_resolve_background(const lh_ui_style_t *self, lh_ui_style_state_t state)
 {
     lh_u32_t background;
     lh_ui_style_get_colors(self, state, lh_null, &background);
@@ -486,31 +548,31 @@ lh_ui_style_get_background(const lh_ui_style_t *self, lh_ui_style_state_t state)
 }
 
 lh_u8_t
-lh_ui_style_get_padding_top(const lh_ui_style_t *self)
+lh_ui_style_resolve_padding_top(const lh_ui_style_t *self)
 {
     const lh_ui_style_t *source = lh_ui_style_find_padding(self);
-    return source->padding_top;
+    return lh_ui_style_get_padding_top(source);
 }
 
 lh_u8_t
-lh_ui_style_get_padding_right(const lh_ui_style_t *self)
+lh_ui_style_resolve_padding_right(const lh_ui_style_t *self)
 {
     const lh_ui_style_t *source = lh_ui_style_find_padding(self);
-    return source->padding_right;
+    return lh_ui_style_get_padding_right(source);
 }
 
 lh_u8_t
-lh_ui_style_get_padding_bottom(const lh_ui_style_t *self)
+lh_ui_style_resolve_padding_bottom(const lh_ui_style_t *self)
 {
     const lh_ui_style_t *source = lh_ui_style_find_padding(self);
-    return source->padding_bottom;
+    return lh_ui_style_get_padding_bottom(source);
 }
 
 lh_u8_t
-lh_ui_style_get_padding_left(const lh_ui_style_t *self)
+lh_ui_style_resolve_padding_left(const lh_ui_style_t *self)
 {
     const lh_ui_style_t *source = lh_ui_style_find_padding(self);
-    return source->padding_left;
+    return lh_ui_style_get_padding_left(source);
 }
 
 void
@@ -520,18 +582,18 @@ lh_ui_style_get_padding(const lh_ui_style_t *self, lh_u8_t *top, lh_u8_t *right,
     const lh_ui_style_t *source = lh_ui_style_find_padding(self);
     if (top != lh_null)
     {
-        *top = source->padding_top;
+        *top = lh_ui_style_get_padding_top(source);
     }
     if (right != lh_null)
     {
-        *right = source->padding_right;
+        *right = lh_ui_style_get_padding_right(source);
     }
     if (bottom != lh_null)
     {
-        *bottom = source->padding_bottom;
+        *bottom = lh_ui_style_get_padding_bottom(source);
     }
     if (left != lh_null)
     {
-        *left = source->padding_left;
+        *left = lh_ui_style_get_padding_left(source);
     }
 }

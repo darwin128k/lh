@@ -23,6 +23,20 @@ lh_ui_painter_metrics_adapter_get_painter_mut(lh_ui_painter_metrics_adapter_t *s
 }
 
 void
+lh_ui_painter_metrics_adapter_set_ops(lh_ui_painter_metrics_adapter_t *self,
+                                      lh_ui_painter_ops_t ops)
+{
+    self->ops = ops;
+}
+
+void
+lh_ui_painter_metrics_adapter_set_source(lh_ui_painter_metrics_adapter_t *self,
+                                         lh_ui_painter_t *source)
+{
+    self->source = source;
+}
+
+void
 lh_ui_painter_metrics_adapter_on_set_clip(void *context, const lh_ui_rect_t *clip)
 {
     lh_ui_painter_metrics_adapter_t *self = (lh_ui_painter_metrics_adapter_t *)context;
@@ -115,18 +129,12 @@ lh_ui_painter_metrics_adapter_on_get_glyph_metrics(void *context, lh_u16_t font,
                                                height);
 }
 
-lh_ui_painter_t *
-lh_ui_painter_metrics_adapter_get_painter(lh_ui_painter_metrics_adapter_t *self)
-{
-    return lh_ui_painter_metrics_adapter_get_painter_mut(self);
-}
-
 void
-lh_ui_painter_metrics_adapter_set_ops(lh_ui_painter_metrics_adapter_t *self,
-                                      const lh_ui_painter_ops_t *ops)
+lh_ui_painter_metrics_adapter_change_ops(lh_ui_painter_metrics_adapter_t *self,
+                                         const lh_ui_painter_ops_t *ops)
 {
-    self->ops = *ops;
-    lh_ui_painter_init(lh_ui_painter_metrics_adapter_get_painter(self),
+    lh_ui_painter_metrics_adapter_set_ops(self, *ops);
+    lh_ui_painter_init(lh_ui_painter_metrics_adapter_get_painter_mut(self),
                        lh_ui_painter_metrics_adapter_get_ops(self), self);
 }
 
@@ -169,19 +177,19 @@ lh_ui_painter_metrics_adapter_bind_ops(lh_ui_painter_metrics_adapter_t *self)
         &ops, has_font_metrics ? lh_ui_painter_metrics_adapter_on_get_font_metrics : lh_null);
     lh_ui_painter_ops_set_glyph_metrics(
         &ops, has_glyph_metrics ? lh_ui_painter_metrics_adapter_on_get_glyph_metrics : lh_null);
-    lh_ui_painter_metrics_adapter_set_ops(self, &ops);
+    lh_ui_painter_metrics_adapter_change_ops(self, &ops);
 }
 
 void
-lh_ui_painter_metrics_adapter_set_source(lh_ui_painter_metrics_adapter_t *self,
-                                         lh_ui_painter_t *source)
+lh_ui_painter_metrics_adapter_change_source(lh_ui_painter_metrics_adapter_t *self,
+                                            lh_ui_painter_t *source)
 {
-    self->source = source;
+    lh_ui_painter_metrics_adapter_set_source(self, source);
     lh_ui_painter_metrics_adapter_bind_ops(self);
 }
 
 void
 lh_ui_painter_metrics_adapter_init(lh_ui_painter_metrics_adapter_t *self, lh_ui_painter_t *source)
 {
-    lh_ui_painter_metrics_adapter_set_source(self, source);
+    lh_ui_painter_metrics_adapter_change_source(self, source);
 }

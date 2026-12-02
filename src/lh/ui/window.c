@@ -3,6 +3,8 @@
 #include <lh/ui/window.h>
 
 #include <lh/core/util/addr.h>
+#include <lh/core/math.h>
+#include <lh/core/util/interval.h>
 
 #define LH_UI_WINDOW_RESIZE_HANDLE_SIZE 8
 #define LH_UI_WINDOW_CLOSE_CONTROL_SIZE 8
@@ -16,27 +18,28 @@ lh_ui_window_fill(lh_ui_painter_t *painter, lh_s32_t x, lh_s32_t y, lh_s32_t wid
     {
         return;
     }
-    if (x > 32767 || y > 32767 || x + width <= -32768 || y + height <= -32768)
+    if (x > LH_S16_T_MAX || y > LH_S16_T_MAX || x + width <= LH_S16_T_MIN ||
+        y + height <= LH_S16_T_MIN)
     {
         return;
     }
-    if (x < -32768)
+    if (x < LH_S16_T_MIN)
     {
-        width -= -32768 - x;
-        x = -32768;
+        width -= LH_S16_T_MIN - x;
+        x = LH_S16_T_MIN;
     }
-    if (y < -32768)
+    if (y < LH_S16_T_MIN)
     {
-        height -= -32768 - y;
-        y = -32768;
+        height -= LH_S16_T_MIN - y;
+        y = LH_S16_T_MIN;
     }
-    if (x + width > 32768)
+    if (x + width > lh_cast_static(lh_s32_t, LH_S16_T_MAX) + 1)
     {
-        width = 32768 - x;
+        width = lh_cast_static(lh_s32_t, LH_S16_T_MAX) + 1 - x;
     }
-    if (y + height > 32768)
+    if (y + height > lh_cast_static(lh_s32_t, LH_S16_T_MAX) + 1)
     {
-        height = 32768 - y;
+        height = lh_cast_static(lh_s32_t, LH_S16_T_MAX) + 1 - y;
     }
     if (width <= 0 || height <= 0)
     {
@@ -50,7 +53,7 @@ lh_u16_t
 lh_ui_window_add_padding(lh_u16_t base, lh_u16_t extra)
 {
     lh_u32_t total = (lh_u32_t)base + extra;
-    return total > 65535u ? 65535u : (lh_u16_t)total;
+    return total > LH_U16_T_MAX ? LH_U16_T_MAX : (lh_u16_t)total;
 }
 
 lh_ui_object_t *
@@ -360,6 +363,36 @@ lh_ui_window_set_close_pressed(lh_ui_window_t *self, lh_bool_t close_pressed)
 }
 
 void
+lh_ui_window_set_title(lh_ui_window_t *self, const char *title)
+{
+    self->title = title;
+}
+
+void
+lh_ui_window_set_gap(lh_ui_window_t *self, lh_u16_t gap)
+{
+    self->gap = gap;
+}
+
+void
+lh_ui_window_set_draggable(lh_ui_window_t *self, lh_bool_t draggable)
+{
+    self->draggable = draggable;
+}
+
+void
+lh_ui_window_set_resizable(lh_ui_window_t *self, lh_bool_t resizable)
+{
+    self->resizable = resizable;
+}
+
+void
+lh_ui_window_set_close_callback(lh_ui_window_t *self, lh_ui_window_close_cb close_callback)
+{
+    self->close_callback = close_callback;
+}
+
+void
 lh_ui_window_arrange(lh_ui_object_t *object)
 {
     lh_ui_window_t *self = (lh_ui_window_t *)object;
@@ -386,7 +419,7 @@ lh_ui_window_arrange(lh_ui_object_t *object)
         content_width = 0;
     }
     cursor = padding_top;
-    child_x = padding_left > 32767u ? 32767L : padding_left;
+    child_x = padding_left > LH_S16_T_MAX ? LH_S16_T_MAX : padding_left;
 
     for (child = lh_ui_object_get_first_child(object); child != lh_null;
          child = lh_ui_object_get_next_sibling(child))
@@ -399,12 +432,12 @@ lh_ui_window_arrange(lh_ui_object_t *object)
         minimum_width =
             constraints == lh_null ? 0 : lh_ui_layout_constraints_get_minimum_width(constraints);
         maximum_width = constraints == lh_null
-                            ? 65535u
+                            ? LH_U16_T_MAX
                             : lh_ui_layout_constraints_get_maximum_width(constraints);
         minimum_height =
             constraints == lh_null ? 0 : lh_ui_layout_constraints_get_minimum_height(constraints);
         maximum_height = constraints == lh_null
-                             ? 65535u
+                             ? LH_U16_T_MAX
                              : lh_ui_layout_constraints_get_maximum_height(constraints);
         if (maximum_width < minimum_width)
         {
@@ -433,10 +466,7 @@ lh_ui_window_arrange(lh_ui_object_t *object)
         {
             height = maximum_height;
         }
-        if (cursor > 32767)
-        {
-            cursor = 32767;
-        }
+        cursor = lh_math_min(cursor, LH_S16_T_MAX);
         lh_ui_rect_set(&child_bounds, (lh_s16_t)child_x, (lh_s16_t)cursor, width, height);
         lh_ui_object_set_layout_bounds((lh_ui_object_t *)child, &child_bounds);
         cursor += (lh_s32_t)height + lh_ui_window_get_gap(self);
@@ -497,7 +527,8 @@ lh_ui_window_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
     if (lh_ui_window_get_title_height(self) != 0 &&
         height >= border + lh_ui_window_get_title_height(self))
     {
-        if (x + border < -32768 || x + border > 32767 || y + border < -32768 || y + border > 32767)
+        if (x + border < LH_S16_T_MIN || x + border > LH_S16_T_MAX || y + border < LH_S16_T_MIN ||
+            y + border > LH_S16_T_MAX)
         {
             return;
         }
@@ -513,8 +544,9 @@ lh_ui_window_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
         lh_ui_rect_set(&title_bounds, (lh_s16_t)(x + border), (lh_s16_t)(y + border),
                        title_text_width, lh_ui_window_get_title_height(self));
         lh_ui_painter_draw_text(painter, &title_bounds, lh_ui_window_get_title(self),
-                                lh_ui_window_get_title_length(self), lh_ui_style_get_font(style),
-                                foreground, lh_ui_style_get_align(style));
+                                lh_ui_window_get_title_length(self),
+                                lh_ui_style_resolve_font(style), foreground,
+                                lh_ui_style_resolve_align(style));
         if (lh_ui_window_get_close_callback(self) != lh_null && width > 2 * border)
         {
             close_size = lh_ui_window_get_title_height(self) < LH_UI_WINDOW_CLOSE_CONTROL_SIZE
@@ -526,13 +558,15 @@ lh_ui_window_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
             }
             close_x = x + width - border - close_size;
             close_y = y + border + (lh_ui_window_get_title_height(self) - close_size) / 2;
-            if (close_size != 0 && close_x >= -32768L && close_x <= 32767L && close_y >= -32768L &&
-                close_y <= 32767L)
+            if (close_size != 0 &&
+                lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, close_x) &&
+                lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, close_y))
             {
                 lh_ui_rect_set(&close_bounds, (lh_s16_t)close_x, (lh_s16_t)close_y, close_size,
                                close_size);
-                lh_ui_painter_draw_text(painter, &close_bounds, "X", 1, lh_ui_style_get_font(style),
-                                        foreground, LH_UI_TEXT_ALIGN_CENTER);
+                lh_ui_painter_draw_text(painter, &close_bounds, "X", 1,
+                                        lh_ui_style_resolve_font(style), foreground,
+                                        LH_UI_TEXT_ALIGN_CENTER);
             }
         }
     }
@@ -683,7 +717,8 @@ lh_ui_window_try_get_close_bounds(lh_ui_scene_t *scene, lh_ui_window_t *self, lh
     x = (lh_s32_t)lh_ui_rect_get_x(&absolute) + width - lh_ui_window_get_border_width(self) - size;
     y = (lh_s32_t)lh_ui_rect_get_y(&absolute) + lh_ui_window_get_border_width(self) +
         (lh_ui_window_get_title_height(self) - size) / 2;
-    if (x < -32768L || x > 32767L || y < -32768L || y > 32767L)
+    if (!lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, x) ||
+        !lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, y))
     {
         return lh_bool_false;
     }
@@ -698,13 +733,15 @@ lh_ui_window_get_object_const(const lh_ui_window_t *self)
 }
 
 void
-lh_ui_window_set_close_callback(lh_ui_window_t *self, lh_ui_window_close_cb callback, void *context)
+lh_ui_window_change_close_callback(lh_ui_window_t *self, lh_ui_window_close_cb callback,
+                                   void *context)
 {
-    if (self->close_callback == callback && lh_ui_window_get_close_context(self) == context)
+    if (lh_ui_window_get_close_callback(self) == callback &&
+        lh_ui_window_get_close_context(self) == context)
     {
         return;
     }
-    self->close_callback = callback;
+    lh_ui_window_set_close_callback(self, callback);
     lh_ui_window_set_close_context(self, callback == lh_null ? lh_null : context);
     lh_ui_window_set_close_pressed(self, lh_bool_false);
     lh_ui_object_set_class(lh_ui_window_get_object_mut(self),
@@ -723,56 +760,56 @@ lh_ui_window_set_resize_minimum_size(lh_ui_window_t *self, lh_u16_t width, lh_u1
 }
 
 void
-lh_ui_window_set_resizable(lh_ui_window_t *self, lh_bool_t resizable)
+lh_ui_window_change_resizable(lh_ui_window_t *self, lh_bool_t resizable)
 {
     lh_bool_t next = resizable ? lh_bool_true : lh_bool_false;
-    if (self->resizable == next)
+    if (lh_ui_window_is_resizable(self) == next)
     {
         return;
     }
-    self->resizable = next;
-    if (!self->resizable)
+    lh_ui_window_set_resizable(self, next);
+    if (!lh_ui_window_is_resizable(self))
     {
         lh_ui_window_set_resizing(self, lh_bool_false);
     }
-    lh_ui_object_set_class(
-        lh_ui_window_get_object_mut(self),
-        lh_ui_window_get_close_callback(self) != lh_null
-            ? &lh_ui_window_close_class
-            : (self->resizable ? &lh_ui_window_resizable_class : &lh_ui_window_class));
+    lh_ui_object_set_class(lh_ui_window_get_object_mut(self),
+                           lh_ui_window_get_close_callback(self) != lh_null
+                               ? &lh_ui_window_close_class
+                               : (lh_ui_window_is_resizable(self) ? &lh_ui_window_resizable_class
+                                                                  : &lh_ui_window_class));
     lh_ui_object_invalidate(lh_ui_window_get_object_mut(self));
 }
 
 void
-lh_ui_window_set_draggable(lh_ui_window_t *self, lh_bool_t draggable)
+lh_ui_window_change_draggable(lh_ui_window_t *self, lh_bool_t draggable)
 {
-    self->draggable = draggable ? lh_bool_true : lh_bool_false;
-    if (!self->draggable)
+    lh_ui_window_set_draggable(self, draggable ? lh_bool_true : lh_bool_false);
+    if (!lh_ui_window_is_draggable(self))
     {
         lh_ui_window_set_dragging(self, lh_bool_false);
     }
 }
 
 void
-lh_ui_window_set_title(lh_ui_window_t *self, const char *title, lh_u16_t length)
+lh_ui_window_change_title(lh_ui_window_t *self, const char *title, lh_u16_t length)
 {
-    if (self->title == title && lh_ui_window_get_title_length(self) == length)
+    if (lh_ui_window_get_title(self) == title && lh_ui_window_get_title_length(self) == length)
     {
         return;
     }
-    self->title = title;
+    lh_ui_window_set_title(self, title);
     lh_ui_window_set_title_length(self, length);
     lh_ui_object_invalidate(lh_ui_window_get_object_mut(self));
 }
 
 void
-lh_ui_window_set_gap(lh_ui_window_t *self, lh_u16_t gap)
+lh_ui_window_change_gap(lh_ui_window_t *self, lh_u16_t gap)
 {
-    if (self->gap == gap)
+    if (lh_ui_window_get_gap(self) == gap)
     {
         return;
     }
-    self->gap = gap;
+    lh_ui_window_set_gap(self, gap);
     lh_ui_object_invalidate_layout(lh_ui_window_get_object_mut(self));
     lh_ui_object_invalidate(lh_ui_window_get_object_mut(self));
 }
@@ -877,22 +914,8 @@ lh_ui_window_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_
             (lh_s32_t)lh_ui_rect_get_x(current) + x - lh_ui_window_get_drag_pointer_x(self);
         lh_s32_t next_y =
             (lh_s32_t)lh_ui_rect_get_y(current) + y - lh_ui_window_get_drag_pointer_y(self);
-        if (next_x < -32768L)
-        {
-            next_x = -32768L;
-        }
-        if (next_x > 32767L)
-        {
-            next_x = 32767L;
-        }
-        if (next_y < -32768L)
-        {
-            next_y = -32768L;
-        }
-        if (next_y > 32767L)
-        {
-            next_y = 32767L;
-        }
+        next_x = lh_math_clamp(next_x, LH_S16_T_MIN, LH_S16_T_MAX);
+        next_y = lh_math_clamp(next_y, LH_S16_T_MIN, LH_S16_T_MAX);
         lh_ui_rect_set(&moved, (lh_s16_t)next_x, (lh_s16_t)next_y, lh_ui_rect_get_width(current),
                        lh_ui_rect_get_height(current));
         lh_ui_object_set_layout_bounds(object, &moved);
@@ -915,7 +938,7 @@ lh_ui_window_init(lh_ui_window_t *self, const lh_ui_rect_t *bounds, const char *
 {
     lh_ui_object_init(lh_ui_window_get_object_mut(self), bounds);
     lh_ui_object_set_class(lh_ui_window_get_object_mut(self), &lh_ui_window_class);
-    lh_ui_object_set_style(lh_ui_window_get_object_mut(self), style);
+    lh_ui_object_change_style(lh_ui_window_get_object_mut(self), style);
     lh_ui_object_set_style_shadow_enabled(lh_ui_window_get_object_mut(self), lh_bool_true);
     lh_ui_window_set_border_width(self, border_width);
     lh_ui_window_set_title_height(self, title_height);
@@ -933,18 +956,18 @@ lh_ui_window_init(lh_ui_window_t *self, const lh_ui_rect_t *bounds, const char *
     lh_ui_window_set_resize_start_height(self, 0);
     lh_ui_window_set_resize_minimum_width(self, 1);
     lh_ui_window_set_resize_minimum_height(self, 1);
-    self->draggable = lh_bool_true;
+    lh_ui_window_set_draggable(self, lh_bool_true);
     lh_ui_window_set_dragging(self, lh_bool_false);
-    self->resizable = lh_bool_false;
+    lh_ui_window_set_resizable(self, lh_bool_false);
     lh_ui_window_set_resizing(self, lh_bool_false);
-    self->close_callback = lh_null;
+    lh_ui_window_set_close_callback(self, lh_null);
     lh_ui_window_set_close_context(self, lh_null);
     lh_ui_window_set_close_pointer_id(self, 0);
     lh_ui_window_set_close_pressed(self, lh_bool_false);
-    self->title = lh_null;
+    lh_ui_window_set_title(self, lh_null);
     lh_ui_window_set_title_length(self, 0);
-    self->gap = gap;
-    lh_ui_window_set_title(self, title, title_length);
+    lh_ui_window_set_gap(self, gap);
+    lh_ui_window_change_title(self, title, title_length);
 }
 
 lh_bool_t
@@ -976,14 +999,8 @@ lh_ui_window_resizable_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_
             {
                 height = lh_ui_window_get_resize_minimum_height(self);
             }
-            if (width > 65535L)
-            {
-                width = 65535L;
-            }
-            if (height > 65535L)
-            {
-                height = 65535L;
-            }
+            width = lh_math_min(width, LH_U16_T_MAX);
+            height = lh_math_min(height, LH_U16_T_MAX);
             lh_ui_rect_set(&resized, lh_ui_rect_get_x(current), lh_ui_rect_get_y(current),
                            (lh_u16_t)width, (lh_u16_t)height);
             lh_ui_object_set_bounds(object, &resized);

@@ -27,8 +27,8 @@ virtual_list_bind(lh_ui_object_t *row, lh_u16_t index, void *context)
     int length =
         std::snprintf(source->labels[index], sizeof(source->labels[index]), "G%uI%03u",
                       static_cast<unsigned>(source->generation), static_cast<unsigned>(index));
-    lh_ui_button_set_text(reinterpret_cast<lh_ui_button_t *>(row), source->labels[index],
-                          static_cast<lh_u16_t>(length));
+    lh_ui_button_change_text(reinterpret_cast<lh_ui_button_t *>(row), source->labels[index],
+                             static_cast<lh_u16_t>(length));
     ++source->bind_calls;
 }
 
@@ -171,7 +171,7 @@ TEST(lh_ui_list, spatial_navigation_scrolls_a_focused_row_into_view)
                                                lh_ui_button_get_object_mut(&rows[i])));
     }
     lh_ui_scene_init(&scene, lh_ui_list_get_object_mut(&list));
-    lh_ui_scene_set_navigation_mode(&scene, LH_UI_SCENE_NAVIGATION_SPATIAL);
+    lh_ui_scene_set_navigation_mode_v(&scene, LH_UI_SCENE_NAVIGATION_SPATIAL);
     lh_ui_scene_layout(&scene);
     ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_button_get_object_mut(&rows[0])));
 

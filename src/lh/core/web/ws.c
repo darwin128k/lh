@@ -21,7 +21,7 @@ lh_web_ws_frame_size(lh_usize_t payload_len)
     {
         return 2u + payload_len;
     }
-    if (payload_len <= 65535u)
+    if (payload_len <= lh_cast_static(lh_usize_t, LH_U16_T_MAX))
     {
         return 4u + payload_len;
     }
@@ -50,7 +50,7 @@ lh_web_ws_write(lh_byte_ptr out, lh_usize_t cap, lh_uint_t opcode, lh_bool_t fin
         out[1] = lh_cast_static(lh_byte_t, payload_len);
         off = 2u;
     }
-    else if (payload_len <= 65535u)
+    else if (payload_len <= lh_cast_static(lh_usize_t, LH_U16_T_MAX))
     {
         out[1] = 126u;
         out[2] = lh_cast_static(lh_byte_t, (payload_len >> 8));

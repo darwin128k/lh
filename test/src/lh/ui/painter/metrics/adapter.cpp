@@ -94,7 +94,7 @@ TEST(lh_ui_painter_metrics_adapter, adds_glyph_measurement_and_keeps_source_capa
 
     lh_ui_painter_init(&source, &source_ops, &state);
     lh_ui_painter_metrics_adapter_init(&adapter, &source);
-    lh_ui_painter_t *painter = lh_ui_painter_metrics_adapter_get_painter(&adapter);
+    lh_ui_painter_t *painter = lh_ui_painter_metrics_adapter_get_painter_mut(&adapter);
     const lh_u16_t capabilities = lh_ui_painter_get_capabilities(painter);
     EXPECT_EQ(lh_ui_painter_metrics_adapter_get_source(&adapter), &source);
     EXPECT_EQ(lh_ui_painter_metrics_adapter_get_ops(&adapter), lh_ui_painter_get_ops(painter));
@@ -146,7 +146,7 @@ TEST(lh_ui_painter_metrics_adapter, forwards_native_measurement_without_claiming
     lh_ui_painter_init(&source, &source_ops, nullptr);
     lh_ui_painter_init(&empty_source, &empty_ops, nullptr);
     lh_ui_painter_metrics_adapter_init(&adapter, &source);
-    lh_ui_painter_t *painter = lh_ui_painter_metrics_adapter_get_painter(&adapter);
+    lh_ui_painter_t *painter = lh_ui_painter_metrics_adapter_get_painter_mut(&adapter);
 
     lh_u16_t width = 0, height = 0;
     ASSERT_TRUE(lh_ui_painter_try_measure_text(painter, "abc", 3, 0, &width, &height));
@@ -155,7 +155,7 @@ TEST(lh_ui_painter_metrics_adapter, forwards_native_measurement_without_claiming
     EXPECT_NE(lh_ui_painter_get_capabilities(painter) & LH_UI_PAINTER_CAPABILITY_TEXT_MEASURE, 0);
     EXPECT_EQ(lh_ui_painter_get_capabilities(painter) & LH_UI_PAINTER_CAPABILITY_GLYPH_METRICS, 0);
 
-    lh_ui_painter_metrics_adapter_set_source(&adapter, &empty_source);
+    lh_ui_painter_metrics_adapter_change_source(&adapter, &empty_source);
     EXPECT_EQ(lh_ui_painter_get_capabilities(painter) & LH_UI_PAINTER_CAPABILITY_TEXT_MEASURE, 0);
 }
 
@@ -175,7 +175,7 @@ TEST(lh_ui_painter_metrics_adapter, measures_labels_and_places_text_field_caret_
 
     lh_ui_painter_init(&source, &source_ops, &state);
     lh_ui_painter_metrics_adapter_init(&adapter, &source);
-    lh_ui_painter_t *painter = lh_ui_painter_metrics_adapter_get_painter(&adapter);
+    lh_ui_painter_t *painter = lh_ui_painter_metrics_adapter_get_painter_mut(&adapter);
     lh_ui_rect_set(&bounds, 10, 20, 40, 12);
     lh_ui_style_init(&style);
     lh_ui_style_set_text(&style, 6, LH_UI_TEXT_ALIGN_LEFT);
