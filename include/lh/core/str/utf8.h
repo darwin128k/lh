@@ -4,10 +4,20 @@
  *
  * The encoding side of UTF-8, for anything that has to put a code point into
  * a buffer: a text field typing a character, a JSON `\u` escape. Reading a
- * code point back is the caller's business — a renderer walking a string
- * reads differently from a validator — but the size of a character by its
- * lead byte (::lh_str_utf8_get_lead_size) is the same question for all of
- * them.
+ * code point back comes in two kinds, because a renderer walking a string reads
+ * differently from a validator:
+ *
+ * - **lenient, up to the terminator** — ::lh_str_utf8_get_next_code and
+ *   ::lh_str_utf8_read_after_lead walk a NUL-terminated string and read a broken
+ *   one a byte at a time, so a walk never stops in the middle of a line;
+ * - **strict, by length** — ::lh_str_utf8_try_decode, ::lh_str_utf8_is_valid and
+ *   the boundary queries take a text and its length, need no terminator, and
+ *   refuse what UTF-8 forbids: a byte that cannot start a character, a character
+ *   cut short, an overlong form, a surrogate half, a code point above `0x10FFFF`.
+ *   An editor that keeps its text valid works with these.
+ *
+ * The size of a character by its lead byte (::lh_str_utf8_get_lead_size, and its
+ * strict ::lh_str_utf8_get_lead_size_v) is the same question for all of them.
  */
 
 #ifndef LH_STR_UTF8_H
@@ -55,6 +65,22 @@ lh_u32_t
 lh_str_utf8_get_lead_size(lh_byte_t lead);
 
 /**
+ * @brief How many bytes the character whose first byte is @p lead takes — 1, 2, 3
+ *        or 4 — or `0` when @p lead cannot start a character at all.
+ *
+ * The strict form of ::lh_str_utf8_get_lead_size, which answers `1` for anything
+ * that is not a lead byte so a lenient walk keeps moving. This one says `0` for a
+ * continuation byte (`0x80..0xBF`), for `0xC0` and `0xC1` (they only begin overlong
+ * forms of ASCII) and for `0xF5..0xFF` (they would begin a code point above
+ * `0x10FFFF`). The sizes it does give are ::lh_str_utf8_get_lead_size's.
+ *
+ * @param lead The byte to look at.
+ * @return The size, or `0` for a byte no valid character starts with.
+ */
+lh_u32_t
+lh_str_utf8_get_lead_size_v(lh_byte_t lead);
+
+/**
  * @brief Whether @p byte continues a character (`10xxxxxx`) rather than starting
  *        one.
  */
@@ -77,6 +103,88 @@ lh_str_utf8_is_continuation(lh_byte_t byte);
  */
 lh_u32_t
 lh_str_utf8_get_prev_size(const lh_char_t *text, lh_usize_t end);
+
+/**
+ * @brief Read the one character that starts at byte @p offset of @p text, strictly:
+ *        its code point into @p code and its size into @p size.
+ *
+ * @p text is @p length bytes long and needs no terminator; the character must lie
+ * wholly inside it. Refused — `lh_bool_false`, @p code and @p size left as they
+ * were — when @p text, @p code or @p size is null, @p offset is not inside the text,
+ * the byte at @p offset cannot start a character (::lh_str_utf8_get_lead_size_v), the
+ * character runs past @p length, a byte that should continue it does not
+ * (::lh_str_utf8_is_continuation), or the bytes spell an overlong form, a surrogate
+ * half or a code point above `0x10FFFF` (a size other than
+ * ::lh_str_utf8_get_encoded_size gives for that code point). A `0` byte reads as the
+ * code point `0`: by length, it is a character like any other.
+ *
+ * @param text   The text; checked for null.
+ * @param length How many bytes @p text has.
+ * @param offset Where the character starts; refused unless below @p length.
+ * @param code   Receives the code point; checked for null.
+ * @param size   Receives how many bytes it took, 1 to 4; checked for null.
+ * @return `lh_bool_true` when one valid character was read.
+ */
+lh_bool_t
+lh_str_utf8_try_decode(const lh_char_t *text, lh_usize_t length, lh_usize_t offset, lh_u32_t *code,
+                       lh_u32_t *size);
+
+/**
+ * @brief Whether the @p length bytes of @p text are valid UTF-8 from first to last:
+ *        each character read by ::lh_str_utf8_try_decode, one after another.
+ *
+ * @param text   The text; may be null only when @p length is `0`.
+ * @param length How many bytes @p text has.
+ * @return `lh_bool_true` for an empty text and for one that is valid throughout.
+ */
+lh_bool_t
+lh_str_utf8_is_valid(const lh_char_t *text, lh_usize_t length);
+
+/**
+ * @brief Whether byte @p offset of the @p length bytes of @p text is between two
+ *        characters: the start, the end, or any byte that is not a continuation.
+ *
+ * Where a cursor may stand. An @p offset past @p length is not a boundary; a null
+ * @p text is treated as having one everywhere up to @p length.
+ *
+ * @param text   The text; read only when @p offset is inside it.
+ * @param length How many bytes @p text has.
+ * @param offset The byte offset to look at.
+ * @return `lh_bool_true` when a character boundary is at @p offset.
+ */
+lh_bool_t
+lh_str_utf8_is_boundary(const lh_char_t *text, lh_usize_t length, lh_usize_t offset);
+
+/**
+ * @brief The character boundary before byte @p offset of @p text: where the
+ *        character that ends at, or contains, @p offset starts.
+ *
+ * What a cursor moves to on the left arrow and a backspace deletes back to:
+ * @p offset less ::lh_str_utf8_get_prev_size. @p offset may lie inside a character.
+ *
+ * @param text   The text; `0` comes back when it is null.
+ * @param offset A byte offset, at most the text's length.
+ * @return The boundary, `0` when @p offset is `0`.
+ */
+lh_usize_t
+lh_str_utf8_get_prev_boundary(const lh_char_t *text, lh_usize_t offset);
+
+/**
+ * @brief The character boundary after byte @p offset of the @p length bytes of
+ *        @p text: where the character that starts at, or contains, @p offset ends.
+ *
+ * What a cursor moves to on the right arrow and a delete removes up to. The
+ * character's start is found with ::lh_str_utf8_get_prev_size from the byte after
+ * @p offset, and its size with ::lh_str_utf8_get_lead_size_v. A character that
+ * cannot start, or that runs past @p length, ends the text.
+ *
+ * @param text   The text; @p length comes back when it is null.
+ * @param length How many bytes @p text has.
+ * @param offset A byte offset; @p length comes back when it is not below @p length.
+ * @return The boundary, at most @p length.
+ */
+lh_usize_t
+lh_str_utf8_get_next_boundary(const lh_char_t *text, lh_usize_t length, lh_usize_t offset);
 
 /**
  * @brief Write @p code into @p out as UTF-8 and return how many bytes it took.

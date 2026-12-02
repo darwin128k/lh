@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- `lh/core/str/utf8.h` reads strictly and by length as well. New bricks:
+  `lh_str_utf8_get_lead_size_v` (`0` for a byte no character starts with:
+  continuations, `0xC0`, `0xC1`, `0xF5..0xFF`), `lh_str_utf8_try_decode` (one
+  character inside a length; refuses overlong forms, surrogate halves, code points
+  past `0x10FFFF`, cut and broken sequences), `lh_str_utf8_is_valid`,
+  `lh_str_utf8_is_boundary`, `lh_str_utf8_get_prev_boundary` and
+  `lh_str_utf8_get_next_boundary`. They are composed of the bricks that were
+  there: the strict size is `lh_str_utf8_get_lead_size` behind a range test, an
+  overlong or forbidden code point is one whose `lh_str_utf8_get_encoded_size`
+  differs, and both boundaries walk back with `lh_str_utf8_get_prev_size`. They
+  come from nesgfx's text field, which now uses them; tested in `lh_test_str`.
 - `LH_LIBRARY_OPTION_COMPRESS` (default `ON`) builds the deflate / gzip codec of
   `lh/core/compress`; `OFF` leaves it, its tests and its bench out. A 16-bit
   target needs it off: the codec's 32 KB window does not fit a 16-bit address

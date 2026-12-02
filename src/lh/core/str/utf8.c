@@ -65,6 +65,16 @@ lh_str_utf8_get_lead_size(lh_byte_t lead)
 }
 
 lh_u32_t
+lh_str_utf8_get_lead_size_v(lh_byte_t lead)
+{
+    /* 0xC0 and 0xC1 begin only overlong forms of ASCII, 0xF5 and up a code point past
+       0x10FFFF; between them the lenient sizes are the right ones. */
+    lh_return_if(lead < 0x80U, 1U);
+    lh_return_if(lead < 0xC2U || lead > 0xF4U, 0U);
+    return lh_str_utf8_get_lead_size(lead);
+}
+
+lh_u32_t
 lh_str_utf8_get_prev_size(const lh_char_t *text, lh_usize_t end)
 {
     lh_u32_t size = 1U;
@@ -131,4 +141,80 @@ lh_str_utf8_read_after_lead(const lh_char_t **cursor, lh_byte_t lead)
         ++lh_ptr_deref(cursor);
     }
     return code;
+}
+
+lh_bool_t
+lh_str_utf8_try_decode(const lh_char_t *text, lh_usize_t length, lh_usize_t offset, lh_u32_t *code,
+                       lh_u32_t *size)
+{
+    lh_return_if(lh_null_eq(text) || lh_null_eq(code) || lh_null_eq(size) || offset >= length,
+                 lh_bool_false);
+    const lh_byte_t lead = lh_cast_static(lh_byte_t, text[offset]);
+    const lh_u32_t bytes = lh_str_utf8_get_lead_size_v(lead);
+
+    lh_return_if(bytes == 0U || bytes > length - offset, lh_bool_false);
+    lh_u32_t value = bytes == 1U ? lh_cast_static(lh_u32_t, lead)
+                                 : lh_cast_static(lh_u32_t, lead & (0x7FU >> bytes));
+
+    for (lh_u32_t at = 1U; at < bytes; ++at)
+    {
+        const lh_byte_t next = lh_cast_static(lh_byte_t, text[offset + at]);
+
+        lh_return_if(!lh_str_utf8_is_continuation(next), lh_bool_false);
+        value = (value << 6) | lh_cast_static(lh_u32_t, next & 0x3FU);
+    }
+    /* The one size UTF-8 allows for this code point: a longer one is overlong, and a
+       surrogate half or a code point past 0x10FFFF has none. */
+    lh_return_if(bytes > 1U && lh_str_utf8_get_encoded_size(value) != bytes, lh_bool_false);
+    lh_ptr_deref(code) = value;
+    lh_ptr_deref(size) = bytes;
+    return lh_bool_true;
+}
+
+lh_bool_t
+lh_str_utf8_is_valid(const lh_char_t *text, lh_usize_t length)
+{
+    lh_return_if(lh_null_eq(text), length == 0U ? lh_bool_true : lh_bool_false);
+    lh_usize_t offset = 0U;
+
+    while (offset < length)
+    {
+        lh_u32_t code;
+        lh_u32_t size;
+
+        lh_return_if(
+            !lh_str_utf8_try_decode(text, length, offset, lh_addr_of(code), lh_addr_of(size)),
+            lh_bool_false);
+        offset += size;
+    }
+    return lh_bool_true;
+}
+
+lh_bool_t
+lh_str_utf8_is_boundary(const lh_char_t *text, lh_usize_t length, lh_usize_t offset)
+{
+    lh_return_if(offset > length, lh_bool_false);
+    lh_return_if(offset == 0U || offset == length || lh_null_eq(text), lh_bool_true);
+    return lh_str_utf8_is_continuation(lh_cast_static(lh_byte_t, text[offset])) ? lh_bool_false
+                                                                                : lh_bool_true;
+}
+
+lh_usize_t
+lh_str_utf8_get_prev_boundary(const lh_char_t *text, lh_usize_t offset)
+{
+    lh_return_if(lh_null_eq(text) || offset == 0U, 0U);
+    return offset - lh_str_utf8_get_prev_size(text, offset);
+}
+
+lh_usize_t
+lh_str_utf8_get_next_boundary(const lh_char_t *text, lh_usize_t length, lh_usize_t offset)
+{
+    lh_return_if(lh_null_eq(text) || offset >= length, length);
+    /* The character holding the byte at offset starts where the one ending just after
+       that byte does. */
+    const lh_usize_t start = offset + 1U - lh_str_utf8_get_prev_size(text, offset + 1U);
+    const lh_u32_t size = lh_str_utf8_get_lead_size_v(lh_cast_static(lh_byte_t, text[start]));
+
+    lh_return_if(size == 0U || size > length - start, length);
+    return start + size;
 }
