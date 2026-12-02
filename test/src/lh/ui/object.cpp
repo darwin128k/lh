@@ -204,3 +204,51 @@ TEST(lh_ui_object, paint_outsets_damage_old_and_new_visual_bounds)
     EXPECT_TRUE(found_old);
     EXPECT_TRUE(found_new);
 }
+
+TEST(lh_ui_object, finds_the_previous_and_the_last_child)
+{
+    lh_ui_rect_t bounds;
+    lh_ui_object_t parent;
+    lh_ui_object_t first;
+    lh_ui_object_t second;
+    lh_ui_object_t stranger;
+    lh_ui_object_t *previous = &stranger;
+    lh_ui_rect_set(&bounds, 0, 0, 10, 10);
+    lh_ui_object_init(&parent, &bounds);
+    lh_ui_object_init(&first, &bounds);
+    lh_ui_object_init(&second, &bounds);
+    lh_ui_object_init(&stranger, &bounds);
+
+    EXPECT_EQ(lh_ui_object_get_last_child_mut(&parent), nullptr);
+    ASSERT_TRUE(lh_ui_object_try_add_child(&parent, &first));
+    ASSERT_TRUE(lh_ui_object_try_add_child(&parent, &second));
+    EXPECT_EQ(lh_ui_object_get_last_child_mut(&parent), &second);
+
+    EXPECT_TRUE(lh_ui_object_try_find_previous_child(&parent, &first, &previous));
+    EXPECT_EQ(previous, nullptr);
+    EXPECT_TRUE(lh_ui_object_try_find_previous_child(&parent, &second, &previous));
+    EXPECT_EQ(previous, &first);
+    EXPECT_FALSE(lh_ui_object_try_find_previous_child(&parent, &stranger, &previous));
+    EXPECT_EQ(previous, &first);
+}
+
+TEST(lh_ui_object, set_child_after_changes_one_link)
+{
+    lh_ui_rect_t bounds;
+    lh_ui_object_t parent;
+    lh_ui_object_t first;
+    lh_ui_object_t second;
+    lh_ui_rect_set(&bounds, 0, 0, 10, 10);
+    lh_ui_object_init(&parent, &bounds);
+    lh_ui_object_init(&first, &bounds);
+    lh_ui_object_init(&second, &bounds);
+
+    lh_ui_object_set_child_after(&parent, nullptr, &first);
+    EXPECT_EQ(lh_ui_object_get_first_child(&parent), &first);
+    lh_ui_object_set_child_after(&parent, &first, &second);
+    EXPECT_EQ(lh_ui_object_get_next_sibling(&first), &second);
+    EXPECT_EQ(lh_ui_object_get_parent(&second), nullptr);
+
+    lh_ui_object_set_child_after(&parent, nullptr, &second);
+    EXPECT_EQ(lh_ui_object_get_first_child_mut(&parent), &second);
+}

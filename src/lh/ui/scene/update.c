@@ -168,38 +168,38 @@ lh_ui_scene_update(lh_ui_scene_t *self, const lh_ui_input_t *input)
                                                     LH_UI_INPUT_LEFT | LH_UI_INPUT_RIGHT));
         if ((held_directions & (lh_u8_t)(held_directions - 1)) == 0)
         {
-            if (held_directions != self->repeat_action)
+            if (held_directions != lh_ui_scene_get_repeat_action(self))
             {
                 directions = held_directions;
-                self->repeat_action = held_directions;
-                self->repeat_counter = LH_UI_SCENE_REPEAT_DELAY;
+                lh_ui_scene_set_repeat_action(self, held_directions);
+                lh_ui_scene_set_repeat_counter(self, LH_UI_SCENE_REPEAT_DELAY);
             }
-            else if (self->repeat_counter > 0)
+            else if (lh_ui_scene_get_repeat_counter(self) > 0)
             {
-                --self->repeat_counter;
-                if (self->repeat_counter == 0)
+                lh_ui_scene_set_repeat_counter(self, lh_ui_scene_get_repeat_counter(self) - 1);
+                if (lh_ui_scene_get_repeat_counter(self) == 0)
                 {
                     directions = held_directions;
-                    self->repeat_counter = LH_UI_SCENE_REPEAT_INTERVAL;
+                    lh_ui_scene_set_repeat_counter(self, LH_UI_SCENE_REPEAT_INTERVAL);
                 }
             }
             else
             {
                 directions = held_directions;
-                self->repeat_counter = LH_UI_SCENE_REPEAT_INTERVAL;
+                lh_ui_scene_set_repeat_counter(self, LH_UI_SCENE_REPEAT_INTERVAL);
             }
         }
         else
         {
-            self->repeat_action = 0;
-            self->repeat_counter = 0;
+            lh_ui_scene_set_repeat_action(self, 0);
+            lh_ui_scene_set_repeat_counter(self, 0);
         }
     }
     else if ((held & (LH_UI_INPUT_UP | LH_UI_INPUT_DOWN | LH_UI_INPUT_LEFT | LH_UI_INPUT_RIGHT)) ==
              0)
     {
-        self->repeat_action = 0;
-        self->repeat_counter = 0;
+        lh_ui_scene_set_repeat_action(self, 0);
+        lh_ui_scene_set_repeat_counter(self, 0);
     }
 
     if (directions != 0 && (directions & (lh_u8_t)(directions - 1)) == 0)
@@ -233,8 +233,8 @@ lh_ui_scene_update(lh_ui_scene_t *self, const lh_ui_input_t *input)
     if (directions != 0 && (actions & directions) != 0 && (held & directions) != 0 &&
         (directions & (lh_u8_t)(directions - 1)) == 0)
     {
-        self->repeat_action = directions;
-        self->repeat_counter = LH_UI_SCENE_REPEAT_DELAY;
+        lh_ui_scene_set_repeat_action(self, directions);
+        lh_ui_scene_set_repeat_counter(self, LH_UI_SCENE_REPEAT_DELAY);
     }
 
     if ((actions & LH_UI_INPUT_PREVIOUS) != 0)

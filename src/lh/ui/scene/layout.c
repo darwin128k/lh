@@ -5,7 +5,7 @@
 void
 lh_ui_scene_layout(lh_ui_scene_t *self)
 {
-    const lh_ui_object_t *root = self->root;
+    const lh_ui_object_t *root = lh_ui_scene_get_root(self);
     const lh_ui_object_t *object = root;
     const lh_ui_object_t *next;
     const lh_ui_object_class_t *class;

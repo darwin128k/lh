@@ -262,10 +262,10 @@ TEST(lh_ui_button, hover_style_is_used_for_painting)
     lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFu, 0x111111FFu);
     lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_HOVERED, 0xFFFFFFFFu, 0x2255AAFFu);
     lh_ui_button_init(&button, &bounds, "OK", 2, &style);
-    lh_ui_object_set_hovered(lh_ui_button_get_object(&button), lh_bool_true);
+    lh_ui_object_set_hovered(lh_ui_button_get_object_mut(&button), lh_bool_true);
     lh_ui_painter_init(&painter, &ops, &state);
 
-    lh_ui_button_paint(lh_ui_button_get_object(&button), &painter, &bounds, lh_bool_false);
+    lh_ui_button_paint(lh_ui_button_get_object_mut(&button), &painter, &bounds, lh_bool_false);
 
     EXPECT_EQ(state.fill_rgba, 0x2255AAFFu);
 }
@@ -285,7 +285,7 @@ TEST(lh_ui_button, paints_a_border_around_an_inset_opaque_face)
     lh_ui_button_init(&button, &bounds, "X", 1, &style);
     lh_ui_painter_init(&painter, &ops, &state);
 
-    lh_ui_button_paint(lh_ui_button_get_object(&button), &painter, &bounds, lh_bool_false);
+    lh_ui_button_paint(lh_ui_button_get_object_mut(&button), &painter, &bounds, lh_bool_false);
 
     EXPECT_EQ(state.fills, 5);
     EXPECT_EQ(state.first_fill_rgba, 0xAABBCCFFu);
@@ -314,7 +314,7 @@ TEST(lh_ui_button, paints_border_strips_when_the_background_is_transparent)
     lh_ui_button_init(&button, &bounds, "X", 1, &style);
     lh_ui_painter_init(&painter, &ops, &state);
 
-    lh_ui_button_paint(lh_ui_button_get_object(&button), &painter, &bounds, lh_bool_false);
+    lh_ui_button_paint(lh_ui_button_get_object_mut(&button), &painter, &bounds, lh_bool_false);
 
     EXPECT_EQ(state.fills, 4);
     EXPECT_EQ(state.first_fill_rgba, 0xAABBCCFFu);

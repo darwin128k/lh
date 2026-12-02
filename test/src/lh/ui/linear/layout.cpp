@@ -45,9 +45,9 @@ TEST(lh_ui_linear_layout, arranges_and_reflows_children)
     lh_ui_linear_layout_set_alignment(&root, LH_UI_LAYOUT_ALIGN_CENTER);
     lh_ui_object_init(&first, &first_bounds);
     lh_ui_object_init(&second, &second_bounds);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &first));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &second));
-    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object(&root));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &first));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &second));
+    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object_mut(&root));
 
     lh_ui_scene_layout(&scene);
 
@@ -84,15 +84,16 @@ TEST(lh_ui_linear_layout, scene_pass_lays_out_nested_containers_parent_first)
     lh_ui_linear_layout_init(&inner, &inner_bounds, LH_UI_LAYOUT_COLUMN, 2);
     lh_ui_object_init(&first, &first_bounds);
     lh_ui_object_init(&second, &second_bounds);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&inner), &first));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&inner), &second));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root),
-                                           lh_ui_linear_layout_get_object(&inner)));
-    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object(&root));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&inner), &first));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&inner), &second));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root),
+                                           lh_ui_linear_layout_get_object_mut(&inner)));
+    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object_mut(&root));
 
     lh_ui_scene_layout(&scene);
 
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(lh_ui_linear_layout_get_object(&inner))), 0);
+    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(lh_ui_linear_layout_get_object_mut(&inner))),
+              0);
     EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&second)), 7);
 }
 
@@ -112,9 +113,9 @@ TEST(lh_ui_linear_layout, distributes_free_space_by_grow_weight_and_is_repeatabl
     lh_ui_object_init(&second, &second_bounds);
     lh_ui_object_set_layout_grow(&first, 1);
     lh_ui_object_set_layout_grow(&second, 2);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &first));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &second));
-    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object(&root));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &first));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &second));
+    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object_mut(&root));
 
     lh_ui_scene_layout(&scene);
     EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&first)), 35);
@@ -143,9 +144,9 @@ TEST(lh_ui_linear_layout, aligns_children_along_horizontal_and_vertical_main_axe
     lh_ui_linear_layout_set_padding(&root, 4, 5, 4, 5);
     lh_ui_object_init(&first, &first_bounds);
     lh_ui_object_init(&second, &second_bounds);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &first));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &second));
-    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object(&root));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &first));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &second));
+    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object_mut(&root));
 
     lh_ui_linear_layout_set_main_alignment(&root, LH_UI_LAYOUT_ALIGN_CENTER);
     lh_ui_scene_layout(&scene);
@@ -182,10 +183,10 @@ TEST(lh_ui_linear_layout, aligns_reported_text_baselines_and_bottom_aligns_other
     lh_ui_object_init(&plain, &plain_bounds);
     lh_ui_object_set_baseline(&first, 6);
     lh_ui_object_set_baseline(&second, 10);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &first));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &second));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &plain));
-    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object(&root));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &first));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &second));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &plain));
+    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object_mut(&root));
 
     lh_ui_scene_layout(&scene);
 
@@ -216,10 +217,10 @@ TEST(lh_ui_linear_layout, collapsed_child_does_not_take_space_or_change_preferre
     lh_ui_object_init(&first, &first_bounds);
     lh_ui_object_init(&collapsed, &collapsed_bounds);
     lh_ui_object_init(&last, &last_bounds);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &first));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &collapsed));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &last));
-    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object(&root));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &first));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &collapsed));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &last));
+    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object_mut(&root));
 
     lh_ui_object_set_collapsed(&collapsed, lh_bool_true);
     lh_ui_scene_layout(&scene);
@@ -249,9 +250,9 @@ TEST(lh_ui_linear_layout, clamps_sizes_and_shrinks_children_to_their_minimums)
     lh_ui_object_init(&second, &second_bounds);
     lh_ui_object_set_layout_constraints(&first, &first_constraints);
     lh_ui_object_set_layout_constraints(&second, &second_constraints);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &first));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &second));
-    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object(&root));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &first));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &second));
+    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object_mut(&root));
 
     lh_ui_scene_layout(&scene);
 
@@ -261,7 +262,7 @@ TEST(lh_ui_linear_layout, clamps_sizes_and_shrinks_children_to_their_minimums)
     EXPECT_EQ(lh_ui_object_get_preferred_width(&first), 30);
 
     lh_ui_rect_set(&root_bounds, 0, 0, 15, 30);
-    lh_ui_object_set_bounds(lh_ui_linear_layout_get_object(&root), &root_bounds);
+    lh_ui_object_set_bounds(lh_ui_linear_layout_get_object_mut(&root), &root_bounds);
     lh_ui_scene_layout(&scene);
     EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&first)), 10);
     EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&second)), 10);
@@ -283,8 +284,8 @@ TEST(lh_ui_linear_layout, clamps_cross_axis_stretch_and_grow_to_maximums)
     lh_ui_object_init(&child, &child_bounds);
     lh_ui_object_set_layout_grow(&child, 1);
     lh_ui_object_set_layout_constraints(&child, &constraints);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &child));
-    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object(&root));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &child));
+    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object_mut(&root));
 
     lh_ui_scene_layout(&scene);
 
@@ -310,9 +311,9 @@ TEST(lh_ui_linear_layout, redistributes_shrink_from_a_child_that_hits_its_minimu
     lh_ui_object_init(&second, &second_bounds);
     lh_ui_object_set_layout_constraints(&first, &first_constraints);
     lh_ui_object_set_layout_constraints(&second, &second_constraints);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &first));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &second));
-    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object(&root));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &first));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &second));
+    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object_mut(&root));
 
     lh_ui_scene_layout(&scene);
 
@@ -341,9 +342,9 @@ TEST(lh_ui_linear_layout, redistributes_growth_from_a_child_that_hits_its_maximu
     lh_ui_object_set_layout_grow(&second, 1);
     lh_ui_object_set_layout_constraints(&first, &first_constraints);
     lh_ui_object_set_layout_constraints(&second, &second_constraints);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &first));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &second));
-    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object(&root));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &first));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &second));
+    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object_mut(&root));
 
     lh_ui_scene_layout(&scene);
 
@@ -369,9 +370,9 @@ TEST(lh_ui_linear_layout, applies_minimums_and_shrink_on_a_vertical_main_axis)
     lh_ui_object_init(&second, &second_bounds);
     lh_ui_object_set_layout_constraints(&first, &constraints);
     lh_ui_object_set_layout_constraints(&second, &constraints);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &first));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &second));
-    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object(&root));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &first));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &second));
+    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object_mut(&root));
 
     lh_ui_scene_layout(&scene);
 
@@ -392,9 +393,9 @@ TEST(lh_ui_linear_layout, wide_child_and_gap_do_not_wrap_the_main_axis_step)
     lh_ui_linear_layout_init(&root, &root_bounds, LH_UI_LAYOUT_ROW, 40000);
     lh_ui_object_init(&first, &child_bounds);
     lh_ui_object_init(&second, &child_bounds);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &first));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&root), &second));
-    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object(&root));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &first));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &second));
+    lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object_mut(&root));
 
     lh_ui_scene_layout(&scene);
 

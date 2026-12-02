@@ -100,9 +100,9 @@ TEST(lh_ui_label, paints_text_with_shared_focused_style_and_inset_bounds)
     lh_ui_rect_set(&bounds, 10, 10, 30, 20);
     lh_ui_rect_set(&viewport, 0, 0, 64, 48);
     lh_ui_label_init(&label, &bounds, text, 4, &style);
-    lh_ui_object_set_focusable(lh_ui_label_get_object(&label), lh_bool_true);
-    lh_ui_scene_init(&scene, lh_ui_label_get_object(&label));
-    ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_label_get_object(&label)));
+    lh_ui_object_set_focusable(lh_ui_label_get_object_mut(&label), lh_bool_true);
+    lh_ui_scene_init(&scene, lh_ui_label_get_object_mut(&label));
+    ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_label_get_object_mut(&label)));
     lh_ui_painter_init(&painter, &ops, &state);
 
     lh_ui_scene_paint(&scene, &painter, &viewport);
@@ -140,9 +140,9 @@ TEST(lh_ui_label, measures_intrinsic_text_and_includes_effective_padding)
     lh_ui_painter_init(&painter, &ops, &state);
 
     ASSERT_TRUE(lh_ui_label_measure(&label, &painter));
-    EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_label_get_object(&label)), 26);
-    EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_label_get_object(&label)), 12);
-    EXPECT_EQ(lh_ui_object_get_baseline(lh_ui_label_get_object(&label)), 7);
+    EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_label_get_object_mut(&label)), 26);
+    EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_label_get_object_mut(&label)), 12);
+    EXPECT_EQ(lh_ui_object_get_baseline(lh_ui_label_get_object_mut(&label)), 7);
 }
 
 TEST(lh_ui_label, leaves_preferred_size_when_backend_has_no_measurement)
@@ -158,8 +158,8 @@ TEST(lh_ui_label, leaves_preferred_size_when_backend_has_no_measurement)
     lh_ui_painter_init(&painter, &ops, nullptr);
 
     EXPECT_FALSE(lh_ui_label_measure(&label, &painter));
-    EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_label_get_object(&label)), 30);
-    EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_label_get_object(&label)), 12);
+    EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_label_get_object_mut(&label)), 30);
+    EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_label_get_object_mut(&label)), 12);
 }
 
 TEST(lh_ui_label, text_changes_invalidate_the_label_bounds)
@@ -176,7 +176,7 @@ TEST(lh_ui_label, text_changes_invalidate_the_label_bounds)
     lh_ui_rect_set(&viewport, 0, 0, 64, 48);
     lh_ui_style_init(&style);
     lh_ui_label_init(&label, &bounds, first, 3, &style);
-    lh_ui_scene_init(&scene, lh_ui_label_get_object(&label));
+    lh_ui_scene_init(&scene, lh_ui_label_get_object_mut(&label));
     lh_ui_damage_init(&damage, storage, 2, &viewport);
     lh_ui_scene_set_damage(&scene, &damage);
     lh_ui_damage_clear(&damage);

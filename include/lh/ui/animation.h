@@ -35,6 +35,7 @@ lh_ui_animation_get_value_changed(const lh_ui_animation_t *self);
 void
 lh_ui_animation_set_value_changed(lh_ui_animation_t *self,
                                   lh_ui_animation_value_changed_cb callback);
+
 /** @brief Read the borrowed callback context. */
 const void *
 lh_ui_animation_get_context(const lh_ui_animation_t *self);
@@ -124,6 +125,7 @@ lh_bool_t
 lh_ui_animation_try_start(lh_ui_animation_t *self, lh_u16_t from, lh_u16_t to, lh_u16_t duration,
                           lh_u32_t now, lh_ui_animation_easing_t easing,
                           lh_ui_animation_value_changed_cb changed, void *context);
+
 /**
  * @brief Advance using the same monotonic tick domain passed to start.
  * @return ::lh_bool_true while the animation remains active after this update.

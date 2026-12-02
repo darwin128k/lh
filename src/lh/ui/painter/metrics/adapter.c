@@ -2,6 +2,26 @@
 
 #include <lh/ui/painter/metrics/adapter.h>
 
+#include <lh/core/util/addr.h>
+
+lh_ui_painter_t *
+lh_ui_painter_metrics_adapter_get_source(const lh_ui_painter_metrics_adapter_t *self)
+{
+    return self->source;
+}
+
+const lh_ui_painter_ops_t *
+lh_ui_painter_metrics_adapter_get_ops(const lh_ui_painter_metrics_adapter_t *self)
+{
+    return &self->ops;
+}
+
+lh_ui_painter_t *
+lh_ui_painter_metrics_adapter_get_painter_mut(lh_ui_painter_metrics_adapter_t *self)
+{
+    return lh_addr_of(self->painter);
+}
+
 void
 lh_ui_painter_metrics_adapter_on_set_clip(void *context, const lh_ui_rect_t *clip)
 {
@@ -95,6 +115,21 @@ lh_ui_painter_metrics_adapter_on_get_glyph_metrics(void *context, lh_u16_t font,
                                                height);
 }
 
+lh_ui_painter_t *
+lh_ui_painter_metrics_adapter_get_painter(lh_ui_painter_metrics_adapter_t *self)
+{
+    return lh_ui_painter_metrics_adapter_get_painter_mut(self);
+}
+
+void
+lh_ui_painter_metrics_adapter_set_ops(lh_ui_painter_metrics_adapter_t *self,
+                                      const lh_ui_painter_ops_t *ops)
+{
+    self->ops = *ops;
+    lh_ui_painter_init(lh_ui_painter_metrics_adapter_get_painter(self),
+                       lh_ui_painter_metrics_adapter_get_ops(self), self);
+}
+
 void
 lh_ui_painter_metrics_adapter_bind_ops(lh_ui_painter_metrics_adapter_t *self)
 {
@@ -135,33 +170,6 @@ lh_ui_painter_metrics_adapter_bind_ops(lh_ui_painter_metrics_adapter_t *self)
     lh_ui_painter_ops_set_glyph_metrics(
         &ops, has_glyph_metrics ? lh_ui_painter_metrics_adapter_on_get_glyph_metrics : lh_null);
     lh_ui_painter_metrics_adapter_set_ops(self, &ops);
-}
-
-lh_ui_painter_t *
-lh_ui_painter_metrics_adapter_get_painter(lh_ui_painter_metrics_adapter_t *self)
-{
-    return &self->painter;
-}
-
-lh_ui_painter_t *
-lh_ui_painter_metrics_adapter_get_source(const lh_ui_painter_metrics_adapter_t *self)
-{
-    return self->source;
-}
-
-const lh_ui_painter_ops_t *
-lh_ui_painter_metrics_adapter_get_ops(const lh_ui_painter_metrics_adapter_t *self)
-{
-    return &self->ops;
-}
-
-void
-lh_ui_painter_metrics_adapter_set_ops(lh_ui_painter_metrics_adapter_t *self,
-                                      const lh_ui_painter_ops_t *ops)
-{
-    self->ops = *ops;
-    lh_ui_painter_init(lh_ui_painter_metrics_adapter_get_painter(self),
-                       lh_ui_painter_metrics_adapter_get_ops(self), self);
 }
 
 void

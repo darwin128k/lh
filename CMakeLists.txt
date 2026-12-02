@@ -594,6 +594,7 @@ if (LH_LIBRARY_OPTION_UI)
             ${LH_LIB_SRC_PATH}/ui/label.c
             ${LH_LIB_SRC_PATH}/ui/layout/constraints.c
             ${LH_LIB_SRC_PATH}/ui/linear/layout.c
+            ${LH_LIB_SRC_PATH}/ui/linear/layout/place/state.c
             ${LH_LIB_SRC_PATH}/ui/list.c
             ${LH_LIB_SRC_PATH}/ui/list/virtual.c
             ${LH_LIB_SRC_PATH}/ui/list/virtual_component.c
@@ -611,6 +612,7 @@ if (LH_LIBRARY_OPTION_UI)
             ${LH_LIB_SRC_PATH}/ui/rect.c
             ${LH_LIB_SRC_PATH}/ui/scene.c
             ${LH_LIB_SRC_PATH}/ui/scene/layout.c
+            ${LH_LIB_SRC_PATH}/ui/scene/paint/clip.c
             ${LH_LIB_SRC_PATH}/ui/scene/pointer.c
             ${LH_LIB_SRC_PATH}/ui/scene/update.c
             ${LH_LIB_SRC_PATH}/ui/scroll/view.c

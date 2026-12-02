@@ -2,6 +2,8 @@
 
 #include <lh/ui/nine_slice.h>
 
+#include <lh/core/util/addr.h>
+
 static const lh_ui_object_class_t lh_ui_nine_slice_class = {lh_ui_nine_slice_paint,
                                                             lh_null,
                                                             lh_null,
@@ -14,9 +16,69 @@ static const lh_ui_object_class_t lh_ui_nine_slice_class = {lh_ui_nine_slice_pai
                                                             lh_null};
 
 lh_ui_object_t *
-lh_ui_nine_slice_get_object(lh_ui_nine_slice_t *self)
+lh_ui_nine_slice_get_object_mut(lh_ui_nine_slice_t *self)
 {
     return &self->object;
+}
+
+const lh_u16_t *
+lh_ui_nine_slice_get_images(const lh_ui_nine_slice_t *self)
+{
+    return self->images;
+}
+
+lh_u16_t *
+lh_ui_nine_slice_get_images_mut(lh_ui_nine_slice_t *self)
+{
+    return self->images;
+}
+
+lh_u8_t
+lh_ui_nine_slice_get_inset_top(const lh_ui_nine_slice_t *self)
+{
+    return self->inset_top;
+}
+
+void
+lh_ui_nine_slice_set_inset_top(lh_ui_nine_slice_t *self, lh_u8_t inset_top)
+{
+    self->inset_top = inset_top;
+}
+
+lh_u8_t
+lh_ui_nine_slice_get_inset_right(const lh_ui_nine_slice_t *self)
+{
+    return self->inset_right;
+}
+
+void
+lh_ui_nine_slice_set_inset_right(lh_ui_nine_slice_t *self, lh_u8_t inset_right)
+{
+    self->inset_right = inset_right;
+}
+
+lh_u8_t
+lh_ui_nine_slice_get_inset_bottom(const lh_ui_nine_slice_t *self)
+{
+    return self->inset_bottom;
+}
+
+void
+lh_ui_nine_slice_set_inset_bottom(lh_ui_nine_slice_t *self, lh_u8_t inset_bottom)
+{
+    self->inset_bottom = inset_bottom;
+}
+
+lh_u8_t
+lh_ui_nine_slice_get_inset_left(const lh_ui_nine_slice_t *self)
+{
+    return self->inset_left;
+}
+
+void
+lh_ui_nine_slice_set_inset_left(lh_ui_nine_slice_t *self, lh_u8_t inset_left)
+{
+    self->inset_left = inset_left;
 }
 
 lh_u16_t
@@ -26,7 +88,7 @@ lh_ui_nine_slice_get_image(const lh_ui_nine_slice_t *self, lh_ui_nine_slice_part
     {
         return LH_UI_NINE_SLICE_NO_IMAGE;
     }
-    return self->images[(lh_u8_t)part];
+    return lh_ui_nine_slice_get_images(self)[(lh_u8_t)part];
 }
 
 void
@@ -35,19 +97,19 @@ lh_ui_nine_slice_get_insets(const lh_ui_nine_slice_t *self, lh_u8_t *top, lh_u8_
 {
     if (top != lh_null)
     {
-        *top = self->inset_top;
+        *top = lh_ui_nine_slice_get_inset_top(self);
     }
     if (right != lh_null)
     {
-        *right = self->inset_right;
+        *right = lh_ui_nine_slice_get_inset_right(self);
     }
     if (bottom != lh_null)
     {
-        *bottom = self->inset_bottom;
+        *bottom = lh_ui_nine_slice_get_inset_bottom(self);
     }
     if (left != lh_null)
     {
-        *left = self->inset_left;
+        *left = lh_ui_nine_slice_get_inset_left(self);
     }
 }
 
@@ -55,16 +117,17 @@ void
 lh_ui_nine_slice_init(lh_ui_nine_slice_t *self, const lh_ui_rect_t *bounds, const lh_u16_t *images,
                       lh_u8_t top, lh_u8_t right, lh_u8_t bottom, lh_u8_t left)
 {
-    lh_ui_object_init(&self->object, bounds);
-    lh_ui_object_set_class(&self->object, &lh_ui_nine_slice_class);
+    lh_ui_object_init(lh_ui_nine_slice_get_object_mut(self), bounds);
+    lh_ui_object_set_class(lh_ui_nine_slice_get_object_mut(self), &lh_ui_nine_slice_class);
     for (lh_u8_t i = 0; i < LH_UI_NINE_SLICE_PART_COUNT; ++i)
     {
-        self->images[i] = images == lh_null ? LH_UI_NINE_SLICE_NO_IMAGE : images[i];
+        lh_ui_nine_slice_get_images_mut(self)[i] =
+            images == lh_null ? LH_UI_NINE_SLICE_NO_IMAGE : images[i];
     }
-    self->inset_top = top;
-    self->inset_right = right;
-    self->inset_bottom = bottom;
-    self->inset_left = left;
+    lh_ui_nine_slice_set_inset_top(self, top);
+    lh_ui_nine_slice_set_inset_right(self, right);
+    lh_ui_nine_slice_set_inset_bottom(self, bottom);
+    lh_ui_nine_slice_set_inset_left(self, left);
 }
 
 void
@@ -75,8 +138,8 @@ lh_ui_nine_slice_set_image(lh_ui_nine_slice_t *self, lh_ui_nine_slice_part_t par
     {
         return;
     }
-    self->images[slot] = image;
-    lh_ui_object_invalidate(&self->object);
+    lh_ui_nine_slice_get_images_mut(self)[slot] = image;
+    lh_ui_object_invalidate(lh_ui_nine_slice_get_object_mut(self));
 }
 
 void
@@ -89,11 +152,11 @@ lh_ui_nine_slice_set_insets(lh_ui_nine_slice_t *self, lh_u8_t top, lh_u8_t right
     {
         return;
     }
-    self->inset_top = top;
-    self->inset_right = right;
-    self->inset_bottom = bottom;
-    self->inset_left = left;
-    lh_ui_object_invalidate(&self->object);
+    lh_ui_nine_slice_set_inset_top(self, top);
+    lh_ui_nine_slice_set_inset_right(self, right);
+    lh_ui_nine_slice_set_inset_bottom(self, bottom);
+    lh_ui_nine_slice_set_inset_left(self, left);
+    lh_ui_object_invalidate(lh_ui_nine_slice_get_object_mut(self));
 }
 
 void

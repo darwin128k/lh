@@ -126,7 +126,7 @@ static void
 show(lh_ui_label_t *label, const char *text, lh_u16_t length)
 {
     lh_ui_label_set_text(label, text, length);
-    lh_ui_object_invalidate(lh_ui_label_get_object(label));
+    lh_ui_object_invalidate(lh_ui_label_get_object_mut(label));
 }
 
 static void
@@ -187,7 +187,7 @@ style(lh_ui_style_t *s, lh_u32_t text, lh_u32_t background, lh_u32_t focused_bac
 static void
 add(struct demo *d, lh_ui_object_t *object)
 {
-    lh_ui_object_try_add_child(lh_ui_panel_get_object(&d->panel), object);
+    lh_ui_object_try_add_child(lh_ui_panel_get_object_mut(&d->panel), object);
 }
 
 /* What stretches with the window: the panel fills it, the title, the hint, the field
@@ -200,17 +200,17 @@ layout(struct demo *d)
     lh_ui_rect_t r;
 
     r = rect(0, 0, d->width, d->height);
-    lh_ui_object_set_bounds(lh_ui_panel_get_object(&d->panel), &r);
+    lh_ui_object_set_bounds(lh_ui_panel_get_object_mut(&d->panel), &r);
     r = rect(24, 20, right - 24, 30);
-    lh_ui_object_set_bounds(lh_ui_label_get_object(&d->title), &r);
+    lh_ui_object_set_bounds(lh_ui_label_get_object_mut(&d->title), &r);
     r = rect(24, 52, right - 24, 24);
-    lh_ui_object_set_bounds(lh_ui_label_get_object(&d->hint), &r);
+    lh_ui_object_set_bounds(lh_ui_label_get_object_mut(&d->hint), &r);
     r = rect(340, 210, right - 340 > 40 ? right - 340 : 40, 12);
-    lh_ui_object_set_bounds(lh_ui_progress_get_object(&d->progress), &r);
+    lh_ui_object_set_bounds(lh_ui_progress_get_object_mut(&d->progress), &r);
     r = rect(24, 252, right - 24 > 120 ? right - 24 : 120, 32);
-    lh_ui_object_set_bounds(lh_ui_text_field_get_object(&d->field), &r);
+    lh_ui_object_set_bounds(lh_ui_text_field_get_object_mut(&d->field), &r);
     r = rect(right - 176, d->height - 40, 176, 24);
-    lh_ui_object_set_bounds(lh_ui_label_get_object(&d->timing), &r);
+    lh_ui_object_set_bounds(lh_ui_label_get_object_mut(&d->timing), &r);
 }
 
 static lh_bool_t
@@ -237,30 +237,30 @@ build(struct demo *d)
 
     r = rect(0, 0, DEMO_WIDTH, DEMO_HEIGHT);
     lh_ui_panel_init(&d->panel, &r);
-    lh_ui_object_set_style(lh_ui_panel_get_object(&d->panel), &d->panel_style);
+    lh_ui_object_set_style(lh_ui_panel_get_object_mut(&d->panel), &d->panel_style);
     /* A panel's face is its own palette, not its style: one colour is a flat fill. */
     lh_ui_panel_set_background(&d->panel, panel_face, 1U);
 
     r = rect(24, 20, 592, 30);
     lh_ui_label_init(&d->title, &r, title, (lh_u16_t)(sizeof title - 1U), &d->title_style);
-    add(d, lh_ui_label_get_object(&d->title));
+    add(d, lh_ui_label_get_object_mut(&d->title));
     r = rect(24, 52, 592, 24);
     lh_ui_label_init(&d->hint, &r, hint, (lh_u16_t)(sizeof hint - 1U), &d->text_style);
-    add(d, lh_ui_label_get_object(&d->hint));
+    add(d, lh_ui_label_get_object_mut(&d->hint));
 
     r = rect(24, 100, 160, 36);
     lh_ui_button_init(&d->button, &r, "Нажми меня", (lh_u16_t)strlen("Нажми меня"),
                       &d->button_style);
     lh_ui_button_set_activate(&d->button, on_button, d);
-    add(d, lh_ui_button_get_object(&d->button));
+    add(d, lh_ui_button_get_object_mut(&d->button));
     r = rect(200, 106, 240, 24);
     lh_ui_label_init(&d->counter, &r, "", 0U, &d->text_style);
-    add(d, lh_ui_label_get_object(&d->counter));
+    add(d, lh_ui_label_get_object_mut(&d->counter));
     show_presses(d);
 
     r = rect(24, 156, 300, 28);
     lh_ui_checkbox_init(&d->checkbox, &r, "Флажок", (lh_u16_t)strlen("Флажок"), &d->check_style);
-    add(d, lh_ui_checkbox_get_object(&d->checkbox));
+    add(d, lh_ui_checkbox_get_object_mut(&d->checkbox));
 
     r = rect(24, 204, 300, 24);
     lh_ui_slider_init(&d->slider, &r, &d->slider_style);
@@ -268,12 +268,12 @@ build(struct demo *d)
     lh_ui_slider_set_step(&d->slider, 5U);
     lh_ui_slider_set_value(&d->slider, 40U);
     lh_ui_slider_set_changed(&d->slider, on_slider, d);
-    add(d, lh_ui_slider_get_object(&d->slider));
+    add(d, lh_ui_slider_get_object_mut(&d->slider));
     r = rect(340, 210, 276, 12);
     lh_ui_progress_init(&d->progress, &r, &d->bar_style);
     lh_ui_progress_set_range(&d->progress, 0U, 100U);
     lh_ui_progress_set_value(&d->progress, 40U);
-    add(d, lh_ui_progress_get_object(&d->progress));
+    add(d, lh_ui_progress_get_object_mut(&d->progress));
 
     r = rect(24, 252, 400, 32);
     if (!lh_ui_text_field_try_init(&d->field, &r, d->field_text, (lh_u16_t)sizeof d->field_text,
@@ -282,21 +282,21 @@ build(struct demo *d)
         return lh_bool_false;
     }
     lh_ui_text_field_try_set_text(&d->field, "Привет, lh!", (lh_u16_t)strlen("Привет, lh!"));
-    add(d, lh_ui_text_field_get_object(&d->field));
+    add(d, lh_ui_text_field_get_object_mut(&d->field));
 
     r = rect(440, 360, 176, 24);
     lh_ui_label_init(&d->timing, &r, "", 0U, &d->text_style);
-    add(d, lh_ui_label_get_object(&d->timing));
+    add(d, lh_ui_label_get_object_mut(&d->timing));
 
     d->width = DEMO_WIDTH;
     d->height = DEMO_HEIGHT;
     layout(d);
-    lh_ui_scene_init(&d->scene, lh_ui_panel_get_object(&d->panel));
+    lh_ui_scene_init(&d->scene, lh_ui_panel_get_object_mut(&d->panel));
     r = rect(0, 0, DEMO_WIDTH, DEMO_HEIGHT);
     lh_ui_damage_init(&d->damage, d->damage_rects,
                       (lh_u8_t)(sizeof d->damage_rects / sizeof d->damage_rects[0]), &r);
     lh_ui_scene_set_damage(&d->scene, &d->damage);
-    lh_ui_scene_try_set_focus(&d->scene, lh_ui_button_get_object(&d->button));
+    lh_ui_scene_try_set_focus(&d->scene, lh_ui_button_get_object_mut(&d->button));
     return lh_bool_true;
 }
 

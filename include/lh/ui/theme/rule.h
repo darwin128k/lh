@@ -14,11 +14,6 @@ typedef struct lh_ui_theme_rule
 
 LH_COMPILER_EXTERN_C_BEGIN
 
-/** @brief Initialize one rule; the style and match context remain caller-owned.
- */
-void
-lh_ui_theme_rule_init(lh_ui_theme_rule_t *self, lh_ui_theme_match_cb match, const void *context,
-                      const lh_ui_style_t *style);
 lh_ui_theme_match_cb
 lh_ui_theme_rule_get_match(const lh_ui_theme_rule_t *self);
 
@@ -39,6 +34,12 @@ lh_ui_theme_rule_get_style(const lh_ui_theme_rule_t *self);
 /** @brief Replace the borrowed style selected by this rule. */
 void
 lh_ui_theme_rule_set_style(lh_ui_theme_rule_t *self, const lh_ui_style_t *style);
+
+/** @brief Initialize one rule; the style and match context remain caller-owned.
+ */
+void
+lh_ui_theme_rule_init(lh_ui_theme_rule_t *self, lh_ui_theme_match_cb match, const void *context,
+                      const lh_ui_style_t *style);
 
 LH_COMPILER_EXTERN_C_END
 

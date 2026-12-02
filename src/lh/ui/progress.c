@@ -2,6 +2,8 @@
 
 #include <lh/ui/progress.h>
 
+#include <lh/core/util/addr.h>
+
 static const lh_ui_object_class_t lh_ui_progress_class = {lh_ui_progress_paint,
                                                           lh_null,
                                                           lh_null,
@@ -14,7 +16,7 @@ static const lh_ui_object_class_t lh_ui_progress_class = {lh_ui_progress_paint,
                                                           lh_null};
 
 lh_ui_object_t *
-lh_ui_progress_get_object(lh_ui_progress_t *self)
+lh_ui_progress_get_object_mut(lh_ui_progress_t *self)
 {
     return &self->object;
 }
@@ -44,9 +46,21 @@ lh_ui_progress_is_vertical(const lh_ui_progress_t *self)
 }
 
 void
+lh_ui_progress_set_minimum(lh_ui_progress_t *self, lh_u16_t minimum)
+{
+    self->minimum = minimum;
+}
+
+void
+lh_ui_progress_set_maximum(lh_ui_progress_t *self, lh_u16_t maximum)
+{
+    self->maximum = maximum;
+}
+
+void
 lh_ui_progress_set_range(lh_ui_progress_t *self, lh_u16_t minimum, lh_u16_t maximum)
 {
-    lh_u16_t value = self->value;
+    lh_u16_t value = lh_ui_progress_get_value(self);
     if (maximum < minimum)
     {
         maximum = minimum;
@@ -59,33 +73,34 @@ lh_ui_progress_set_range(lh_ui_progress_t *self, lh_u16_t minimum, lh_u16_t maxi
     {
         value = maximum;
     }
-    if (self->minimum == minimum && self->maximum == maximum && self->value == value)
+    if (lh_ui_progress_get_minimum(self) == minimum &&
+        lh_ui_progress_get_maximum(self) == maximum && lh_ui_progress_get_value(self) == value)
     {
         return;
     }
-    self->minimum = minimum;
-    self->maximum = maximum;
+    lh_ui_progress_set_minimum(self, minimum);
+    lh_ui_progress_set_maximum(self, maximum);
     self->value = value;
-    lh_ui_object_invalidate(&self->object);
+    lh_ui_object_invalidate(lh_ui_progress_get_object_mut(self));
 }
 
 void
 lh_ui_progress_set_value(lh_ui_progress_t *self, lh_u16_t value)
 {
-    if (value < self->minimum)
+    if (value < lh_ui_progress_get_minimum(self))
     {
-        value = self->minimum;
+        value = lh_ui_progress_get_minimum(self);
     }
-    if (value > self->maximum)
+    if (value > lh_ui_progress_get_maximum(self))
     {
-        value = self->maximum;
+        value = lh_ui_progress_get_maximum(self);
     }
     if (self->value == value)
     {
         return;
     }
     self->value = value;
-    lh_ui_object_invalidate(&self->object);
+    lh_ui_object_invalidate(lh_ui_progress_get_object_mut(self));
 }
 
 void
@@ -97,7 +112,7 @@ lh_ui_progress_set_vertical(lh_ui_progress_t *self, lh_bool_t vertical)
         return;
     }
     self->vertical = vertical;
-    lh_ui_object_invalidate(&self->object);
+    lh_ui_object_invalidate(lh_ui_progress_get_object_mut(self));
 }
 
 void
@@ -109,8 +124,8 @@ lh_ui_progress_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
     lh_ui_style_state_t state =
         lh_ui_object_is_enabled(object) ? LH_UI_STYLE_STATE_NORMAL : LH_UI_STYLE_STATE_DISABLED;
     lh_u32_t foreground, background, filled;
-    lh_u32_t range = (lh_u32_t)self->maximum - self->minimum;
-    lh_u32_t current = (lh_u32_t)self->value - self->minimum;
+    lh_u32_t range = (lh_u32_t)lh_ui_progress_get_maximum(self) - lh_ui_progress_get_minimum(self);
+    lh_u32_t current = (lh_u32_t)lh_ui_progress_get_value(self) - lh_ui_progress_get_minimum(self);
     lh_ui_rect_t fill;
     (void)focused;
     if (style == lh_null)
@@ -125,9 +140,10 @@ lh_ui_progress_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
     }
     if (range == 0)
     {
-        filled = self->vertical ? lh_ui_rect_get_height(bounds) : lh_ui_rect_get_width(bounds);
+        filled = lh_ui_progress_is_vertical(self) ? lh_ui_rect_get_height(bounds)
+                                                  : lh_ui_rect_get_width(bounds);
     }
-    else if (self->vertical)
+    else if (lh_ui_progress_is_vertical(self))
     {
         filled = (current * lh_ui_rect_get_height(bounds)) / range;
     }
@@ -140,7 +156,7 @@ lh_ui_progress_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
         return;
     }
 
-    if (self->vertical)
+    if (lh_ui_progress_is_vertical(self))
     {
         lh_s32_t y = (lh_s32_t)lh_ui_rect_get_y(bounds) + lh_ui_rect_get_height(bounds) - filled;
         if (y < -32768L || y > 32767L)
@@ -161,11 +177,11 @@ lh_ui_progress_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
 void
 lh_ui_progress_init(lh_ui_progress_t *self, const lh_ui_rect_t *bounds, const lh_ui_style_t *style)
 {
-    lh_ui_object_init(&self->object, bounds);
-    lh_ui_object_set_class(&self->object, &lh_ui_progress_class);
-    lh_ui_object_set_style(&self->object, style);
-    self->minimum = 0;
-    self->maximum = 100;
+    lh_ui_object_init(lh_ui_progress_get_object_mut(self), bounds);
+    lh_ui_object_set_class(lh_ui_progress_get_object_mut(self), &lh_ui_progress_class);
+    lh_ui_object_set_style(lh_ui_progress_get_object_mut(self), style);
+    lh_ui_progress_set_minimum(self, 0);
+    lh_ui_progress_set_maximum(self, 100);
     self->value = 0;
     self->vertical = lh_bool_false;
 }

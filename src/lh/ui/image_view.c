@@ -2,6 +2,47 @@
 
 #include <lh/ui/image_view.h>
 
+#include <lh/core/util/addr.h>
+
+static const lh_ui_object_class_t lh_ui_image_view_stretch_class = {lh_ui_image_view_paint_stretch,
+                                                                    lh_null,
+                                                                    lh_null,
+                                                                    lh_null,
+                                                                    lh_null,
+                                                                    lh_null,
+                                                                    lh_null,
+                                                                    lh_null,
+                                                                    lh_null,
+                                                                    lh_null};
+static const lh_ui_object_class_t lh_ui_image_view_contain_class = {lh_ui_image_view_paint_contain,
+                                                                    lh_null,
+                                                                    lh_null,
+                                                                    lh_null,
+                                                                    lh_null,
+                                                                    lh_null,
+                                                                    lh_null,
+                                                                    lh_null,
+                                                                    lh_null,
+                                                                    lh_null};
+
+lh_ui_object_t *
+lh_ui_image_view_get_object_mut(lh_ui_image_view_t *self)
+{
+    return &self->object;
+}
+
+lh_u16_t
+lh_ui_image_view_get_image(const lh_ui_image_view_t *self)
+{
+    return self->image;
+}
+
+lh_ui_image_fit_t
+lh_ui_image_view_get_fit(const lh_ui_image_view_t *self)
+{
+    return self->fit;
+}
+
 void
 lh_ui_image_view_paint_stretch(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                                const lh_ui_rect_t *bounds, lh_bool_t focused)
@@ -57,6 +98,51 @@ lh_ui_image_view_paint_contain(const lh_ui_object_t *object, lh_ui_painter_t *pa
 }
 
 void
+lh_ui_image_view_set_fit(lh_ui_image_view_t *self, lh_ui_image_fit_t fit)
+{
+    if (fit != LH_UI_IMAGE_FIT_STRETCH && fit != LH_UI_IMAGE_FIT_CONTAIN)
+    {
+        return;
+    }
+    if (self->fit == fit)
+    {
+        return;
+    }
+    self->fit = fit;
+    lh_ui_object_set_class(lh_ui_image_view_get_object_mut(self),
+                           fit == LH_UI_IMAGE_FIT_CONTAIN ? &lh_ui_image_view_contain_class
+                                                          : &lh_ui_image_view_stretch_class);
+}
+
+lh_bool_t
+lh_ui_image_view_try_measure(const lh_ui_image_view_t *self, lh_ui_painter_t *painter,
+                             lh_u16_t *width, lh_u16_t *height)
+{
+    return lh_ui_painter_try_get_image_size(painter, lh_ui_image_view_get_image(self), width,
+                                            height);
+}
+
+void
+lh_ui_image_view_init(lh_ui_image_view_t *self, const lh_ui_rect_t *bounds, lh_u16_t image)
+{
+    lh_ui_object_init(lh_ui_image_view_get_object_mut(self), bounds);
+    lh_ui_object_set_class(lh_ui_image_view_get_object_mut(self), &lh_ui_image_view_stretch_class);
+    self->image = image;
+    self->fit = LH_UI_IMAGE_FIT_STRETCH;
+}
+
+void
+lh_ui_image_view_set_image(lh_ui_image_view_t *self, lh_u16_t image)
+{
+    if (self->image == image)
+    {
+        return;
+    }
+    self->image = image;
+    lh_ui_object_invalidate(lh_ui_image_view_get_object_mut(self));
+}
+
+void
 lh_ui_image_view_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                        const lh_ui_rect_t *bounds, lh_bool_t focused)
 {
@@ -71,70 +157,6 @@ lh_ui_image_view_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
     }
 }
 
-static const lh_ui_object_class_t lh_ui_image_view_stretch_class = {lh_ui_image_view_paint_stretch,
-                                                                    lh_null,
-                                                                    lh_null,
-                                                                    lh_null,
-                                                                    lh_null,
-                                                                    lh_null,
-                                                                    lh_null,
-                                                                    lh_null,
-                                                                    lh_null,
-                                                                    lh_null};
-static const lh_ui_object_class_t lh_ui_image_view_contain_class = {lh_ui_image_view_paint_contain,
-                                                                    lh_null,
-                                                                    lh_null,
-                                                                    lh_null,
-                                                                    lh_null,
-                                                                    lh_null,
-                                                                    lh_null,
-                                                                    lh_null,
-                                                                    lh_null,
-                                                                    lh_null};
-
-lh_ui_object_t *
-lh_ui_image_view_get_object(lh_ui_image_view_t *self)
-{
-    return &self->object;
-}
-
-lh_u16_t
-lh_ui_image_view_get_image(const lh_ui_image_view_t *self)
-{
-    return self->image;
-}
-
-lh_ui_image_fit_t
-lh_ui_image_view_get_fit(const lh_ui_image_view_t *self)
-{
-    return self->fit;
-}
-
-void
-lh_ui_image_view_set_fit(lh_ui_image_view_t *self, lh_ui_image_fit_t fit)
-{
-    if (fit != LH_UI_IMAGE_FIT_STRETCH && fit != LH_UI_IMAGE_FIT_CONTAIN)
-    {
-        return;
-    }
-    if (self->fit == fit)
-    {
-        return;
-    }
-    self->fit = fit;
-    lh_ui_object_set_class(&self->object, fit == LH_UI_IMAGE_FIT_CONTAIN
-                                              ? &lh_ui_image_view_contain_class
-                                              : &lh_ui_image_view_stretch_class);
-}
-
-lh_bool_t
-lh_ui_image_view_try_measure(const lh_ui_image_view_t *self, lh_ui_painter_t *painter,
-                             lh_u16_t *width, lh_u16_t *height)
-{
-    return lh_ui_painter_try_get_image_size(painter, lh_ui_image_view_get_image(self), width,
-                                            height);
-}
-
 lh_bool_t
 lh_ui_image_view_measure(lh_ui_image_view_t *self, lh_ui_painter_t *painter)
 {
@@ -143,26 +165,6 @@ lh_ui_image_view_measure(lh_ui_image_view_t *self, lh_ui_painter_t *painter)
     {
         return lh_bool_false;
     }
-    lh_ui_object_set_preferred_size(lh_ui_image_view_get_object(self), width, height);
+    lh_ui_object_set_preferred_size(lh_ui_image_view_get_object_mut(self), width, height);
     return lh_bool_true;
-}
-
-void
-lh_ui_image_view_init(lh_ui_image_view_t *self, const lh_ui_rect_t *bounds, lh_u16_t image)
-{
-    lh_ui_object_init(&self->object, bounds);
-    lh_ui_object_set_class(&self->object, &lh_ui_image_view_stretch_class);
-    self->image = image;
-    self->fit = LH_UI_IMAGE_FIT_STRETCH;
-}
-
-void
-lh_ui_image_view_set_image(lh_ui_image_view_t *self, lh_u16_t image)
-{
-    if (self->image == image)
-    {
-        return;
-    }
-    self->image = image;
-    lh_ui_object_invalidate(&self->object);
 }

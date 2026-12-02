@@ -22,7 +22,7 @@ TEST(lh_ui_list_virtual, accessors_round_trip_borrowed_storage_and_state)
     int context;
     lh_ui_rect_set(&bounds, 0, 0, 8, 8);
     lh_ui_button_init(&button, &bounds, nullptr, 0, nullptr);
-    rows[0] = lh_ui_button_get_object(&button);
+    rows[0] = lh_ui_button_get_object_mut(&button);
 
     lh_ui_list_virtual_set_indices(&state, indices);
     lh_ui_list_virtual_set_rows(&state, rows);

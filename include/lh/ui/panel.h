@@ -14,13 +14,53 @@ typedef struct lh_ui_panel
 
 LH_COMPILER_EXTERN_C_BEGIN
 
+/** @brief Get the object used to attach the panel and its children to the scene. */
+lh_ui_object_t *
+lh_ui_panel_get_object_mut(lh_ui_panel_t *self);
+
+/** @brief The palette of the panel. @param self Not ::lh_null. */
+const lh_u32_t *
+lh_ui_panel_get_palette(const lh_ui_panel_t *self);
+
+/** @brief Store @p palette as the palette of the panel. @param self Not ::lh_null. */
+void
+lh_ui_panel_set_palette(lh_ui_panel_t *self, const lh_u32_t *palette);
+
+/** @brief The shadow color of the panel. @param self Not ::lh_null. */
+lh_u32_t
+lh_ui_panel_get_shadow_color(const lh_ui_panel_t *self);
+
+/** @brief Store @p shadow_color as the shadow color of the panel. @param self Not ::lh_null. */
+void
+lh_ui_panel_set_shadow_color(lh_ui_panel_t *self, lh_u32_t shadow_color);
+
+/** @brief The color count of the panel. @param self Not ::lh_null. */
+lh_u8_t
+lh_ui_panel_get_color_count(const lh_ui_panel_t *self);
+
+/** @brief Store @p color_count as the color count of the panel. @param self Not ::lh_null. */
+void
+lh_ui_panel_set_color_count(lh_ui_panel_t *self, lh_u8_t color_count);
+
+/** @brief The shadow x of the panel. @param self Not ::lh_null. */
+lh_u8_t
+lh_ui_panel_get_shadow_x(const lh_ui_panel_t *self);
+
+/** @brief Store @p shadow_x as the shadow x of the panel. @param self Not ::lh_null. */
+void
+lh_ui_panel_set_shadow_x(lh_ui_panel_t *self, lh_u8_t shadow_x);
+
+/** @brief The shadow y of the panel. @param self Not ::lh_null. */
+lh_u8_t
+lh_ui_panel_get_shadow_y(const lh_ui_panel_t *self);
+
+/** @brief Store @p shadow_y as the shadow y of the panel. @param self Not ::lh_null. */
+void
+lh_ui_panel_set_shadow_y(lh_ui_panel_t *self, lh_u8_t shadow_y);
+
 /** @brief Initialize an undecorated panel and copy its local bounds. */
 void
 lh_ui_panel_init(lh_ui_panel_t *self, const lh_ui_rect_t *bounds);
-
-/** @brief Get the object used to attach the panel and its children to the scene. */
-lh_ui_object_t *
-lh_ui_panel_get_object(lh_ui_panel_t *self);
 
 /**
  * @brief Set the vertical colour bands and invalidate the panel.

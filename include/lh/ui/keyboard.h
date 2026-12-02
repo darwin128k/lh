@@ -26,11 +26,7 @@ LH_COMPILER_EXTERN_C_BEGIN
 
 /** @brief Get the embedded object used to attach the keyboard to a scene. */
 lh_ui_object_t *
-lh_ui_keyboard_get_object(lh_ui_keyboard_t *self);
-
-/** @brief Get the embedded object through a const keyboard. */
-const lh_ui_object_t *
-lh_ui_keyboard_get_object_const(const lh_ui_keyboard_t *self);
+lh_ui_keyboard_get_object_mut(lh_ui_keyboard_t *self);
 
 /** @brief Get the borrowed row-major key table. */
 const lh_ui_keyboard_key_t *
@@ -80,12 +76,21 @@ lh_ui_keyboard_get_selected_index(const lh_ui_keyboard_t *self);
 void
 lh_ui_keyboard_set_selected_index(lh_ui_keyboard_t *self, lh_u8_t index);
 
+/** @brief The object of the keyboard. @param self Not ::lh_null. */
+const lh_ui_object_t *
+lh_ui_keyboard_get_object(const lh_ui_keyboard_t *self);
+
+/** @brief Get the embedded object through a const keyboard. */
+const lh_ui_object_t *
+lh_ui_keyboard_get_object_const(const lh_ui_keyboard_t *self);
+
 /** @brief Initialize over caller-owned keys; count/columns must be nonzero and a key selectable. */
 lh_bool_t
 lh_ui_keyboard_try_init(lh_ui_keyboard_t *self, const lh_ui_rect_t *bounds,
                         const lh_ui_keyboard_key_t *keys, lh_u8_t count, lh_u8_t columns,
                         const lh_ui_style_t *style, lh_ui_keyboard_activate_cb activate,
                         void *context);
+
 /** @brief Select an enabled key by row-major index; false leaves selection unchanged. */
 lh_bool_t
 lh_ui_keyboard_try_set_selected_index(lh_ui_keyboard_t *self, lh_u8_t index);
@@ -94,14 +99,15 @@ lh_ui_keyboard_try_set_selected_index(lh_ui_keyboard_t *self, lh_u8_t index);
 void
 lh_ui_keyboard_activate(lh_ui_keyboard_t *self);
 
-/** @brief Object-class activation adapter. */
-void
-lh_ui_keyboard_activate_object(lh_ui_object_t *object);
-
 /** @brief Paint the key grid using normal and focused style colors. */
 void
 lh_ui_keyboard_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                      const lh_ui_rect_t *bounds, lh_bool_t focused);
+
+/** @brief Object-class activation adapter. */
+void
+lh_ui_keyboard_activate_object(lh_ui_object_t *object);
+
 /** @brief Directional navigation handler used by the scene. */
 lh_ui_object_t *
 lh_ui_keyboard_move_focus(lh_ui_object_t *scope, const lh_ui_object_t *focused, lh_u8_t direction);

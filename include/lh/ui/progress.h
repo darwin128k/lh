@@ -21,7 +21,7 @@ typedef struct lh_ui_progress
 LH_COMPILER_EXTERN_C_BEGIN
 
 lh_ui_object_t *
-lh_ui_progress_get_object(lh_ui_progress_t *self);
+lh_ui_progress_get_object_mut(lh_ui_progress_t *self);
 
 lh_u16_t
 lh_ui_progress_get_minimum(const lh_ui_progress_t *self);
@@ -34,6 +34,14 @@ lh_ui_progress_get_value(const lh_ui_progress_t *self);
 
 lh_bool_t
 lh_ui_progress_is_vertical(const lh_ui_progress_t *self);
+
+/** @brief Store @p minimum as the minimum of the progress. @param self Not ::lh_null. */
+void
+lh_ui_progress_set_minimum(lh_ui_progress_t *self, lh_u16_t minimum);
+
+/** @brief Store @p maximum as the maximum of the progress. @param self Not ::lh_null. */
+void
+lh_ui_progress_set_maximum(lh_ui_progress_t *self, lh_u16_t maximum);
 
 /** @brief Clamp the current value into the new inclusive range. */
 void

@@ -2,13 +2,6 @@
 
 #include <lh/ui/painter.h>
 
-void
-lh_ui_painter_init(lh_ui_painter_t *self, const lh_ui_painter_ops_t *ops, void *context)
-{
-    self->ops = ops;
-    self->context = context;
-}
-
 const lh_ui_painter_ops_t *
 lh_ui_painter_get_ops(const lh_ui_painter_t *self)
 {
@@ -19,6 +12,25 @@ void *
 lh_ui_painter_get_context(const lh_ui_painter_t *self)
 {
     return self->context;
+}
+
+void
+lh_ui_painter_set_ops(lh_ui_painter_t *self, const lh_ui_painter_ops_t *ops)
+{
+    self->ops = ops;
+}
+
+void
+lh_ui_painter_set_context(lh_ui_painter_t *self, void *context)
+{
+    self->context = context;
+}
+
+void
+lh_ui_painter_init(lh_ui_painter_t *self, const lh_ui_painter_ops_t *ops, void *context)
+{
+    lh_ui_painter_set_ops(self, ops);
+    lh_ui_painter_set_context(self, context);
 }
 
 lh_u16_t
@@ -97,31 +109,6 @@ lh_ui_painter_fill_rect(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_u3
     {
         callback(lh_ui_painter_get_context(self), bounds, rgba);
     }
-}
-
-void
-lh_ui_painter_draw_shadow(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_s8_t offset_x,
-                          lh_s8_t offset_y, lh_u32_t rgba)
-{
-    lh_s16_t x = lh_ui_rect_get_x(bounds);
-    lh_s16_t y = lh_ui_rect_get_y(bounds);
-    lh_ui_rect_t shadow;
-
-    if ((rgba & 0xFFu) == 0 || (offset_x == 0 && offset_y == 0))
-    {
-        return;
-    }
-    if ((offset_x > 0 && x > (lh_s16_t)(32767 - offset_x)) ||
-        (offset_x < 0 && x < (lh_s16_t)(-32768 - offset_x)) ||
-        (offset_y > 0 && y > (lh_s16_t)(32767 - offset_y)) ||
-        (offset_y < 0 && y < (lh_s16_t)(-32768 - offset_y)))
-    {
-        return;
-    }
-    x = (lh_s16_t)(x + offset_x);
-    y = (lh_s16_t)(y + offset_y);
-    lh_ui_rect_set(&shadow, x, y, lh_ui_rect_get_width(bounds), lh_ui_rect_get_height(bounds));
-    lh_ui_painter_fill_rect(self, &shadow, rgba);
 }
 
 void
@@ -232,4 +219,29 @@ lh_ui_painter_try_get_image_size(lh_ui_painter_t *self, lh_u16_t image, lh_u16_t
     *width = measured_width;
     *height = measured_height;
     return lh_bool_true;
+}
+
+void
+lh_ui_painter_draw_shadow(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_s8_t offset_x,
+                          lh_s8_t offset_y, lh_u32_t rgba)
+{
+    lh_s16_t x = lh_ui_rect_get_x(bounds);
+    lh_s16_t y = lh_ui_rect_get_y(bounds);
+    lh_ui_rect_t shadow;
+
+    if ((rgba & 0xFFu) == 0 || (offset_x == 0 && offset_y == 0))
+    {
+        return;
+    }
+    if ((offset_x > 0 && x > (lh_s16_t)(32767 - offset_x)) ||
+        (offset_x < 0 && x < (lh_s16_t)(-32768 - offset_x)) ||
+        (offset_y > 0 && y > (lh_s16_t)(32767 - offset_y)) ||
+        (offset_y < 0 && y < (lh_s16_t)(-32768 - offset_y)))
+    {
+        return;
+    }
+    x = (lh_s16_t)(x + offset_x);
+    y = (lh_s16_t)(y + offset_y);
+    lh_ui_rect_set(&shadow, x, y, lh_ui_rect_get_width(bounds), lh_ui_rect_get_height(bounds));
+    lh_ui_painter_fill_rect(self, &shadow, rgba);
 }

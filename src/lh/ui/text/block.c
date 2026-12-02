@@ -2,6 +2,8 @@
 
 #include <lh/ui/text/block.h>
 
+#include <lh/core/util/addr.h>
+
 lh_bool_t
 lh_ui_text_block_next_line(const char *text, lh_u16_t length, lh_u32_t *offset,
                            lh_ui_painter_t *painter, lh_u16_t font, lh_u16_t maximum_width,
@@ -77,35 +79,6 @@ lh_ui_text_block_next_line(const char *text, lh_u16_t length, lh_u32_t *offset,
     return lh_bool_true;
 }
 
-lh_bool_t
-lh_ui_text_block_measure_lines(const lh_ui_text_block_t *self, lh_ui_painter_t *painter,
-                               lh_u16_t font, lh_u16_t maximum_width, lh_u16_t *line_count,
-                               lh_u16_t *line_height)
-{
-    lh_u32_t offset = 0;
-    lh_u16_t start, length, width;
-
-    *line_count = 0;
-    if (!lh_ui_painter_try_measure_text(painter, self->text, 0, font, &width, line_height))
-    {
-        return lh_bool_false;
-    }
-    if (self->length == 0)
-    {
-        return lh_bool_true;
-    }
-    while (lh_ui_text_block_next_line(self->text, self->length, &offset, painter, font,
-                                      maximum_width, &start, &length))
-    {
-        if (*line_count == 65535u)
-        {
-            return lh_bool_false;
-        }
-        ++*line_count;
-    }
-    return (lh_bool_t)(offset > self->length && (lh_u32_t)*line_count * *line_height <= 65535u);
-}
-
 static const lh_ui_object_class_t lh_ui_text_block_class = {lh_ui_text_block_paint,
                                                             lh_null,
                                                             lh_null,
@@ -118,13 +91,7 @@ static const lh_ui_object_class_t lh_ui_text_block_class = {lh_ui_text_block_pai
                                                             lh_null};
 
 lh_ui_object_t *
-lh_ui_text_block_get_object(lh_ui_text_block_t *self)
-{
-    return &self->object;
-}
-
-const lh_ui_object_t *
-lh_ui_text_block_get_object_const(const lh_ui_text_block_t *self)
+lh_ui_text_block_get_object_mut(lh_ui_text_block_t *self)
 {
     return &self->object;
 }
@@ -139,6 +106,56 @@ lh_u16_t
 lh_ui_text_block_get_length(const lh_ui_text_block_t *self)
 {
     return self->length;
+}
+
+const lh_ui_object_t *
+lh_ui_text_block_get_object(const lh_ui_text_block_t *self)
+{
+    return lh_addr_of(self->object);
+}
+
+void
+lh_ui_text_block_set_length(lh_ui_text_block_t *self, lh_u16_t length)
+{
+    self->length = length;
+}
+
+lh_bool_t
+lh_ui_text_block_measure_lines(const lh_ui_text_block_t *self, lh_ui_painter_t *painter,
+                               lh_u16_t font, lh_u16_t maximum_width, lh_u16_t *line_count,
+                               lh_u16_t *line_height)
+{
+    lh_u32_t offset = 0;
+    lh_u16_t start, length, width;
+
+    *line_count = 0;
+    if (!lh_ui_painter_try_measure_text(painter, lh_ui_text_block_get_text(self), 0, font, &width,
+                                        line_height))
+    {
+        return lh_bool_false;
+    }
+    if (lh_ui_text_block_get_length(self) == 0)
+    {
+        return lh_bool_true;
+    }
+    while (lh_ui_text_block_next_line(lh_ui_text_block_get_text(self),
+                                      lh_ui_text_block_get_length(self), &offset, painter, font,
+                                      maximum_width, &start, &length))
+    {
+        if (*line_count == 65535u)
+        {
+            return lh_bool_false;
+        }
+        ++*line_count;
+    }
+    return (lh_bool_t)(offset > lh_ui_text_block_get_length(self) &&
+                       (lh_u32_t)*line_count * *line_height <= 65535u);
+}
+
+const lh_ui_object_t *
+lh_ui_text_block_get_object_const(const lh_ui_text_block_t *self)
+{
+    return lh_ui_text_block_get_object(self);
 }
 
 void
@@ -191,23 +208,27 @@ lh_ui_text_block_paint_lines(const lh_ui_object_t *object, lh_ui_painter_t *pain
                    lh_ui_rect_get_height(bounds) > (lh_u16_t)(top + bottom)
                        ? (lh_u16_t)(lh_ui_rect_get_height(bounds) - top - bottom)
                        : 0);
-    if (!lh_ui_painter_try_measure_text(painter, self->text, 0, font, &unused_width, &line_height))
+    if (!lh_ui_painter_try_measure_text(painter, lh_ui_text_block_get_text(self), 0, font,
+                                        &unused_width, &line_height))
     {
-        lh_ui_painter_draw_text(painter, &content, self->text, self->length, font, foreground,
+        lh_ui_painter_draw_text(painter, &content, lh_ui_text_block_get_text(self),
+                                lh_ui_text_block_get_length(self), font, foreground,
                                 lh_ui_style_get_align(style));
         return;
     }
     y = lh_ui_rect_get_y(&content);
     offset = 0;
-    while (lh_ui_text_block_next_line(self->text, self->length, &offset, painter, font,
+    while (lh_ui_text_block_next_line(lh_ui_text_block_get_text(self),
+                                      lh_ui_text_block_get_length(self), &offset, painter, font,
                                       lh_ui_rect_get_width(&content), &line_start, &line_length))
     {
         if (y >= -32768L && y <= 32767L)
         {
             lh_ui_rect_set(&line_bounds, lh_ui_rect_get_x(&content), (lh_s16_t)y,
                            lh_ui_rect_get_width(&content), line_height);
-            lh_ui_painter_draw_text(painter, &line_bounds, self->text + line_start, line_length,
-                                    font, foreground, lh_ui_style_get_align(style));
+            lh_ui_painter_draw_text(painter, &line_bounds,
+                                    lh_ui_text_block_get_text(self) + line_start, line_length, font,
+                                    foreground, lh_ui_style_get_align(style));
         }
         if (y <= 32767L - line_height)
         {
@@ -220,11 +241,34 @@ lh_ui_text_block_paint_lines(const lh_ui_object_t *object, lh_ui_painter_t *pain
     }
 }
 
+void
+lh_ui_text_block_init(lh_ui_text_block_t *self, const lh_ui_rect_t *bounds, const char *utf8,
+                      lh_u16_t length, const lh_ui_style_t *style)
+{
+    lh_ui_object_init(lh_ui_text_block_get_object_mut(self), bounds);
+    lh_ui_object_set_class(lh_ui_text_block_get_object_mut(self), &lh_ui_text_block_class);
+    lh_ui_object_set_style(lh_ui_text_block_get_object_mut(self), style);
+    self->text = utf8;
+    lh_ui_text_block_set_length(self, length);
+}
+
+void
+lh_ui_text_block_set_text(lh_ui_text_block_t *self, const char *utf8, lh_u16_t length)
+{
+    if (self->text == utf8 && lh_ui_text_block_get_length(self) == length)
+    {
+        return;
+    }
+    self->text = utf8;
+    lh_ui_text_block_set_length(self, length);
+    lh_ui_object_invalidate(lh_ui_text_block_get_object_mut(self));
+}
+
 lh_bool_t
 lh_ui_text_block_measure(lh_ui_text_block_t *self, lh_ui_painter_t *painter)
 {
-    const lh_ui_style_t *style = lh_ui_object_get_style(&self->object);
-    const lh_ui_rect_t *bounds = lh_ui_object_get_bounds(&self->object);
+    const lh_ui_style_t *style = lh_ui_object_get_style(lh_ui_text_block_get_object_mut(self));
+    const lh_ui_rect_t *bounds = lh_ui_object_get_bounds(lh_ui_text_block_get_object_mut(self));
     lh_u8_t top, right, bottom, left;
     lh_u16_t line_count, line_height, content_width, ascent, descent, line_gap;
     lh_u32_t height, baseline;
@@ -247,20 +291,21 @@ lh_ui_text_block_measure(lh_ui_text_block_t *self, lh_ui_painter_t *painter)
     {
         return lh_bool_false;
     }
-    lh_ui_object_set_preferred_size(&self->object, lh_ui_rect_get_width(bounds), (lh_u16_t)height);
+    lh_ui_object_set_preferred_size(lh_ui_text_block_get_object_mut(self),
+                                    lh_ui_rect_get_width(bounds), (lh_u16_t)height);
     if (lh_ui_painter_try_get_font_metrics(painter, lh_ui_style_get_font(style), &ascent, &descent,
                                            &line_gap))
     {
         (void)descent;
         (void)line_gap;
         baseline = (lh_u32_t)top + ascent;
-        lh_ui_object_set_baseline(&self->object, baseline < LH_UI_OBJECT_NO_BASELINE
-                                                     ? (lh_u16_t)baseline
-                                                     : LH_UI_OBJECT_NO_BASELINE);
+        lh_ui_object_set_baseline(lh_ui_text_block_get_object_mut(self),
+                                  baseline < LH_UI_OBJECT_NO_BASELINE ? (lh_u16_t)baseline
+                                                                      : LH_UI_OBJECT_NO_BASELINE);
     }
     else
     {
-        lh_ui_object_set_baseline(&self->object, LH_UI_OBJECT_NO_BASELINE);
+        lh_ui_object_set_baseline(lh_ui_text_block_get_object_mut(self), LH_UI_OBJECT_NO_BASELINE);
     }
     return lh_bool_true;
 }
@@ -277,27 +322,4 @@ lh_ui_text_block_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
     lh_ui_text_block_paint_lines(object, painter, bounds,
                                  lh_ui_object_get_style_state(object, focused),
                                  lh_ui_style_get_font(style));
-}
-
-void
-lh_ui_text_block_init(lh_ui_text_block_t *self, const lh_ui_rect_t *bounds, const char *utf8,
-                      lh_u16_t length, const lh_ui_style_t *style)
-{
-    lh_ui_object_init(&self->object, bounds);
-    lh_ui_object_set_class(&self->object, &lh_ui_text_block_class);
-    lh_ui_object_set_style(&self->object, style);
-    self->text = utf8;
-    self->length = length;
-}
-
-void
-lh_ui_text_block_set_text(lh_ui_text_block_t *self, const char *utf8, lh_u16_t length)
-{
-    if (self->text == utf8 && self->length == length)
-    {
-        return;
-    }
-    self->text = utf8;
-    self->length = length;
-    lh_ui_object_invalidate(&self->object);
 }

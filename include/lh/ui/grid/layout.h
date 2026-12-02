@@ -30,15 +30,11 @@ LH_COMPILER_EXTERN_C_BEGIN
 
 /** @brief Embedded object to attach to a parent or use as a scene root. */
 lh_ui_object_t *
-lh_ui_grid_layout_get_object(lh_ui_grid_layout_t *self);
+lh_ui_grid_layout_get_object_mut(lh_ui_grid_layout_t *self);
 
 /** @brief Number of columns stored by the grid. */
 lh_u8_t
 lh_ui_grid_layout_get_column_count(const lh_ui_grid_layout_t *self);
-
-/** @brief Number of row-major columns; always at least one. */
-lh_u8_t
-lh_ui_grid_layout_get_columns(const lh_ui_grid_layout_t *self);
 
 /** @brief Borrowed fixed column widths; null means equal-width columns. */
 const lh_u16_t *
@@ -128,10 +124,12 @@ lh_ui_grid_layout_set_row_height_count(lh_ui_grid_layout_t *self, lh_u8_t row_he
 void
 lh_ui_grid_layout_set_horizontal_alignment(lh_ui_grid_layout_t *self,
                                            lh_ui_layout_alignment_t alignment);
+
 /** @brief Store vertical alignment. */
 void
 lh_ui_grid_layout_set_vertical_alignment(lh_ui_grid_layout_t *self,
                                          lh_ui_layout_alignment_t alignment);
+
 /** @brief Store horizontal cell gap. */
 void
 lh_ui_grid_layout_set_column_gap(lh_ui_grid_layout_t *self, lh_u16_t column_gap);
@@ -156,17 +154,13 @@ lh_ui_grid_layout_set_padding_bottom(lh_ui_grid_layout_t *self, lh_u16_t padding
 void
 lh_ui_grid_layout_set_padding_left(lh_ui_grid_layout_t *self, lh_u16_t padding_left);
 
+/** @brief Number of row-major columns; always at least one. */
+lh_u8_t
+lh_ui_grid_layout_get_columns(const lh_ui_grid_layout_t *self);
+
 /** @brief Initialize a detached grid with a fixed column count. */
 void
 lh_ui_grid_layout_init(lh_ui_grid_layout_t *self, const lh_ui_rect_t *bounds, lh_u8_t columns);
-
-/** @brief Apply this container's layout to its direct children. */
-void
-lh_ui_grid_layout_apply(lh_ui_grid_layout_t *self);
-
-/** @brief Arrange the direct children of the layout. */
-void
-lh_ui_grid_layout_arrange(lh_ui_object_t *object);
 
 /**
  * @brief Set the number of columns; zero is ignored.
@@ -186,6 +180,7 @@ lh_ui_grid_layout_set_columns(lh_ui_grid_layout_t *self, lh_u8_t columns);
 lh_bool_t
 lh_ui_grid_layout_try_set_column_widths(lh_ui_grid_layout_t *self, const lh_u16_t *widths,
                                         lh_u8_t count);
+
 /**
  * @brief Borrow column spans in child insertion order; zero entries default to one.
  *
@@ -198,6 +193,7 @@ lh_ui_grid_layout_try_set_column_widths(lh_ui_grid_layout_t *self, const lh_u16_
 lh_bool_t
 lh_ui_grid_layout_try_set_column_spans(lh_ui_grid_layout_t *self, const lh_u8_t *spans,
                                        lh_u8_t count);
+
 /**
  * @brief Borrow fixed pixel heights by row; unlisted rows use the default height.
  *
@@ -208,6 +204,7 @@ lh_ui_grid_layout_try_set_column_spans(lh_ui_grid_layout_t *self, const lh_u8_t 
 lh_bool_t
 lh_ui_grid_layout_try_set_row_heights(lh_ui_grid_layout_t *self, const lh_u16_t *heights,
                                       lh_u8_t count);
+
 /** @brief Set the horizontal and vertical gaps between cells. */
 void
 lh_ui_grid_layout_set_gap(lh_ui_grid_layout_t *self, lh_u16_t column_gap, lh_u16_t row_gap);
@@ -216,6 +213,7 @@ lh_ui_grid_layout_set_gap(lh_ui_grid_layout_t *self, lh_u16_t column_gap, lh_u16
 void
 lh_ui_grid_layout_set_alignment(lh_ui_grid_layout_t *self, lh_ui_layout_alignment_t horizontal,
                                 lh_ui_layout_alignment_t vertical);
+
 /** @brief Set inner spacing in top, right, bottom, left order. */
 void
 lh_ui_grid_layout_set_padding(lh_ui_grid_layout_t *self, lh_u16_t top, lh_u16_t right,
@@ -231,6 +229,14 @@ lh_ui_grid_layout_set_padding(lh_ui_grid_layout_t *self, lh_u16_t top, lh_u16_t 
 lh_u32_t
 lh_ui_grid_layout_get_row_height(const lh_ui_grid_layout_t *self, lh_u32_t row,
                                  lh_u32_t default_height);
+
+/** @brief Arrange the direct children of the layout. */
+void
+lh_ui_grid_layout_arrange(lh_ui_object_t *object);
+
+/** @brief Apply this container's layout to its direct children. */
+void
+lh_ui_grid_layout_apply(lh_ui_grid_layout_t *self);
 
 LH_COMPILER_EXTERN_C_END
 

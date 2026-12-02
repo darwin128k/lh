@@ -31,13 +31,13 @@ TEST(lh_ui_button, scene_moves_focus_and_activates_on_accept_action)
     lh_ui_button_init(&second, &second_bounds, "TWO", 3, nullptr);
     lh_ui_button_set_activate(&first, activate_count, &first_activations);
     lh_ui_button_set_activate(&second, activate_count, &second_activations);
-    ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_button_get_object(&first)));
-    ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_button_get_object(&second)));
+    ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_button_get_object_mut(&first)));
+    ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_button_get_object_mut(&second)));
     lh_ui_scene_init(&scene, &root);
 
     lh_ui_input_set_pressed(&input, LH_UI_INPUT_RIGHT);
     lh_ui_scene_update(&scene, &input);
-    EXPECT_EQ(lh_ui_scene_get_focused(&scene), lh_ui_button_get_object(&first));
+    EXPECT_EQ(lh_ui_scene_get_focused(&scene), lh_ui_button_get_object_mut(&first));
     lh_ui_input_set_pressed(&input, LH_UI_INPUT_ACCEPT);
     lh_ui_scene_update(&scene, &input);
     EXPECT_EQ(first_activations, 1);
@@ -47,12 +47,12 @@ TEST(lh_ui_button, scene_moves_focus_and_activates_on_accept_action)
     lh_ui_scene_update(&scene, &input);
     lh_ui_input_set_pressed(&input, LH_UI_INPUT_DOWN);
     lh_ui_scene_update(&scene, &input);
-    EXPECT_EQ(lh_ui_scene_get_focused(&scene), lh_ui_button_get_object(&second));
+    EXPECT_EQ(lh_ui_scene_get_focused(&scene), lh_ui_button_get_object_mut(&second));
     lh_ui_input_set_pressed(&input, LH_UI_INPUT_ACCEPT);
     lh_ui_scene_update(&scene, &input);
     EXPECT_EQ(second_activations, 1);
 
-    lh_ui_object_set_enabled(lh_ui_button_get_object(&second), lh_bool_false);
+    lh_ui_object_set_enabled(lh_ui_button_get_object_mut(&second), lh_bool_false);
     lh_ui_input_set_pressed(&input, 0);
     lh_ui_scene_update(&scene, &input);
     lh_ui_input_set_pressed(&input, LH_UI_INPUT_ACCEPT);
@@ -76,7 +76,7 @@ TEST(lh_ui_button, shared_style_shadow_changes_damage_old_and_new_overflow)
     lh_ui_style_set_shadow(&style, 2, 1, 0x000000FFu);
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_button_init(&button, &button_bounds, "OK", 2, &style);
-    ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_button_get_object(&button)));
+    ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_button_get_object_mut(&button)));
     lh_ui_scene_init(&scene, &root);
     lh_ui_damage_init(&damage, storage, 4, &viewport);
     lh_ui_scene_set_damage(&scene, &damage);

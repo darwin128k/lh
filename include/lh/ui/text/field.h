@@ -25,11 +25,7 @@ LH_COMPILER_EXTERN_C_BEGIN
 
 /** @brief Get the embedded object used to attach the field to a scene. */
 lh_ui_object_t *
-lh_ui_text_field_get_object(lh_ui_text_field_t *self);
-
-/** @brief Get the embedded object through a const field. */
-const lh_ui_object_t *
-lh_ui_text_field_get_object_const(const lh_ui_text_field_t *self);
+lh_ui_text_field_get_object_mut(lh_ui_text_field_t *self);
 
 /** @brief Get the borrowed UTF-8 text; the field retains the caller's buffer. */
 const char *
@@ -74,34 +70,6 @@ lh_ui_text_field_get_cursor(const lh_ui_text_field_t *self);
 void
 lh_ui_text_field_set_cursor(lh_ui_text_field_t *self, lh_u16_t cursor);
 
-/** @brief Initialize an empty field over a caller-owned buffer.
- * @param capacity Buffer size including the required trailing NUL; must be nonzero.
- * @return ::lh_bool_false if the buffer or capacity is invalid.
- */
-lh_bool_t
-lh_ui_text_field_try_init(lh_ui_text_field_t *self, const lh_ui_rect_t *bounds, char *buffer,
-                          lh_u16_t capacity, const lh_ui_style_t *style);
-/** @brief Replace the value with printable UTF-8 that fits in the caller buffer. */
-lh_bool_t
-lh_ui_text_field_try_set_text(lh_ui_text_field_t *self, const char *utf8, lh_u16_t length);
-
-/** @brief Insert one printable Unicode scalar; controls and invalid scalars are rejected. */
-lh_bool_t
-lh_ui_text_field_try_insert(lh_ui_text_field_t *self, lh_u32_t codepoint);
-
-/** @brief Set the cursor to a UTF-8 scalar boundary within the current text. */
-lh_bool_t
-lh_ui_text_field_try_set_cursor(lh_ui_text_field_t *self, lh_u16_t byte_offset);
-
-/** @brief Measure one line and include the style's padding. */
-lh_bool_t
-lh_ui_text_field_measure(lh_ui_text_field_t *self, lh_ui_painter_t *painter);
-
-/** @brief Paint the value and a caret while focused. */
-void
-lh_ui_text_field_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                       const lh_ui_rect_t *bounds, lh_bool_t focused);
-
 /**
  * @brief Whether the @p length bytes of @p text are valid UTF-8 with no control
  *        character (below `0x20`, or `0x7F..0x9F`): what a text field may hold.
@@ -110,6 +78,44 @@ lh_ui_text_field_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
  */
 lh_bool_t
 lh_ui_text_field_is_printable_utf8(const char *text, lh_u16_t length);
+
+/**
+ * @brief Class slot `text_input` of a text field: inserts @p codepoint at the cursor
+ *        (::lh_ui_text_field_try_insert).
+ * @param object    The field's object.
+ * @param codepoint The character.
+ * @return ::lh_bool_true: the field took it, inserted or not.
+ */
+lh_bool_t
+lh_ui_text_field_receive_scalar(lh_ui_object_t *object, lh_u32_t codepoint);
+
+/** @brief The object of the text field. @param self Not ::lh_null. */
+const lh_ui_object_t *
+lh_ui_text_field_get_object(const lh_ui_text_field_t *self);
+
+/** @brief Get the embedded object through a const field. */
+const lh_ui_object_t *
+lh_ui_text_field_get_object_const(const lh_ui_text_field_t *self);
+
+/** @brief Initialize an empty field over a caller-owned buffer.
+ * @param capacity Buffer size including the required trailing NUL; must be nonzero.
+ * @return ::lh_bool_false if the buffer or capacity is invalid.
+ */
+lh_bool_t
+lh_ui_text_field_try_init(lh_ui_text_field_t *self, const lh_ui_rect_t *bounds, char *buffer,
+                          lh_u16_t capacity, const lh_ui_style_t *style);
+
+/** @brief Replace the value with printable UTF-8 that fits in the caller buffer. */
+lh_bool_t
+lh_ui_text_field_try_set_text(lh_ui_text_field_t *self, const char *utf8, lh_u16_t length);
+
+/** @brief Set the cursor to a UTF-8 scalar boundary within the current text. */
+lh_bool_t
+lh_ui_text_field_try_set_cursor(lh_ui_text_field_t *self, lh_u16_t byte_offset);
+
+/** @brief Measure one line and include the style's padding. */
+lh_bool_t
+lh_ui_text_field_measure(lh_ui_text_field_t *self, lh_ui_painter_t *painter);
 
 /**
  * @brief The character boundary before @p offset in the field's text
@@ -149,16 +155,6 @@ lh_ui_text_field_get_visible_start(const lh_ui_text_field_t *self, lh_ui_painter
                                    lh_u16_t font, lh_u16_t content_width, lh_u16_t caret_width);
 
 /**
- * @brief Class slot `text_input` of a text field: inserts @p codepoint at the cursor
- *        (::lh_ui_text_field_try_insert).
- * @param object    The field's object.
- * @param codepoint The character.
- * @return ::lh_bool_true: the field took it, inserted or not.
- */
-lh_bool_t
-lh_ui_text_field_receive_scalar(lh_ui_object_t *object, lh_u32_t codepoint);
-
-/**
  * @brief Class slot `text_action` of a text field: moves the cursor (left, right,
  *        home, end) or deletes (backspace, delete) by whole characters.
  * @param object The field's object.
@@ -167,6 +163,15 @@ lh_ui_text_field_receive_scalar(lh_ui_object_t *object, lh_u32_t codepoint);
  */
 lh_bool_t
 lh_ui_text_field_receive_action(lh_ui_object_t *object, lh_u8_t action);
+
+/** @brief Paint the value and a caret while focused. */
+void
+lh_ui_text_field_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
+                       const lh_ui_rect_t *bounds, lh_bool_t focused);
+
+/** @brief Insert one printable Unicode scalar; controls and invalid scalars are rejected. */
+lh_bool_t
+lh_ui_text_field_try_insert(lh_ui_text_field_t *self, lh_u32_t codepoint);
 
 LH_COMPILER_EXTERN_C_END
 

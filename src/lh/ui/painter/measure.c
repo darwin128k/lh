@@ -1,6 +1,7 @@
 /** @file measure.c @brief Optional UTF-8 measurement from painter glyph metrics. */
 
 #include <lh/ui/painter.h>
+
 #include <lh/core/str/utf8.h>
 
 lh_bool_t

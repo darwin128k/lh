@@ -23,7 +23,7 @@ typedef struct lh_ui_checkbox
 LH_COMPILER_EXTERN_C_BEGIN
 
 lh_ui_object_t *
-lh_ui_checkbox_get_object(lh_ui_checkbox_t *self);
+lh_ui_checkbox_get_object_mut(lh_ui_checkbox_t *self);
 
 const char *
 lh_ui_checkbox_get_text(const lh_ui_checkbox_t *self);
@@ -34,6 +34,22 @@ lh_ui_checkbox_get_length(const lh_ui_checkbox_t *self);
 lh_bool_t
 lh_ui_checkbox_is_checked(const lh_ui_checkbox_t *self);
 
+/** @brief Store @p length as the length of the checkbox. @param self Not ::lh_null. */
+void
+lh_ui_checkbox_set_length(lh_ui_checkbox_t *self, lh_u16_t length);
+
+/** @brief The changed of the checkbox. @param self Not ::lh_null. */
+lh_ui_checkbox_changed_cb
+lh_ui_checkbox_get_changed(const lh_ui_checkbox_t *self);
+
+/** @brief The context of the checkbox. @param self Not ::lh_null. */
+void *
+lh_ui_checkbox_get_context(const lh_ui_checkbox_t *self);
+
+/** @brief Store @p context as the context of the checkbox. @param self Not ::lh_null. */
+void
+lh_ui_checkbox_set_context(lh_ui_checkbox_t *self, void *context);
+
 void
 lh_ui_checkbox_set_checked(lh_ui_checkbox_t *self, lh_bool_t checked);
 
@@ -43,9 +59,11 @@ lh_ui_checkbox_set_text(lh_ui_checkbox_t *self, const char *text, lh_u16_t lengt
 void
 lh_ui_checkbox_set_changed(lh_ui_checkbox_t *self, lh_ui_checkbox_changed_cb callback,
                            void *context);
+
 void
 lh_ui_checkbox_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                      const lh_ui_rect_t *bounds, lh_bool_t focused);
+
 void
 lh_ui_checkbox_activate_object(lh_ui_object_t *object);
 

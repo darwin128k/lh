@@ -68,12 +68,12 @@ TEST(lh_ui_checkbox, semantic_accept_toggles_and_notifies_after_value_change)
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_checkbox_init(&checkbox, &checkbox_bounds, "SOUND", 5, nullptr);
     lh_ui_checkbox_set_changed(&checkbox, checkbox_changed, &state);
-    ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_checkbox_get_object(&checkbox)));
+    ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_checkbox_get_object_mut(&checkbox)));
     lh_ui_scene_init(&scene, &root);
 
     lh_ui_input_set_pressed(&input, LH_UI_INPUT_RIGHT);
     lh_ui_scene_update(&scene, &input);
-    ASSERT_EQ(lh_ui_scene_get_focused(&scene), lh_ui_checkbox_get_object(&checkbox));
+    ASSERT_EQ(lh_ui_scene_get_focused(&scene), lh_ui_checkbox_get_object_mut(&checkbox));
     lh_ui_input_set_pressed(&input, LH_UI_INPUT_ACCEPT);
     lh_ui_scene_update(&scene, &input);
     EXPECT_TRUE(lh_ui_checkbox_is_checked(&checkbox));
@@ -102,7 +102,7 @@ TEST(lh_ui_checkbox, pointer_tap_toggles_but_disabled_control_does_not)
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_checkbox_init(&checkbox, &checkbox_bounds, "SOUND", 5, nullptr);
     lh_ui_checkbox_set_changed(&checkbox, checkbox_changed, &state);
-    ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_checkbox_get_object(&checkbox)));
+    ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_checkbox_get_object_mut(&checkbox)));
     lh_ui_scene_init(&scene, &root);
 
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 0, LH_UI_POINTER_DOWN, 12, 12));
@@ -112,7 +112,7 @@ TEST(lh_ui_checkbox, pointer_tap_toggles_but_disabled_control_does_not)
 
     lh_ui_checkbox_set_checked(&checkbox, lh_bool_false);
     ASSERT_EQ(state.count, 2);
-    lh_ui_object_set_enabled(lh_ui_checkbox_get_object(&checkbox), lh_bool_false);
+    lh_ui_object_set_enabled(lh_ui_checkbox_get_object_mut(&checkbox), lh_bool_false);
     EXPECT_FALSE(lh_ui_scene_try_pointer_event(&scene, 0, LH_UI_POINTER_DOWN, 12, 12));
     EXPECT_FALSE(lh_ui_checkbox_is_checked(&checkbox));
     EXPECT_EQ(state.count, 2);
@@ -134,7 +134,8 @@ TEST(lh_ui_checkbox, paints_ascii_state_marker_and_aligned_label)
     lh_ui_checkbox_init(&checkbox, &bounds, "WARM", 4, &style);
     lh_ui_painter_init(&painter, &ops, &trace);
 
-    lh_ui_checkbox_paint(lh_ui_checkbox_get_object(&checkbox), &painter, &bounds, lh_bool_false);
+    lh_ui_checkbox_paint(lh_ui_checkbox_get_object_mut(&checkbox), &painter, &bounds,
+                         lh_bool_false);
     ASSERT_EQ(trace.texts.size(), 2u);
     EXPECT_EQ(trace.texts[0], "[ ] ");
     EXPECT_EQ(trace.texts[1], "WARM");
@@ -145,7 +146,8 @@ TEST(lh_ui_checkbox, paints_ascii_state_marker_and_aligned_label)
     trace.texts.clear();
     trace.bounds.clear();
     lh_ui_checkbox_set_checked(&checkbox, lh_bool_true);
-    lh_ui_checkbox_paint(lh_ui_checkbox_get_object(&checkbox), &painter, &bounds, lh_bool_false);
+    lh_ui_checkbox_paint(lh_ui_checkbox_get_object_mut(&checkbox), &painter, &bounds,
+                         lh_bool_false);
     ASSERT_EQ(trace.texts.size(), 2u);
     EXPECT_EQ(trace.texts[0], "[X] ");
 }

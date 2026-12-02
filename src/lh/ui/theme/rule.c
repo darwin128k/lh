@@ -1,15 +1,6 @@
 /** @file rule.c @brief Accessors and setup for one theme selector. */
 #include <lh/ui/theme/rule.h>
 
-void
-lh_ui_theme_rule_init(lh_ui_theme_rule_t *self, lh_ui_theme_match_cb match, const void *context,
-                      const lh_ui_style_t *style)
-{
-    lh_ui_theme_rule_set_match(self, match);
-    lh_ui_theme_rule_set_context(self, context);
-    lh_ui_theme_rule_set_style(self, style);
-}
-
 lh_ui_theme_match_cb
 lh_ui_theme_rule_get_match(const lh_ui_theme_rule_t *self)
 {
@@ -44,4 +35,13 @@ void
 lh_ui_theme_rule_set_style(lh_ui_theme_rule_t *self, const lh_ui_style_t *style)
 {
     self->style = style;
+}
+
+void
+lh_ui_theme_rule_init(lh_ui_theme_rule_t *self, lh_ui_theme_match_cb match, const void *context,
+                      const lh_ui_style_t *style)
+{
+    lh_ui_theme_rule_set_match(self, match);
+    lh_ui_theme_rule_set_context(self, context);
+    lh_ui_theme_rule_set_style(self, style);
 }

@@ -22,7 +22,7 @@ typedef struct lh_ui_slider
 LH_COMPILER_EXTERN_C_BEGIN
 
 lh_ui_object_t *
-lh_ui_slider_get_object(lh_ui_slider_t *self);
+lh_ui_slider_get_object_mut(lh_ui_slider_t *self);
 
 lh_u16_t
 lh_ui_slider_get_minimum(const lh_ui_slider_t *self);
@@ -43,13 +43,51 @@ lh_bool_t
 lh_ui_slider_is_dragging(const lh_ui_slider_t *self);
 
 void
-lh_ui_slider_set_range(lh_ui_slider_t *self, lh_u16_t minimum, lh_u16_t maximum);
+lh_ui_slider_set_step(lh_ui_slider_t *self, lh_u16_t step);
+
+/**
+ * @brief The size of a slider's thumb along its axis for a track @p cross_extent
+ *        thick: at most 8 pixels, 0 for no thickness.
+ * @param cross_extent The track's thickness.
+ */
+lh_u16_t
+lh_ui_slider_get_thumb_extent(lh_u16_t cross_extent);
+
+/** @brief Store @p minimum as the minimum of the slider. @param self Not ::lh_null. */
+void
+lh_ui_slider_set_minimum(lh_ui_slider_t *self, lh_u16_t minimum);
+
+/** @brief Store @p maximum as the maximum of the slider. @param self Not ::lh_null. */
+void
+lh_ui_slider_set_maximum(lh_ui_slider_t *self, lh_u16_t maximum);
+
+/** @brief The changed of the slider. @param self Not ::lh_null. */
+lh_ui_slider_changed_cb
+lh_ui_slider_get_changed(const lh_ui_slider_t *self);
+
+/** @brief The context of the slider. @param self Not ::lh_null. */
+void *
+lh_ui_slider_get_context(const lh_ui_slider_t *self);
+
+/** @brief Store @p context as the context of the slider. @param self Not ::lh_null. */
+void
+lh_ui_slider_set_context(lh_ui_slider_t *self, void *context);
+
+/** @brief The drag pointer id of the slider. @param self Not ::lh_null. */
+lh_u8_t
+lh_ui_slider_get_drag_pointer_id(const lh_ui_slider_t *self);
+
+/** @brief Store @p drag_pointer_id as the drag pointer id of the slider. @param self Not ::lh_null.
+ */
+void
+lh_ui_slider_set_drag_pointer_id(lh_ui_slider_t *self, lh_u8_t drag_pointer_id);
+
+/** @brief Store @p dragging as the dragging of the slider. @param self Not ::lh_null. */
+void
+lh_ui_slider_set_dragging(lh_ui_slider_t *self, lh_bool_t dragging);
 
 void
 lh_ui_slider_set_value(lh_ui_slider_t *self, lh_u16_t value);
-
-void
-lh_ui_slider_set_step(lh_ui_slider_t *self, lh_u16_t step);
 
 void
 lh_ui_slider_set_vertical(lh_ui_slider_t *self, lh_bool_t vertical);
@@ -60,16 +98,12 @@ lh_ui_slider_set_changed(lh_ui_slider_t *self, lh_ui_slider_changed_cb callback,
 void
 lh_ui_slider_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                    const lh_ui_rect_t *bounds, lh_bool_t focused);
+
 void
 lh_ui_slider_init(lh_ui_slider_t *self, const lh_ui_rect_t *bounds, const lh_ui_style_t *style);
 
-/**
- * @brief The size of a slider's thumb along its axis for a track @p cross_extent
- *        thick: at most 8 pixels, 0 for no thickness.
- * @param cross_extent The track's thickness.
- */
-lh_u16_t
-lh_ui_slider_get_thumb_extent(lh_u16_t cross_extent);
+void
+lh_ui_slider_set_range(lh_ui_slider_t *self, lh_u16_t minimum, lh_u16_t maximum);
 
 /**
  * @brief Move the slider by one step for a direction along its axis (right / up
@@ -83,6 +117,17 @@ lh_bool_t
 lh_ui_slider_try_step(lh_ui_object_t *object, lh_u8_t direction);
 
 /**
+ * @brief Set the value from the pointer position along the track (the thumb centred
+ *        on it), in steps.
+ * @param scene The scene, for the absolute bounds.
+ * @param self  The slider.
+ * @param x     Pointer column in scene pixels.
+ * @param y     Pointer row in scene pixels.
+ */
+void
+lh_ui_slider_set_from_pointer(lh_ui_scene_t *scene, lh_ui_slider_t *self, lh_s16_t x, lh_s16_t y);
+
+/**
  * @brief Class slot `focus_move` of a slider: while it has the focus itself, a
  *        direction along its axis moves the value (::lh_ui_slider_try_step) and keeps
  *        the focus.
@@ -93,17 +138,6 @@ lh_ui_slider_try_step(lh_ui_object_t *object, lh_u8_t direction);
  */
 lh_ui_object_t *
 lh_ui_slider_move_focus(lh_ui_object_t *scope, const lh_ui_object_t *focused, lh_u8_t direction);
-
-/**
- * @brief Set the value from the pointer position along the track (the thumb centred
- *        on it), in steps.
- * @param scene The scene, for the absolute bounds.
- * @param self  The slider.
- * @param x     Pointer column in scene pixels.
- * @param y     Pointer row in scene pixels.
- */
-void
-lh_ui_slider_set_from_pointer(lh_ui_scene_t *scene, lh_ui_slider_t *self, lh_s16_t x, lh_s16_t y);
 
 /**
  * @brief Class slot `pointer` of a slider: a press starts a drag and sets the value

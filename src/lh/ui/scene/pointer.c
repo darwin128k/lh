@@ -19,44 +19,46 @@ lh_ui_scene_set_hovered(lh_ui_scene_t *self, lh_u8_t pointer_id, lh_ui_object_t 
         }
         self->hovered = target;
     }
-    self->hovered_pointer_id = pointer_id;
-    self->has_hovered_pointer = lh_bool_true;
+    lh_ui_scene_set_hovered_pointer_id(self, pointer_id);
+    lh_ui_scene_set_has_hovered_pointer(self, lh_bool_true);
 }
 
 void
 lh_ui_scene_clear_hovered(lh_ui_scene_t *self, lh_u8_t pointer_id)
 {
-    if (!self->has_hovered_pointer || self->hovered_pointer_id != pointer_id)
+    if (!lh_ui_scene_get_has_hovered_pointer(self) ||
+        lh_ui_scene_get_hovered_pointer_id(self) != pointer_id)
     {
         return;
     }
-    if (self->hovered != lh_null)
+    if (lh_ui_scene_get_hovered(self) != lh_null)
     {
-        lh_ui_object_set_hovered(self->hovered, lh_bool_false);
+        lh_ui_object_set_hovered(lh_ui_scene_get_hovered_mut(self), lh_bool_false);
     }
     self->hovered = lh_null;
-    self->has_hovered_pointer = lh_bool_false;
+    lh_ui_scene_set_has_hovered_pointer(self, lh_bool_false);
 }
 
 void
 lh_ui_scene_set_pointer_pressed(lh_ui_scene_t *self, lh_u8_t slot, lh_bool_t pressed)
 {
-    lh_ui_object_t *target = self->pointer_target[slot];
+    lh_ui_object_t *target = lh_ui_scene_get_pointer_target(self)[slot];
     lh_bool_t object_pressed = lh_bool_false;
 
-    if (self->pointer_pressed[slot] == pressed)
+    if (lh_ui_scene_get_pointer_pressed(self)[slot] == pressed)
     {
         return;
     }
-    self->pointer_pressed[slot] = pressed;
+    lh_ui_scene_get_pointer_pressed_mut(self)[slot] = pressed;
     if (target == lh_null)
     {
         return;
     }
     for (lh_u8_t i = 0; i < LH_UI_SCENE_POINTER_CAPACITY; ++i)
     {
-        if (self->pointer_active[i] && self->pointer_target[i] == target &&
-            self->pointer_pressed[i])
+        if (lh_ui_scene_get_pointer_active(self)[i] &&
+            lh_ui_scene_get_pointer_target(self)[i] == target &&
+            lh_ui_scene_get_pointer_pressed(self)[i])
         {
             object_pressed = lh_bool_true;
             break;
@@ -76,59 +78,6 @@ lh_ui_scene_is_enabled_chain(const lh_ui_object_t *object)
         }
     }
     return lh_bool_true;
-}
-
-const lh_ui_object_t *
-lh_ui_scene_hit_test(const lh_ui_scene_t *self, lh_s16_t x, lh_s16_t y)
-{
-    const lh_ui_object_t *object = self->root;
-    const lh_ui_object_t *target = lh_null;
-    const lh_ui_object_class_t *class;
-    lh_ui_rect_t viewport, bounds, clip;
-    lh_s32_t right, bottom;
-    lh_bool_t eligible;
-
-    if (!lh_ui_scene_try_get_absolute_bounds(self, self->root, &viewport))
-    {
-        return lh_null;
-    }
-    while (object != lh_null)
-    {
-        if (!lh_ui_object_is_visible(object) ||
-            !lh_ui_scene_try_get_clip(self, object, &viewport, &bounds, &clip))
-        {
-            object = lh_ui_scene_next_after_subtree(self->root, object);
-            continue;
-        }
-        right = (lh_s32_t)lh_ui_rect_get_x(&clip) + lh_ui_rect_get_width(&clip);
-        bottom = (lh_s32_t)lh_ui_rect_get_y(&clip) + lh_ui_rect_get_height(&clip);
-        eligible = lh_ui_scene_is_eligible(self, object);
-        if (x >= lh_ui_rect_get_x(&clip) && x < right && y >= lh_ui_rect_get_y(&clip) &&
-            y < bottom && eligible)
-        {
-            target = object;
-        }
-        else if (x >= lh_ui_rect_get_x(&clip) && x < right && y >= lh_ui_rect_get_y(&clip) &&
-                 y < bottom && !lh_ui_object_is_focusable(object) &&
-                 lh_ui_scene_is_enabled_chain(object))
-        {
-            class = lh_ui_object_get_class(object);
-            if (class != lh_null && (lh_ui_object_class_get_activate(class) != lh_null ||
-                                     lh_ui_object_class_get_pointer(class) != lh_null))
-            {
-                target = object;
-            }
-        }
-        if (lh_ui_object_get_first_child(object) != lh_null)
-        {
-            object = lh_ui_object_get_first_child(object);
-        }
-        else
-        {
-            object = lh_ui_scene_next_after_subtree(self->root, object);
-        }
-    }
-    return target;
 }
 
 void
@@ -209,7 +158,8 @@ lh_ui_scene_get_pointer_slot(const lh_ui_scene_t *self, lh_u8_t pointer_id)
     lh_u8_t i;
     for (i = 0; i < LH_UI_SCENE_POINTER_CAPACITY; ++i)
     {
-        if (self->pointer_active[i] && self->pointer_ids[i] == pointer_id)
+        if (lh_ui_scene_get_pointer_active(self)[i] &&
+            lh_ui_scene_get_pointer_ids(self)[i] == pointer_id)
         {
             return i;
         }
@@ -223,12 +173,65 @@ lh_ui_scene_find_free_pointer_slot(const lh_ui_scene_t *self)
     lh_u8_t i;
     for (i = 0; i < LH_UI_SCENE_POINTER_CAPACITY; ++i)
     {
-        if (!self->pointer_active[i])
+        if (!lh_ui_scene_get_pointer_active(self)[i])
         {
             return i;
         }
     }
     return LH_UI_SCENE_POINTER_CAPACITY;
+}
+
+const lh_ui_object_t *
+lh_ui_scene_hit_test(const lh_ui_scene_t *self, lh_s16_t x, lh_s16_t y)
+{
+    const lh_ui_object_t *object = lh_ui_scene_get_root(self);
+    const lh_ui_object_t *target = lh_null;
+    const lh_ui_object_class_t *class;
+    lh_ui_rect_t viewport, bounds, clip;
+    lh_s32_t right, bottom;
+    lh_bool_t eligible;
+
+    if (!lh_ui_scene_try_get_absolute_bounds(self, lh_ui_scene_get_root(self), &viewport))
+    {
+        return lh_null;
+    }
+    while (object != lh_null)
+    {
+        if (!lh_ui_object_is_visible(object) ||
+            !lh_ui_scene_try_get_clip(self, object, &viewport, &bounds, &clip))
+        {
+            object = lh_ui_scene_next_after_subtree(lh_ui_scene_get_root(self), object);
+            continue;
+        }
+        right = (lh_s32_t)lh_ui_rect_get_x(&clip) + lh_ui_rect_get_width(&clip);
+        bottom = (lh_s32_t)lh_ui_rect_get_y(&clip) + lh_ui_rect_get_height(&clip);
+        eligible = lh_ui_scene_is_eligible(self, object);
+        if (x >= lh_ui_rect_get_x(&clip) && x < right && y >= lh_ui_rect_get_y(&clip) &&
+            y < bottom && eligible)
+        {
+            target = object;
+        }
+        else if (x >= lh_ui_rect_get_x(&clip) && x < right && y >= lh_ui_rect_get_y(&clip) &&
+                 y < bottom && !lh_ui_object_is_focusable(object) &&
+                 lh_ui_scene_is_enabled_chain(object))
+        {
+            class = lh_ui_object_get_class(object);
+            if (class != lh_null && (lh_ui_object_class_get_activate(class) != lh_null ||
+                                     lh_ui_object_class_get_pointer(class) != lh_null))
+            {
+                target = object;
+            }
+        }
+        if (lh_ui_object_get_first_child(object) != lh_null)
+        {
+            object = lh_ui_object_get_first_child(object);
+        }
+        else
+        {
+            object = lh_ui_scene_next_after_subtree(lh_ui_scene_get_root(self), object);
+        }
+    }
+    return target;
 }
 
 lh_bool_t
@@ -271,9 +274,9 @@ lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
         {
             return lh_bool_false;
         }
-        self->pointer_target[slot] = (lh_ui_object_t *)target;
-        self->pointer_ids[slot] = pointer_id;
-        self->pointer_active[slot] = lh_bool_true;
+        lh_ui_scene_get_pointer_target_mut(self)[slot] = (lh_ui_object_t *)target;
+        lh_ui_scene_get_pointer_ids_mut(self)[slot] = pointer_id;
+        lh_ui_scene_get_pointer_active_mut(self)[slot] = lh_bool_true;
         lh_ui_scene_set_pointer_pressed(self, slot, lh_bool_true);
         if (lh_ui_object_is_focusable(target))
         {
@@ -282,7 +285,7 @@ lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
         lh_ui_scene_try_dispatch_pointer_interceptors(
             self, (lh_ui_object_t *)lh_ui_object_get_parent(target), (lh_ui_object_t *)target,
             pointer_id, action, x, y);
-        self->pointer_capture[slot] = lh_ui_scene_try_dispatch_pointer_bubble(
+        lh_ui_scene_get_pointer_capture_mut(self)[slot] = lh_ui_scene_try_dispatch_pointer_bubble(
             self, (lh_ui_object_t *)target, pointer_id, action, x, y);
         return lh_bool_true;
     }
@@ -302,22 +305,23 @@ lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
         lh_ui_scene_set_hovered(self, pointer_id, (lh_ui_object_t *)target);
         return lh_bool_true;
     }
-    if (action != LH_UI_POINTER_CANCEL && !lh_ui_scene_is_enabled_chain(self->pointer_target[slot]))
+    if (action != LH_UI_POINTER_CANCEL &&
+        !lh_ui_scene_is_enabled_chain(lh_ui_scene_get_pointer_target(self)[slot]))
     {
-        lh_ui_object_t *capture = self->pointer_capture[slot];
+        lh_ui_object_t *capture = lh_ui_scene_get_pointer_capture(self)[slot];
         if (capture != lh_null)
         {
             class = lh_ui_object_get_class(capture);
             callback = class == lh_null ? lh_null : lh_ui_object_class_get_pointer(class);
             if (callback != lh_null)
             {
-                callback(self, capture, self->pointer_target[slot], pointer_id,
+                callback(self, capture, lh_ui_scene_get_pointer_target(self)[slot], pointer_id,
                          LH_UI_POINTER_CANCEL, x, y);
             }
         }
         else
         {
-            lh_ui_object_t *cancel_target = self->pointer_target[slot];
+            lh_ui_object_t *cancel_target = lh_ui_scene_get_pointer_target(self)[slot];
             lh_ui_scene_try_dispatch_pointer_interceptors(
                 self, (lh_ui_object_t *)lh_ui_object_get_parent(cancel_target), cancel_target,
                 pointer_id, LH_UI_POINTER_CANCEL, x, y);
@@ -325,22 +329,22 @@ lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
                                                     LH_UI_POINTER_CANCEL, x, y);
         }
         lh_ui_scene_set_pointer_pressed(self, slot, lh_bool_false);
-        self->pointer_target[slot] = lh_null;
-        self->pointer_capture[slot] = lh_null;
-        self->pointer_active[slot] = lh_bool_false;
+        lh_ui_scene_get_pointer_target_mut(self)[slot] = lh_null;
+        lh_ui_scene_get_pointer_capture_mut(self)[slot] = lh_null;
+        lh_ui_scene_get_pointer_active_mut(self)[slot] = lh_bool_false;
         lh_ui_scene_clear_hovered(self, pointer_id);
         return lh_bool_true;
     }
     if (action == LH_UI_POINTER_MOVE)
     {
-        lh_ui_object_t *capture = self->pointer_capture[slot];
-        lh_ui_object_t *start =
-            capture != lh_null
-                ? (lh_ui_object_t *)lh_ui_object_get_parent(capture)
-                : (lh_ui_object_t *)lh_ui_object_get_parent(self->pointer_target[slot]);
+        lh_ui_object_t *capture = lh_ui_scene_get_pointer_capture(self)[slot];
+        lh_ui_object_t *start = capture != lh_null
+                                    ? (lh_ui_object_t *)lh_ui_object_get_parent(capture)
+                                    : (lh_ui_object_t *)lh_ui_object_get_parent(
+                                          lh_ui_scene_get_pointer_target(self)[slot]);
         under_pointer = lh_ui_scene_hit_test(self, x, y);
         lh_ui_scene_set_hovered(self, pointer_id, (lh_ui_object_t *)under_pointer);
-        target = self->pointer_target[slot];
+        target = lh_ui_scene_get_pointer_target(self)[slot];
         lh_ui_object_t *interceptor = lh_ui_scene_try_dispatch_pointer_interceptors(
             self, start, (lh_ui_object_t *)target, pointer_id, action, x, y);
         if (interceptor != lh_null)
@@ -356,80 +360,81 @@ lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
                              LH_UI_POINTER_CANCEL, x, y);
                 }
             }
-            self->pointer_capture[slot] = interceptor;
+            lh_ui_scene_get_pointer_capture_mut(self)[slot] = interceptor;
             return lh_bool_true;
         }
         lh_ui_scene_set_pointer_pressed(
             self, slot,
-            (lh_bool_t)(self->pointer_capture[slot] == self->pointer_target[slot] ||
-                        under_pointer == self->pointer_target[slot]));
-        if (self->pointer_capture[slot] != lh_null)
+            (lh_bool_t)(lh_ui_scene_get_pointer_capture(self)[slot] ==
+                            lh_ui_scene_get_pointer_target(self)[slot] ||
+                        under_pointer == lh_ui_scene_get_pointer_target(self)[slot]));
+        if (lh_ui_scene_get_pointer_capture(self)[slot] != lh_null)
         {
-            class = lh_ui_object_get_class(self->pointer_capture[slot]);
+            class = lh_ui_object_get_class(lh_ui_scene_get_pointer_capture(self)[slot]);
             callback = class == lh_null ? lh_null : lh_ui_object_class_get_pointer(class);
             under_pointer = lh_ui_scene_hit_test(self, x, y);
             if (callback != lh_null)
             {
-                callback(self, self->pointer_capture[slot], (lh_ui_object_t *)under_pointer,
-                         pointer_id, action, x, y);
+                callback(self, lh_ui_scene_get_pointer_capture(self)[slot],
+                         (lh_ui_object_t *)under_pointer, pointer_id, action, x, y);
             }
         }
         return lh_bool_true;
     }
     if (action == LH_UI_POINTER_UP)
     {
-        lh_ui_object_t *capture = self->pointer_capture[slot];
+        lh_ui_object_t *capture = lh_ui_scene_get_pointer_capture(self)[slot];
         under_pointer = lh_ui_scene_hit_test(self, x, y);
         lh_ui_scene_set_hovered(self, pointer_id, (lh_ui_object_t *)under_pointer);
         lh_ui_scene_try_dispatch_pointer_interceptors(
             self,
-            capture != lh_null
-                ? (lh_ui_object_t *)lh_ui_object_get_parent(capture)
-                : (lh_ui_object_t *)lh_ui_object_get_parent(self->pointer_target[slot]),
-            self->pointer_target[slot], pointer_id, action, x, y);
-        if (self->pointer_capture[slot] != lh_null)
+            capture != lh_null ? (lh_ui_object_t *)lh_ui_object_get_parent(capture)
+                               : (lh_ui_object_t *)lh_ui_object_get_parent(
+                                     lh_ui_scene_get_pointer_target(self)[slot]),
+            lh_ui_scene_get_pointer_target(self)[slot], pointer_id, action, x, y);
+        if (lh_ui_scene_get_pointer_capture(self)[slot] != lh_null)
         {
-            class = lh_ui_object_get_class(self->pointer_capture[slot]);
+            class = lh_ui_object_get_class(lh_ui_scene_get_pointer_capture(self)[slot]);
             callback = class == lh_null ? lh_null : lh_ui_object_class_get_pointer(class);
             if (callback != lh_null)
             {
-                callback(self, self->pointer_capture[slot], (lh_ui_object_t *)under_pointer,
-                         pointer_id, action, x, y);
+                callback(self, lh_ui_scene_get_pointer_capture(self)[slot],
+                         (lh_ui_object_t *)under_pointer, pointer_id, action, x, y);
             }
         }
-        else if (under_pointer == self->pointer_target[slot])
+        else if (under_pointer == lh_ui_scene_get_pointer_target(self)[slot])
         {
-            lh_ui_scene_activate_object(self->pointer_target[slot]);
+            lh_ui_scene_activate_object(lh_ui_scene_get_pointer_target(self)[slot]);
         }
         lh_ui_scene_set_pointer_pressed(self, slot, lh_bool_false);
-        self->pointer_target[slot] = lh_null;
-        self->pointer_capture[slot] = lh_null;
-        self->pointer_active[slot] = lh_bool_false;
+        lh_ui_scene_get_pointer_target_mut(self)[slot] = lh_null;
+        lh_ui_scene_get_pointer_capture_mut(self)[slot] = lh_null;
+        lh_ui_scene_get_pointer_active_mut(self)[slot] = lh_bool_false;
         return lh_bool_true;
     }
     if (action == LH_UI_POINTER_CANCEL)
     {
-        lh_ui_object_t *capture = self->pointer_capture[slot];
+        lh_ui_object_t *capture = lh_ui_scene_get_pointer_capture(self)[slot];
         lh_ui_scene_try_dispatch_pointer_interceptors(
             self,
-            capture != lh_null
-                ? (lh_ui_object_t *)lh_ui_object_get_parent(capture)
-                : (lh_ui_object_t *)lh_ui_object_get_parent(self->pointer_target[slot]),
-            self->pointer_target[slot], pointer_id, action, x, y);
-        if (self->pointer_capture[slot] != lh_null)
+            capture != lh_null ? (lh_ui_object_t *)lh_ui_object_get_parent(capture)
+                               : (lh_ui_object_t *)lh_ui_object_get_parent(
+                                     lh_ui_scene_get_pointer_target(self)[slot]),
+            lh_ui_scene_get_pointer_target(self)[slot], pointer_id, action, x, y);
+        if (lh_ui_scene_get_pointer_capture(self)[slot] != lh_null)
         {
-            class = lh_ui_object_get_class(self->pointer_capture[slot]);
+            class = lh_ui_object_get_class(lh_ui_scene_get_pointer_capture(self)[slot]);
             callback = class == lh_null ? lh_null : lh_ui_object_class_get_pointer(class);
             if (callback != lh_null)
             {
-                callback(self, self->pointer_capture[slot], self->pointer_target[slot], pointer_id,
-                         action, x, y);
+                callback(self, lh_ui_scene_get_pointer_capture(self)[slot],
+                         lh_ui_scene_get_pointer_target(self)[slot], pointer_id, action, x, y);
             }
         }
         lh_ui_scene_set_pointer_pressed(self, slot, lh_bool_false);
-        self->pointer_target[slot] = lh_null;
-        self->pointer_capture[slot] = lh_null;
-        self->pointer_active[slot] = lh_bool_false;
+        lh_ui_scene_get_pointer_target_mut(self)[slot] = lh_null;
+        lh_ui_scene_get_pointer_capture_mut(self)[slot] = lh_null;
+        lh_ui_scene_get_pointer_active_mut(self)[slot] = lh_bool_false;
         lh_ui_scene_clear_hovered(self, pointer_id);
         return lh_bool_true;
     }

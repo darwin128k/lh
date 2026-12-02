@@ -2,6 +2,8 @@
 
 #include <lh/ui/keyboard.h>
 
+#include <lh/core/util/addr.h>
+
 static const lh_ui_object_class_t lh_ui_keyboard_class = {lh_ui_keyboard_paint,
                                                           lh_null,
                                                           lh_ui_keyboard_activate_object,
@@ -14,13 +16,7 @@ static const lh_ui_object_class_t lh_ui_keyboard_class = {lh_ui_keyboard_paint,
                                                           lh_null};
 
 lh_ui_object_t *
-lh_ui_keyboard_get_object(lh_ui_keyboard_t *self)
-{
-    return &self->object;
-}
-
-const lh_ui_object_t *
-lh_ui_keyboard_get_object_const(const lh_ui_keyboard_t *self)
+lh_ui_keyboard_get_object_mut(lh_ui_keyboard_t *self)
 {
     return &self->object;
 }
@@ -97,6 +93,18 @@ lh_ui_keyboard_set_selected_index(lh_ui_keyboard_t *self, lh_u8_t index)
     self->selected = index;
 }
 
+const lh_ui_object_t *
+lh_ui_keyboard_get_object(const lh_ui_keyboard_t *self)
+{
+    return lh_addr_of(self->object);
+}
+
+const lh_ui_object_t *
+lh_ui_keyboard_get_object_const(const lh_ui_keyboard_t *self)
+{
+    return lh_ui_keyboard_get_object(self);
+}
+
 lh_bool_t
 lh_ui_keyboard_try_init(lh_ui_keyboard_t *self, const lh_ui_rect_t *bounds,
                         const lh_ui_keyboard_key_t *keys, lh_u8_t count, lh_u8_t columns,
@@ -129,10 +137,10 @@ lh_ui_keyboard_try_init(lh_ui_keyboard_t *self, const lh_ui_rect_t *bounds,
         return lh_bool_false;
     }
 
-    lh_ui_object_init(lh_ui_keyboard_get_object(self), bounds);
-    lh_ui_object_set_class(lh_ui_keyboard_get_object(self), &lh_ui_keyboard_class);
-    lh_ui_object_set_style(lh_ui_keyboard_get_object(self), style);
-    lh_ui_object_set_focusable(lh_ui_keyboard_get_object(self), lh_bool_true);
+    lh_ui_object_init(lh_ui_keyboard_get_object_mut(self), bounds);
+    lh_ui_object_set_class(lh_ui_keyboard_get_object_mut(self), &lh_ui_keyboard_class);
+    lh_ui_object_set_style(lh_ui_keyboard_get_object_mut(self), style);
+    lh_ui_object_set_focusable(lh_ui_keyboard_get_object_mut(self), lh_bool_true);
     lh_ui_keyboard_set_keys(self, keys);
     lh_ui_keyboard_set_activate(self, activate);
     lh_ui_keyboard_set_context(self, context);
@@ -154,7 +162,7 @@ lh_ui_keyboard_try_set_selected_index(lh_ui_keyboard_t *self, lh_u8_t index)
     if (lh_ui_keyboard_get_selected_index(self) != index)
     {
         lh_ui_keyboard_set_selected_index(self, index);
-        lh_ui_object_invalidate(lh_ui_keyboard_get_object(self));
+        lh_ui_object_invalidate(lh_ui_keyboard_get_object_mut(self));
     }
     return lh_bool_true;
 }
@@ -167,10 +175,75 @@ lh_ui_keyboard_activate(lh_ui_keyboard_t *self)
     lh_u8_t selected = lh_ui_keyboard_get_selected_index(self);
     if (activate != lh_null && selected < lh_ui_keyboard_get_key_count(self) &&
         lh_ui_keyboard_key_get_value(&keys[selected]) != 0 &&
-        lh_ui_object_is_enabled(lh_ui_keyboard_get_object(self)))
+        lh_ui_object_is_enabled(lh_ui_keyboard_get_object_mut(self)))
     {
         activate(lh_ui_keyboard_get_context(self), self,
                  lh_ui_keyboard_key_get_value(&keys[selected]));
+    }
+}
+
+void
+lh_ui_keyboard_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
+                     const lh_ui_rect_t *bounds, lh_bool_t focused)
+{
+    const lh_ui_keyboard_t *self = (const lh_ui_keyboard_t *)object;
+    const lh_ui_keyboard_key_t *keys = lh_ui_keyboard_get_keys(self);
+    lh_u8_t key_count = lh_ui_keyboard_get_key_count(self);
+    lh_u8_t columns = lh_ui_keyboard_get_columns(self);
+    lh_u8_t selected_index = lh_ui_keyboard_get_selected_index(self);
+    const lh_ui_style_t *style = lh_ui_object_get_style(object);
+    lh_u16_t width = lh_ui_rect_get_width(bounds);
+    lh_u16_t height = lh_ui_rect_get_height(bounds);
+    lh_u16_t rows = (lh_u16_t)((key_count + columns - 1u) / columns);
+    lh_u8_t padding_top, padding_right, padding_bottom, padding_left;
+    if (style == lh_null || width == 0 || height == 0)
+    {
+        return;
+    }
+    lh_ui_style_get_padding(style, &padding_top, &padding_right, &padding_bottom, &padding_left);
+    for (lh_u8_t index = 0; index < key_count; ++index)
+    {
+        lh_u16_t row = index / columns;
+        lh_u16_t column = index % columns;
+        lh_u16_t left = (lh_u32_t)width * column / columns;
+        lh_u16_t right = (lh_u32_t)width * (column + 1u) / columns;
+        lh_u16_t top = (lh_u32_t)height * row / rows;
+        lh_u16_t bottom = (lh_u32_t)height * (row + 1u) / rows;
+        lh_s32_t x = (lh_s32_t)lh_ui_rect_get_x(bounds) + left;
+        lh_s32_t y = (lh_s32_t)lh_ui_rect_get_y(bounds) + top;
+        lh_ui_rect_t cell, text;
+        lh_u32_t foreground, background;
+        lh_ui_style_state_t state;
+        lh_bool_t selected = (lh_bool_t)(focused && index == selected_index);
+
+        if (lh_ui_keyboard_key_get_value(&keys[index]) == 0 || right <= left || bottom <= top ||
+            x < -32768L || x > 32767L || y < -32768L || y > 32767L)
+        {
+            continue;
+        }
+        lh_ui_rect_set(&cell, (lh_s16_t)x, (lh_s16_t)y, right - left, bottom - top);
+        state = lh_ui_object_get_style_state(object, selected);
+        lh_ui_style_get_colors(style, state, &foreground, &background);
+        if ((background & 0xFFu) != 0)
+        {
+            lh_ui_painter_fill_rect(painter, &cell, background);
+        }
+        x += padding_left;
+        y += padding_top;
+        if (x < -32768L || x > 32767L || y < -32768L || y > 32767L)
+        {
+            continue;
+        }
+        lh_ui_rect_set(&text, (lh_s16_t)x, (lh_s16_t)y,
+                       right - left > (lh_u16_t)(padding_left + padding_right)
+                           ? right - left - padding_left - padding_right
+                           : 0,
+                       bottom - top > (lh_u16_t)(padding_top + padding_bottom)
+                           ? bottom - top - padding_top - padding_bottom
+                           : 0);
+        lh_ui_painter_draw_text(painter, &text, lh_ui_keyboard_key_get_label(&keys[index]),
+                                lh_ui_keyboard_key_get_label_length(&keys[index]),
+                                lh_ui_style_get_font(style), foreground, LH_UI_TEXT_ALIGN_CENTER);
     }
 }
 
@@ -299,69 +372,4 @@ lh_ui_keyboard_pointer(lh_ui_scene_t *scene, lh_ui_object_t *handler, lh_ui_obje
         lh_ui_keyboard_activate(self);
     }
     return lh_bool_true;
-}
-
-void
-lh_ui_keyboard_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                     const lh_ui_rect_t *bounds, lh_bool_t focused)
-{
-    const lh_ui_keyboard_t *self = (const lh_ui_keyboard_t *)object;
-    const lh_ui_keyboard_key_t *keys = lh_ui_keyboard_get_keys(self);
-    lh_u8_t key_count = lh_ui_keyboard_get_key_count(self);
-    lh_u8_t columns = lh_ui_keyboard_get_columns(self);
-    lh_u8_t selected_index = lh_ui_keyboard_get_selected_index(self);
-    const lh_ui_style_t *style = lh_ui_object_get_style(object);
-    lh_u16_t width = lh_ui_rect_get_width(bounds);
-    lh_u16_t height = lh_ui_rect_get_height(bounds);
-    lh_u16_t rows = (lh_u16_t)((key_count + columns - 1u) / columns);
-    lh_u8_t padding_top, padding_right, padding_bottom, padding_left;
-    if (style == lh_null || width == 0 || height == 0)
-    {
-        return;
-    }
-    lh_ui_style_get_padding(style, &padding_top, &padding_right, &padding_bottom, &padding_left);
-    for (lh_u8_t index = 0; index < key_count; ++index)
-    {
-        lh_u16_t row = index / columns;
-        lh_u16_t column = index % columns;
-        lh_u16_t left = (lh_u32_t)width * column / columns;
-        lh_u16_t right = (lh_u32_t)width * (column + 1u) / columns;
-        lh_u16_t top = (lh_u32_t)height * row / rows;
-        lh_u16_t bottom = (lh_u32_t)height * (row + 1u) / rows;
-        lh_s32_t x = (lh_s32_t)lh_ui_rect_get_x(bounds) + left;
-        lh_s32_t y = (lh_s32_t)lh_ui_rect_get_y(bounds) + top;
-        lh_ui_rect_t cell, text;
-        lh_u32_t foreground, background;
-        lh_ui_style_state_t state;
-        lh_bool_t selected = (lh_bool_t)(focused && index == selected_index);
-
-        if (lh_ui_keyboard_key_get_value(&keys[index]) == 0 || right <= left || bottom <= top ||
-            x < -32768L || x > 32767L || y < -32768L || y > 32767L)
-        {
-            continue;
-        }
-        lh_ui_rect_set(&cell, (lh_s16_t)x, (lh_s16_t)y, right - left, bottom - top);
-        state = lh_ui_object_get_style_state(object, selected);
-        lh_ui_style_get_colors(style, state, &foreground, &background);
-        if ((background & 0xFFu) != 0)
-        {
-            lh_ui_painter_fill_rect(painter, &cell, background);
-        }
-        x += padding_left;
-        y += padding_top;
-        if (x < -32768L || x > 32767L || y < -32768L || y > 32767L)
-        {
-            continue;
-        }
-        lh_ui_rect_set(&text, (lh_s16_t)x, (lh_s16_t)y,
-                       right - left > (lh_u16_t)(padding_left + padding_right)
-                           ? right - left - padding_left - padding_right
-                           : 0,
-                       bottom - top > (lh_u16_t)(padding_top + padding_bottom)
-                           ? bottom - top - padding_top - padding_bottom
-                           : 0);
-        lh_ui_painter_draw_text(painter, &text, lh_ui_keyboard_key_get_label(&keys[index]),
-                                lh_ui_keyboard_key_get_label_length(&keys[index]),
-                                lh_ui_style_get_font(style), foreground, LH_UI_TEXT_ALIGN_CENTER);
-    }
 }

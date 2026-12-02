@@ -85,16 +85,17 @@ TEST(lh_ui_window, paints_frame_and_title_and_lays_out_content)
     lh_ui_window_set_content_padding(&window, 1, 2, 1, 3);
     lh_ui_button_init(&first, &row_bounds, "SOUND", 5, nullptr);
     lh_ui_button_init(&second, &row_bounds, "VIDEO", 5, nullptr);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_window_get_object(&window),
-                                           lh_ui_button_get_object(&first)));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_window_get_object(&window),
-                                           lh_ui_button_get_object(&second)));
-    lh_ui_scene_init(&scene, lh_ui_window_get_object(&window));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_window_get_object_mut(&window),
+                                           lh_ui_button_get_object_mut(&first)));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_window_get_object_mut(&window),
+                                           lh_ui_button_get_object_mut(&second)));
+    lh_ui_scene_init(&scene, lh_ui_window_get_object_mut(&window));
     lh_ui_scene_layout(&scene);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(lh_ui_button_get_object(&first))), 4);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(lh_ui_button_get_object(&first))), 11);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(lh_ui_button_get_object(&first))), 57);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(lh_ui_button_get_object(&second))), 17);
+    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(lh_ui_button_get_object_mut(&first))), 4);
+    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(lh_ui_button_get_object_mut(&first))), 11);
+    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(lh_ui_button_get_object_mut(&first))),
+              57);
+    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(lh_ui_button_get_object_mut(&second))), 17);
 
     lh_ui_rect_set(&viewport, 0, 0, 64, 48);
     lh_ui_painter_init(&painter, &ops, nullptr);
@@ -122,18 +123,18 @@ TEST(lh_ui_window, lays_out_preferred_rows_with_padding_gap_and_constraints)
     lh_ui_button_init(&first, &row_bounds, "", 0, nullptr);
     lh_ui_button_init(&second, &row_bounds, "", 0, nullptr);
     lh_ui_layout_constraints_init(&constraints, 34, 6, 34, 7, 0);
-    lh_ui_object_set_layout_constraints(lh_ui_button_get_object(&first), &constraints);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_window_get_object(&window),
-                                           lh_ui_button_get_object(&first)));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_window_get_object(&window),
-                                           lh_ui_button_get_object(&second)));
+    lh_ui_object_set_layout_constraints(lh_ui_button_get_object_mut(&first), &constraints);
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_window_get_object_mut(&window),
+                                           lh_ui_button_get_object_mut(&first)));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_window_get_object_mut(&window),
+                                           lh_ui_button_get_object_mut(&second)));
     lh_ui_scene_t scene;
-    lh_ui_scene_init(&scene, lh_ui_window_get_object(&window));
+    lh_ui_scene_init(&scene, lh_ui_window_get_object_mut(&window));
 
     lh_ui_scene_layout(&scene);
 
-    first_bounds = lh_ui_object_get_bounds(lh_ui_button_get_object(&first));
-    second_bounds = lh_ui_object_get_bounds(lh_ui_button_get_object(&second));
+    first_bounds = lh_ui_object_get_bounds(lh_ui_button_get_object_mut(&first));
+    second_bounds = lh_ui_object_get_bounds(lh_ui_button_get_object_mut(&second));
     EXPECT_EQ(lh_ui_rect_get_x(first_bounds), 4);
     EXPECT_EQ(lh_ui_rect_get_y(first_bounds), 8);
     EXPECT_EQ(lh_ui_rect_get_width(first_bounds), 34);
@@ -153,26 +154,26 @@ TEST(lh_ui_window, title_drag_captures_from_child_and_stops_on_release)
     lh_ui_rect_set(&child_bounds, 0, 0, 24, 8);
     lh_ui_window_init(&window, &window_bounds, "TOOLS", 5, nullptr, 1, 8, 0);
     lh_ui_button_init(&title_child, &child_bounds, "", 0, nullptr);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_window_get_object(&window),
-                                           lh_ui_button_get_object(&title_child)));
-    lh_ui_scene_init(&scene, lh_ui_window_get_object(&window));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_window_get_object_mut(&window),
+                                           lh_ui_button_get_object_mut(&title_child)));
+    lh_ui_scene_init(&scene, lh_ui_window_get_object_mut(&window));
 
     EXPECT_TRUE(lh_ui_window_is_draggable(&window));
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 1, LH_UI_POINTER_DOWN, 15, 15));
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 1, LH_UI_POINTER_MOVE, 22, 20));
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(lh_ui_window_get_object(&window))), 17);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(lh_ui_window_get_object(&window))), 15);
+    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(lh_ui_window_get_object_mut(&window))), 17);
+    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(lh_ui_window_get_object_mut(&window))), 15);
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 1, LH_UI_POINTER_UP, 22, 20));
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 1, LH_UI_POINTER_MOVE, 30, 30));
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(lh_ui_window_get_object(&window))), 17);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(lh_ui_window_get_object(&window))), 15);
+    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(lh_ui_window_get_object_mut(&window))), 17);
+    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(lh_ui_window_get_object_mut(&window))), 15);
 
     lh_ui_window_set_draggable(&window, lh_bool_false);
     EXPECT_FALSE(lh_ui_window_is_draggable(&window));
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 2, LH_UI_POINTER_DOWN, 18, 18));
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 2, LH_UI_POINTER_MOVE, 28, 28));
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(lh_ui_window_get_object(&window))), 17);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(lh_ui_window_get_object(&window))), 15);
+    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(lh_ui_window_get_object_mut(&window))), 17);
+    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(lh_ui_window_get_object_mut(&window))), 15);
 }
 
 TEST(lh_ui_window, paints_a_corner_grip_only_when_resizing_is_enabled)
@@ -190,11 +191,11 @@ TEST(lh_ui_window, paints_a_corner_grip_only_when_resizing_is_enabled)
     lh_ui_window_init(&window, &bounds, "", 0, &style, 1, 0, 0);
     lh_ui_painter_init(&painter, &ops, nullptr);
 
-    lh_ui_window_paint(lh_ui_window_get_object(&window), &painter, &bounds, lh_bool_false);
+    lh_ui_window_paint(lh_ui_window_get_object_mut(&window), &painter, &bounds, lh_bool_false);
     EXPECT_EQ(state.fills, 5);
     lh_ui_window_set_resizable(&window, lh_bool_true);
     state.fills = 0;
-    lh_ui_window_paint(lh_ui_window_get_object(&window), &painter, &bounds, lh_bool_false);
+    lh_ui_window_paint(lh_ui_window_get_object_mut(&window), &painter, &bounds, lh_bool_false);
     EXPECT_EQ(state.fills, 8);
 }
 
@@ -214,11 +215,11 @@ TEST(lh_ui_window, optional_corner_resize_captures_clamps_and_relayouts_children
     lh_ui_linear_layout_init(&content_layout, &child_bounds, LH_UI_LAYOUT_COLUMN, 0);
     lh_ui_linear_layout_set_alignment(&content_layout, LH_UI_LAYOUT_ALIGN_STRETCH);
     lh_ui_button_init(&child, &child_bounds, "", 0, nullptr);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object(&content_layout),
-                                           lh_ui_button_get_object(&child)));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_window_get_object(&window),
-                                           lh_ui_linear_layout_get_object(&content_layout)));
-    lh_ui_scene_init(&scene, lh_ui_window_get_object(&window));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&content_layout),
+                                           lh_ui_button_get_object_mut(&child)));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_window_get_object_mut(&window),
+                                           lh_ui_linear_layout_get_object_mut(&content_layout)));
+    lh_ui_scene_init(&scene, lh_ui_window_get_object_mut(&window));
     lh_ui_scene_layout(&scene);
 
     EXPECT_TRUE(lh_ui_window_is_resizable(&window));
@@ -226,14 +227,20 @@ TEST(lh_ui_window, optional_corner_resize_captures_clamps_and_relayouts_children
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 2, LH_UI_POINTER_DOWN, 88, 56));
     EXPECT_TRUE(lh_ui_window_is_resizing(&window));
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 2, LH_UI_POINTER_MOVE, 100, 70));
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(lh_ui_window_get_object(&window))), 92);
-    EXPECT_EQ(lh_ui_rect_get_height(lh_ui_object_get_bounds(lh_ui_window_get_object(&window))), 62);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(lh_ui_button_get_object(&child))), 90);
+    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(lh_ui_window_get_object_mut(&window))),
+              92);
+    EXPECT_EQ(lh_ui_rect_get_height(lh_ui_object_get_bounds(lh_ui_window_get_object_mut(&window))),
+              62);
+    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(lh_ui_button_get_object_mut(&child))),
+              90);
 
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 2, LH_UI_POINTER_MOVE, 0, 0));
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(lh_ui_window_get_object(&window))), 40);
-    EXPECT_EQ(lh_ui_rect_get_height(lh_ui_object_get_bounds(lh_ui_window_get_object(&window))), 24);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(lh_ui_button_get_object(&child))), 38);
+    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(lh_ui_window_get_object_mut(&window))),
+              40);
+    EXPECT_EQ(lh_ui_rect_get_height(lh_ui_object_get_bounds(lh_ui_window_get_object_mut(&window))),
+              24);
+    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(lh_ui_button_get_object_mut(&child))),
+              38);
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 2, LH_UI_POINTER_UP, 0, 0));
     EXPECT_FALSE(lh_ui_window_is_resizing(&window));
 
@@ -252,7 +259,7 @@ TEST(lh_ui_window, close_control_activates_only_on_release_inside)
 
     lh_ui_rect_set(&bounds, 10, 10, 80, 48);
     lh_ui_window_init(&window, &bounds, "TOOLS", 5, nullptr, 1, 8, 0);
-    lh_ui_scene_init(&scene, lh_ui_window_get_object(&window));
+    lh_ui_scene_init(&scene, lh_ui_window_get_object_mut(&window));
     lh_ui_window_set_close_callback(&window, close_window, &state);
 
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 2, LH_UI_POINTER_DOWN, 84, 14));
@@ -279,7 +286,7 @@ TEST(lh_ui_window, close_control_cancel_does_not_activate)
     lh_ui_rect_set(&bounds, 10, 10, 80, 48);
     lh_ui_window_init(&window, &bounds, "TOOLS", 5, nullptr, 1, 8, 0);
     lh_ui_window_set_close_callback(&window, close_window, &state);
-    lh_ui_scene_init(&scene, lh_ui_window_get_object(&window));
+    lh_ui_scene_init(&scene, lh_ui_window_get_object_mut(&window));
 
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 4, LH_UI_POINTER_DOWN, 84, 14));
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 4, LH_UI_POINTER_CANCEL, 84, 14));
@@ -305,7 +312,7 @@ TEST(lh_ui_window, close_control_paints_a_title_bar_glyph)
     lh_ui_rect_set(&bounds, 0, 0, 64, 32);
     lh_ui_window_init(&window, &bounds, "TOOLS", 5, &style, 1, 8, 0);
     lh_ui_window_set_close_callback(&window, close_window, &close_state);
-    lh_ui_scene_init(&scene, lh_ui_window_get_object(&window));
+    lh_ui_scene_init(&scene, lh_ui_window_get_object_mut(&window));
     lh_ui_rect_set(&viewport, 0, 0, 64, 32);
     lh_ui_painter_init(&painter, &ops, nullptr);
 

@@ -45,7 +45,7 @@ TEST(lh_ui_nine_slice, paints_nine_resources_in_row_major_rectangles)
     lh_ui_rect_set(&bounds, 10, 20, 100, 80);
     lh_ui_rect_set(&viewport, 0, 0, 256, 240);
     lh_ui_nine_slice_init(&frame, &bounds, images, 4, 6, 8, 10);
-    lh_ui_scene_init(&scene, lh_ui_nine_slice_get_object(&frame));
+    lh_ui_scene_init(&scene, lh_ui_nine_slice_get_object_mut(&frame));
     lh_ui_painter_ops_set_draw_image(&ops, draw_image);
     lh_ui_painter_init(&painter, &ops, nullptr);
     lh_ui_rect_set(&expected[0], 10, 20, 10, 4);
@@ -91,7 +91,8 @@ TEST(lh_ui_nine_slice, clamps_insets_for_small_bounds_and_skips_empty_slots)
     lh_ui_painter_init(&painter, &ops, nullptr);
 
     draw_count = 0;
-    lh_ui_nine_slice_paint(lh_ui_nine_slice_get_object(&frame), &painter, &bounds, lh_bool_false);
+    lh_ui_nine_slice_paint(lh_ui_nine_slice_get_object_mut(&frame), &painter, &bounds,
+                           lh_bool_false);
     ASSERT_EQ(draw_count, 4);
     EXPECT_EQ(draw_calls[0].image, images[LH_UI_NINE_SLICE_TOP_LEFT]);
     EXPECT_EQ(lh_ui_rect_get_width(&draw_calls[0].bounds), 6);
@@ -116,7 +117,7 @@ TEST(lh_ui_nine_slice, changing_a_resource_or_inset_marks_damage_only_when_chang
 
     lh_ui_rect_set(&bounds, 10, 12, 40, 30);
     lh_ui_nine_slice_init(&frame, &bounds, nullptr, 4, 4, 4, 4);
-    lh_ui_scene_init(&scene, lh_ui_nine_slice_get_object(&frame));
+    lh_ui_scene_init(&scene, lh_ui_nine_slice_get_object_mut(&frame));
     lh_ui_damage_init(&damage, rectangles, 2, &bounds);
     lh_ui_scene_set_damage(&scene, &damage);
     lh_ui_damage_clear(&damage);

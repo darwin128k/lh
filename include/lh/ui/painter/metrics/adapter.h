@@ -21,18 +21,6 @@ typedef struct lh_ui_painter_metrics_adapter
 
 LH_COMPILER_EXTERN_C_BEGIN
 
-/**
- * @brief Initialize over a distinct source painter that remains alive while the adapter is used.
- * @param self Not ::lh_null.
- * @param source Not ::lh_null and not this adapter's own painter.
- */
-void
-lh_ui_painter_metrics_adapter_init(lh_ui_painter_metrics_adapter_t *self, lh_ui_painter_t *source);
-
-/** @brief Get the adapted painter used by scenes and widgets. @param self Not ::lh_null. */
-lh_ui_painter_t *
-lh_ui_painter_metrics_adapter_get_painter(lh_ui_painter_metrics_adapter_t *self);
-
 /** @brief Get the current borrowed source painter. @param self Not ::lh_null. */
 lh_ui_painter_t *
 lh_ui_painter_metrics_adapter_get_source(const lh_ui_painter_metrics_adapter_t *self);
@@ -41,18 +29,14 @@ lh_ui_painter_metrics_adapter_get_source(const lh_ui_painter_metrics_adapter_t *
 const lh_ui_painter_ops_t *
 lh_ui_painter_metrics_adapter_get_ops(const lh_ui_painter_metrics_adapter_t *self);
 
-/**
- * @brief Replace the borrowed source and rebuild the forwarded operation table.
- * The new source is not ::lh_null and must not be this adapter's own painter.
- * Pass the same source again after changing its mutable operation table.
- */
-void
-lh_ui_painter_metrics_adapter_set_source(lh_ui_painter_metrics_adapter_t *self,
-                                         lh_ui_painter_t *source);
-/** @brief Replace the non-null operation table and rebind the adapted painter. */
-void
-lh_ui_painter_metrics_adapter_set_ops(lh_ui_painter_metrics_adapter_t *self,
-                                      const lh_ui_painter_ops_t *ops);
+/** @brief The painter of the painter metrics adapter, to change in place. @param self Not
+ * ::lh_null. */
+lh_ui_painter_t *
+lh_ui_painter_metrics_adapter_get_painter_mut(lh_ui_painter_metrics_adapter_t *self);
+
+/** @brief Get the adapted painter used by scenes and widgets. @param self Not ::lh_null. */
+lh_ui_painter_t *
+lh_ui_painter_metrics_adapter_get_painter(lh_ui_painter_metrics_adapter_t *self);
 
 /**
  * @brief Slot `set_clip`: passed to the source painter.
@@ -142,6 +126,11 @@ lh_ui_painter_metrics_adapter_on_get_glyph_metrics(void *context, lh_u16_t font,
                                                    lh_s16_t *bearing_y, lh_u16_t *width,
                                                    lh_u16_t *height);
 
+/** @brief Replace the non-null operation table and rebind the adapted painter. */
+void
+lh_ui_painter_metrics_adapter_set_ops(lh_ui_painter_metrics_adapter_t *self,
+                                      const lh_ui_painter_ops_t *ops);
+
 /**
  * @brief Build the adapter's operation table from the source painter's: the source's
  *        slots where it has them, the adapter's measurement where the source has
@@ -150,6 +139,23 @@ lh_ui_painter_metrics_adapter_on_get_glyph_metrics(void *context, lh_u16_t font,
  */
 void
 lh_ui_painter_metrics_adapter_bind_ops(lh_ui_painter_metrics_adapter_t *self);
+
+/**
+ * @brief Replace the borrowed source and rebuild the forwarded operation table.
+ * The new source is not ::lh_null and must not be this adapter's own painter.
+ * Pass the same source again after changing its mutable operation table.
+ */
+void
+lh_ui_painter_metrics_adapter_set_source(lh_ui_painter_metrics_adapter_t *self,
+                                         lh_ui_painter_t *source);
+
+/**
+ * @brief Initialize over a distinct source painter that remains alive while the adapter is used.
+ * @param self Not ::lh_null.
+ * @param source Not ::lh_null and not this adapter's own painter.
+ */
+void
+lh_ui_painter_metrics_adapter_init(lh_ui_painter_metrics_adapter_t *self, lh_ui_painter_t *source);
 
 LH_COMPILER_EXTERN_C_END
 

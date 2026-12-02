@@ -67,7 +67,8 @@ TEST(lh_ui_text_block, wraps_words_and_explicit_breaks_from_the_content_top)
     lh_ui_text_block_init(&block, &bounds, text, sizeof(text) - 1, &style);
     lh_ui_painter_init(&painter, &ops, &state);
 
-    lh_ui_text_block_paint(lh_ui_text_block_get_object(&block), &painter, &bounds, lh_bool_false);
+    lh_ui_text_block_paint(lh_ui_text_block_get_object_mut(&block), &painter, &bounds,
+                           lh_bool_false);
 
     ASSERT_EQ(state.draws, 3);
     EXPECT_EQ(std::string(state.lines[0], state.lengths[0]), "ONE");
@@ -95,9 +96,9 @@ TEST(lh_ui_text_block, measures_height_using_the_current_content_width)
     lh_ui_painter_init(&painter, &ops, &state);
 
     ASSERT_TRUE(lh_ui_text_block_measure(&block, &painter));
-    EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_text_block_get_object(&block)), 20);
-    EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_text_block_get_object(&block)), 16);
-    EXPECT_EQ(lh_ui_object_get_baseline(lh_ui_text_block_get_object(&block)), 6);
+    EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_text_block_get_object_mut(&block)), 20);
+    EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_text_block_get_object_mut(&block)), 16);
+    EXPECT_EQ(lh_ui_object_get_baseline(lh_ui_text_block_get_object_mut(&block)), 6);
 }
 
 TEST(lh_ui_text_block, empty_text_has_no_content_height)
@@ -116,6 +117,6 @@ TEST(lh_ui_text_block, empty_text_has_no_content_height)
     lh_ui_painter_init(&painter, &ops, &state);
 
     ASSERT_TRUE(lh_ui_text_block_measure(&block, &painter));
-    EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_text_block_get_object(&block)), 20);
-    EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_text_block_get_object(&block)), 0);
+    EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_text_block_get_object_mut(&block)), 20);
+    EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_text_block_get_object_mut(&block)), 0);
 }

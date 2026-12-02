@@ -2,8 +2,9 @@
  */
 
 #include <lh/ui/animation.h>
-#include <lh/ui/animation/ease.h>
+
 #include <lh/core/null.h>
+#include <lh/ui/animation/ease.h>
 
 lh_ui_animation_value_changed_cb
 lh_ui_animation_get_value_changed(const lh_ui_animation_t *self)

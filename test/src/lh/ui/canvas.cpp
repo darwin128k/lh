@@ -69,10 +69,10 @@ TEST(lh_ui_canvas, draws_through_shared_painter_with_scene_clip_and_focus)
     lh_ui_rect_set(&viewport, 0, 0, 20, 20);
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_canvas_init(&canvas, &bounds, draw_canvas, &state);
-    lh_ui_object_set_focusable(lh_ui_canvas_get_object(&canvas), lh_bool_true);
-    ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_canvas_get_object(&canvas)));
+    lh_ui_object_set_focusable(lh_ui_canvas_get_object_mut(&canvas), lh_bool_true);
+    ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_canvas_get_object_mut(&canvas)));
     lh_ui_scene_init(&scene, &root);
-    ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_canvas_get_object(&canvas)));
+    ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_canvas_get_object_mut(&canvas)));
     lh_ui_painter_init(&painter, &ops, &state);
 
     lh_ui_scene_paint(&scene, &painter, &viewport);
@@ -101,7 +101,7 @@ TEST(lh_ui_canvas, replacing_draw_callback_invalidates_its_bounds)
     lh_ui_rect_set(&viewport, 0, 0, 256, 240);
     lh_ui_canvas_init(&canvas, &bounds, original, &state);
     lh_ui_scene_t scene;
-    lh_ui_scene_init(&scene, lh_ui_canvas_get_object(&canvas));
+    lh_ui_scene_init(&scene, lh_ui_canvas_get_object_mut(&canvas));
     lh_ui_damage_init(&damage, &dirty_rectangle, 1, &viewport);
     lh_ui_scene_set_damage(&scene, &damage);
     lh_ui_damage_clear(&damage);

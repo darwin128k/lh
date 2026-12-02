@@ -2,6 +2,42 @@
 
 #include <lh/ui/label.h>
 
+#include <lh/core/util/addr.h>
+
+static const lh_ui_object_class_t lh_ui_label_class = {lh_ui_label_paint, lh_null, lh_null, lh_null,
+                                                       lh_null,           lh_null, lh_null, lh_null,
+                                                       lh_null,           lh_null};
+
+lh_ui_object_t *
+lh_ui_label_get_object_mut(lh_ui_label_t *self)
+{
+    return &self->object;
+}
+
+const char *
+lh_ui_label_get_text(const lh_ui_label_t *self)
+{
+    return self->text;
+}
+
+lh_u16_t
+lh_ui_label_get_length(const lh_ui_label_t *self)
+{
+    return self->length;
+}
+
+const lh_ui_object_t *
+lh_ui_label_get_object(const lh_ui_label_t *self)
+{
+    return lh_addr_of(self->object);
+}
+
+void
+lh_ui_label_set_length(lh_ui_label_t *self, lh_u16_t length)
+{
+    self->length = length;
+}
+
 void
 lh_ui_label_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                   const lh_ui_rect_t *bounds, lh_bool_t focused)
@@ -60,46 +96,24 @@ lh_ui_label_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                             lh_ui_style_get_align(style));
 }
 
-static const lh_ui_object_class_t lh_ui_label_class = {lh_ui_label_paint, lh_null, lh_null, lh_null,
-                                                       lh_null,           lh_null, lh_null, lh_null,
-                                                       lh_null,           lh_null};
-
-lh_ui_object_t *
-lh_ui_label_get_object(lh_ui_label_t *self)
-{
-    return &self->object;
-}
-
 const lh_ui_object_t *
 lh_ui_label_get_object_const(const lh_ui_label_t *self)
 {
-    return &self->object;
-}
-
-const char *
-lh_ui_label_get_text(const lh_ui_label_t *self)
-{
-    return self->text;
-}
-
-lh_u16_t
-lh_ui_label_get_length(const lh_ui_label_t *self)
-{
-    return self->length;
+    return lh_ui_label_get_object(self);
 }
 
 lh_bool_t
 lh_ui_label_measure(lh_ui_label_t *self, lh_ui_painter_t *painter)
 {
-    const lh_ui_style_t *style = lh_ui_object_get_style(&self->object);
+    const lh_ui_style_t *style = lh_ui_object_get_style(lh_ui_label_get_object_mut(self));
     lh_u16_t text_width, text_height;
     lh_u16_t ascent, descent, line_gap;
     lh_u8_t top, right, bottom, left;
     lh_u32_t width, height, baseline;
 
-    if (style == lh_null ||
-        !lh_ui_painter_try_measure_text(painter, self->text, self->length,
-                                        lh_ui_style_get_font(style), &text_width, &text_height))
+    if (style == lh_null || !lh_ui_painter_try_measure_text(
+                                painter, lh_ui_label_get_text(self), lh_ui_label_get_length(self),
+                                lh_ui_style_get_font(style), &text_width, &text_height))
     {
         return lh_bool_false;
     }
@@ -110,20 +124,21 @@ lh_ui_label_measure(lh_ui_label_t *self, lh_ui_painter_t *painter)
     {
         return lh_bool_false;
     }
-    lh_ui_object_set_preferred_size(&self->object, (lh_u16_t)width, (lh_u16_t)height);
+    lh_ui_object_set_preferred_size(lh_ui_label_get_object_mut(self), (lh_u16_t)width,
+                                    (lh_u16_t)height);
     if (lh_ui_painter_try_get_font_metrics(painter, lh_ui_style_get_font(style), &ascent, &descent,
                                            &line_gap))
     {
         (void)descent;
         (void)line_gap;
         baseline = (lh_u32_t)top + ascent;
-        lh_ui_object_set_baseline(&self->object, baseline < LH_UI_OBJECT_NO_BASELINE
-                                                     ? (lh_u16_t)baseline
-                                                     : LH_UI_OBJECT_NO_BASELINE);
+        lh_ui_object_set_baseline(lh_ui_label_get_object_mut(self),
+                                  baseline < LH_UI_OBJECT_NO_BASELINE ? (lh_u16_t)baseline
+                                                                      : LH_UI_OBJECT_NO_BASELINE);
     }
     else
     {
-        lh_ui_object_set_baseline(&self->object, LH_UI_OBJECT_NO_BASELINE);
+        lh_ui_object_set_baseline(lh_ui_label_get_object_mut(self), LH_UI_OBJECT_NO_BASELINE);
     }
     return lh_bool_true;
 }
@@ -132,21 +147,21 @@ void
 lh_ui_label_init(lh_ui_label_t *self, const lh_ui_rect_t *bounds, const char *utf8, lh_u16_t length,
                  const lh_ui_style_t *style)
 {
-    lh_ui_object_init(&self->object, bounds);
-    lh_ui_object_set_class(&self->object, &lh_ui_label_class);
-    lh_ui_object_set_style(&self->object, style);
+    lh_ui_object_init(lh_ui_label_get_object_mut(self), bounds);
+    lh_ui_object_set_class(lh_ui_label_get_object_mut(self), &lh_ui_label_class);
+    lh_ui_object_set_style(lh_ui_label_get_object_mut(self), style);
     self->text = utf8;
-    self->length = length;
+    lh_ui_label_set_length(self, length);
 }
 
 void
 lh_ui_label_set_text(lh_ui_label_t *self, const char *utf8, lh_u16_t length)
 {
-    if (self->text == utf8 && self->length == length)
+    if (self->text == utf8 && lh_ui_label_get_length(self) == length)
     {
         return;
     }
     self->text = utf8;
-    self->length = length;
-    lh_ui_object_invalidate(&self->object);
+    lh_ui_label_set_length(self, length);
+    lh_ui_object_invalidate(lh_ui_label_get_object_mut(self));
 }

@@ -21,10 +21,6 @@ typedef struct lh_ui_painter
 
 LH_COMPILER_EXTERN_C_BEGIN
 
-/** @brief Bind backend operations and context; both remain caller-owned. */
-void
-lh_ui_painter_init(lh_ui_painter_t *self, const lh_ui_painter_ops_t *ops, void *context);
-
 /** @brief Bound backend operation table. @param self Not ::lh_null. */
 const lh_ui_painter_ops_t *
 lh_ui_painter_get_ops(const lh_ui_painter_t *self);
@@ -32,6 +28,18 @@ lh_ui_painter_get_ops(const lh_ui_painter_t *self);
 /** @brief Bound backend context. @param self Not ::lh_null. */
 void *
 lh_ui_painter_get_context(const lh_ui_painter_t *self);
+
+/** @brief Store @p ops as the ops of the painter. @param self Not ::lh_null. */
+void
+lh_ui_painter_set_ops(lh_ui_painter_t *self, const lh_ui_painter_ops_t *ops);
+
+/** @brief Store @p context as the context of the painter. @param self Not ::lh_null. */
+void
+lh_ui_painter_set_context(lh_ui_painter_t *self, void *context);
+
+/** @brief Bind backend operations and context; both remain caller-owned. */
+void
+lh_ui_painter_init(lh_ui_painter_t *self, const lh_ui_painter_ops_t *ops, void *context);
 
 /**
  * @brief Return the optional backend operations that are currently connected.
@@ -59,22 +67,6 @@ lh_ui_painter_set_opacity(lh_ui_painter_t *self, lh_u8_t opacity);
 void
 lh_ui_painter_fill_rect(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_u32_t rgba);
 
-/** @brief Fill a translated copy of @p bounds as a flat shadow. */
-void
-lh_ui_painter_draw_shadow(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_s8_t offset_x,
-                          lh_s8_t offset_y, lh_u32_t rgba);
-/**
- * @brief Fill with a vertical, stepped gradient made of packed 0xRRGGBBAA colours.
- *
- * The colours run from top to bottom. Bands differ by at most one pixel.
- * With more colours than rows some bands are empty. Adjacent bands with equal
- * colours are submitted as one fill. Zero colours draws nothing.
- * The palette points to at least color_count entries and may be null for zero.
- * On NES use tile-aligned bounds, tile-sized bands and mapped colours.
- */
-void
-lh_ui_painter_fill_gradient(lh_ui_painter_t *self, const lh_ui_rect_t *bounds,
-                            const lh_u32_t *palette, lh_u8_t color_count);
 /**
  * @brief Draw UTF-8 text using backend font @p font.
  *
@@ -88,6 +80,7 @@ lh_ui_painter_fill_gradient(lh_ui_painter_t *self, const lh_ui_rect_t *bounds,
 void
 lh_ui_painter_draw_text(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, const char *utf8,
                         lh_u16_t length, lh_u16_t font, lh_u32_t rgba, lh_ui_text_align_t align);
+
 /**
  * @brief Measure unwrapped text using the backend's font metrics.
  *
@@ -100,15 +93,7 @@ lh_ui_painter_draw_text(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, const
 lh_bool_t
 lh_ui_painter_try_measure_text(lh_ui_painter_t *self, const char *utf8, lh_u16_t length,
                                lh_u16_t font, lh_u16_t *width, lh_u16_t *height);
-/**
- * @brief Measure UTF-8 by summing glyph advances when both metric callbacks are available.
- * Explicit newlines start another line; carriage returns are ignored. This
- * optional path is separate from direct measurement so small targets do not
- * link its decoder unless they call it.
- */
-lh_bool_t
-lh_ui_painter_try_measure_text_from_glyphs(lh_ui_painter_t *self, const char *utf8, lh_u16_t length,
-                                           lh_u16_t font, lh_u16_t *width, lh_u16_t *height);
+
 /**
  * @brief Query a font's ascent, descent and extra line gap.
  * @return ::lh_bool_true when all three output values are available.
@@ -116,6 +101,7 @@ lh_ui_painter_try_measure_text_from_glyphs(lh_ui_painter_t *self, const char *ut
 lh_bool_t
 lh_ui_painter_try_get_font_metrics(lh_ui_painter_t *self, lh_u16_t font, lh_u16_t *ascent,
                                    lh_u16_t *descent, lh_u16_t *line_gap);
+
 /**
  * @brief Query one Unicode glyph's bounds relative to its baseline and pen advance.
  * @p bearing_y is the distance from the baseline up to the glyph's top edge.
@@ -126,6 +112,7 @@ lh_bool_t
 lh_ui_painter_try_get_glyph_metrics(lh_ui_painter_t *self, lh_u16_t font, lh_u32_t codepoint,
                                     lh_u16_t *advance, lh_s16_t *bearing_x, lh_s16_t *bearing_y,
                                     lh_u16_t *width, lh_u16_t *height);
+
 /** @brief Draw backend image resource @p image into the rectangle. @param self Not ::lh_null. */
 void
 lh_ui_painter_draw_image(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_u16_t image);
@@ -137,6 +124,34 @@ lh_ui_painter_draw_image(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_u
 lh_bool_t
 lh_ui_painter_try_get_image_size(lh_ui_painter_t *self, lh_u16_t image, lh_u16_t *width,
                                  lh_u16_t *height);
+
+/** @brief Fill a translated copy of @p bounds as a flat shadow. */
+void
+lh_ui_painter_draw_shadow(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_s8_t offset_x,
+                          lh_s8_t offset_y, lh_u32_t rgba);
+
+/**
+ * @brief Fill with a vertical, stepped gradient made of packed 0xRRGGBBAA colours.
+ *
+ * The colours run from top to bottom. Bands differ by at most one pixel.
+ * With more colours than rows some bands are empty. Adjacent bands with equal
+ * colours are submitted as one fill. Zero colours draws nothing.
+ * The palette points to at least color_count entries and may be null for zero.
+ * On NES use tile-aligned bounds, tile-sized bands and mapped colours.
+ */
+void
+lh_ui_painter_fill_gradient(lh_ui_painter_t *self, const lh_ui_rect_t *bounds,
+                            const lh_u32_t *palette, lh_u8_t color_count);
+
+/**
+ * @brief Measure UTF-8 by summing glyph advances when both metric callbacks are available.
+ * Explicit newlines start another line; carriage returns are ignored. This
+ * optional path is separate from direct measurement so small targets do not
+ * link its decoder unless they call it.
+ */
+lh_bool_t
+lh_ui_painter_try_measure_text_from_glyphs(lh_ui_painter_t *self, const char *utf8, lh_u16_t length,
+                                           lh_u16_t font, lh_u16_t *width, lh_u16_t *height);
 
 LH_COMPILER_EXTERN_C_END
 

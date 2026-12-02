@@ -1,15 +1,6 @@
 /** @file theme.c @brief Ordered allocation-free style rule resolution. */
 #include <lh/ui/theme.h>
 
-void
-lh_ui_theme_init(lh_ui_theme_t *self, const lh_ui_theme_rule_t *rules, lh_u8_t count,
-                 const lh_ui_style_t *fallback)
-{
-    lh_ui_theme_set_rules(self, rules);
-    lh_ui_theme_set_count(self, rules == lh_null ? 0 : count);
-    lh_ui_theme_set_fallback(self, fallback);
-}
-
 const lh_ui_theme_rule_t *
 lh_ui_theme_get_rules(const lh_ui_theme_t *self)
 {
@@ -44,6 +35,15 @@ void
 lh_ui_theme_set_fallback(lh_ui_theme_t *self, const lh_ui_style_t *fallback)
 {
     self->fallback = fallback;
+}
+
+void
+lh_ui_theme_init(lh_ui_theme_t *self, const lh_ui_theme_rule_t *rules, lh_u8_t count,
+                 const lh_ui_style_t *fallback)
+{
+    lh_ui_theme_set_rules(self, rules);
+    lh_ui_theme_set_count(self, rules == lh_null ? 0 : count);
+    lh_ui_theme_set_fallback(self, fallback);
 }
 
 const lh_ui_style_t *

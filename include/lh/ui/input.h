@@ -20,9 +20,6 @@ typedef struct lh_ui_input
 
 LH_COMPILER_EXTERN_C_BEGIN
 
-void
-lh_ui_input_init(lh_ui_input_t *self);
-
 lh_u8_t
 lh_ui_input_get_pressed(const lh_ui_input_t *self);
 
@@ -52,6 +49,9 @@ lh_ui_input_get_text_action(const lh_ui_input_t *self);
 /** @brief Set one platform-neutral text editing command; unknown values become none. */
 void
 lh_ui_input_set_text_action(lh_ui_input_t *self, lh_u8_t action);
+
+void
+lh_ui_input_init(lh_ui_input_t *self);
 
 lh_bool_t
 lh_ui_input_is_pressed(const lh_ui_input_t *self, lh_u8_t actions);

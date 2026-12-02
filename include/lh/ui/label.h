@@ -21,16 +21,24 @@ typedef struct lh_ui_label
 LH_COMPILER_EXTERN_C_BEGIN
 
 lh_ui_object_t *
-lh_ui_label_get_object(lh_ui_label_t *self);
-
-const lh_ui_object_t *
-lh_ui_label_get_object_const(const lh_ui_label_t *self);
+lh_ui_label_get_object_mut(lh_ui_label_t *self);
 
 const char *
 lh_ui_label_get_text(const lh_ui_label_t *self);
 
 lh_u16_t
 lh_ui_label_get_length(const lh_ui_label_t *self);
+
+/** @brief The object of the label. @param self Not ::lh_null. */
+const lh_ui_object_t *
+lh_ui_label_get_object(const lh_ui_label_t *self);
+
+/** @brief Store @p length as the length of the label. @param self Not ::lh_null. */
+void
+lh_ui_label_set_length(lh_ui_label_t *self, lh_u16_t length);
+
+const lh_ui_object_t *
+lh_ui_label_get_object_const(const lh_ui_label_t *self);
 
 /**
  * @brief Measure this label with its style and update its preferred size.
@@ -68,6 +76,7 @@ lh_ui_label_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
 void
 lh_ui_label_init(lh_ui_label_t *self, const lh_ui_rect_t *bounds, const char *utf8, lh_u16_t length,
                  const lh_ui_style_t *style);
+
 /**
  * @brief Replace the borrowed UTF-8 text and mark the label changed.
  *

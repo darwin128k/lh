@@ -39,6 +39,11 @@ LH_COMPILER_EXTERN_C_BEGIN
 const lh_ui_object_t *
 lh_ui_scene_get_root(const lh_ui_scene_t *self);
 
+/** @brief The root object, to change: what ::lh_ui_scene_get_root returns, mutable. @param self Not
+ * ::lh_null. */
+lh_ui_object_t *
+lh_ui_scene_get_root_mut(lh_ui_scene_t *self);
+
 /** @brief Focused object, or ::lh_null. @param self Not ::lh_null. */
 const lh_ui_object_t *
 lh_ui_scene_get_focused(const lh_ui_scene_t *self);
@@ -48,14 +53,15 @@ lh_ui_scene_get_focused(const lh_ui_scene_t *self);
 const lh_ui_object_t *
 lh_ui_scene_get_hovered(const lh_ui_scene_t *self);
 
+/** @brief The hovered object, to change: what ::lh_ui_scene_get_hovered returns, mutable. @param
+ * self Not ::lh_null. */
+lh_ui_object_t *
+lh_ui_scene_get_hovered_mut(lh_ui_scene_t *self);
+
 /** @brief Focus scope, or ::lh_null when focus may move through the full scene.
  */
 const lh_ui_object_t *
 lh_ui_scene_get_focus_scope(const lh_ui_scene_t *self);
-
-/** @brief Borrowed scene theme, or ::lh_null. */
-const lh_ui_theme_t *
-lh_ui_scene_get_theme(const lh_ui_scene_t *self);
 
 /** @brief Read the raw theme reference stored on the scene. */
 const lh_ui_theme_t *
@@ -77,15 +83,162 @@ lh_ui_scene_get_paint_dispatch(const lh_ui_scene_t *self);
 void *
 lh_ui_scene_get_paint_dispatch_context(const lh_ui_scene_t *self);
 
-/**
- * @brief Bind a detached root object to the scene; focus starts empty.
- *
- * The root and all objects in its tree remain owned by the caller and must
- * outlive the scene. Use ::lh_ui_scene_try_remove_child to safely detach an
- * object subtree while the scene is active.
+/** @brief Select tree-order or spatial navigation for directional actions.
+ * Invalid modes are ignored. New scenes start in tree-order mode.
  */
 void
-lh_ui_scene_init(lh_ui_scene_t *self, lh_ui_object_t *root);
+lh_ui_scene_set_navigation_mode(lh_ui_scene_t *self, lh_ui_scene_navigation_mode_t mode);
+
+/**
+ * @brief Set the focus of the scene, without checking the eligibility.
+ *
+ * The object and its ancestors are notified about the new focus. Use
+ * ::lh_ui_scene_try_set_focus to check the eligibility first.
+ *
+ * @param self   Not ::lh_null.
+ * @param object The focused object, or ::lh_null to clear the focus.
+ */
+void
+lh_ui_scene_set_focused(lh_ui_scene_t *self, lh_ui_object_t *object);
+
+/**
+ * @brief The next object in depth-first order.
+ *
+ * @param root   The root of the tree; not ::lh_null.
+ * @param object The object to start from; not ::lh_null.
+ * @return The next object, or ::lh_null when the subtree ended.
+ */
+const lh_ui_object_t *
+lh_ui_scene_next_depth_first(const lh_ui_object_t *root, const lh_ui_object_t *object);
+
+/**
+ * @brief The previous object in reverse depth-first order.
+ *
+ * @param root   The root of the tree; not ::lh_null.
+ * @param object The object to start from; not ::lh_null.
+ * @return The previous object, or ::lh_null when the tree started.
+ */
+const lh_ui_object_t *
+lh_ui_scene_previous_depth_first(const lh_ui_object_t *root, const lh_ui_object_t *object);
+
+/**
+ * @brief The object that follows the subtree of an object in depth-first order.
+ *
+ * @param root   The root of the tree; not ::lh_null.
+ * @param object The object whose subtree ends; not ::lh_null.
+ * @return The next object, or ::lh_null when the tree ended.
+ */
+const lh_ui_object_t *
+lh_ui_scene_next_after_subtree(const lh_ui_object_t *root, const lh_ui_object_t *object);
+
+/**
+ * @brief Whether @p object is @p subtree or below it.
+ * @param subtree The root of the subtree.
+ * @param object  The object; ::lh_null is in no subtree.
+ */
+lh_bool_t
+lh_ui_scene_is_in_subtree(const lh_ui_object_t *subtree, const lh_ui_object_t *object);
+
+/**
+ * @brief @p parent_opacity multiplied by the opacity of @p object's style (rounded);
+ *        @p parent_opacity itself for an object with no style.
+ * @param object         The object.
+ * @param parent_opacity 0..255.
+ * @return 0..255.
+ */
+lh_u8_t
+lh_ui_scene_get_composite_opacity(const lh_ui_object_t *object, lh_u8_t parent_opacity);
+
+/** @brief Store @p root as the root of the scene. @param self Not ::lh_null. */
+void
+lh_ui_scene_set_root(lh_ui_scene_t *self, lh_ui_object_t *root);
+
+/** @brief Store @p paint_dispatch_context as the paint dispatch context of the scene. @param self
+ * Not ::lh_null. */
+void
+lh_ui_scene_set_paint_dispatch_context(lh_ui_scene_t *self, void *paint_dispatch_context);
+
+/** @brief Store @p focus_scope as the focus scope of the scene. @param self Not ::lh_null. */
+void
+lh_ui_scene_set_focus_scope(lh_ui_scene_t *self, lh_ui_object_t *focus_scope);
+
+/** @brief The hovered pointer id of the scene. @param self Not ::lh_null. */
+lh_u8_t
+lh_ui_scene_get_hovered_pointer_id(const lh_ui_scene_t *self);
+
+/** @brief Store @p hovered_pointer_id as the hovered pointer id of the scene. @param self Not
+ * ::lh_null. */
+void
+lh_ui_scene_set_hovered_pointer_id(lh_ui_scene_t *self, lh_u8_t hovered_pointer_id);
+
+/** @brief The has hovered pointer of the scene. @param self Not ::lh_null. */
+lh_u8_t
+lh_ui_scene_get_has_hovered_pointer(const lh_ui_scene_t *self);
+
+/** @brief Store @p has_hovered_pointer as the has hovered pointer of the scene. @param self Not
+ * ::lh_null. */
+void
+lh_ui_scene_set_has_hovered_pointer(lh_ui_scene_t *self, lh_u8_t has_hovered_pointer);
+
+/** @brief The pointer target of the scene. @param self Not ::lh_null. */
+lh_ui_object_t *const *
+lh_ui_scene_get_pointer_target(const lh_ui_scene_t *self);
+
+/** @brief The pointer target of the scene, to change in place. @param self Not ::lh_null. */
+lh_ui_object_t **
+lh_ui_scene_get_pointer_target_mut(lh_ui_scene_t *self);
+
+/** @brief The pointer capture of the scene. @param self Not ::lh_null. */
+lh_ui_object_t *const *
+lh_ui_scene_get_pointer_capture(const lh_ui_scene_t *self);
+
+/** @brief The pointer capture of the scene, to change in place. @param self Not ::lh_null. */
+lh_ui_object_t **
+lh_ui_scene_get_pointer_capture_mut(lh_ui_scene_t *self);
+
+/** @brief The pointer ids of the scene. @param self Not ::lh_null. */
+const lh_u8_t *
+lh_ui_scene_get_pointer_ids(const lh_ui_scene_t *self);
+
+/** @brief The pointer ids of the scene, to change in place. @param self Not ::lh_null. */
+lh_u8_t *
+lh_ui_scene_get_pointer_ids_mut(lh_ui_scene_t *self);
+
+/** @brief The pointer active of the scene. @param self Not ::lh_null. */
+const lh_u8_t *
+lh_ui_scene_get_pointer_active(const lh_ui_scene_t *self);
+
+/** @brief The pointer active of the scene, to change in place. @param self Not ::lh_null. */
+lh_u8_t *
+lh_ui_scene_get_pointer_active_mut(lh_ui_scene_t *self);
+
+/** @brief The pointer pressed of the scene. @param self Not ::lh_null. */
+const lh_u8_t *
+lh_ui_scene_get_pointer_pressed(const lh_ui_scene_t *self);
+
+/** @brief The pointer pressed of the scene, to change in place. @param self Not ::lh_null. */
+lh_u8_t *
+lh_ui_scene_get_pointer_pressed_mut(lh_ui_scene_t *self);
+
+/** @brief The repeat action of the scene. @param self Not ::lh_null. */
+lh_u8_t
+lh_ui_scene_get_repeat_action(const lh_ui_scene_t *self);
+
+/** @brief Store @p repeat_action as the repeat action of the scene. @param self Not ::lh_null. */
+void
+lh_ui_scene_set_repeat_action(lh_ui_scene_t *self, lh_u8_t repeat_action);
+
+/** @brief The repeat counter of the scene. @param self Not ::lh_null. */
+lh_u8_t
+lh_ui_scene_get_repeat_counter(const lh_ui_scene_t *self);
+
+/** @brief Store @p repeat_counter as the repeat counter of the scene. @param self Not ::lh_null. */
+void
+lh_ui_scene_set_repeat_counter(lh_ui_scene_t *self, lh_u8_t repeat_counter);
+
+/** @brief Borrowed scene theme, or ::lh_null. */
+const lh_ui_theme_t *
+lh_ui_scene_get_theme(const lh_ui_scene_t *self);
 
 /**
  * @brief Set an optional dispatcher for widget paint callbacks.
@@ -99,10 +252,135 @@ lh_ui_scene_init(lh_ui_scene_t *self, lh_ui_object_t *root);
 void
 lh_ui_scene_set_paint_dispatch(lh_ui_scene_t *self, lh_ui_scene_paint_dispatch_cb dispatch,
                                void *context);
+
 /** @brief Bind an optional caller-owned journal, which must outlive the scene.
  */
 void
 lh_ui_scene_set_damage(lh_ui_scene_t *self, lh_ui_damage_t *damage);
+
+/**
+ * @brief Whether an object belongs to the tree of the scene.
+ *
+ * @param self   Not ::lh_null.
+ * @param object The object to look for; may be ::lh_null.
+ * @return ::lh_bool_true when the object is the root of the scene or one of its
+ *         descendants.
+ */
+lh_bool_t
+lh_ui_scene_contains(const lh_ui_scene_t *self, const lh_ui_object_t *object);
+
+/**
+ * @brief The bounds of an object in scene pixels.
+ *
+ * The bounds are the local bounds of the object plus the local bounds of all
+ * its ancestors.
+ *
+ * @param self   Not ::lh_null.
+ * @param object The object to measure; not ::lh_null.
+ * @param bounds Receives the bounds; not ::lh_null.
+ * @return ::lh_bool_true when the object belongs to the scene and its bounds fit
+ *         into 16 bits; ::lh_bool_false when they do not.
+ */
+lh_bool_t
+lh_ui_scene_try_get_absolute_bounds(const lh_ui_scene_t *self, const lh_ui_object_t *object,
+                                    lh_ui_rect_t *bounds);
+
+/**
+ * @brief Whether every scroll scope from @p object up to the root can scroll it into
+ *        view: no ancestor stops a reveal.
+ * @param self   The scene.
+ * @param object Not ::lh_null.
+ */
+lh_bool_t
+lh_ui_scene_is_revealable(const lh_ui_scene_t *self, const lh_ui_object_t *object);
+
+/**
+ * @brief The absolute bounds of @p object and the part of them every ancestor lets
+ *        through, inside @p viewport; with @p local_visual, that box (relative to the
+ *        object) stands for the object's own bounds — a shadow that reaches past them.
+ * @param self         The scene.
+ * @param object       Not ::lh_null.
+ * @param viewport     The visible area.
+ * @param local_visual A box relative to the object, or ::lh_null for its bounds.
+ * @param bounds       Receives the absolute bounds.
+ * @param clip         Receives the visible part.
+ * @return ::lh_bool_false when nothing of it is visible.
+ */
+lh_bool_t
+lh_ui_scene_try_get_visual_clip(const lh_ui_scene_t *self, const lh_ui_object_t *object,
+                                const lh_ui_rect_t *viewport, const lh_ui_rect_t *local_visual,
+                                lh_ui_rect_t *bounds, lh_ui_rect_t *clip);
+
+/**
+ * @brief Call @p paint for @p object, through the scene's paint dispatcher when one is
+ *        set (::lh_ui_scene_set_paint_dispatch), directly otherwise; nothing for no
+ *        paint.
+ * @param scene   The scene.
+ * @param paint   The object's paint slot, or ::lh_null.
+ * @param object  The object.
+ * @param painter The painter.
+ * @param bounds  Where the object is, in scene pixels.
+ * @param focused Whether it has the focus.
+ */
+void
+lh_ui_scene_invoke_paint(const lh_ui_scene_t *scene, lh_ui_object_paint_cb paint,
+                         const lh_ui_object_t *object, lh_ui_painter_t *painter,
+                         const lh_ui_rect_t *bounds, lh_bool_t focused);
+
+/**
+ * @brief The opacity of @p object and every ancestor multiplied together
+ *        (::lh_ui_scene_get_composite_opacity from the object up).
+ * @param object The object; 255 for ::lh_null.
+ * @return 0..255.
+ */
+lh_u8_t
+lh_ui_scene_get_ancestor_opacity(const lh_ui_object_t *object);
+
+/**
+ * @brief Bind a detached root object to the scene; focus starts empty.
+ *
+ * The root and all objects in its tree remain owned by the caller and must
+ * outlive the scene. Use ::lh_ui_scene_try_remove_child to safely detach an
+ * object subtree while the scene is active.
+ */
+void
+lh_ui_scene_init(lh_ui_scene_t *self, lh_ui_object_t *root);
+
+/** @brief Resolve theme styles and detect changed shared style revisions.
+ * Call after mutating a theme/rule or a shared style, and after tree/class
+ * changes when theme selectors depend on those objects. This walks the tree.
+ */
+void
+lh_ui_scene_sync_styles(lh_ui_scene_t *self);
+
+/**
+ * @brief Whether an object may take the focus in the scene.
+ *
+ * The object must belong to the scene, be focusable, and be visible and enabled
+ * along its whole parent chain. The focus scope must contain it.
+ *
+ * @param self   Not ::lh_null.
+ * @param object The object to check; may be ::lh_null.
+ * @return ::lh_bool_true when the object is eligible.
+ */
+lh_bool_t
+lh_ui_scene_is_eligible(const lh_ui_scene_t *self, const lh_ui_object_t *object);
+
+/**
+ * @brief The visible part of an object, clipped by its ancestors and the
+ * viewport.
+ *
+ * @param self     Not ::lh_null.
+ * @param object   The object to clip; not ::lh_null.
+ * @param viewport The bounds of the scene; not ::lh_null.
+ * @param bounds   Receives the bounds of the object; not ::lh_null.
+ * @param clip     Receives the visible part of the object; not ::lh_null.
+ * @return ::lh_bool_true when the object is visible; ::lh_bool_false when it is clipped
+ *         away or does not belong to the scene.
+ */
+lh_bool_t
+lh_ui_scene_try_get_clip(const lh_ui_scene_t *self, const lh_ui_object_t *object,
+                         const lh_ui_rect_t *viewport, lh_ui_rect_t *bounds, lh_ui_rect_t *clip);
 
 /** @brief Bind a caller-owned theme and resolve it for the current tree.
  * After changing object classes, tree membership, or theme rules, call
@@ -110,12 +388,6 @@ lh_ui_scene_set_damage(lh_ui_scene_t *self, lh_ui_damage_t *damage);
  */
 void
 lh_ui_scene_set_theme(lh_ui_scene_t *self, const lh_ui_theme_t *theme);
-
-/** @brief Select tree-order or spatial navigation for directional actions.
- * Invalid modes are ignored. New scenes start in tree-order mode.
- */
-void
-lh_ui_scene_set_navigation_mode(lh_ui_scene_t *self, lh_ui_scene_navigation_mode_t mode);
 
 /**
  * @brief Set focus, or clear it by passing ::lh_null.
@@ -129,6 +401,34 @@ lh_ui_scene_try_set_focus(lh_ui_scene_t *self, lh_ui_object_t *object);
  * ::lh_null clears the restriction. */
 lh_bool_t
 lh_ui_scene_try_set_focus_scope(lh_ui_scene_t *self, lh_ui_object_t *scope);
+
+/**
+ * @brief Move the focus to the next or the previous eligible object.
+ *
+ * The traversal wraps at the ends of the tree and stops at the focus scope.
+ *
+ * @param self    Not ::lh_null.
+ * @param direction One of the semantic directional input bits.
+ * @return ::lh_bool_true when the focus moved; ::lh_bool_false when no object is
+ * eligible.
+ */
+lh_bool_t
+lh_ui_scene_try_traverse_focus(lh_ui_scene_t *self, lh_bool_t forward);
+
+/**
+ * @brief Paint the visible objects that intersect a region.
+ *
+ * The painter and the region are borrowed; the function draws into the given
+ * region and does not own anything.
+ *
+ * @param self     Not ::lh_null.
+ * @param painter  The painter to draw with; not ::lh_null.
+ * @param viewport The bounds of the scene; not ::lh_null.
+ * @param region   The part of the scene to paint; not ::lh_null.
+ */
+void
+lh_ui_scene_paint_region(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
+                         const lh_ui_rect_t *viewport, const lh_ui_rect_t *region);
 
 /**
  * @brief Detach a child while clearing scene references into its subtree.
@@ -163,6 +463,29 @@ lh_ui_scene_try_focus_next(lh_ui_scene_t *self);
  */
 lh_bool_t
 lh_ui_scene_try_focus_previous(lh_ui_scene_t *self);
+
+/**
+ * @brief Paint visible objects in tree order, clipping to ancestors and @p
+ * viewport. Paint callbacks use the scene's current layout. Apply geometry and
+ * tree changes before or after painting.
+ */
+void
+lh_ui_scene_paint(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
+                  const lh_ui_rect_t *viewport);
+
+/** @brief Repaint objects intersecting retained damage, preserving tree draw
+ * order.
+ *
+ * Each dirty region is clipped to @p viewport and replayed through the visible
+ * tree independently, preserving backend composition order. The caller must
+ * arrange for a background/root object to repaint pixels exposed by removals or
+ * moves, and clear the journal after this call when the frame is committed.
+ * An empty journal performs no traversal. Call ::lh_ui_scene_sync_styles before
+ * painting when shared styles may have changed.
+ */
+void
+lh_ui_scene_paint_damage(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
+                         const lh_ui_rect_t *viewport, const lh_ui_damage_t *damage);
 
 /** @brief Move focus to the nearest eligible visible or scroll-revealable
  * object. */
@@ -203,147 +526,11 @@ lh_ui_scene_update(lh_ui_scene_t *self, const lh_ui_input_t *input);
 lh_bool_t
 lh_ui_scene_try_pointer_event(lh_ui_scene_t *self, lh_u8_t pointer_id,
                               lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y);
+
 /** @brief Run dirty layout callbacks in parent-first order; clean trees are
  * skipped. */
 void
 lh_ui_scene_layout(lh_ui_scene_t *self);
-
-/** @brief Resolve theme styles and detect changed shared style revisions.
- * Call after mutating a theme/rule or a shared style, and after tree/class
- * changes when theme selectors depend on those objects. This walks the tree.
- */
-void
-lh_ui_scene_sync_styles(lh_ui_scene_t *self);
-
-/**
- * @brief Paint visible objects in tree order, clipping to ancestors and @p
- * viewport. Paint callbacks use the scene's current layout. Apply geometry and
- * tree changes before or after painting.
- */
-void
-lh_ui_scene_paint(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
-                  const lh_ui_rect_t *viewport);
-/** @brief Repaint objects intersecting retained damage, preserving tree draw
- * order.
- *
- * Each dirty region is clipped to @p viewport and replayed through the visible
- * tree independently, preserving backend composition order. The caller must
- * arrange for a background/root object to repaint pixels exposed by removals or
- * moves, and clear the journal after this call when the frame is committed.
- * An empty journal performs no traversal. Call ::lh_ui_scene_sync_styles before
- * painting when shared styles may have changed.
- */
-void
-lh_ui_scene_paint_damage(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
-                         const lh_ui_rect_t *viewport, const lh_ui_damage_t *damage);
-/**
- * @brief Set the focus of the scene, without checking the eligibility.
- *
- * The object and its ancestors are notified about the new focus. Use
- * ::lh_ui_scene_try_set_focus to check the eligibility first.
- *
- * @param self   Not ::lh_null.
- * @param object The focused object, or ::lh_null to clear the focus.
- */
-void
-lh_ui_scene_set_focused(lh_ui_scene_t *self, lh_ui_object_t *object);
-
-/**
- * @brief Whether an object belongs to the tree of the scene.
- *
- * @param self   Not ::lh_null.
- * @param object The object to look for; may be ::lh_null.
- * @return ::lh_bool_true when the object is the root of the scene or one of its
- *         descendants.
- */
-lh_bool_t
-lh_ui_scene_contains(const lh_ui_scene_t *self, const lh_ui_object_t *object);
-
-/**
- * @brief Whether an object may take the focus in the scene.
- *
- * The object must belong to the scene, be focusable, and be visible and enabled
- * along its whole parent chain. The focus scope must contain it.
- *
- * @param self   Not ::lh_null.
- * @param object The object to check; may be ::lh_null.
- * @return ::lh_bool_true when the object is eligible.
- */
-lh_bool_t
-lh_ui_scene_is_eligible(const lh_ui_scene_t *self, const lh_ui_object_t *object);
-
-/**
- * @brief The next object in depth-first order.
- *
- * @param root   The root of the tree; not ::lh_null.
- * @param object The object to start from; not ::lh_null.
- * @return The next object, or ::lh_null when the subtree ended.
- */
-const lh_ui_object_t *
-lh_ui_scene_next_depth_first(const lh_ui_object_t *root, const lh_ui_object_t *object);
-
-/**
- * @brief The previous object in reverse depth-first order.
- *
- * @param root   The root of the tree; not ::lh_null.
- * @param object The object to start from; not ::lh_null.
- * @return The previous object, or ::lh_null when the tree started.
- */
-const lh_ui_object_t *
-lh_ui_scene_previous_depth_first(const lh_ui_object_t *root, const lh_ui_object_t *object);
-
-/**
- * @brief Move the focus to the next or the previous eligible object.
- *
- * The traversal wraps at the ends of the tree and stops at the focus scope.
- *
- * @param self    Not ::lh_null.
- * @param direction One of the semantic directional input bits.
- * @return ::lh_bool_true when the focus moved; ::lh_bool_false when no object is
- * eligible.
- */
-lh_bool_t
-lh_ui_scene_try_traverse_focus(lh_ui_scene_t *self, lh_bool_t forward);
-
-/**
- * @brief The bounds of an object in scene pixels.
- *
- * The bounds are the local bounds of the object plus the local bounds of all
- * its ancestors.
- *
- * @param self   Not ::lh_null.
- * @param object The object to measure; not ::lh_null.
- * @param bounds Receives the bounds; not ::lh_null.
- * @return ::lh_bool_true when the object belongs to the scene and its bounds fit
- *         into 16 bits; ::lh_bool_false when they do not.
- */
-lh_bool_t
-lh_ui_scene_try_get_absolute_bounds(const lh_ui_scene_t *self, const lh_ui_object_t *object,
-                                    lh_ui_rect_t *bounds);
-/**
- * @brief The visible part of an object, clipped by its ancestors and the
- * viewport.
- *
- * @param self     Not ::lh_null.
- * @param object   The object to clip; not ::lh_null.
- * @param viewport The bounds of the scene; not ::lh_null.
- * @param bounds   Receives the bounds of the object; not ::lh_null.
- * @param clip     Receives the visible part of the object; not ::lh_null.
- * @return ::lh_bool_true when the object is visible; ::lh_bool_false when it is clipped
- *         away or does not belong to the scene.
- */
-lh_bool_t
-lh_ui_scene_try_get_clip(const lh_ui_scene_t *self, const lh_ui_object_t *object,
-                         const lh_ui_rect_t *viewport, lh_ui_rect_t *bounds, lh_ui_rect_t *clip);
-/**
- * @brief The object that follows the subtree of an object in depth-first order.
- *
- * @param root   The root of the tree; not ::lh_null.
- * @param object The object whose subtree ends; not ::lh_null.
- * @return The next object, or ::lh_null when the tree ended.
- */
-const lh_ui_object_t *
-lh_ui_scene_next_after_subtree(const lh_ui_object_t *root, const lh_ui_object_t *object);
 
 /**
  * @brief Whether an object and all its ancestors are visible and enabled.
@@ -392,6 +579,7 @@ lh_ui_object_t *
 lh_ui_scene_try_dispatch_pointer_bubble(lh_ui_scene_t *self, lh_ui_object_t *target,
                                         lh_u8_t pointer_id, lh_ui_pointer_action_t action,
                                         lh_s16_t x, lh_s16_t y);
+
 /**
  * @brief Offer a pointer event to the ancestors of an object.
  *
@@ -409,6 +597,7 @@ lh_ui_scene_try_dispatch_pointer_interceptors(lh_ui_scene_t *self, lh_ui_object_
                                               lh_ui_object_t *target, lh_u8_t pointer_id,
                                               lh_ui_pointer_action_t action, lh_s16_t x,
                                               lh_s16_t y);
+
 /**
  * @brief The slot that tracks a pointer of the scene.
  *
@@ -431,20 +620,6 @@ lh_u8_t
 lh_ui_scene_find_free_pointer_slot(const lh_ui_scene_t *self);
 
 /**
- * @brief Paint the visible objects that intersect a region.
- *
- * The painter and the region are borrowed; the function draws into the given
- * region and does not own anything.
- *
- * @param self     Not ::lh_null.
- * @param painter  The painter to draw with; not ::lh_null.
- * @param viewport The bounds of the scene; not ::lh_null.
- * @param region   The part of the scene to paint; not ::lh_null.
- */
-void
-lh_ui_scene_paint_region(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
-                         const lh_ui_rect_t *viewport, const lh_ui_rect_t *region);
-/**
  * @brief Move the focus by a direction, asking the scope first.
  *
  * The focused object and its ancestors receive the direction first; when
@@ -456,75 +631,6 @@ lh_ui_scene_paint_region(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
  */
 lh_bool_t
 lh_ui_scene_try_move_focus(lh_ui_scene_t *self, lh_u8_t direction);
-
-/**
- * @brief Whether every scroll scope from @p object up to the root can scroll it into
- *        view: no ancestor stops a reveal.
- * @param self   The scene.
- * @param object Not ::lh_null.
- */
-lh_bool_t
-lh_ui_scene_is_revealable(const lh_ui_scene_t *self, const lh_ui_object_t *object);
-
-/**
- * @brief Whether @p object is @p subtree or below it.
- * @param subtree The root of the subtree.
- * @param object  The object; ::lh_null is in no subtree.
- */
-lh_bool_t
-lh_ui_scene_is_in_subtree(const lh_ui_object_t *subtree, const lh_ui_object_t *object);
-
-/**
- * @brief The absolute bounds of @p object and the part of them every ancestor lets
- *        through, inside @p viewport; with @p local_visual, that box (relative to the
- *        object) stands for the object's own bounds — a shadow that reaches past them.
- * @param self         The scene.
- * @param object       Not ::lh_null.
- * @param viewport     The visible area.
- * @param local_visual A box relative to the object, or ::lh_null for its bounds.
- * @param bounds       Receives the absolute bounds.
- * @param clip         Receives the visible part.
- * @return ::lh_bool_false when nothing of it is visible.
- */
-lh_bool_t
-lh_ui_scene_try_get_visual_clip(const lh_ui_scene_t *self, const lh_ui_object_t *object,
-                                const lh_ui_rect_t *viewport, const lh_ui_rect_t *local_visual,
-                                lh_ui_rect_t *bounds, lh_ui_rect_t *clip);
-
-/**
- * @brief Call @p paint for @p object, through the scene's paint dispatcher when one is
- *        set (::lh_ui_scene_set_paint_dispatch), directly otherwise; nothing for no
- *        paint.
- * @param scene   The scene.
- * @param paint   The object's paint slot, or ::lh_null.
- * @param object  The object.
- * @param painter The painter.
- * @param bounds  Where the object is, in scene pixels.
- * @param focused Whether it has the focus.
- */
-void
-lh_ui_scene_invoke_paint(const lh_ui_scene_t *scene, lh_ui_object_paint_cb paint,
-                         const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                         const lh_ui_rect_t *bounds, lh_bool_t focused);
-
-/**
- * @brief @p parent_opacity multiplied by the opacity of @p object's style (rounded);
- *        @p parent_opacity itself for an object with no style.
- * @param object         The object.
- * @param parent_opacity 0..255.
- * @return 0..255.
- */
-lh_u8_t
-lh_ui_scene_get_composite_opacity(const lh_ui_object_t *object, lh_u8_t parent_opacity);
-
-/**
- * @brief The opacity of @p object and every ancestor multiplied together
- *        (::lh_ui_scene_get_composite_opacity from the object up).
- * @param object The object; 255 for ::lh_null.
- * @return 0..255.
- */
-lh_u8_t
-lh_ui_scene_get_ancestor_opacity(const lh_ui_object_t *object);
 
 /**
  * @brief Make @p target the object pointer @p pointer_id hovers: the one before it and

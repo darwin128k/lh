@@ -3,93 +3,195 @@
 #include <lh/ui/grid/layout.h>
 
 #include <lh/core/math.h>
+#include <lh/core/util/addr.h>
 
 lh_ui_object_t *
-lh_ui_grid_layout_get_object(lh_ui_grid_layout_t *self)
+lh_ui_grid_layout_get_object_mut(lh_ui_grid_layout_t *self)
 {
     return &self->object;
 }
 
-#define LH_UI_GRID_LAYOUT_GET_U8(name, field)                                                      \
-    lh_u8_t lh_ui_grid_layout_get_##name(const lh_ui_grid_layout_t *self)                          \
-    {                                                                                              \
-        return self->field;                                                                        \
-    }
-#define LH_UI_GRID_LAYOUT_SET_U8(name, field)                                                      \
-    void lh_ui_grid_layout_set_##name(lh_ui_grid_layout_t *self, lh_u8_t value)                    \
-    {                                                                                              \
-        self->field = value;                                                                       \
-    }
-#define LH_UI_GRID_LAYOUT_GET_U16(name, field)                                                     \
-    lh_u16_t lh_ui_grid_layout_get_##name(const lh_ui_grid_layout_t *self)                         \
-    {                                                                                              \
-        return self->field;                                                                        \
-    }
-#define LH_UI_GRID_LAYOUT_SET_U16(name, field)                                                     \
-    void lh_ui_grid_layout_set_##name(lh_ui_grid_layout_t *self, lh_u16_t value)                   \
-    {                                                                                              \
-        self->field = value;                                                                       \
-    }
-#define LH_UI_GRID_LAYOUT_GET_POINTER(type, name, field)                                           \
-    const type *lh_ui_grid_layout_get_##name(const lh_ui_grid_layout_t *self)                      \
-    {                                                                                              \
-        return self->field;                                                                        \
-    }
-#define LH_UI_GRID_LAYOUT_SET_POINTER(type, name, field)                                           \
-    void lh_ui_grid_layout_set_##name(lh_ui_grid_layout_t *self, const type *value)                \
-    {                                                                                              \
-        self->field = value;                                                                       \
-    }
-#define LH_UI_GRID_LAYOUT_GET_ALIGNMENT(name, field)                                               \
-    lh_ui_layout_alignment_t lh_ui_grid_layout_get_##name(const lh_ui_grid_layout_t *self)         \
-    {                                                                                              \
-        return self->field;                                                                        \
-    }
-#define LH_UI_GRID_LAYOUT_SET_ALIGNMENT(name, field)                                               \
-    void lh_ui_grid_layout_set_##name(lh_ui_grid_layout_t *self, lh_ui_layout_alignment_t value)   \
-    {                                                                                              \
-        self->field = value;                                                                       \
-    }
+lh_u8_t
+lh_ui_grid_layout_get_column_count(const lh_ui_grid_layout_t *self)
+{
+    return self->column_count;
+}
 
-LH_UI_GRID_LAYOUT_GET_U8(column_count, column_count)
-LH_UI_GRID_LAYOUT_SET_U8(column_count, column_count)
-LH_UI_GRID_LAYOUT_GET_POINTER(lh_u16_t, column_widths, column_widths)
-LH_UI_GRID_LAYOUT_SET_POINTER(lh_u16_t, column_widths, column_widths)
-LH_UI_GRID_LAYOUT_GET_U8(column_width_count, column_width_count)
-LH_UI_GRID_LAYOUT_SET_U8(column_width_count, column_width_count)
-LH_UI_GRID_LAYOUT_GET_POINTER(lh_u8_t, column_spans, column_spans)
-LH_UI_GRID_LAYOUT_SET_POINTER(lh_u8_t, column_spans, column_spans)
-LH_UI_GRID_LAYOUT_GET_U8(column_span_count, column_span_count)
-LH_UI_GRID_LAYOUT_SET_U8(column_span_count, column_span_count)
-LH_UI_GRID_LAYOUT_GET_POINTER(lh_u16_t, row_heights, row_heights)
-LH_UI_GRID_LAYOUT_SET_POINTER(lh_u16_t, row_heights, row_heights)
-LH_UI_GRID_LAYOUT_GET_U8(row_height_count, row_height_count)
-LH_UI_GRID_LAYOUT_SET_U8(row_height_count, row_height_count)
-LH_UI_GRID_LAYOUT_GET_ALIGNMENT(horizontal_alignment, horizontal_alignment)
-LH_UI_GRID_LAYOUT_SET_ALIGNMENT(horizontal_alignment, horizontal_alignment)
-LH_UI_GRID_LAYOUT_GET_ALIGNMENT(vertical_alignment, vertical_alignment)
-LH_UI_GRID_LAYOUT_SET_ALIGNMENT(vertical_alignment, vertical_alignment)
-LH_UI_GRID_LAYOUT_GET_U16(column_gap, column_gap)
-LH_UI_GRID_LAYOUT_SET_U16(column_gap, column_gap)
-LH_UI_GRID_LAYOUT_GET_U16(row_gap, row_gap)
-LH_UI_GRID_LAYOUT_SET_U16(row_gap, row_gap)
-LH_UI_GRID_LAYOUT_GET_U16(padding_top, padding_top)
-LH_UI_GRID_LAYOUT_SET_U16(padding_top, padding_top)
-LH_UI_GRID_LAYOUT_GET_U16(padding_right, padding_right)
-LH_UI_GRID_LAYOUT_SET_U16(padding_right, padding_right)
-LH_UI_GRID_LAYOUT_GET_U16(padding_bottom, padding_bottom)
-LH_UI_GRID_LAYOUT_SET_U16(padding_bottom, padding_bottom)
-LH_UI_GRID_LAYOUT_GET_U16(padding_left, padding_left)
-LH_UI_GRID_LAYOUT_SET_U16(padding_left, padding_left)
+void
+lh_ui_grid_layout_set_column_count(lh_ui_grid_layout_t *self, lh_u8_t column_count)
+{
+    self->column_count = column_count;
+}
 
-#undef LH_UI_GRID_LAYOUT_GET_U8
-#undef LH_UI_GRID_LAYOUT_SET_U8
-#undef LH_UI_GRID_LAYOUT_GET_U16
-#undef LH_UI_GRID_LAYOUT_SET_U16
-#undef LH_UI_GRID_LAYOUT_GET_POINTER
-#undef LH_UI_GRID_LAYOUT_SET_POINTER
-#undef LH_UI_GRID_LAYOUT_GET_ALIGNMENT
-#undef LH_UI_GRID_LAYOUT_SET_ALIGNMENT
+const lh_u16_t *
+lh_ui_grid_layout_get_column_widths(const lh_ui_grid_layout_t *self)
+{
+    return self->column_widths;
+}
+
+void
+lh_ui_grid_layout_set_column_widths(lh_ui_grid_layout_t *self, const lh_u16_t *column_widths)
+{
+    self->column_widths = column_widths;
+}
+
+lh_u8_t
+lh_ui_grid_layout_get_column_width_count(const lh_ui_grid_layout_t *self)
+{
+    return self->column_width_count;
+}
+
+void
+lh_ui_grid_layout_set_column_width_count(lh_ui_grid_layout_t *self, lh_u8_t column_width_count)
+{
+    self->column_width_count = column_width_count;
+}
+
+const lh_u8_t *
+lh_ui_grid_layout_get_column_spans(const lh_ui_grid_layout_t *self)
+{
+    return self->column_spans;
+}
+
+void
+lh_ui_grid_layout_set_column_spans(lh_ui_grid_layout_t *self, const lh_u8_t *column_spans)
+{
+    self->column_spans = column_spans;
+}
+
+lh_u8_t
+lh_ui_grid_layout_get_column_span_count(const lh_ui_grid_layout_t *self)
+{
+    return self->column_span_count;
+}
+
+void
+lh_ui_grid_layout_set_column_span_count(lh_ui_grid_layout_t *self, lh_u8_t column_span_count)
+{
+    self->column_span_count = column_span_count;
+}
+
+const lh_u16_t *
+lh_ui_grid_layout_get_row_heights(const lh_ui_grid_layout_t *self)
+{
+    return self->row_heights;
+}
+
+void
+lh_ui_grid_layout_set_row_heights(lh_ui_grid_layout_t *self, const lh_u16_t *row_heights)
+{
+    self->row_heights = row_heights;
+}
+
+lh_u8_t
+lh_ui_grid_layout_get_row_height_count(const lh_ui_grid_layout_t *self)
+{
+    return self->row_height_count;
+}
+
+void
+lh_ui_grid_layout_set_row_height_count(lh_ui_grid_layout_t *self, lh_u8_t row_height_count)
+{
+    self->row_height_count = row_height_count;
+}
+
+lh_ui_layout_alignment_t
+lh_ui_grid_layout_get_horizontal_alignment(const lh_ui_grid_layout_t *self)
+{
+    return self->horizontal_alignment;
+}
+
+void
+lh_ui_grid_layout_set_horizontal_alignment(lh_ui_grid_layout_t *self,
+                                           lh_ui_layout_alignment_t horizontal_alignment)
+{
+    self->horizontal_alignment = horizontal_alignment;
+}
+
+lh_ui_layout_alignment_t
+lh_ui_grid_layout_get_vertical_alignment(const lh_ui_grid_layout_t *self)
+{
+    return self->vertical_alignment;
+}
+
+void
+lh_ui_grid_layout_set_vertical_alignment(lh_ui_grid_layout_t *self,
+                                         lh_ui_layout_alignment_t vertical_alignment)
+{
+    self->vertical_alignment = vertical_alignment;
+}
+
+lh_u16_t
+lh_ui_grid_layout_get_column_gap(const lh_ui_grid_layout_t *self)
+{
+    return self->column_gap;
+}
+
+void
+lh_ui_grid_layout_set_column_gap(lh_ui_grid_layout_t *self, lh_u16_t column_gap)
+{
+    self->column_gap = column_gap;
+}
+
+lh_u16_t
+lh_ui_grid_layout_get_row_gap(const lh_ui_grid_layout_t *self)
+{
+    return self->row_gap;
+}
+
+void
+lh_ui_grid_layout_set_row_gap(lh_ui_grid_layout_t *self, lh_u16_t row_gap)
+{
+    self->row_gap = row_gap;
+}
+
+lh_u16_t
+lh_ui_grid_layout_get_padding_top(const lh_ui_grid_layout_t *self)
+{
+    return self->padding_top;
+}
+
+void
+lh_ui_grid_layout_set_padding_top(lh_ui_grid_layout_t *self, lh_u16_t padding_top)
+{
+    self->padding_top = padding_top;
+}
+
+lh_u16_t
+lh_ui_grid_layout_get_padding_right(const lh_ui_grid_layout_t *self)
+{
+    return self->padding_right;
+}
+
+void
+lh_ui_grid_layout_set_padding_right(lh_ui_grid_layout_t *self, lh_u16_t padding_right)
+{
+    self->padding_right = padding_right;
+}
+
+lh_u16_t
+lh_ui_grid_layout_get_padding_bottom(const lh_ui_grid_layout_t *self)
+{
+    return self->padding_bottom;
+}
+
+void
+lh_ui_grid_layout_set_padding_bottom(lh_ui_grid_layout_t *self, lh_u16_t padding_bottom)
+{
+    self->padding_bottom = padding_bottom;
+}
+
+lh_u16_t
+lh_ui_grid_layout_get_padding_left(const lh_ui_grid_layout_t *self)
+{
+    return self->padding_left;
+}
+
+void
+lh_ui_grid_layout_set_padding_left(lh_ui_grid_layout_t *self, lh_u16_t padding_left)
+{
+    self->padding_left = padding_left;
+}
 
 lh_u8_t
 lh_ui_grid_layout_get_columns(const lh_ui_grid_layout_t *self)
@@ -106,6 +208,171 @@ lh_ui_grid_layout_get_row_height(const lh_ui_grid_layout_t *self, lh_u32_t row,
                    row < lh_ui_grid_layout_get_row_height_count(self)
                ? lh_ui_grid_layout_get_row_heights(self)[row]
                : default_height;
+}
+
+static const lh_ui_object_class_t lh_ui_grid_layout_class = {lh_null, lh_ui_grid_layout_arrange,
+                                                             lh_null, lh_null,
+                                                             lh_null, lh_null,
+                                                             lh_null, lh_null,
+                                                             lh_null, lh_null};
+
+void
+lh_ui_grid_layout_init(lh_ui_grid_layout_t *self, const lh_ui_rect_t *bounds, lh_u8_t columns)
+{
+    lh_ui_object_init(lh_ui_grid_layout_get_object_mut(self), bounds);
+    lh_ui_object_set_class(lh_ui_grid_layout_get_object_mut(self), &lh_ui_grid_layout_class);
+    lh_ui_grid_layout_set_column_count(self, columns == 0 ? 1 : columns);
+    lh_ui_grid_layout_set_column_widths(self, lh_null);
+    lh_ui_grid_layout_set_column_width_count(self, 0);
+    lh_ui_grid_layout_set_column_spans(self, lh_null);
+    lh_ui_grid_layout_set_column_span_count(self, 0);
+    lh_ui_grid_layout_set_row_heights(self, lh_null);
+    lh_ui_grid_layout_set_row_height_count(self, 0);
+    lh_ui_grid_layout_set_horizontal_alignment(self, LH_UI_LAYOUT_ALIGN_START);
+    lh_ui_grid_layout_set_vertical_alignment(self, LH_UI_LAYOUT_ALIGN_START);
+    lh_ui_grid_layout_set_column_gap(self, 0);
+    lh_ui_grid_layout_set_row_gap(self, 0);
+    lh_ui_grid_layout_set_padding_top(self, 0);
+    lh_ui_grid_layout_set_padding_right(self, 0);
+    lh_ui_grid_layout_set_padding_bottom(self, 0);
+    lh_ui_grid_layout_set_padding_left(self, 0);
+}
+
+void
+lh_ui_grid_layout_set_columns(lh_ui_grid_layout_t *self, lh_u8_t columns)
+{
+    if (columns == 0 || columns == lh_ui_grid_layout_get_column_count(self))
+    {
+        return;
+    }
+    lh_ui_grid_layout_set_column_count(self, columns);
+    lh_ui_grid_layout_set_column_widths(self, lh_null);
+    lh_ui_grid_layout_set_column_width_count(self, 0);
+    lh_ui_grid_layout_set_column_spans(self, lh_null);
+    lh_ui_grid_layout_set_column_span_count(self, 0);
+    lh_ui_grid_layout_set_row_heights(self, lh_null);
+    lh_ui_grid_layout_set_row_height_count(self, 0);
+    lh_ui_object_invalidate_layout(lh_ui_grid_layout_get_object_mut(self));
+    lh_ui_object_invalidate(lh_ui_grid_layout_get_object_mut(self));
+}
+
+lh_bool_t
+lh_ui_grid_layout_try_set_column_widths(lh_ui_grid_layout_t *self, const lh_u16_t *widths,
+                                        lh_u8_t count)
+{
+    if ((widths == lh_null && count != 0) ||
+        (widths != lh_null && count != lh_ui_grid_layout_get_column_count(self)))
+    {
+        return lh_bool_false;
+    }
+    if (lh_ui_grid_layout_get_column_widths(self) == widths &&
+        lh_ui_grid_layout_get_column_width_count(self) == count)
+    {
+        return lh_bool_true;
+    }
+    lh_ui_grid_layout_set_column_widths(self, widths);
+    lh_ui_grid_layout_set_column_width_count(self, count);
+    lh_ui_object_invalidate_layout(lh_ui_grid_layout_get_object_mut(self));
+    lh_ui_object_invalidate(lh_ui_grid_layout_get_object_mut(self));
+    return lh_bool_true;
+}
+
+lh_bool_t
+lh_ui_grid_layout_try_set_column_spans(lh_ui_grid_layout_t *self, const lh_u8_t *spans,
+                                       lh_u8_t count)
+{
+    lh_u8_t index;
+    if ((spans == lh_null && count != 0) || (spans != lh_null && count == 0))
+    {
+        return lh_bool_false;
+    }
+    for (index = 0; index < count; ++index)
+    {
+        if (spans[index] > lh_ui_grid_layout_get_column_count(self))
+        {
+            return lh_bool_false;
+        }
+    }
+    if (lh_ui_grid_layout_get_column_spans(self) == spans &&
+        lh_ui_grid_layout_get_column_span_count(self) == count)
+    {
+        return lh_bool_true;
+    }
+    lh_ui_grid_layout_set_column_spans(self, spans);
+    lh_ui_grid_layout_set_column_span_count(self, count);
+    lh_ui_object_invalidate_layout(lh_ui_grid_layout_get_object_mut(self));
+    lh_ui_object_invalidate(lh_ui_grid_layout_get_object_mut(self));
+    return lh_bool_true;
+}
+
+lh_bool_t
+lh_ui_grid_layout_try_set_row_heights(lh_ui_grid_layout_t *self, const lh_u16_t *heights,
+                                      lh_u8_t count)
+{
+    if ((heights == lh_null && count != 0) || (heights != lh_null && count == 0))
+    {
+        return lh_bool_false;
+    }
+    if (lh_ui_grid_layout_get_row_heights(self) == heights &&
+        lh_ui_grid_layout_get_row_height_count(self) == count)
+    {
+        return lh_bool_true;
+    }
+    lh_ui_grid_layout_set_row_heights(self, heights);
+    lh_ui_grid_layout_set_row_height_count(self, count);
+    lh_ui_object_invalidate_layout(lh_ui_grid_layout_get_object_mut(self));
+    lh_ui_object_invalidate(lh_ui_grid_layout_get_object_mut(self));
+    return lh_bool_true;
+}
+
+void
+lh_ui_grid_layout_set_gap(lh_ui_grid_layout_t *self, lh_u16_t column_gap, lh_u16_t row_gap)
+{
+    if (lh_ui_grid_layout_get_column_gap(self) == column_gap &&
+        lh_ui_grid_layout_get_row_gap(self) == row_gap)
+    {
+        return;
+    }
+    lh_ui_grid_layout_set_column_gap(self, column_gap);
+    lh_ui_grid_layout_set_row_gap(self, row_gap);
+    lh_ui_object_invalidate_layout(lh_ui_grid_layout_get_object_mut(self));
+    lh_ui_object_invalidate(lh_ui_grid_layout_get_object_mut(self));
+}
+
+void
+lh_ui_grid_layout_set_alignment(lh_ui_grid_layout_t *self, lh_ui_layout_alignment_t horizontal,
+                                lh_ui_layout_alignment_t vertical)
+{
+    if (horizontal < LH_UI_LAYOUT_ALIGN_START || horizontal > LH_UI_LAYOUT_ALIGN_STRETCH ||
+        vertical < LH_UI_LAYOUT_ALIGN_START || vertical > LH_UI_LAYOUT_ALIGN_STRETCH ||
+        (lh_ui_grid_layout_get_horizontal_alignment(self) == horizontal &&
+         lh_ui_grid_layout_get_vertical_alignment(self) == vertical))
+    {
+        return;
+    }
+    lh_ui_grid_layout_set_horizontal_alignment(self, horizontal);
+    lh_ui_grid_layout_set_vertical_alignment(self, vertical);
+    lh_ui_object_invalidate_layout(lh_ui_grid_layout_get_object_mut(self));
+    lh_ui_object_invalidate(lh_ui_grid_layout_get_object_mut(self));
+}
+
+void
+lh_ui_grid_layout_set_padding(lh_ui_grid_layout_t *self, lh_u16_t top, lh_u16_t right,
+                              lh_u16_t bottom, lh_u16_t left)
+{
+    if (lh_ui_grid_layout_get_padding_top(self) == top &&
+        lh_ui_grid_layout_get_padding_right(self) == right &&
+        lh_ui_grid_layout_get_padding_bottom(self) == bottom &&
+        lh_ui_grid_layout_get_padding_left(self) == left)
+    {
+        return;
+    }
+    lh_ui_grid_layout_set_padding_top(self, top);
+    lh_ui_grid_layout_set_padding_right(self, right);
+    lh_ui_grid_layout_set_padding_bottom(self, bottom);
+    lh_ui_grid_layout_set_padding_left(self, left);
+    lh_ui_object_invalidate_layout(lh_ui_grid_layout_get_object_mut(self));
+    lh_ui_object_invalidate(lh_ui_grid_layout_get_object_mut(self));
 }
 
 void
@@ -306,173 +573,8 @@ lh_ui_grid_layout_arrange(lh_ui_object_t *object)
     }
 }
 
-static const lh_ui_object_class_t lh_ui_grid_layout_class = {lh_null, lh_ui_grid_layout_arrange,
-                                                             lh_null, lh_null,
-                                                             lh_null, lh_null,
-                                                             lh_null, lh_null,
-                                                             lh_null, lh_null};
-
-void
-lh_ui_grid_layout_init(lh_ui_grid_layout_t *self, const lh_ui_rect_t *bounds, lh_u8_t columns)
-{
-    lh_ui_object_init(lh_ui_grid_layout_get_object(self), bounds);
-    lh_ui_object_set_class(lh_ui_grid_layout_get_object(self), &lh_ui_grid_layout_class);
-    lh_ui_grid_layout_set_column_count(self, columns == 0 ? 1 : columns);
-    lh_ui_grid_layout_set_column_widths(self, lh_null);
-    lh_ui_grid_layout_set_column_width_count(self, 0);
-    lh_ui_grid_layout_set_column_spans(self, lh_null);
-    lh_ui_grid_layout_set_column_span_count(self, 0);
-    lh_ui_grid_layout_set_row_heights(self, lh_null);
-    lh_ui_grid_layout_set_row_height_count(self, 0);
-    lh_ui_grid_layout_set_horizontal_alignment(self, LH_UI_LAYOUT_ALIGN_START);
-    lh_ui_grid_layout_set_vertical_alignment(self, LH_UI_LAYOUT_ALIGN_START);
-    lh_ui_grid_layout_set_column_gap(self, 0);
-    lh_ui_grid_layout_set_row_gap(self, 0);
-    lh_ui_grid_layout_set_padding_top(self, 0);
-    lh_ui_grid_layout_set_padding_right(self, 0);
-    lh_ui_grid_layout_set_padding_bottom(self, 0);
-    lh_ui_grid_layout_set_padding_left(self, 0);
-}
-
 void
 lh_ui_grid_layout_apply(lh_ui_grid_layout_t *self)
 {
-    lh_ui_grid_layout_arrange(lh_ui_grid_layout_get_object(self));
-}
-
-void
-lh_ui_grid_layout_set_columns(lh_ui_grid_layout_t *self, lh_u8_t columns)
-{
-    if (columns == 0 || columns == lh_ui_grid_layout_get_column_count(self))
-    {
-        return;
-    }
-    lh_ui_grid_layout_set_column_count(self, columns);
-    lh_ui_grid_layout_set_column_widths(self, lh_null);
-    lh_ui_grid_layout_set_column_width_count(self, 0);
-    lh_ui_grid_layout_set_column_spans(self, lh_null);
-    lh_ui_grid_layout_set_column_span_count(self, 0);
-    lh_ui_grid_layout_set_row_heights(self, lh_null);
-    lh_ui_grid_layout_set_row_height_count(self, 0);
-    lh_ui_object_invalidate_layout(lh_ui_grid_layout_get_object(self));
-    lh_ui_object_invalidate(lh_ui_grid_layout_get_object(self));
-}
-
-lh_bool_t
-lh_ui_grid_layout_try_set_column_widths(lh_ui_grid_layout_t *self, const lh_u16_t *widths,
-                                        lh_u8_t count)
-{
-    if ((widths == lh_null && count != 0) ||
-        (widths != lh_null && count != lh_ui_grid_layout_get_column_count(self)))
-    {
-        return lh_bool_false;
-    }
-    if (lh_ui_grid_layout_get_column_widths(self) == widths &&
-        lh_ui_grid_layout_get_column_width_count(self) == count)
-    {
-        return lh_bool_true;
-    }
-    lh_ui_grid_layout_set_column_widths(self, widths);
-    lh_ui_grid_layout_set_column_width_count(self, count);
-    lh_ui_object_invalidate_layout(lh_ui_grid_layout_get_object(self));
-    lh_ui_object_invalidate(lh_ui_grid_layout_get_object(self));
-    return lh_bool_true;
-}
-
-lh_bool_t
-lh_ui_grid_layout_try_set_column_spans(lh_ui_grid_layout_t *self, const lh_u8_t *spans,
-                                       lh_u8_t count)
-{
-    lh_u8_t index;
-    if ((spans == lh_null && count != 0) || (spans != lh_null && count == 0))
-    {
-        return lh_bool_false;
-    }
-    for (index = 0; index < count; ++index)
-    {
-        if (spans[index] > lh_ui_grid_layout_get_column_count(self))
-        {
-            return lh_bool_false;
-        }
-    }
-    if (lh_ui_grid_layout_get_column_spans(self) == spans &&
-        lh_ui_grid_layout_get_column_span_count(self) == count)
-    {
-        return lh_bool_true;
-    }
-    lh_ui_grid_layout_set_column_spans(self, spans);
-    lh_ui_grid_layout_set_column_span_count(self, count);
-    lh_ui_object_invalidate_layout(lh_ui_grid_layout_get_object(self));
-    lh_ui_object_invalidate(lh_ui_grid_layout_get_object(self));
-    return lh_bool_true;
-}
-
-lh_bool_t
-lh_ui_grid_layout_try_set_row_heights(lh_ui_grid_layout_t *self, const lh_u16_t *heights,
-                                      lh_u8_t count)
-{
-    if ((heights == lh_null && count != 0) || (heights != lh_null && count == 0))
-    {
-        return lh_bool_false;
-    }
-    if (lh_ui_grid_layout_get_row_heights(self) == heights &&
-        lh_ui_grid_layout_get_row_height_count(self) == count)
-    {
-        return lh_bool_true;
-    }
-    lh_ui_grid_layout_set_row_heights(self, heights);
-    lh_ui_grid_layout_set_row_height_count(self, count);
-    lh_ui_object_invalidate_layout(lh_ui_grid_layout_get_object(self));
-    lh_ui_object_invalidate(lh_ui_grid_layout_get_object(self));
-    return lh_bool_true;
-}
-
-void
-lh_ui_grid_layout_set_gap(lh_ui_grid_layout_t *self, lh_u16_t column_gap, lh_u16_t row_gap)
-{
-    if (lh_ui_grid_layout_get_column_gap(self) == column_gap &&
-        lh_ui_grid_layout_get_row_gap(self) == row_gap)
-    {
-        return;
-    }
-    lh_ui_grid_layout_set_column_gap(self, column_gap);
-    lh_ui_grid_layout_set_row_gap(self, row_gap);
-    lh_ui_object_invalidate_layout(lh_ui_grid_layout_get_object(self));
-    lh_ui_object_invalidate(lh_ui_grid_layout_get_object(self));
-}
-
-void
-lh_ui_grid_layout_set_alignment(lh_ui_grid_layout_t *self, lh_ui_layout_alignment_t horizontal,
-                                lh_ui_layout_alignment_t vertical)
-{
-    if (horizontal < LH_UI_LAYOUT_ALIGN_START || horizontal > LH_UI_LAYOUT_ALIGN_STRETCH ||
-        vertical < LH_UI_LAYOUT_ALIGN_START || vertical > LH_UI_LAYOUT_ALIGN_STRETCH ||
-        (lh_ui_grid_layout_get_horizontal_alignment(self) == horizontal &&
-         lh_ui_grid_layout_get_vertical_alignment(self) == vertical))
-    {
-        return;
-    }
-    lh_ui_grid_layout_set_horizontal_alignment(self, horizontal);
-    lh_ui_grid_layout_set_vertical_alignment(self, vertical);
-    lh_ui_object_invalidate_layout(lh_ui_grid_layout_get_object(self));
-    lh_ui_object_invalidate(lh_ui_grid_layout_get_object(self));
-}
-
-void
-lh_ui_grid_layout_set_padding(lh_ui_grid_layout_t *self, lh_u16_t top, lh_u16_t right,
-                              lh_u16_t bottom, lh_u16_t left)
-{
-    if (lh_ui_grid_layout_get_padding_top(self) == top &&
-        lh_ui_grid_layout_get_padding_right(self) == right &&
-        lh_ui_grid_layout_get_padding_bottom(self) == bottom &&
-        lh_ui_grid_layout_get_padding_left(self) == left)
-    {
-        return;
-    }
-    lh_ui_grid_layout_set_padding_top(self, top);
-    lh_ui_grid_layout_set_padding_right(self, right);
-    lh_ui_grid_layout_set_padding_bottom(self, bottom);
-    lh_ui_grid_layout_set_padding_left(self, left);
-    lh_ui_object_invalidate_layout(lh_ui_grid_layout_get_object(self));
-    lh_ui_object_invalidate(lh_ui_grid_layout_get_object(self));
+    lh_ui_grid_layout_arrange(lh_ui_grid_layout_get_object_mut(self));
 }

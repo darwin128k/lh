@@ -25,9 +25,9 @@ TEST(lh_ui_grid_layout, distributes_remainder_and_arranges_row_major_cells)
     lh_ui_object_init(&first, &first_bounds);
     lh_ui_object_init(&second, &second_bounds);
     lh_ui_object_init(&third, &third_bounds);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object(&grid), &first));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object(&grid), &second));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object(&grid), &third));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object_mut(&grid), &first));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object_mut(&grid), &second));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object_mut(&grid), &third));
 
     lh_ui_grid_layout_apply(&grid);
 
@@ -53,7 +53,7 @@ TEST(lh_ui_grid_layout, aligns_and_stretches_children_with_constraints)
     lh_ui_object_init(&child, &child_bounds);
     lh_ui_layout_constraints_init(&constraints, 12, 0, 15, 20, 0);
     lh_ui_object_set_layout_constraints(&child, &constraints);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object(&grid), &child));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object_mut(&grid), &child));
 
     lh_ui_grid_layout_apply(&grid);
 
@@ -80,9 +80,9 @@ TEST(lh_ui_grid_layout, distributes_flexible_column_width_around_fixed_tracks)
     lh_ui_object_init(&first, &child_bounds);
     lh_ui_object_init(&second, &child_bounds);
     lh_ui_object_init(&third, &child_bounds);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object(&grid), &first));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object(&grid), &second));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object(&grid), &third));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object_mut(&grid), &first));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object_mut(&grid), &second));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object_mut(&grid), &third));
 
     lh_ui_grid_layout_apply(&grid);
 
@@ -139,9 +139,9 @@ TEST(lh_ui_grid_layout, spans_columns_and_wraps_a_span_that_does_not_fit)
     lh_ui_object_init(&first, &child_bounds);
     lh_ui_object_init(&second, &child_bounds);
     lh_ui_object_init(&third, &child_bounds);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object(&grid), &first));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object(&grid), &second));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object(&grid), &third));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object_mut(&grid), &first));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object_mut(&grid), &second));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object_mut(&grid), &third));
 
     lh_ui_grid_layout_apply(&grid);
 
@@ -173,9 +173,9 @@ TEST(lh_ui_grid_layout, uses_fixed_heights_for_individual_rows)
     lh_ui_object_init(&first, &child_bounds);
     lh_ui_object_init(&second, &child_bounds);
     lh_ui_object_init(&third, &child_bounds);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object(&grid), &first));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object(&grid), &second));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object(&grid), &third));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object_mut(&grid), &first));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object_mut(&grid), &second));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object_mut(&grid), &third));
 
     lh_ui_grid_layout_apply(&grid);
 
@@ -198,9 +198,9 @@ TEST(lh_ui_grid_layout, collapsed_children_do_not_consume_cells)
     lh_ui_object_init(&first, &child_bounds);
     lh_ui_object_init(&collapsed, &child_bounds);
     lh_ui_object_init(&last, &child_bounds);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object(&grid), &first));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object(&grid), &collapsed));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object(&grid), &last));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object_mut(&grid), &first));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object_mut(&grid), &collapsed));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_grid_layout_get_object_mut(&grid), &last));
     lh_ui_object_set_collapsed(&collapsed, lh_bool_true);
 
     lh_ui_grid_layout_apply(&grid);

@@ -38,9 +38,10 @@ TEST(lh_ui_scroll_view, lays_out_content_and_clamps_pointer_drag_and_wheel)
     {
         lh_ui_object_init(&children[i], &child_bounds);
         lh_ui_object_set_focusable(&children[i], lh_bool_true);
-        ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_scroll_view_get_object(&view), &children[i]));
+        ASSERT_TRUE(
+            lh_ui_object_try_add_child(lh_ui_scroll_view_get_object_mut(&view), &children[i]));
     }
-    lh_ui_scene_init(&scene, lh_ui_scroll_view_get_object(&view));
+    lh_ui_scene_init(&scene, lh_ui_scroll_view_get_object_mut(&view));
     lh_ui_scene_layout(&scene);
     EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&children[1])), 6);
     EXPECT_TRUE(lh_ui_scene_try_pointer_event(&scene, 0, LH_UI_POINTER_WHEEL_DOWN, 1, 1));
@@ -69,9 +70,10 @@ TEST(lh_ui_scroll_view, tracks_two_drags_in_the_same_view_by_pointer_id)
     for (int i = 0; i < 5; ++i)
     {
         lh_ui_object_init(&children[i], &child_bounds);
-        ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_scroll_view_get_object(&view), &children[i]));
+        ASSERT_TRUE(
+            lh_ui_object_try_add_child(lh_ui_scroll_view_get_object_mut(&view), &children[i]));
     }
-    lh_ui_scene_init(&scene, lh_ui_scroll_view_get_object(&view));
+    lh_ui_scene_init(&scene, lh_ui_scroll_view_get_object_mut(&view));
     lh_ui_scene_layout(&scene);
 
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 1, LH_UI_POINTER_DOWN, 2, 8));
@@ -99,9 +101,10 @@ TEST(lh_ui_scroll_view, horizontal_axis_translates_and_keeps_children_visible)
     for (int i = 0; i < 5; ++i)
     {
         lh_ui_object_init(&children[i], &child_bounds);
-        ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_scroll_view_get_object(&view), &children[i]));
+        ASSERT_TRUE(
+            lh_ui_object_try_add_child(lh_ui_scroll_view_get_object_mut(&view), &children[i]));
     }
-    lh_ui_scene_init(&scene, lh_ui_scroll_view_get_object(&view));
+    lh_ui_scene_init(&scene, lh_ui_scroll_view_get_object_mut(&view));
     lh_ui_scene_layout(&scene);
     EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&children[1])), 6);
     EXPECT_TRUE(lh_ui_scene_try_pointer_event(&scene, 0, LH_UI_POINTER_WHEEL_DOWN, 1, 1));
@@ -132,15 +135,18 @@ TEST(lh_ui_scroll_view, clamps_offset_after_children_are_removed_or_resized)
     for (int i = 0; i < 5; ++i)
     {
         lh_ui_object_init(&children[i], &child_bounds);
-        ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_scroll_view_get_object(&view), &children[i]));
+        ASSERT_TRUE(
+            lh_ui_object_try_add_child(lh_ui_scroll_view_get_object_mut(&view), &children[i]));
     }
-    lh_ui_scene_init(&scene, lh_ui_scroll_view_get_object(&view));
+    lh_ui_scene_init(&scene, lh_ui_scroll_view_get_object_mut(&view));
     lh_ui_scene_layout(&scene);
     lh_ui_scroll_view_scroll_by(&view, 18);
     ASSERT_EQ(lh_ui_scroll_view_get_offset(&view), 18);
 
-    ASSERT_TRUE(lh_ui_object_try_remove_child(lh_ui_scroll_view_get_object(&view), &children[4]));
-    ASSERT_TRUE(lh_ui_object_try_remove_child(lh_ui_scroll_view_get_object(&view), &children[3]));
+    ASSERT_TRUE(
+        lh_ui_object_try_remove_child(lh_ui_scroll_view_get_object_mut(&view), &children[4]));
+    ASSERT_TRUE(
+        lh_ui_object_try_remove_child(lh_ui_scroll_view_get_object_mut(&view), &children[3]));
     lh_ui_scene_layout(&scene);
     EXPECT_EQ(lh_ui_scroll_view_get_offset(&view), 6);
 
@@ -161,9 +167,10 @@ TEST(lh_ui_scroll_view, collapsed_children_stop_contributing_to_content_extent)
     for (int i = 0; i < 4; ++i)
     {
         lh_ui_object_init(&children[i], &child_bounds);
-        ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_scroll_view_get_object(&view), &children[i]));
+        ASSERT_TRUE(
+            lh_ui_object_try_add_child(lh_ui_scroll_view_get_object_mut(&view), &children[i]));
     }
-    lh_ui_scene_init(&scene, lh_ui_scroll_view_get_object(&view));
+    lh_ui_scene_init(&scene, lh_ui_scroll_view_get_object_mut(&view));
     lh_ui_scene_layout(&scene);
     EXPECT_EQ(lh_ui_scroll_view_get_content_extent(&view), 24);
     EXPECT_EQ(lh_ui_scroll_view_get_max_offset(&view), 12);
@@ -191,9 +198,9 @@ TEST(lh_ui_scroll_view, child_invalidation_uses_translated_scene_coordinates)
     for (int i = 0; i < 3; ++i)
     {
         lh_ui_object_init(&rows[i], &row_bounds);
-        ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_scroll_view_get_object(&view), &rows[i]));
+        ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_scroll_view_get_object_mut(&view), &rows[i]));
     }
-    lh_ui_scene_init(&scene, lh_ui_scroll_view_get_object(&view));
+    lh_ui_scene_init(&scene, lh_ui_scroll_view_get_object_mut(&view));
     lh_ui_damage_init(&damage, damage_rectangles, 4, &viewport);
     lh_ui_scene_set_damage(&scene, &damage);
     lh_ui_scene_layout(&scene);
@@ -222,9 +229,9 @@ TEST(lh_ui_scroll_view, focus_in_nested_child_scrolls_its_ancestor_view)
         lh_ui_object_init(&focusable[i], &child_bounds);
         lh_ui_object_set_focusable(&focusable[i], lh_bool_true);
         ASSERT_TRUE(lh_ui_object_try_add_child(&rows[i], &focusable[i]));
-        ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_scroll_view_get_object(&view), &rows[i]));
+        ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_scroll_view_get_object_mut(&view), &rows[i]));
     }
-    lh_ui_scene_init(&scene, lh_ui_scroll_view_get_object(&view));
+    lh_ui_scene_init(&scene, lh_ui_scroll_view_get_object_mut(&view));
     lh_ui_scene_layout(&scene);
     ASSERT_TRUE(lh_ui_scene_try_focus_next(&scene));
     EXPECT_EQ(lh_ui_scene_get_focused(&scene), &focusable[0]);
@@ -250,8 +257,8 @@ TEST(lh_ui_scroll_view, ancestor_intercepts_drag_and_cancels_child_pointer)
     lh_ui_scroll_view_init(&view, &view_bounds, 0);
     lh_ui_object_init(&child, &child_bounds);
     lh_ui_object_set_class(&child, &pointer_child_class);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_scroll_view_get_object(&view), &child));
-    lh_ui_scene_init(&scene, lh_ui_scroll_view_get_object(&view));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_scroll_view_get_object_mut(&view), &child));
+    lh_ui_scene_init(&scene, lh_ui_scroll_view_get_object_mut(&view));
     lh_ui_scene_layout(&scene);
     pointer_child_down_count = 0;
     pointer_child_cancel_count = 0;
@@ -279,11 +286,11 @@ TEST(lh_ui_scroll_view, nested_scroll_views_handoff_at_inner_boundary)
     lh_ui_object_init(&child, &child_bounds);
     lh_ui_object_set_class(&child, &pointer_child_class);
     lh_ui_object_init(&filler, &filler_bounds);
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_scroll_view_get_object(&inner), &child));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_scroll_view_get_object(&outer),
-                                           lh_ui_scroll_view_get_object(&inner)));
-    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_scroll_view_get_object(&outer), &filler));
-    lh_ui_scene_init(&scene, lh_ui_scroll_view_get_object(&outer));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_scroll_view_get_object_mut(&inner), &child));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_scroll_view_get_object_mut(&outer),
+                                           lh_ui_scroll_view_get_object_mut(&inner)));
+    ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_scroll_view_get_object_mut(&outer), &filler));
+    lh_ui_scene_init(&scene, lh_ui_scroll_view_get_object_mut(&outer));
     lh_ui_scene_layout(&scene);
     pointer_child_down_count = 0;
     pointer_child_cancel_count = 0;

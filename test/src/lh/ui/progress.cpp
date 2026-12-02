@@ -37,7 +37,8 @@ TEST(lh_ui_progress, scales_horizontal_and_bottom_up_vertical_fill)
     EXPECT_EQ(lh_ui_progress_get_value(&progress), 10);
     lh_ui_progress_set_value(&progress, 60);
 
-    lh_ui_progress_paint(lh_ui_progress_get_object(&progress), &painter, &bounds, lh_bool_false);
+    lh_ui_progress_paint(lh_ui_progress_get_object_mut(&progress), &painter, &bounds,
+                         lh_bool_false);
     ASSERT_EQ(fills.size(), 2u);
     EXPECT_EQ(fills[0].color, 0x101010FFu);
     EXPECT_EQ(lh_ui_rect_get_width(&fills[0].bounds), 100);
@@ -49,7 +50,8 @@ TEST(lh_ui_progress, scales_horizontal_and_bottom_up_vertical_fill)
     fills.clear();
     lh_ui_progress_set_vertical(&progress, lh_bool_true);
     lh_ui_progress_set_value(&progress, 35);
-    lh_ui_progress_paint(lh_ui_progress_get_object(&progress), &painter, &bounds, lh_bool_false);
+    lh_ui_progress_paint(lh_ui_progress_get_object_mut(&progress), &painter, &bounds,
+                         lh_bool_false);
     ASSERT_EQ(fills.size(), 2u);
     EXPECT_EQ(lh_ui_rect_get_y(&fills[1].bounds), 35);
     EXPECT_EQ(lh_ui_rect_get_width(&fills[1].bounds), 100);
@@ -77,7 +79,8 @@ TEST(lh_ui_progress, clamps_values_and_treats_a_collapsed_range_as_full)
     EXPECT_EQ(lh_ui_progress_get_minimum(&progress), 80);
     EXPECT_EQ(lh_ui_progress_get_maximum(&progress), 80);
     EXPECT_EQ(lh_ui_progress_get_value(&progress), 80);
-    lh_ui_progress_paint(lh_ui_progress_get_object(&progress), &painter, &bounds, lh_bool_false);
+    lh_ui_progress_paint(lh_ui_progress_get_object_mut(&progress), &painter, &bounds,
+                         lh_bool_false);
     ASSERT_EQ(fills.size(), 1u);
     EXPECT_EQ(lh_ui_rect_get_width(&fills[0].bounds), 80);
 }

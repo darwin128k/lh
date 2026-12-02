@@ -2,6 +2,79 @@
 
 #include <lh/ui/button.h>
 
+#include <lh/core/util/addr.h>
+
+static const lh_ui_object_class_t lh_ui_button_class = {lh_ui_button_paint,
+                                                        lh_null,
+                                                        lh_ui_button_activate_object,
+                                                        lh_null,
+                                                        lh_null,
+                                                        lh_null,
+                                                        lh_null,
+                                                        lh_null,
+                                                        lh_null,
+                                                        lh_null};
+
+lh_ui_object_t *
+lh_ui_button_get_object_mut(lh_ui_button_t *self)
+{
+    return &self->object;
+}
+
+const char *
+lh_ui_button_get_text(const lh_ui_button_t *self)
+{
+    return self->text;
+}
+
+lh_u16_t
+lh_ui_button_get_length(const lh_ui_button_t *self)
+{
+    return self->length;
+}
+
+void
+lh_ui_button_set_label_text(lh_ui_button_t *self, const char *text)
+{
+    self->text = text;
+}
+
+void
+lh_ui_button_set_length(lh_ui_button_t *self, lh_u16_t length)
+{
+    self->length = length;
+}
+
+lh_ui_button_activate_cb
+lh_ui_button_get_activate_callback(const lh_ui_button_t *self)
+{
+    return self->activate_callback;
+}
+
+void
+lh_ui_button_set_activate_callback(lh_ui_button_t *self, lh_ui_button_activate_cb callback)
+{
+    self->activate_callback = callback;
+}
+
+const void *
+lh_ui_button_get_context(const lh_ui_button_t *self)
+{
+    return self->context;
+}
+
+void *
+lh_ui_button_get_context_mut(lh_ui_button_t *self)
+{
+    return self->context;
+}
+
+void
+lh_ui_button_set_context(lh_ui_button_t *self, void *context)
+{
+    self->context = context;
+}
+
 void
 lh_ui_button_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                    const lh_ui_rect_t *bounds, lh_bool_t focused)
@@ -107,91 +180,6 @@ lh_ui_button_activate_object(lh_ui_object_t *object)
     }
 }
 
-static const lh_ui_object_class_t lh_ui_button_class = {lh_ui_button_paint,
-                                                        lh_null,
-                                                        lh_ui_button_activate_object,
-                                                        lh_null,
-                                                        lh_null,
-                                                        lh_null,
-                                                        lh_null,
-                                                        lh_null,
-                                                        lh_null,
-                                                        lh_null};
-
-lh_ui_object_t *
-lh_ui_button_get_object(lh_ui_button_t *self)
-{
-    return &self->object;
-}
-
-const char *
-lh_ui_button_get_text(const lh_ui_button_t *self)
-{
-    return self->text;
-}
-
-lh_u16_t
-lh_ui_button_get_length(const lh_ui_button_t *self)
-{
-    return self->length;
-}
-
-void
-lh_ui_button_set_label_text(lh_ui_button_t *self, const char *text)
-{
-    self->text = text;
-}
-
-void
-lh_ui_button_set_length(lh_ui_button_t *self, lh_u16_t length)
-{
-    self->length = length;
-}
-
-lh_ui_button_activate_cb
-lh_ui_button_get_activate_callback(const lh_ui_button_t *self)
-{
-    return self->activate_callback;
-}
-
-void
-lh_ui_button_set_activate_callback(lh_ui_button_t *self, lh_ui_button_activate_cb callback)
-{
-    self->activate_callback = callback;
-}
-
-const void *
-lh_ui_button_get_context(const lh_ui_button_t *self)
-{
-    return self->context;
-}
-
-void *
-lh_ui_button_get_context_mut(lh_ui_button_t *self)
-{
-    return self->context;
-}
-
-void
-lh_ui_button_set_context(lh_ui_button_t *self, void *context)
-{
-    self->context = context;
-}
-
-void
-lh_ui_button_init(lh_ui_button_t *self, const lh_ui_rect_t *bounds, const char *text,
-                  lh_u16_t length, const lh_ui_style_t *style)
-{
-    lh_ui_object_init(lh_ui_button_get_object(self), bounds);
-    lh_ui_object_set_class(lh_ui_button_get_object(self), &lh_ui_button_class);
-    lh_ui_object_set_style(lh_ui_button_get_object(self), style);
-    lh_ui_object_set_style_shadow_enabled(lh_ui_button_get_object(self), lh_bool_true);
-    lh_ui_object_set_focusable(lh_ui_button_get_object(self), lh_bool_true);
-    lh_ui_button_set_activate_callback(self, lh_null);
-    lh_ui_button_set_context(self, lh_null);
-    lh_ui_button_set_text(self, text, length);
-}
-
 void
 lh_ui_button_set_text(lh_ui_button_t *self, const char *text, lh_u16_t length)
 {
@@ -201,7 +189,7 @@ lh_ui_button_set_text(lh_ui_button_t *self, const char *text, lh_u16_t length)
     }
     lh_ui_button_set_label_text(self, text);
     lh_ui_button_set_length(self, length);
-    lh_ui_object_invalidate(lh_ui_button_get_object(self));
+    lh_ui_object_invalidate(lh_ui_button_get_object_mut(self));
 }
 
 void
@@ -209,4 +197,18 @@ lh_ui_button_set_activate(lh_ui_button_t *self, lh_ui_button_activate_cb callbac
 {
     lh_ui_button_set_activate_callback(self, callback);
     lh_ui_button_set_context(self, context);
+}
+
+void
+lh_ui_button_init(lh_ui_button_t *self, const lh_ui_rect_t *bounds, const char *text,
+                  lh_u16_t length, const lh_ui_style_t *style)
+{
+    lh_ui_object_init(lh_ui_button_get_object_mut(self), bounds);
+    lh_ui_object_set_class(lh_ui_button_get_object_mut(self), &lh_ui_button_class);
+    lh_ui_object_set_style(lh_ui_button_get_object_mut(self), style);
+    lh_ui_object_set_style_shadow_enabled(lh_ui_button_get_object_mut(self), lh_bool_true);
+    lh_ui_object_set_focusable(lh_ui_button_get_object_mut(self), lh_bool_true);
+    lh_ui_button_set_activate_callback(self, lh_null);
+    lh_ui_button_set_context(self, lh_null);
+    lh_ui_button_set_text(self, text, length);
 }

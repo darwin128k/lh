@@ -27,7 +27,7 @@ LH_COMPILER_EXTERN_C_BEGIN
 
 /** @brief Embedded object to attach to a parent or use as a scene root. */
 lh_ui_object_t *
-lh_ui_linear_layout_get_object(lh_ui_linear_layout_t *self);
+lh_ui_linear_layout_get_object_mut(lh_ui_linear_layout_t *self);
 
 /** @brief Main layout axis. */
 lh_ui_layout_direction_t
@@ -61,6 +61,7 @@ lh_ui_linear_layout_get_main_alignment(const lh_ui_linear_layout_t *self);
 void
 lh_ui_linear_layout_set_direction_value(lh_ui_linear_layout_t *self,
                                         lh_ui_layout_direction_t direction);
+
 /** @brief Store the inter-child gap without scheduling layout. */
 void
 lh_ui_linear_layout_set_gap_value(lh_ui_linear_layout_t *self, lh_u16_t gap);
@@ -69,10 +70,12 @@ lh_ui_linear_layout_set_gap_value(lh_ui_linear_layout_t *self, lh_u16_t gap);
 void
 lh_ui_linear_layout_set_alignment_value(lh_ui_linear_layout_t *self,
                                         lh_ui_layout_alignment_t alignment);
+
 /** @brief Store main-axis alignment without scheduling layout. */
 void
 lh_ui_linear_layout_set_main_alignment_value(lh_ui_linear_layout_t *self,
                                              lh_ui_layout_alignment_t alignment);
+
 /** @brief Store one padding edge without scheduling layout. */
 void
 lh_ui_linear_layout_set_padding_top_value(lh_ui_linear_layout_t *self, lh_u16_t value);
@@ -87,25 +90,29 @@ void
 lh_ui_linear_layout_set_padding_left_value(lh_ui_linear_layout_t *self, lh_u16_t value);
 
 /**
- * @brief Arrange the direct children of the layout.
- *
- * Preferred sizes are clamped to optional min/max constraints. Positive free
- * space is shared by grow weights; overflow is reduced by shrink weights down
- * to each child's minimum. A constrained caller-owned object remains borrowed
- * and must outlive the child.
- *
- * @param object The layout object; not ::lh_null.
+ * @brief The part of @p amount a child of @p weight gets out of @p total_weight,
+ *        without overflow (`amount * weight / total_weight`, split); 0 when the
+ *        total weight is 0.
+ */
+lh_u32_t
+lh_ui_linear_layout_get_share(lh_u32_t amount, lh_u8_t weight, lh_u32_t total_weight);
+
+/**
+ * @brief Place the children when none grows, shrinks or has limits: each at its
+ *        preferred size, the cursor advancing by it and the gap.
+ *        @param state The measured pass.
  */
 void
-lh_ui_linear_layout_arrange(lh_ui_object_t *object);
+lh_ui_linear_layout_place_children_simple(const lh_ui_linear_layout_place_state_t *state);
+
+/** @brief The object of the linear layout. @param self Not ::lh_null. */
+const lh_ui_object_t *
+lh_ui_linear_layout_get_object(const lh_ui_linear_layout_t *self);
 
 /** @brief Initialize a detached row or column with a fixed inter-child gap. */
 void
 lh_ui_linear_layout_init(lh_ui_linear_layout_t *self, const lh_ui_rect_t *bounds,
                          lh_ui_layout_direction_t direction, lh_u16_t gap);
-/** @brief Apply this container's layout to its direct children. */
-void
-lh_ui_linear_layout_apply(lh_ui_linear_layout_t *self);
 
 /** @brief Set the main axis; invalid values are ignored. */
 void
@@ -123,18 +130,11 @@ lh_ui_linear_layout_set_alignment(lh_ui_linear_layout_t *self, lh_ui_layout_alig
 void
 lh_ui_linear_layout_set_main_alignment(lh_ui_linear_layout_t *self,
                                        lh_ui_layout_alignment_t alignment);
+
 /** @brief Set inner spacing in top, right, bottom, left order. */
 void
 lh_ui_linear_layout_set_padding(lh_ui_linear_layout_t *self, lh_u16_t top, lh_u16_t right,
                                 lh_u16_t bottom, lh_u16_t left);
-
-/**
- * @brief The part of @p amount a child of @p weight gets out of @p total_weight,
- *        without overflow (`amount * weight / total_weight`, split); 0 when the
- *        total weight is 0.
- */
-lh_u32_t
-lh_ui_linear_layout_get_share(lh_u32_t amount, lh_u8_t weight, lh_u32_t total_weight);
 
 /**
  * @brief Settle how much of @p amount the growing (or shrinking) children can take:
@@ -158,19 +158,28 @@ void
 lh_ui_linear_layout_place_children_complex(const lh_ui_linear_layout_place_state_t *state);
 
 /**
- * @brief Place the children when none grows, shrinks or has limits: each at its
- *        preferred size, the cursor advancing by it and the gap.
- *        @param state The measured pass.
- */
-void
-lh_ui_linear_layout_place_children_simple(const lh_ui_linear_layout_place_state_t *state);
-
-/**
  * @brief Place the children of a measured pass: the simple path when it applies,
  *        the complex one otherwise. @param state The measured pass.
  */
 void
 lh_ui_linear_layout_place_children(const lh_ui_linear_layout_place_state_t *state);
+
+/**
+ * @brief Arrange the direct children of the layout.
+ *
+ * Preferred sizes are clamped to optional min/max constraints. Positive free
+ * space is shared by grow weights; overflow is reduced by shrink weights down
+ * to each child's minimum. A constrained caller-owned object remains borrowed
+ * and must outlive the child.
+ *
+ * @param object The layout object; not ::lh_null.
+ */
+void
+lh_ui_linear_layout_arrange(lh_ui_object_t *object);
+
+/** @brief Apply this container's layout to its direct children. */
+void
+lh_ui_linear_layout_apply(lh_ui_linear_layout_t *self);
 
 LH_COMPILER_EXTERN_C_END
 

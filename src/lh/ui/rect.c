@@ -27,18 +27,42 @@ lh_ui_rect_get_height(const lh_ui_rect_t *self)
 }
 
 void
-lh_ui_rect_set(lh_ui_rect_t *self, lh_s16_t x, lh_s16_t y, lh_u16_t width, lh_u16_t height)
+lh_ui_rect_set_x(lh_ui_rect_t *self, lh_s16_t x)
 {
     self->x = x;
+}
+
+void
+lh_ui_rect_set_y(lh_ui_rect_t *self, lh_s16_t y)
+{
     self->y = y;
+}
+
+void
+lh_ui_rect_set_width(lh_ui_rect_t *self, lh_u16_t width)
+{
     self->width = width;
+}
+
+void
+lh_ui_rect_set_height(lh_ui_rect_t *self, lh_u16_t height)
+{
     self->height = height;
+}
+
+void
+lh_ui_rect_set(lh_ui_rect_t *self, lh_s16_t x, lh_s16_t y, lh_u16_t width, lh_u16_t height)
+{
+    lh_ui_rect_set_x(self, x);
+    lh_ui_rect_set_y(self, y);
+    lh_ui_rect_set_width(self, width);
+    lh_ui_rect_set_height(self, height);
 }
 
 lh_bool_t
 lh_ui_rect_is_empty(const lh_ui_rect_t *self)
 {
-    return (lh_bool_t)(self->width == 0 || self->height == 0);
+    return (lh_bool_t)(lh_ui_rect_get_width(self) == 0 || lh_ui_rect_get_height(self) == 0);
 }
 
 void

@@ -33,6 +33,34 @@ lh_ui_layout_constraints_get_maximum_height(const lh_ui_layout_constraints_t *se
 lh_u8_t
 lh_ui_layout_constraints_get_shrink(const lh_ui_layout_constraints_t *self);
 
+/** @brief Store @p minimum_width as the minimum width of the layout constraints. @param self Not
+ * ::lh_null. */
+void
+lh_ui_layout_constraints_set_minimum_width(lh_ui_layout_constraints_t *self,
+                                           lh_u16_t minimum_width);
+
+/** @brief Store @p minimum_height as the minimum height of the layout constraints. @param self Not
+ * ::lh_null. */
+void
+lh_ui_layout_constraints_set_minimum_height(lh_ui_layout_constraints_t *self,
+                                            lh_u16_t minimum_height);
+
+/** @brief Store @p maximum_width as the maximum width of the layout constraints. @param self Not
+ * ::lh_null. */
+void
+lh_ui_layout_constraints_set_maximum_width(lh_ui_layout_constraints_t *self,
+                                           lh_u16_t maximum_width);
+
+/** @brief Store @p maximum_height as the maximum height of the layout constraints. @param self Not
+ * ::lh_null. */
+void
+lh_ui_layout_constraints_set_maximum_height(lh_ui_layout_constraints_t *self,
+                                            lh_u16_t maximum_height);
+
+/** @brief Store @p shrink as the shrink of the layout constraints. @param self Not ::lh_null. */
+void
+lh_ui_layout_constraints_set_shrink(lh_ui_layout_constraints_t *self, lh_u8_t shrink);
+
 /**
  * @brief Initialize bounds and main-axis shrink weight.
  *

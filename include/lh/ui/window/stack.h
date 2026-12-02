@@ -21,15 +21,28 @@ LH_COMPILER_EXTERN_C_BEGIN
 
 /** @brief Root object; add windows as direct children. */
 lh_ui_object_t *
-lh_ui_window_stack_get_object(lh_ui_window_stack_t *self);
-
-/** @brief Const root object. */
-const lh_ui_object_t *
-lh_ui_window_stack_get_object_const(const lh_ui_window_stack_t *self);
+lh_ui_window_stack_get_object_mut(lh_ui_window_stack_t *self);
 
 /** @brief Active window, or ::lh_null when the stack is empty. */
 const lh_ui_window_t *
 lh_ui_window_stack_get_active(const lh_ui_window_stack_t *self);
+
+/** @brief The active window, to change: what ::lh_ui_window_stack_get_active returns, mutable.
+ * @param self Not ::lh_null. */
+lh_ui_window_t *
+lh_ui_window_stack_get_active_mut(lh_ui_window_stack_t *self);
+
+/** @brief The object of the window stack. @param self Not ::lh_null. */
+const lh_ui_object_t *
+lh_ui_window_stack_get_object(const lh_ui_window_stack_t *self);
+
+/** @brief Store @p active as the active of the window stack. @param self Not ::lh_null. */
+void
+lh_ui_window_stack_set_active(lh_ui_window_stack_t *self, lh_ui_window_t *active);
+
+/** @brief Const root object. */
+const lh_ui_object_t *
+lh_ui_window_stack_get_object_const(const lh_ui_window_stack_t *self);
 
 /** @brief Initialize an empty stack with the supplied scene bounds. */
 void
@@ -43,6 +56,7 @@ lh_ui_window_stack_try_add(lh_ui_window_stack_t *self, lh_ui_window_t *window);
 lh_bool_t
 lh_ui_window_stack_try_activate(lh_ui_window_stack_t *self, lh_ui_scene_t *scene,
                                 lh_ui_window_t *window);
+
 /** @brief Remove the active window and activate the previously topmost remaining one. */
 lh_bool_t
 lh_ui_window_stack_try_close_active(lh_ui_window_stack_t *self, lh_ui_scene_t *scene);

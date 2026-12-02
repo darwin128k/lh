@@ -22,7 +22,7 @@ typedef struct lh_ui_image_view
 LH_COMPILER_EXTERN_C_BEGIN
 
 lh_ui_object_t *
-lh_ui_image_view_get_object(lh_ui_image_view_t *self);
+lh_ui_image_view_get_object_mut(lh_ui_image_view_t *self);
 
 lh_u16_t
 lh_ui_image_view_get_image(const lh_ui_image_view_t *self);
@@ -39,29 +39,7 @@ lh_ui_image_view_set_fit(lh_ui_image_view_t *self, lh_ui_image_fit_t fit);
 lh_bool_t
 lh_ui_image_view_try_measure(const lh_ui_image_view_t *self, lh_ui_painter_t *painter,
                              lh_u16_t *width, lh_u16_t *height);
-/**
- * @brief Measure the resource and set the preferred size used by layout.
- *
- * Call after binding a painter and again after changing the image resource.
- * Run scene layout after a successful measurement.
- */
-lh_bool_t
-lh_ui_image_view_measure(lh_ui_image_view_t *self, lh_ui_painter_t *painter);
 
-/**
- * @brief Paint the image view: draw its image resource.
- *
- * The painter and the bounds are borrowed; the callback draws into the given
- * bounds and does not own anything.
- *
- * @param object  The image view object; not ::lh_null.
- * @param painter The painter to draw with; not ::lh_null.
- * @param bounds  The bounds of the view in scene pixels; not ::lh_null.
- * @param focused Whether the view holds the focus; the image ignores it.
- */
-void
-lh_ui_image_view_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                       const lh_ui_rect_t *bounds, lh_bool_t focused);
 void
 lh_ui_image_view_init(lh_ui_image_view_t *self, const lh_ui_rect_t *bounds, lh_u16_t image);
 
@@ -91,6 +69,30 @@ lh_ui_image_view_paint_stretch(const lh_ui_object_t *object, lh_ui_painter_t *pa
 void
 lh_ui_image_view_paint_contain(const lh_ui_object_t *object, lh_ui_painter_t *painter,
                                const lh_ui_rect_t *bounds, lh_bool_t focused);
+
+/**
+ * @brief Measure the resource and set the preferred size used by layout.
+ *
+ * Call after binding a painter and again after changing the image resource.
+ * Run scene layout after a successful measurement.
+ */
+lh_bool_t
+lh_ui_image_view_measure(lh_ui_image_view_t *self, lh_ui_painter_t *painter);
+
+/**
+ * @brief Paint the image view: draw its image resource.
+ *
+ * The painter and the bounds are borrowed; the callback draws into the given
+ * bounds and does not own anything.
+ *
+ * @param object  The image view object; not ::lh_null.
+ * @param painter The painter to draw with; not ::lh_null.
+ * @param bounds  The bounds of the view in scene pixels; not ::lh_null.
+ * @param focused Whether the view holds the focus; the image ignores it.
+ */
+void
+lh_ui_image_view_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
+                       const lh_ui_rect_t *bounds, lh_bool_t focused);
 
 LH_COMPILER_EXTERN_C_END
 

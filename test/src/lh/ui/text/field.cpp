@@ -27,7 +27,7 @@ TEST(lh_ui_text_field, exposes_accessors_for_its_borrowed_buffer_state)
     EXPECT_EQ(lh_ui_text_field_get_capacity(&field), sizeof(replacement_buffer));
     EXPECT_EQ(lh_ui_text_field_get_length(&field), 5);
     EXPECT_EQ(lh_ui_text_field_get_cursor(&field), 5);
-    EXPECT_EQ(lh_ui_text_field_get_object_const(&field), lh_ui_text_field_get_object(&field));
+    EXPECT_EQ(lh_ui_text_field_get_object_const(&field), lh_ui_text_field_get_object_mut(&field));
 }
 
 struct lh_ui_text_field_paint_probe
@@ -97,8 +97,8 @@ TEST(lh_ui_text_field, edits_utf8_at_scalar_boundaries_without_allocating)
     lh_ui_input_t input;
     lh_ui_scene_t scene;
     lh_ui_input_init(&input);
-    lh_ui_scene_init(&scene, lh_ui_text_field_get_object(&field));
-    ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_text_field_get_object(&field)));
+    lh_ui_scene_init(&scene, lh_ui_text_field_get_object_mut(&field));
+    ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_text_field_get_object_mut(&field)));
     lh_ui_input_set_text_action(&input, LH_UI_TEXT_ACTION_LEFT);
     lh_ui_scene_update(&scene, &input);
     EXPECT_EQ(lh_ui_text_field_get_cursor(&field), 5);
@@ -166,10 +166,10 @@ TEST(lh_ui_text_field, consumes_horizontal_navigation_before_scene_focus_travers
     ASSERT_TRUE(lh_ui_text_field_try_init(&field, &bounds, buffer, sizeof(buffer), nullptr));
     lh_ui_object_init(&sibling, &bounds);
     lh_ui_object_set_focusable(&sibling, lh_bool_true);
-    ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_text_field_get_object(&field)));
+    ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_text_field_get_object_mut(&field)));
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, &sibling));
     lh_ui_scene_init(&scene, &root);
-    ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_text_field_get_object(&field)));
+    ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_text_field_get_object_mut(&field)));
     ASSERT_TRUE(lh_ui_text_field_try_insert(&field, 'a'));
     lh_ui_input_init(&input);
     lh_ui_input_set_pressed(&input, LH_UI_INPUT_LEFT);
@@ -178,7 +178,7 @@ TEST(lh_ui_text_field, consumes_horizontal_navigation_before_scene_focus_travers
 
     lh_ui_scene_update(&scene, &input);
 
-    EXPECT_EQ(lh_ui_scene_get_focused(&scene), lh_ui_text_field_get_object(&field));
+    EXPECT_EQ(lh_ui_scene_get_focused(&scene), lh_ui_text_field_get_object_mut(&field));
     EXPECT_EQ(lh_ui_text_field_get_cursor(&field), 0);
 }
 
@@ -190,8 +190,8 @@ TEST(lh_ui_text_field, receives_text_and_edit_actions_through_the_focused_scene)
     char buffer[8];
     lh_ui_rect_set(&bounds, 0, 0, 80, 16);
     ASSERT_TRUE(lh_ui_text_field_try_init(&field, &bounds, buffer, sizeof(buffer), nullptr));
-    lh_ui_scene_init(&scene, lh_ui_text_field_get_object(&field));
-    ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_text_field_get_object(&field)));
+    lh_ui_scene_init(&scene, lh_ui_text_field_get_object_mut(&field));
+    ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_text_field_get_object_mut(&field)));
 
     ASSERT_TRUE(lh_ui_scene_try_text_input(&scene, 'o'));
     ASSERT_TRUE(lh_ui_scene_try_text_input(&scene, 'k'));
@@ -224,7 +224,8 @@ TEST(lh_ui_text_field, scrolls_the_visible_utf8_suffix_to_keep_the_caret_in_boun
     ops.measure_text = lh_test_ui_text_field_measure;
     lh_ui_painter_init(&painter, &ops, &probe);
 
-    lh_ui_text_field_paint(lh_ui_text_field_get_object(&field), &painter, &bounds, lh_bool_true);
+    lh_ui_text_field_paint(lh_ui_text_field_get_object_mut(&field), &painter, &bounds,
+                           lh_bool_true);
 
     ASSERT_EQ(probe.draws, 2);
     EXPECT_STREQ(probe.text[0], "IJK");

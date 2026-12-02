@@ -1,15 +1,6 @@
 /** @file input.c @brief Device-independent UI action state. */
 #include <lh/ui/input.h>
 
-void
-lh_ui_input_init(lh_ui_input_t *self)
-{
-    self->pressed = 0;
-    self->held = 0;
-    self->text_codepoint = 0;
-    self->text_action = LH_UI_TEXT_ACTION_NONE;
-}
-
 lh_u8_t
 lh_ui_input_get_pressed(const lh_ui_input_t *self)
 {
@@ -66,8 +57,17 @@ lh_ui_input_set_text_action(lh_ui_input_t *self, lh_u8_t action)
     self->text_action = action;
 }
 
+void
+lh_ui_input_init(lh_ui_input_t *self)
+{
+    lh_ui_input_set_pressed(self, 0);
+    lh_ui_input_set_held(self, 0);
+    self->text_codepoint = 0;
+    self->text_action = LH_UI_TEXT_ACTION_NONE;
+}
+
 lh_bool_t
 lh_ui_input_is_pressed(const lh_ui_input_t *self, lh_u8_t actions)
 {
-    return (lh_bool_t)((self->pressed & actions) != 0);
+    return (lh_bool_t)((lh_ui_input_get_pressed(self) & actions) != 0);
 }

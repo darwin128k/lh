@@ -41,7 +41,7 @@ TEST(lh_ui_image_view, paints_resource_through_generic_scene_painter)
     lh_ui_rect_set(&bounds, 5, 6, 12, 9);
     lh_ui_rect_set(&viewport, 0, 0, 256, 240);
     lh_ui_image_view_init(&view, &bounds, 42);
-    lh_ui_scene_init(&scene, lh_ui_image_view_get_object(&view));
+    lh_ui_scene_init(&scene, lh_ui_image_view_get_object_mut(&view));
     lh_ui_painter_init(&painter, &ops, nullptr);
 
     lh_ui_scene_paint(&scene, &painter, &viewport);
@@ -62,7 +62,7 @@ TEST(lh_ui_image_view, contain_preserves_aspect_ratio_and_centers_the_image)
     lh_ui_rect_set(&viewport, 0, 0, 256, 240);
     lh_ui_image_view_init(&view, &bounds, 42);
     lh_ui_image_view_set_fit(&view, LH_UI_IMAGE_FIT_CONTAIN);
-    lh_ui_scene_init(&scene, lh_ui_image_view_get_object(&view));
+    lh_ui_scene_init(&scene, lh_ui_image_view_get_object_mut(&view));
     lh_ui_painter_init(&painter, &ops, nullptr);
 
     lh_ui_scene_paint(&scene, &painter, &viewport);
@@ -86,11 +86,11 @@ TEST(lh_ui_image_view, measurement_updates_preferred_size_for_layout)
     lh_ui_painter_init(&painter, &ops, nullptr);
 
     ASSERT_TRUE(lh_ui_image_view_measure(&view, &painter));
-    EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_image_view_get_object(&view)), 12);
-    EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_image_view_get_object(&view)), 9);
+    EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_image_view_get_object_mut(&view)), 12);
+    EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_image_view_get_object_mut(&view)), 9);
 
     lh_ui_image_view_set_image(&view, 99);
     EXPECT_FALSE(lh_ui_image_view_measure(&view, &painter));
-    EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_image_view_get_object(&view)), 12);
-    EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_image_view_get_object(&view)), 9);
+    EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_image_view_get_object_mut(&view)), 12);
+    EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_image_view_get_object_mut(&view)), 9);
 }

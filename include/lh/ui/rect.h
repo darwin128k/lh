@@ -35,6 +35,22 @@ lh_ui_rect_get_width(const lh_ui_rect_t *self);
 lh_u16_t
 lh_ui_rect_get_height(const lh_ui_rect_t *self);
 
+/** @brief Store @p x as the x of the rect. @param self Not ::lh_null. */
+void
+lh_ui_rect_set_x(lh_ui_rect_t *self, lh_s16_t x);
+
+/** @brief Store @p y as the y of the rect. @param self Not ::lh_null. */
+void
+lh_ui_rect_set_y(lh_ui_rect_t *self, lh_s16_t y);
+
+/** @brief Store @p width as the width of the rect. @param self Not ::lh_null. */
+void
+lh_ui_rect_set_width(lh_ui_rect_t *self, lh_u16_t width);
+
+/** @brief Store @p height as the height of the rect. @param self Not ::lh_null. */
+void
+lh_ui_rect_set_height(lh_ui_rect_t *self, lh_u16_t height);
+
 /** @brief Set the rectangle fields. @param self Not ::lh_null. */
 void
 lh_ui_rect_set(lh_ui_rect_t *self, lh_s16_t x, lh_s16_t y, lh_u16_t width, lh_u16_t height);

@@ -36,15 +36,49 @@ lh_ui_layout_constraints_get_shrink(const lh_ui_layout_constraints_t *self)
 }
 
 void
+lh_ui_layout_constraints_set_minimum_width(lh_ui_layout_constraints_t *self, lh_u16_t minimum_width)
+{
+    self->minimum_width = minimum_width;
+}
+
+void
+lh_ui_layout_constraints_set_minimum_height(lh_ui_layout_constraints_t *self,
+                                            lh_u16_t minimum_height)
+{
+    self->minimum_height = minimum_height;
+}
+
+void
+lh_ui_layout_constraints_set_maximum_width(lh_ui_layout_constraints_t *self, lh_u16_t maximum_width)
+{
+    self->maximum_width = maximum_width;
+}
+
+void
+lh_ui_layout_constraints_set_maximum_height(lh_ui_layout_constraints_t *self,
+                                            lh_u16_t maximum_height)
+{
+    self->maximum_height = maximum_height;
+}
+
+void
+lh_ui_layout_constraints_set_shrink(lh_ui_layout_constraints_t *self, lh_u8_t shrink)
+{
+    self->shrink = shrink;
+}
+
+void
 lh_ui_layout_constraints_init(lh_ui_layout_constraints_t *self, lh_u16_t minimum_width,
                               lh_u16_t minimum_height, lh_u16_t maximum_width,
                               lh_u16_t maximum_height, lh_u8_t shrink)
 {
-    self->minimum_width = minimum_width;
-    self->minimum_height = minimum_height;
-    self->maximum_width = maximum_width < minimum_width ? minimum_width : maximum_width;
-    self->maximum_height = maximum_height < minimum_height ? minimum_height : maximum_height;
-    self->shrink = shrink;
+    lh_ui_layout_constraints_set_minimum_width(self, minimum_width);
+    lh_ui_layout_constraints_set_minimum_height(self, minimum_height);
+    lh_ui_layout_constraints_set_maximum_width(self, maximum_width < minimum_width ? minimum_width
+                                                                                   : maximum_width);
+    lh_ui_layout_constraints_set_maximum_height(
+        self, maximum_height < minimum_height ? minimum_height : maximum_height);
+    lh_ui_layout_constraints_set_shrink(self, shrink);
 }
 
 void

@@ -1,6 +1,7 @@
 /** @file field.c @brief Fixed-capacity UTF-8 text entry widget. */
 
 #include <lh/ui/text/field.h>
+
 #include <lh/core/str/utf8.h>
 
 lh_bool_t
@@ -21,138 +22,11 @@ lh_ui_text_field_is_printable_utf8(const char *text, lh_u16_t length)
     return lh_bool_true;
 }
 
-lh_u16_t
-lh_ui_text_field_get_previous_boundary(const lh_ui_text_field_t *self, lh_u16_t offset)
-{
-    return (lh_u16_t)lh_str_utf8_get_prev_boundary(lh_ui_text_field_get_text(self), offset);
-}
-
-lh_u16_t
-lh_ui_text_field_get_next_boundary(const lh_ui_text_field_t *self, lh_u16_t offset)
-{
-    return (lh_u16_t)lh_str_utf8_get_next_boundary(lh_ui_text_field_get_text(self),
-                                                   lh_ui_text_field_get_length(self), offset);
-}
-
-void
-lh_ui_text_field_remove(lh_ui_text_field_t *self, lh_u16_t start, lh_u16_t end)
-{
-    lh_u16_t length = lh_ui_text_field_get_length(self);
-    char *buffer = lh_ui_text_field_get_buffer_mut(self);
-    lh_u16_t source = end;
-    lh_u16_t destination = start;
-    while (source <= length)
-    {
-        buffer[destination++] = buffer[source++];
-    }
-    lh_ui_text_field_set_length(self, (lh_u16_t)(length - (end - start)));
-    lh_ui_text_field_set_cursor(self, start);
-    lh_ui_object_invalidate(lh_ui_text_field_get_object(self));
-}
-
-lh_u16_t
-lh_ui_text_field_get_visible_start(const lh_ui_text_field_t *self, lh_ui_painter_t *painter,
-                                   lh_u16_t font, lh_u16_t content_width, lh_u16_t caret_width)
-{
-    lh_u16_t prefix_width, line_height, offset, visible_width = 0;
-    lh_u16_t available = content_width > caret_width ? (lh_u16_t)(content_width - caret_width) : 0;
-    if (lh_ui_painter_try_measure_text(painter, lh_ui_text_field_get_text(self),
-                                       lh_ui_text_field_get_cursor(self), font, &prefix_width,
-                                       &line_height) &&
-        prefix_width <= available)
-    {
-        return 0;
-    }
-    offset = lh_ui_text_field_get_cursor(self);
-    while (offset > 0)
-    {
-        lh_u16_t previous = lh_ui_text_field_get_previous_boundary(self, offset);
-        lh_u16_t glyph_width, glyph_height;
-        if (!lh_ui_painter_try_measure_text(painter, lh_ui_text_field_get_text(self) + previous,
-                                            (lh_u16_t)(offset - previous), font, &glyph_width,
-                                            &glyph_height))
-        {
-            return offset;
-        }
-        if ((lh_u32_t)visible_width + glyph_width > available)
-        {
-            if (visible_width == 0)
-            {
-                offset = previous;
-            }
-            break;
-        }
-        visible_width = (lh_u16_t)(visible_width + glyph_width);
-        offset = previous;
-    }
-    return offset;
-}
-
 lh_bool_t
 lh_ui_text_field_receive_scalar(lh_ui_object_t *object, lh_u32_t codepoint)
 {
     (void)lh_ui_text_field_try_insert((lh_ui_text_field_t *)object, codepoint);
     return lh_bool_true;
-}
-
-lh_bool_t
-lh_ui_text_field_receive_action(lh_ui_object_t *object, lh_u8_t action)
-{
-    lh_ui_text_field_t *self = (lh_ui_text_field_t *)object;
-    lh_u16_t cursor = lh_ui_text_field_get_cursor(self);
-    lh_u16_t length = lh_ui_text_field_get_length(self);
-    lh_u16_t previous, next;
-    switch (action)
-    {
-    case LH_UI_TEXT_ACTION_BACKSPACE:
-        if (cursor == 0)
-        {
-            return lh_bool_true;
-        }
-        previous = lh_ui_text_field_get_previous_boundary(self, cursor);
-        lh_ui_text_field_remove(self, previous, cursor);
-        return lh_bool_true;
-    case LH_UI_TEXT_ACTION_DELETE:
-        if (cursor >= length)
-        {
-            return lh_bool_true;
-        }
-        next = lh_ui_text_field_get_next_boundary(self, cursor);
-        lh_ui_text_field_remove(self, cursor, next);
-        return lh_bool_true;
-    case LH_UI_TEXT_ACTION_LEFT:
-        previous = lh_ui_text_field_get_previous_boundary(self, cursor);
-        if (previous != cursor)
-        {
-            lh_ui_text_field_set_cursor(self, previous);
-            lh_ui_object_invalidate(lh_ui_text_field_get_object(self));
-        }
-        return lh_bool_true;
-    case LH_UI_TEXT_ACTION_RIGHT:
-        next = lh_ui_text_field_get_next_boundary(self, cursor);
-        if (next != cursor)
-        {
-            lh_ui_text_field_set_cursor(self, next);
-            lh_ui_object_invalidate(lh_ui_text_field_get_object(self));
-        }
-        return lh_bool_true;
-    case LH_UI_TEXT_ACTION_HOME:
-        if (cursor != 0)
-        {
-            lh_ui_text_field_set_cursor(self, 0);
-            lh_ui_object_invalidate(lh_ui_text_field_get_object(self));
-        }
-        return lh_bool_true;
-    case LH_UI_TEXT_ACTION_END:
-        if (cursor != length)
-        {
-            lh_ui_text_field_set_cursor(self, length);
-            lh_ui_object_invalidate(lh_ui_text_field_get_object(self));
-        }
-        return lh_bool_true;
-    default:
-        return lh_bool_false;
-    }
 }
 
 static const lh_ui_object_class_t lh_ui_text_field_class = {lh_ui_text_field_paint,
@@ -167,13 +41,7 @@ static const lh_ui_object_class_t lh_ui_text_field_class = {lh_ui_text_field_pai
                                                             lh_ui_text_field_receive_action};
 
 lh_ui_object_t *
-lh_ui_text_field_get_object(lh_ui_text_field_t *self)
-{
-    return &self->object;
-}
-
-const lh_ui_object_t *
-lh_ui_text_field_get_object_const(const lh_ui_text_field_t *self)
+lh_ui_text_field_get_object_mut(lh_ui_text_field_t *self)
 {
     return &self->object;
 }
@@ -232,6 +100,47 @@ lh_ui_text_field_set_cursor(lh_ui_text_field_t *self, lh_u16_t cursor)
     self->cursor = cursor;
 }
 
+const lh_ui_object_t *
+lh_ui_text_field_get_object(const lh_ui_text_field_t *self)
+{
+    return lh_addr_of(self->object);
+}
+
+lh_u16_t
+lh_ui_text_field_get_previous_boundary(const lh_ui_text_field_t *self, lh_u16_t offset)
+{
+    return (lh_u16_t)lh_str_utf8_get_prev_boundary(lh_ui_text_field_get_text(self), offset);
+}
+
+lh_u16_t
+lh_ui_text_field_get_next_boundary(const lh_ui_text_field_t *self, lh_u16_t offset)
+{
+    return (lh_u16_t)lh_str_utf8_get_next_boundary(lh_ui_text_field_get_text(self),
+                                                   lh_ui_text_field_get_length(self), offset);
+}
+
+void
+lh_ui_text_field_remove(lh_ui_text_field_t *self, lh_u16_t start, lh_u16_t end)
+{
+    lh_u16_t length = lh_ui_text_field_get_length(self);
+    char *buffer = lh_ui_text_field_get_buffer_mut(self);
+    lh_u16_t source = end;
+    lh_u16_t destination = start;
+    while (source <= length)
+    {
+        buffer[destination++] = buffer[source++];
+    }
+    lh_ui_text_field_set_length(self, (lh_u16_t)(length - (end - start)));
+    lh_ui_text_field_set_cursor(self, start);
+    lh_ui_object_invalidate(lh_ui_text_field_get_object_mut(self));
+}
+
+const lh_ui_object_t *
+lh_ui_text_field_get_object_const(const lh_ui_text_field_t *self)
+{
+    return lh_ui_text_field_get_object(self);
+}
+
 lh_bool_t
 lh_ui_text_field_try_init(lh_ui_text_field_t *self, const lh_ui_rect_t *bounds, char *buffer,
                           lh_u16_t capacity, const lh_ui_style_t *style)
@@ -240,10 +149,10 @@ lh_ui_text_field_try_init(lh_ui_text_field_t *self, const lh_ui_rect_t *bounds, 
     {
         return lh_bool_false;
     }
-    lh_ui_object_init(lh_ui_text_field_get_object(self), bounds);
-    lh_ui_object_set_class(lh_ui_text_field_get_object(self), &lh_ui_text_field_class);
-    lh_ui_object_set_style(lh_ui_text_field_get_object(self), style);
-    lh_ui_object_set_focusable(lh_ui_text_field_get_object(self), lh_bool_true);
+    lh_ui_object_init(lh_ui_text_field_get_object_mut(self), bounds);
+    lh_ui_object_set_class(lh_ui_text_field_get_object_mut(self), &lh_ui_text_field_class);
+    lh_ui_object_set_style(lh_ui_text_field_get_object_mut(self), style);
+    lh_ui_object_set_focusable(lh_ui_text_field_get_object_mut(self), lh_bool_true);
     lh_ui_text_field_set_buffer(self, buffer);
     lh_ui_text_field_set_capacity(self, capacity);
     lh_ui_text_field_set_length(self, 0);
@@ -282,7 +191,7 @@ lh_ui_text_field_try_set_text(lh_ui_text_field_t *self, const char *utf8, lh_u16
     buffer[length] = '\0';
     lh_ui_text_field_set_length(self, length);
     lh_ui_text_field_set_cursor(self, length);
-    lh_ui_object_invalidate(lh_ui_text_field_get_object(self));
+    lh_ui_object_invalidate(lh_ui_text_field_get_object_mut(self));
     return lh_bool_true;
 }
 
@@ -325,7 +234,7 @@ LH_UI_TEXT_FIELD_INSERT_NAME(lh_ui_text_field_t *self, lh_u32_t codepoint)
     }
     lh_ui_text_field_set_length(self, (lh_u16_t)(length + count));
     lh_ui_text_field_set_cursor(self, (lh_u16_t)(cursor + count));
-    lh_ui_object_invalidate(lh_ui_text_field_get_object(self));
+    lh_ui_object_invalidate(lh_ui_text_field_get_object_mut(self));
     return lh_bool_true;
 }
 
@@ -343,14 +252,14 @@ lh_ui_text_field_try_set_cursor(lh_ui_text_field_t *self, lh_u16_t byte_offset)
         return lh_bool_true;
     }
     lh_ui_text_field_set_cursor(self, byte_offset);
-    lh_ui_object_invalidate(lh_ui_text_field_get_object(self));
+    lh_ui_object_invalidate(lh_ui_text_field_get_object_mut(self));
     return lh_bool_true;
 }
 
 lh_bool_t
 lh_ui_text_field_measure(lh_ui_text_field_t *self, lh_ui_painter_t *painter)
 {
-    const lh_ui_style_t *style = lh_ui_object_get_style(lh_ui_text_field_get_object(self));
+    const lh_ui_style_t *style = lh_ui_object_get_style(lh_ui_text_field_get_object_mut(self));
     lh_u16_t width, height;
     lh_u8_t top, right, bottom, left;
     lh_u32_t measured_width, measured_height;
@@ -372,9 +281,107 @@ lh_ui_text_field_measure(lh_ui_text_field_t *self, lh_ui_painter_t *painter)
     {
         return lh_bool_false;
     }
-    lh_ui_object_set_preferred_size(lh_ui_text_field_get_object(self), (lh_u16_t)measured_width,
+    lh_ui_object_set_preferred_size(lh_ui_text_field_get_object_mut(self), (lh_u16_t)measured_width,
                                     (lh_u16_t)measured_height);
     return lh_bool_true;
+}
+
+lh_u16_t
+lh_ui_text_field_get_visible_start(const lh_ui_text_field_t *self, lh_ui_painter_t *painter,
+                                   lh_u16_t font, lh_u16_t content_width, lh_u16_t caret_width)
+{
+    lh_u16_t prefix_width, line_height, offset, visible_width = 0;
+    lh_u16_t available = content_width > caret_width ? (lh_u16_t)(content_width - caret_width) : 0;
+    if (lh_ui_painter_try_measure_text(painter, lh_ui_text_field_get_text(self),
+                                       lh_ui_text_field_get_cursor(self), font, &prefix_width,
+                                       &line_height) &&
+        prefix_width <= available)
+    {
+        return 0;
+    }
+    offset = lh_ui_text_field_get_cursor(self);
+    while (offset > 0)
+    {
+        lh_u16_t previous = lh_ui_text_field_get_previous_boundary(self, offset);
+        lh_u16_t glyph_width, glyph_height;
+        if (!lh_ui_painter_try_measure_text(painter, lh_ui_text_field_get_text(self) + previous,
+                                            (lh_u16_t)(offset - previous), font, &glyph_width,
+                                            &glyph_height))
+        {
+            return offset;
+        }
+        if ((lh_u32_t)visible_width + glyph_width > available)
+        {
+            if (visible_width == 0)
+            {
+                offset = previous;
+            }
+            break;
+        }
+        visible_width = (lh_u16_t)(visible_width + glyph_width);
+        offset = previous;
+    }
+    return offset;
+}
+
+lh_bool_t
+lh_ui_text_field_receive_action(lh_ui_object_t *object, lh_u8_t action)
+{
+    lh_ui_text_field_t *self = (lh_ui_text_field_t *)object;
+    lh_u16_t cursor = lh_ui_text_field_get_cursor(self);
+    lh_u16_t length = lh_ui_text_field_get_length(self);
+    lh_u16_t previous, next;
+    switch (action)
+    {
+    case LH_UI_TEXT_ACTION_BACKSPACE:
+        if (cursor == 0)
+        {
+            return lh_bool_true;
+        }
+        previous = lh_ui_text_field_get_previous_boundary(self, cursor);
+        lh_ui_text_field_remove(self, previous, cursor);
+        return lh_bool_true;
+    case LH_UI_TEXT_ACTION_DELETE:
+        if (cursor >= length)
+        {
+            return lh_bool_true;
+        }
+        next = lh_ui_text_field_get_next_boundary(self, cursor);
+        lh_ui_text_field_remove(self, cursor, next);
+        return lh_bool_true;
+    case LH_UI_TEXT_ACTION_LEFT:
+        previous = lh_ui_text_field_get_previous_boundary(self, cursor);
+        if (previous != cursor)
+        {
+            lh_ui_text_field_set_cursor(self, previous);
+            lh_ui_object_invalidate(lh_ui_text_field_get_object_mut(self));
+        }
+        return lh_bool_true;
+    case LH_UI_TEXT_ACTION_RIGHT:
+        next = lh_ui_text_field_get_next_boundary(self, cursor);
+        if (next != cursor)
+        {
+            lh_ui_text_field_set_cursor(self, next);
+            lh_ui_object_invalidate(lh_ui_text_field_get_object_mut(self));
+        }
+        return lh_bool_true;
+    case LH_UI_TEXT_ACTION_HOME:
+        if (cursor != 0)
+        {
+            lh_ui_text_field_set_cursor(self, 0);
+            lh_ui_object_invalidate(lh_ui_text_field_get_object_mut(self));
+        }
+        return lh_bool_true;
+    case LH_UI_TEXT_ACTION_END:
+        if (cursor != length)
+        {
+            lh_ui_text_field_set_cursor(self, length);
+            lh_ui_object_invalidate(lh_ui_text_field_get_object_mut(self));
+        }
+        return lh_bool_true;
+    default:
+        return lh_bool_false;
+    }
 }
 
 void

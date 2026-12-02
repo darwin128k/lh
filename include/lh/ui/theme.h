@@ -15,12 +15,6 @@ typedef struct lh_ui_theme
 
 LH_COMPILER_EXTERN_C_BEGIN
 
-/** @brief Bind borrowed rules and fallback; null rules mean no match rules.
- * Re-run scene style synchronization after changing the rules or their styles.
- */
-void
-lh_ui_theme_init(lh_ui_theme_t *self, const lh_ui_theme_rule_t *rules, lh_u8_t count,
-                 const lh_ui_style_t *fallback);
 const lh_ui_theme_rule_t *
 lh_ui_theme_get_rules(const lh_ui_theme_t *self);
 
@@ -41,6 +35,13 @@ lh_ui_theme_get_fallback(const lh_ui_theme_t *self);
 /** @brief Replace the borrowed fallback style. */
 void
 lh_ui_theme_set_fallback(lh_ui_theme_t *self, const lh_ui_style_t *fallback);
+
+/** @brief Bind borrowed rules and fallback; null rules mean no match rules.
+ * Re-run scene style synchronization after changing the rules or their styles.
+ */
+void
+lh_ui_theme_init(lh_ui_theme_t *self, const lh_ui_theme_rule_t *rules, lh_u8_t count,
+                 const lh_ui_style_t *fallback);
 
 /** @brief Resolve a style by the first matching rule, or the fallback. */
 const lh_ui_style_t *

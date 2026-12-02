@@ -52,6 +52,7 @@ lh_ui_painter_ops_get_measure_text(const lh_ui_painter_ops_t *self);
 void
 lh_ui_painter_ops_set_measure_text(lh_ui_painter_ops_t *self,
                                    lh_ui_painter_measure_text_cb callback);
+
 /** @brief The image slot. @param self Not ::lh_null. */
 lh_ui_painter_image_cb
 lh_ui_painter_ops_get_draw_image(const lh_ui_painter_ops_t *self);
@@ -84,6 +85,7 @@ lh_ui_painter_ops_get_font_metrics(const lh_ui_painter_ops_t *self);
 void
 lh_ui_painter_ops_set_font_metrics(lh_ui_painter_ops_t *self,
                                    lh_ui_painter_font_metrics_cb callback);
+
 /** @brief Optional glyph metrics slot. @param self Not ::lh_null. */
 lh_ui_painter_glyph_metrics_cb
 lh_ui_painter_ops_get_glyph_metrics(const lh_ui_painter_ops_t *self);

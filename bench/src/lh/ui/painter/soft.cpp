@@ -217,23 +217,23 @@ BM_ui_painter_soft_scene_first_paint(benchmark::State &state)
     static const lh_u32_t panel_face[1] = {0x202830FFU};
 
     lh_ui_panel_init(&panel, &bounds);
-    lh_ui_object_set_style(lh_ui_panel_get_object(&panel), &panel_style);
+    lh_ui_object_set_style(lh_ui_panel_get_object_mut(&panel), &panel_style);
     lh_ui_panel_set_background(&panel, panel_face, 1U);
     for (int i = 0; i < 12; ++i)
     {
         lh_ui_rect_t at = rect(10, 10 + i * 24, 240, 20);
         lh_ui_label_init(&labels[i], &at, k_line, 28U, &label_style);
-        lh_ui_object_try_add_child(lh_ui_panel_get_object(&panel),
-                                   lh_ui_label_get_object(&labels[i]));
+        lh_ui_object_try_add_child(lh_ui_panel_get_object_mut(&panel),
+                                   lh_ui_label_get_object_mut(&labels[i]));
     }
     for (int i = 0; i < 8; ++i)
     {
         lh_ui_rect_t at = rect(270 + (i % 2) * 104, 10 + (i / 2) * 40, 96, 30);
         lh_ui_button_init(&buttons[i], &at, "Button", 6U, &button_style);
-        lh_ui_object_try_add_child(lh_ui_panel_get_object(&panel),
-                                   lh_ui_button_get_object(&buttons[i]));
+        lh_ui_object_try_add_child(lh_ui_panel_get_object_mut(&panel),
+                                   lh_ui_button_get_object_mut(&buttons[i]));
     }
-    lh_ui_scene_init(&scene, lh_ui_panel_get_object(&panel));
+    lh_ui_scene_init(&scene, lh_ui_panel_get_object_mut(&panel));
 
     for (auto _ : state)
     {

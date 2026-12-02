@@ -72,7 +72,7 @@ TEST(lh_ui_keyboard, directional_focus_and_accept_emit_the_selected_value)
     keyboard_log log;
     lh_ui_rect_set(&bounds, 0, 0, 80, 40);
     ASSERT_TRUE(lh_ui_keyboard_try_init(&keyboard, &bounds, keys, 4, 2, nullptr, record_key, &log));
-    EXPECT_EQ(lh_ui_keyboard_get_object_const(&keyboard), lh_ui_keyboard_get_object(&keyboard));
+    EXPECT_EQ(lh_ui_keyboard_get_object_const(&keyboard), lh_ui_keyboard_get_object_mut(&keyboard));
     EXPECT_EQ(lh_ui_keyboard_get_keys(&keyboard), keys);
     EXPECT_EQ(lh_ui_keyboard_get_activate(&keyboard), record_key);
     EXPECT_EQ(lh_ui_keyboard_get_context(&keyboard), &log);
@@ -84,8 +84,8 @@ TEST(lh_ui_keyboard, directional_focus_and_accept_emit_the_selected_value)
     lh_ui_keyboard_set_key_count(&keyboard, 4);
     lh_ui_keyboard_set_columns(&keyboard, 2);
     lh_ui_keyboard_set_selected_index(&keyboard, 0);
-    lh_ui_scene_init(&scene, lh_ui_keyboard_get_object(&keyboard));
-    ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_keyboard_get_object(&keyboard)));
+    lh_ui_scene_init(&scene, lh_ui_keyboard_get_object_mut(&keyboard));
+    ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_keyboard_get_object_mut(&keyboard)));
     lh_ui_input_init(&input);
 
     lh_ui_input_set_pressed(&input, LH_UI_INPUT_RIGHT);
@@ -111,7 +111,7 @@ TEST(lh_ui_keyboard, pointer_selects_and_activates_a_cell)
     keyboard_log log;
     lh_ui_rect_set(&bounds, 10, 20, 80, 40);
     ASSERT_TRUE(lh_ui_keyboard_try_init(&keyboard, &bounds, keys, 4, 2, nullptr, record_key, &log));
-    lh_ui_scene_init(&scene, lh_ui_keyboard_get_object(&keyboard));
+    lh_ui_scene_init(&scene, lh_ui_keyboard_get_object_mut(&keyboard));
 
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 0, LH_UI_POINTER_DOWN, 70, 50));
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 0, LH_UI_POINTER_UP, 70, 50));
@@ -136,9 +136,10 @@ TEST(lh_ui_keyboard, rejects_empty_and_unselectable_grids_and_skips_blank_cells)
     ASSERT_TRUE(lh_ui_keyboard_try_init(&keyboard, &bounds, keys, 3, 3, nullptr, nullptr, nullptr));
     EXPECT_FALSE(lh_ui_keyboard_try_set_selected_index(&keyboard, 1));
 
-    EXPECT_EQ(lh_ui_keyboard_move_focus(lh_ui_keyboard_get_object(&keyboard),
-                                        lh_ui_keyboard_get_object(&keyboard), LH_UI_INPUT_RIGHT),
-              lh_ui_keyboard_get_object(&keyboard));
+    EXPECT_EQ(lh_ui_keyboard_move_focus(lh_ui_keyboard_get_object_mut(&keyboard),
+                                        lh_ui_keyboard_get_object_mut(&keyboard),
+                                        LH_UI_INPUT_RIGHT),
+              lh_ui_keyboard_get_object_mut(&keyboard));
     EXPECT_EQ(lh_ui_keyboard_get_selected_index(&keyboard), 2);
 }
 
@@ -157,10 +158,10 @@ TEST(lh_ui_keyboard, composes_with_a_text_field_through_the_application_callback
     ASSERT_TRUE(lh_ui_text_field_try_init(&field, &bounds, buffer, sizeof(buffer), nullptr));
     ASSERT_TRUE(lh_ui_keyboard_try_init(&keyboard, &bounds, keys, 1, 1, nullptr, insert_into_field,
                                         &field));
-    ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_text_field_get_object(&field)));
-    ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_keyboard_get_object(&keyboard)));
+    ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_text_field_get_object_mut(&field)));
+    ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_keyboard_get_object_mut(&keyboard)));
     lh_ui_scene_init(&scene, &root);
-    ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_keyboard_get_object(&keyboard)));
+    ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_keyboard_get_object_mut(&keyboard)));
     lh_ui_input_init(&input);
     lh_ui_input_set_pressed(&input, LH_UI_INPUT_ACCEPT);
 
@@ -185,8 +186,8 @@ TEST(lh_ui_keyboard, paints_the_selected_cell_with_focused_style_colors)
     lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFu, 0x506080FFu);
     lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_FOCUSED, 0x506080FFu, 0xFFFFFFFFu);
     ASSERT_TRUE(lh_ui_keyboard_try_init(&keyboard, &bounds, keys, 2, 2, &style, nullptr, nullptr));
-    lh_ui_scene_init(&scene, lh_ui_keyboard_get_object(&keyboard));
-    ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_keyboard_get_object(&keyboard)));
+    lh_ui_scene_init(&scene, lh_ui_keyboard_get_object_mut(&keyboard));
+    ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_keyboard_get_object_mut(&keyboard)));
     ops.fill_rect = record_fill;
     ops.draw_text = record_text;
     lh_ui_painter_init(&painter, &ops, &log);

@@ -121,8 +121,9 @@ TEST(lh_ui_painter_metrics_adapter, adds_glyph_measurement_and_keeps_source_capa
     lh_ui_style_set_text(&style, 6, LH_UI_TEXT_ALIGN_LEFT);
     lh_ui_text_block_init(&block, &bounds, "ONE TWO", 7, &style);
     ASSERT_TRUE(lh_ui_text_block_measure(&block, painter));
-    EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_text_block_get_object(&block)), 16);
-    lh_ui_text_block_paint(lh_ui_text_block_get_object(&block), painter, &bounds, lh_bool_false);
+    EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_text_block_get_object_mut(&block)), 16);
+    lh_ui_text_block_paint(lh_ui_text_block_get_object_mut(&block), painter, &bounds,
+                           lh_bool_false);
     ASSERT_EQ(state.draw_count, 2);
     EXPECT_EQ(std::string(state.drawn_lines[0], state.drawn_lengths[0]), "ONE");
     EXPECT_EQ(std::string(state.drawn_lines[1], state.drawn_lengths[1]), "TWO");
@@ -181,14 +182,14 @@ TEST(lh_ui_painter_metrics_adapter, measures_labels_and_places_text_field_caret_
 
     lh_ui_label_init(&label, &bounds, "iW", 2, &style);
     ASSERT_TRUE(lh_ui_label_measure(&label, painter));
-    EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_label_get_object(&label)), 10);
-    EXPECT_EQ(lh_ui_object_get_baseline(lh_ui_label_get_object(&label)), 6);
+    EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_label_get_object_mut(&label)), 10);
+    EXPECT_EQ(lh_ui_object_get_baseline(lh_ui_label_get_object_mut(&label)), 6);
 
     ASSERT_TRUE(lh_ui_text_field_try_init(&field, &bounds, buffer, sizeof(buffer), &style));
     ASSERT_TRUE(lh_ui_text_field_try_insert(&field, 'i'));
     ASSERT_TRUE(lh_ui_text_field_try_insert(&field, 'W'));
     ASSERT_TRUE(lh_ui_text_field_try_set_cursor(&field, 1));
-    lh_ui_text_field_paint(lh_ui_text_field_get_object(&field), painter, &bounds, lh_bool_true);
+    lh_ui_text_field_paint(lh_ui_text_field_get_object_mut(&field), painter, &bounds, lh_bool_true);
 
     ASSERT_EQ(state.draw_count, 2);
     EXPECT_EQ(std::string(state.drawn_lines[0], state.drawn_lengths[0]), "iW");
