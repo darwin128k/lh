@@ -37,6 +37,20 @@ lh_pixel_argb_make(lh_u32_t r, lh_u32_t g, lh_u32_t b, lh_u32_t a)
 }
 
 /**
+ * @brief @p rgba, `0xRRGGBBAA` (the colour word of `lh/ui` and of its images), as
+ *        `0xAARRGGBB`: the alpha byte moved from the bottom to the top.
+ *
+ * @param rgba The colour, `0xRRGGBBAA`.
+ * @return The same colour, `0xAARRGGBB`.
+ */
+LH_ATTRIBUTE_FORCE_INLINE
+lh_u32_t
+lh_pixel_argb_from_rgba(lh_u32_t rgba)
+{
+    return lh_bit_or(lh_bit_shr(rgba, 8), lh_bit_shl(rgba, 24));
+}
+
+/**
  * @brief The channel of @p argb that starts at bit @p shift.
  *
  * @param argb  The word.

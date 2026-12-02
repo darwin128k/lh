@@ -250,6 +250,7 @@ set(LH_TEST_UI_SOURCES
         ${LH_TEST_SRC_PATH}/lh/ui/object.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/painter.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/painter/metrics/adapter.cpp
+        ${LH_TEST_SRC_PATH}/lh/ui/painter/soft.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/progress.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/rect.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/scene.cpp

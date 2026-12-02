@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- `lh_ui_painter_soft_t` (`lh/ui/painter/soft.h`): the software painter of
+  `lh/ui`. It fills every slot of the painter contract by drawing into a buffer
+  of `0xAARRGGBB` words the caller owns — clip, opacity, rectangles
+  (`lh_pixel_span_blend_argb`), UTF-8 text in `lh_font_t` fonts a line per `\n`,
+  aligned and centred (`lh_pixel_span_cover_argb` through each glyph's mask; an
+  8-bit mask's rows are laid as they are), images scaled to their box by the
+  nearest pixel in 16.16 steps — and measures text with
+  `lh_ui_painter_try_measure_text_from_glyphs` over its own metrics. Fonts and
+  images come from tables the caller sets; nothing is allocated.
+  `lh_ui_painter_soft_bind` gives the `lh_ui_painter_t` a scene paints through.
+  9 tests in `lh_test_ui`; `bench/src/lh/ui/painter/soft.cpp` times it. On an
+  i7-3770K (Release, medians of 5): a full 480x320 opaque fill 35 µs, translucent
+  147 µs; a 48-character line 17 µs; a 480x320 screen of text (22 lines) 355 µs;
+  a 64x64 image scaled to 256x256 420 µs; the first paint of a 480x320 scene of a
+  panel, 12 labels and 8 buttons 146 µs.
+- `lh_pixel_argb_from_rgba` (`lh/core/pixel/argb.h`): a `0xRRGGBBAA` word, the
+  colour of `lh/ui` and its images, as `0xAARRGGBB`.
 - **`lh/ui`**: a retained user interface, moved from nesgfx (`ng/ui`), where it
   runs on the NES. Objects in a tree, a scene (layout, focus, pointer capture, a
   caller-buffered damage journal), styles and themes, animations, and widgets:

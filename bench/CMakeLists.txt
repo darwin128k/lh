@@ -85,6 +85,11 @@ set(LH_BENCH_SOURCES
         ${LH_BENCH_SRC_PATH}/lh/core/timer.cpp
 )
 
+# The software painter of lh/ui and a first paint of a scene, when UI is ON.
+if (LH_LIBRARY_OPTION_UI)
+    list(APPEND LH_BENCH_SOURCES ${LH_BENCH_SRC_PATH}/lh/ui/painter/soft.cpp)
+endif ()
+
 # The deflate codec is only in the library when COMPRESS is ON.
 if (LH_LIBRARY_OPTION_COMPRESS)
     list(APPEND LH_BENCH_SOURCES ${LH_BENCH_SRC_PATH}/lh/core/compress/deflate.cpp)

@@ -48,6 +48,14 @@ TEST(pixel_channel, widening_keeps_the_ends)
     EXPECT_EQ(lh_pixel_channel_expand_bits(63U, 6U), 255U);
 }
 
+TEST(pixel_argb, from_rgba_moves_the_alpha_to_the_top)
+{
+    EXPECT_EQ(lh_pixel_argb_from_rgba(0x11223344U), 0x44112233U);
+    EXPECT_EQ(lh_pixel_argb_from_rgba(0xFFFFFFFFU), 0xFFFFFFFFU);
+    EXPECT_EQ(lh_pixel_argb_from_rgba(0x506080FFU), 0xFF506080U);
+    EXPECT_EQ(lh_pixel_argb_from_rgba(0x00000000U), 0x00000000U);
+}
+
 TEST(pixel_argb, laying_a_colour_over_an_opaque_pixel)
 {
     EXPECT_EQ(lh_pixel_argb_over_opaque(0xFF102030U, 0xFFA0B0C0U), 0xFFA0B0C0U) << "opaque wins";
