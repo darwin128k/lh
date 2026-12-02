@@ -31,31 +31,6 @@
 #define LH_PIXEL_SPAN_SCALE_BLOCK 1024U
 
 lh_void
-lh_pixel_span_blend_argb(lh_u32_t *at, lh_usize_t count, lh_u32_t src, lh_u32_t alpha)
-{
-    lh_return_if(count == 0U || alpha == 0U);
-    if (alpha == LH_BYTE_T_MAX)
-    {
-        lh_memory_set_u32(at, count, lh_bit_or(0xFF000000U, src));
-        return;
-    }
-    const lh_u32_t over = lh_bit_or(lh_bit_shl(alpha, 24), lh_bit_and(src, 0x00FFFFFFU));
-
-    for (lh_usize_t i = 0U; i < count;)
-    {
-        const lh_u32_t dst = at[i];
-        lh_usize_t end = i + 1U;
-
-        while (end < count && at[end] == dst)
-        {
-            ++end;
-        }
-        lh_memory_set_u32(at + i, end - i, lh_pixel_argb_over(dst, over));
-        i = end;
-    }
-}
-
-lh_void
 lh_pixel_span_blend_rgb565(lh_u16_t *at, lh_usize_t count, lh_u32_t src, lh_u32_t alpha,
                            lh_bool_t swapped)
 {
@@ -81,24 +56,6 @@ lh_pixel_span_blend_rgb565(lh_u16_t *at, lh_usize_t count, lh_u32_t src, lh_u32_
         lh_memory_set_u16(at + i, end - i,
                           lh_cast_static(lh_u16_t, lh_pixel_rgb565_order(mixed, swapped)));
         i = end;
-    }
-}
-
-lh_void
-lh_pixel_span_blend_each_argb(lh_u32_t *at, const lh_u32_t *src, lh_usize_t count)
-{
-    for (lh_usize_t i = 0U; i < count; ++i)
-    {
-        const lh_u32_t a = lh_pixel_argb_get_channel(src[i], 24);
-
-        if (a == LH_BYTE_T_MAX)
-        {
-            at[i] = src[i];
-        }
-        else if (a != 0U)
-        {
-            at[i] = lh_pixel_argb_over(at[i], src[i]);
-        }
     }
 }
 
@@ -161,8 +118,7 @@ lh_pixel_span_cover_each_rgb565(lh_u16_t *at, const lh_byte_t *cover, const lh_u
 }
 
 lh_void
-lh_pixel_span_scale_alphas(lh_byte_t *out, const lh_byte_t *cover, lh_usize_t count,
-                           lh_u32_t alpha)
+lh_pixel_span_scale_alphas(lh_byte_t *out, const lh_byte_t *cover, lh_usize_t count, lh_u32_t alpha)
 {
     for (lh_usize_t i = 0U; i < count; ++i)
     {
@@ -226,24 +182,24 @@ lh_pixel_span_blend_vary_rgb565(lh_u16_t *at, const lh_byte_t *alpha, lh_usize_t
 }
 
 #if LH_LIBRARY_OPTION_SIMD_HAVE_SSE2
+/* The channel at bit @p shift of each of four words, as floats. */
+#    define LH_PIXEL_SPAN_CHANNEL_PS(words, shift)                                                 \
+        _mm_cvtepi32_ps(_mm_and_si128(_mm_srli_epi32(words, shift), _mm_set1_epi32(0xFF)))
+
 /* One channel of four pixels, `(s * src_w + d * dst_w + total / 2) / total`: the
    channel at bit @p shift of every pixel, as floats, over its own divisor. */
-#    define LH_PIXEL_SPAN_OVER_CHANNEL(pix, shift, src_word, src_w, dst_w, half, total)            \
+#    define LH_PIXEL_SPAN_OVER_CHANNEL(pix, shift, src_words, src_w, dst_w, half, total)           \
         _mm_cvttps_epi32(_mm_div_ps(                                                               \
-            _mm_add_ps(                                                                            \
-                _mm_add_ps(_mm_mul_ps(_mm_set1_ps(lh_cast_static(                                  \
-                                          lh_float_t, ((src_word) >> (shift)) & 0xFFU)),           \
-                                      (src_w)),                                                    \
-                           _mm_mul_ps(_mm_cvtepi32_ps(_mm_and_si128(_mm_srli_epi32(pix, shift),    \
-                                                                    _mm_set1_epi32(0xFF))),        \
-                                      (dst_w))),                                                   \
-                (half)),                                                                           \
+            _mm_add_ps(_mm_add_ps(_mm_mul_ps(LH_PIXEL_SPAN_CHANNEL_PS(src_words, shift), (src_w)), \
+                                  _mm_mul_ps(LH_PIXEL_SPAN_CHANNEL_PS(pix, shift), (dst_w))),      \
+                       (half)),                                                                    \
             (total)))
 
 /* The translucent "over" of four words in registers: four alphas, one per 32-bit
-   lane of @p a32. */
+   lane of @p a32, and four colours, one per lane of @p src (the same word in every
+   lane for one colour). */
 LH_ATTRIBUTE_FORCE_INLINE __m128i
-lh_pixel_span_over_quad_m128(__m128i pix, __m128i a32, lh_u32_t src)
+lh_pixel_span_over_quad_m128(__m128i pix, __m128i a32, __m128i src)
 {
     const __m128i zero = _mm_setzero_si128();
     const __m128 full = _mm_set1_ps(255.0F);
@@ -268,6 +224,15 @@ lh_pixel_span_over_quad_m128(__m128i pix, __m128i a32, lh_u32_t src)
 
     word = _mm_andnot_si128(_mm_cmpeq_epi32(total32, zero), word);
     return _mm_or_si128(_mm_and_si128(keep, pix), _mm_andnot_si128(keep, word));
+}
+
+/* The alphas of four words, the top byte of each lane, in the low four bytes. */
+LH_ATTRIBUTE_FORCE_INLINE __m128i
+lh_pixel_span_alpha_bytes_m128(__m128i words)
+{
+    const __m128i zero = _mm_setzero_si128();
+
+    return _mm_packus_epi16(_mm_packs_epi32(_mm_srli_epi32(words, 24), zero), zero);
 }
 
 /* Four alphas, the low four bytes of @p a8, one per 32-bit lane. */
@@ -464,17 +429,18 @@ lh_pixel_span_blend_octet_m128(__m128i in, __m128i a8, lh_u32_t rgb, lh_bool_t s
 #endif /* LH_LIBRARY_OPTION_SIMD_HAVE_SSE2 */
 
 #if LH_LIBRARY_OPTION_SIMD_HAVE_SSE2
-/* Four words blended in registers, pixel k at byte k of @p a8. */
+/* Four words blended in registers, pixel k at byte k of @p a8 in colour k of @p src
+   (the same word in every lane for one colour); the colours' own alpha bytes are
+   not read. */
 LH_ATTRIBUTE_FORCE_INLINE __m128i
-lh_pixel_span_blend_quad_m128(__m128i pix, __m128i a8, lh_u32_t src)
+lh_pixel_span_blend_quad_m128(__m128i pix, __m128i a8, __m128i src)
 {
     const __m128i zero = _mm_setzero_si128();
     const __m128i full = _mm_set1_epi16(255);
     const __m128i round = _mm_set1_epi16(127);
     const __m128i one = _mm_set1_epi16(1);
-    const __m128i src_word = _mm_set1_epi32(lh_cast_static(lh_s32_t, src));
-    const __m128i src_lo = _mm_unpacklo_epi8(src_word, zero);
-    const __m128i src_hi = _mm_unpackhi_epi8(src_word, zero);
+    const __m128i src_lo = _mm_unpacklo_epi8(src, zero);
+    const __m128i src_hi = _mm_unpackhi_epi8(src, zero);
     const __m128i alpha_mask = _mm_set1_epi32(lh_cast_static(lh_s32_t, 0xFF000000U));
     /* Each pixel owns four 16-bit lanes in the order B, G, R, A, so its alpha has to
        land in four lanes, not one: a8 is four bytes, so widen it to one lane each,
@@ -518,6 +484,7 @@ lh_void
 lh_pixel_span_over_alphas_sse2_argb(lh_u32_t *at, const lh_byte_t *alpha, lh_usize_t count,
                                     lh_u32_t rgb)
 {
+    const __m128i colour = _mm_set1_epi32(lh_cast_static(lh_s32_t, rgb));
     lh_usize_t i = 0U;
 
     for (; i + 4U <= count; i += 4U)
@@ -526,14 +493,15 @@ lh_pixel_span_over_alphas_sse2_argb(lh_u32_t *at, const lh_byte_t *alpha, lh_usi
                          lh_pixel_span_over_quad_m128(
                              _mm_loadu_si128(lh_ptr_rcast(const __m128i, at + i)),
                              lh_pixel_span_alpha_lanes_32(lh_pixel_span_load_alpha_4(alpha + i)),
-                             rgb));
+                             colour));
     }
     lh_return_if(i == count);
     lh_pixel_span_scatter_32(
         at + i, count - i,
         lh_pixel_span_over_quad_m128(
             lh_pixel_span_gather_32(at + i, count - i),
-            lh_pixel_span_alpha_lanes_32(lh_pixel_span_gather_alpha(alpha + i, count - i)), rgb));
+            lh_pixel_span_alpha_lanes_32(lh_pixel_span_gather_alpha(alpha + i, count - i)),
+            colour));
 }
 #endif /* LH_LIBRARY_OPTION_SIMD_HAVE_SSE2 */
 
@@ -589,6 +557,7 @@ LH_ATTRIBUTE_FORCE_INLINE lh_void
 lh_pixel_span_blend_alphas_row_m128(lh_u32_t *at, const lh_byte_t *alpha, lh_usize_t count,
                                     lh_u32_t rgb)
 {
+    const __m128i colour = _mm_set1_epi32(lh_cast_static(lh_s32_t, rgb));
     lh_usize_t i = 0U;
 
     for (; i + 4U <= count; i += 4U)
@@ -596,7 +565,7 @@ lh_pixel_span_blend_alphas_row_m128(lh_u32_t *at, const lh_byte_t *alpha, lh_usi
         _mm_storeu_si128(
             lh_ptr_rcast(__m128i, at + i),
             lh_pixel_span_blend_quad_m128(_mm_loadu_si128(lh_ptr_rcast(const __m128i, at + i)),
-                                          lh_pixel_span_load_alpha_4(alpha + i), rgb));
+                                          lh_pixel_span_load_alpha_4(alpha + i), colour));
     }
     lh_return_if(i == count);
     /* The last one to three pixels are a block too, not a scalar loop that branched
@@ -605,7 +574,7 @@ lh_pixel_span_blend_alphas_row_m128(lh_u32_t *at, const lh_byte_t *alpha, lh_usi
     lh_pixel_span_scatter_32(
         at + i, count - i,
         lh_pixel_span_blend_quad_m128(lh_pixel_span_gather_32(at + i, count - i),
-                                      lh_pixel_span_gather_alpha(alpha + i, count - i), rgb));
+                                      lh_pixel_span_gather_alpha(alpha + i, count - i), colour));
 }
 
 lh_void
@@ -613,28 +582,100 @@ lh_pixel_span_blend_alphas8_sse2_argb(lh_u32_t *at, lh_usize_t count, lh_u64_t a
 {
     const __m128i a8 = _mm_loadl_epi64(lh_ptr_rcast(const __m128i, lh_addr_of(alphas)));
     const __m128i a8_hi = _mm_srli_si128(a8, 4);
+    const __m128i colour = _mm_set1_epi32(lh_cast_static(lh_s32_t, rgb));
 
     if (count < 4U)
     {
         lh_pixel_span_scatter_32(
-            at, count, lh_pixel_span_blend_quad_m128(lh_pixel_span_gather_32(at, count), a8, rgb));
+            at, count,
+            lh_pixel_span_blend_quad_m128(lh_pixel_span_gather_32(at, count), a8, colour));
         return;
     }
-    _mm_storeu_si128(
-        lh_ptr_rcast(__m128i, at),
-        lh_pixel_span_blend_quad_m128(_mm_loadu_si128(lh_ptr_rcast(const __m128i, at)), a8, rgb));
+    _mm_storeu_si128(lh_ptr_rcast(__m128i, at),
+                     lh_pixel_span_blend_quad_m128(_mm_loadu_si128(lh_ptr_rcast(const __m128i, at)),
+                                                   a8, colour));
     if (count == 8U)
     {
         _mm_storeu_si128(lh_ptr_rcast(__m128i, at + 4),
                          lh_pixel_span_blend_quad_m128(
-                             _mm_loadu_si128(lh_ptr_rcast(const __m128i, at + 4)), a8_hi, rgb));
+                             _mm_loadu_si128(lh_ptr_rcast(const __m128i, at + 4)), a8_hi, colour));
     }
     else if (count > 4U)
     {
-        lh_pixel_span_scatter_32(
-            at + 4, count - 4U,
-            lh_pixel_span_blend_quad_m128(lh_pixel_span_gather_32(at + 4, count - 4U), a8_hi, rgb));
+        lh_pixel_span_scatter_32(at + 4, count - 4U,
+                                 lh_pixel_span_blend_quad_m128(
+                                     lh_pixel_span_gather_32(at + 4, count - 4U), a8_hi, colour));
     }
+}
+
+lh_void
+lh_pixel_span_blend_sse2_argb(lh_u32_t *at, lh_usize_t count, lh_u32_t src, lh_u32_t alpha)
+{
+    const __m128i colour = _mm_set1_epi32(lh_cast_static(lh_s32_t, src));
+    const __m128i a8 = _mm_set1_epi8(lh_cast_static(lh_s8_t, alpha));
+    lh_usize_t i = 0U;
+
+    /* A block equal to the one before -- a flat background -- takes the words mixed
+       for it, not a second mix: the scalar form's run of equal words, a block at a
+       time. */
+    if (count >= 4U)
+    {
+        __m128i last_in = _mm_loadu_si128(lh_ptr_rcast(const __m128i, at));
+        __m128i last_out = lh_pixel_span_blend_quad_m128(last_in, a8, colour);
+
+        for (; i + 4U <= count; i += 4U)
+        {
+            const __m128i pix = _mm_loadu_si128(lh_ptr_rcast(const __m128i, at + i));
+
+            if (_mm_movemask_epi8(_mm_cmpeq_epi32(pix, last_in)) != 0xFFFF)
+            {
+                last_in = pix;
+                last_out = lh_pixel_span_blend_quad_m128(pix, a8, colour);
+            }
+            _mm_storeu_si128(lh_ptr_rcast(__m128i, at + i), last_out);
+        }
+    }
+    lh_return_if(i == count);
+    lh_pixel_span_scatter_32(
+        at + i, count - i,
+        lh_pixel_span_blend_quad_m128(lh_pixel_span_gather_32(at + i, count - i), a8, colour));
+}
+
+lh_void
+lh_pixel_span_blend_each_sse2_argb(lh_u32_t *at, const lh_u32_t *src, lh_usize_t count)
+{
+    const __m128i alpha_mask = _mm_set1_epi32(lh_cast_static(lh_s32_t, 0xFF000000U));
+    const __m128i zero = _mm_setzero_si128();
+    lh_usize_t i = 0U;
+
+    for (; i + 4U <= count; i += 4U)
+    {
+        const __m128i colour = _mm_loadu_si128(lh_ptr_rcast(const __m128i, src + i));
+        const __m128i alphas = _mm_and_si128(colour, alpha_mask);
+
+        /* Four opaque colours are a store and four clear ones nothing, as the scalar
+           form does a pixel at a time; a mixed block is blended whole. */
+        if (_mm_movemask_epi8(_mm_cmpeq_epi32(alphas, alpha_mask)) == 0xFFFF)
+        {
+            _mm_storeu_si128(lh_ptr_rcast(__m128i, at + i), colour);
+            continue;
+        }
+        if (_mm_movemask_epi8(_mm_cmpeq_epi32(alphas, zero)) == 0xFFFF)
+        {
+            continue;
+        }
+        _mm_storeu_si128(
+            lh_ptr_rcast(__m128i, at + i),
+            lh_pixel_span_blend_quad_m128(_mm_loadu_si128(lh_ptr_rcast(const __m128i, at + i)),
+                                          lh_pixel_span_alpha_bytes_m128(colour), colour));
+    }
+    lh_return_if(i == count);
+    const __m128i colour = lh_pixel_span_gather_32(src + i, count - i);
+
+    lh_pixel_span_scatter_32(
+        at + i, count - i,
+        lh_pixel_span_blend_quad_m128(lh_pixel_span_gather_32(at + i, count - i),
+                                      lh_pixel_span_alpha_bytes_m128(colour), colour));
 }
 
 lh_void
@@ -656,6 +697,66 @@ lh_pixel_span_blend_alphas_rect_sse2_argb(lh_u32_t *at, lh_usize_t stride, const
     }
 }
 
+#endif /* LH_LIBRARY_OPTION_SIMD_HAVE_SSE2 */
+
+lh_void
+lh_pixel_span_blend_argb(lh_u32_t *at, lh_usize_t count, lh_u32_t src, lh_u32_t alpha)
+{
+    lh_return_if(count == 0U || alpha == 0U);
+    if (alpha == LH_BYTE_T_MAX)
+    {
+        lh_memory_set_u32(at, count, lh_bit_or(0xFF000000U, src));
+        return;
+    }
+#if LH_LIBRARY_OPTION_SIMD_HAVE_SSE2
+    if (lh_cpu_simd_has_sse2())
+    {
+        lh_pixel_span_blend_sse2_argb(at, count, src, alpha);
+        return;
+    }
+#endif
+    const lh_u32_t over = lh_bit_or(lh_bit_shl(alpha, 24), lh_bit_and(src, 0x00FFFFFFU));
+
+    for (lh_usize_t i = 0U; i < count;)
+    {
+        const lh_u32_t dst = at[i];
+        lh_usize_t end = i + 1U;
+
+        while (end < count && at[end] == dst)
+        {
+            ++end;
+        }
+        lh_memory_set_u32(at + i, end - i, lh_pixel_argb_over(dst, over));
+        i = end;
+    }
+}
+
+lh_void
+lh_pixel_span_blend_each_argb(lh_u32_t *at, const lh_u32_t *src, lh_usize_t count)
+{
+#if LH_LIBRARY_OPTION_SIMD_HAVE_SSE2
+    if (lh_cpu_simd_has_sse2())
+    {
+        lh_pixel_span_blend_each_sse2_argb(at, src, count);
+        return;
+    }
+#endif
+    for (lh_usize_t i = 0U; i < count; ++i)
+    {
+        const lh_u32_t a = lh_pixel_argb_get_channel(src[i], 24);
+
+        if (a == LH_BYTE_T_MAX)
+        {
+            at[i] = src[i];
+        }
+        else if (a != 0U)
+        {
+            at[i] = lh_pixel_argb_over(at[i], src[i]);
+        }
+    }
+}
+
+#if LH_LIBRARY_OPTION_SIMD_HAVE_SSE2
 lh_void
 lh_pixel_span_blend_alphas_sse2_rgb565(lh_u16_t *at, const lh_byte_t *alpha, lh_usize_t count,
                                        lh_u32_t rgb, lh_bool_t swapped)

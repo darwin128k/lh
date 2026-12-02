@@ -310,6 +310,88 @@ TEST(pixel_span, the_sse2_kernel_is_the_scalar_word_for_every_alpha_and_length)
     }
 }
 
+/* One colour at one alpha over a row: every alpha, every length to 40, a flat run
+   (the block the SSE2 form takes again) beside varied words and a translucent word
+   in it -- bit for bit the per-pixel word. */
+TEST(pixel_span, the_sse2_one_colour_blend_is_the_scalar_word_for_every_alpha_and_length)
+{
+    if (!lh_cpu_simd_has_sse2())
+    {
+        GTEST_SKIP() << "SSE2 not available on this CPU";
+    }
+    const lh_u32_t rgb = 0x0077AA33U;
+
+    for (lh_u32_t alpha = 0U; alpha <= 255U; ++alpha)
+    {
+        for (int count = 1; count <= 40; ++count)
+        {
+            lh_u32_t at[40];
+            lh_u32_t want[40];
+
+            for (int i = 0; i < count; ++i)
+            {
+                const lh_u32_t varied = (static_cast<lh_u32_t>(i) * 7U * 2654435761U) & 0x00FFFFFFU;
+
+                at[i] = i < 12    ? 0xFF203040U
+                        : i == 17 ? 0x80000000U | varied
+                                  : 0xFF000000U | varied;
+                want[i] = over_reference(at[i], rgb, alpha);
+            }
+            lh_pixel_span_blend_sse2_argb(at, static_cast<lh_usize_t>(count), rgb, alpha);
+            for (int i = 0; i < count; ++i)
+            {
+                ASSERT_EQ(at[i], want[i])
+                    << "alpha " << alpha << " count " << count << " pixel " << i;
+            }
+        }
+    }
+}
+
+/* A colour a pixel over a row: blocks of four opaque, four clear and mixed colours,
+   opaque and translucent words under them, every length to 40 -- bit for bit what
+   the per-pixel form leaves. */
+TEST(pixel_span, the_sse2_colour_a_pixel_blend_is_the_scalar_word_for_every_length)
+{
+    if (!lh_cpu_simd_has_sse2())
+    {
+        GTEST_SKIP() << "SSE2 not available on this CPU";
+    }
+    for (int count = 1; count <= 40; ++count)
+    {
+        for (lh_u32_t seed = 0U; seed < 64U; ++seed)
+        {
+            lh_u32_t at[40];
+            lh_u32_t src[40];
+            lh_u32_t want[40];
+
+            for (int i = 0; i < count; ++i)
+            {
+                const lh_u32_t k = static_cast<lh_u32_t>(i) + seed * 41U;
+                const lh_u32_t hash = k * 2654435761U;
+                const lh_u32_t a = i < 4    ? 255U
+                                   : i < 8  ? 0U
+                                   : i < 12 ? (seed & 1U ? 255U : 0U)
+                                            : (hash >> 24);
+
+                src[i] = (a << 24) | (hash & 0x00FFFFFFU);
+                at[i] = ((k % 5U == 0U) ? ((hash >> 8) & 0xFF000000U) : 0xFF000000U) |
+                        ((hash >> 4) & 0x00FFFFFFU);
+                const lh_u32_t sa = src[i] >> 24;
+
+                want[i] = sa == 255U ? src[i]
+                          : sa == 0U ? at[i]
+                                     : lh_pixel_argb_over(at[i], src[i]);
+            }
+            lh_pixel_span_blend_each_sse2_argb(at, src, static_cast<lh_usize_t>(count));
+            for (int i = 0; i < count; ++i)
+            {
+                ASSERT_EQ(at[i], want[i])
+                    << "count " << count << " seed " << seed << " pixel " << i;
+            }
+        }
+    }
+}
+
 /* The general "over" divides in single precision, exact only because every numerator
    stays below 2^24 and every quotient that is not whole stays more than half an ulp
    from the next integer. The tightest cases: a large total with channels near 255,

@@ -123,6 +123,34 @@ BM_ui_painter_soft_fill_translucent(benchmark::State &state)
 
 BENCHMARK(BM_ui_painter_soft_fill_translucent)->Args({480, 320})->Args({1280, 720});
 
+/* A translucent fill over a background of its own on every pixel -- a dialog's
+   shade over a picture: no run of one colour to lay at once. The background is put
+   back outside the timing, or the fills would wash it to one colour. */
+static void
+BM_ui_painter_soft_fill_translucent_varied(benchmark::State &state)
+{
+    target t(static_cast<lh_u16_t>(state.range(0)), static_cast<lh_u16_t>(state.range(1)));
+    const lh_ui_rect_t all =
+        rect(0, 0, static_cast<int>(state.range(0)), static_cast<int>(state.range(1)));
+    std::vector<lh_u32_t> background(t.pixels.size());
+
+    for (size_t i = 0; i < background.size(); ++i)
+    {
+        background[i] = 0xFF000000U | (static_cast<lh_u32_t>(i * 2654435761U) & 0x00FFFFFFU);
+    }
+    for (auto _ : state)
+    {
+        state.PauseTiming();
+        std::memcpy(t.pixels.data(), background.data(), background.size() * sizeof(lh_u32_t));
+        state.ResumeTiming();
+        lh_ui_painter_fill_rect(&t.painter, &all, 0x3060A080U);
+        benchmark::DoNotOptimize(t.pixels.data());
+    }
+    state.SetItemsProcessed(state.iterations() * state.range(0) * state.range(1));
+}
+
+BENCHMARK(BM_ui_painter_soft_fill_translucent_varied)->Args({480, 320})->Args({1280, 720});
+
 static void
 BM_ui_painter_soft_text_line(benchmark::State &state)
 {
@@ -207,6 +235,34 @@ BM_ui_painter_soft_image_scaled(benchmark::State &state)
 }
 
 BENCHMARK(BM_ui_painter_soft_image_scaled);
+
+/* Every pixel of the image translucent -- a soft shadow, an icon's glow: each one
+   mixed with the pixel under it. */
+static void
+BM_ui_painter_soft_image_translucent(benchmark::State &state)
+{
+    target t(480U, 320U);
+    std::vector<lh_u32_t> source(64U * 64U);
+    lh_ui_image_t image;
+
+    for (size_t i = 0; i < source.size(); ++i)
+    {
+        source[i] = (static_cast<lh_u32_t>(i * 2654435761U) & 0xFFFFFF00U) |
+                    static_cast<lh_u32_t>(16U + i % 224U);
+    }
+    lh_ui_image_init(&image, 64U, 64U, source.data());
+    lh_ui_painter_soft_set_images(&t.soft, &image, 1U);
+    const lh_ui_rect_t box = rect(10, 10, 256, 256);
+
+    for (auto _ : state)
+    {
+        lh_ui_painter_draw_image(&t.painter, &box, 0U);
+        benchmark::DoNotOptimize(t.pixels.data());
+    }
+    state.SetItemsProcessed(state.iterations() * 256 * 256);
+}
+
+BENCHMARK(BM_ui_painter_soft_image_translucent);
 
 static void
 BM_ui_painter_soft_scene_first_paint(benchmark::State &state)

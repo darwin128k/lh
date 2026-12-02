@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Translucent fills and images four pixels at a time.** New
+  `lh_pixel_span_blend_sse2_argb` (one colour at one alpha) and
+  `lh_pixel_span_blend_each_sse2_argb` (a colour a pixel), which
+  `lh_pixel_span_blend_argb` and `lh_pixel_span_blend_each_argb` now choose on a
+  CPU with SSE2; the words are the scalar ones, bit for bit (tested at every alpha
+  and length). The SSE2 quad kernels inside `span.c` take the colour as a register,
+  one word a lane, so one kernel serves one colour and a colour a pixel. Timed on an
+  i7-3770K (`bench/src/lh/ui/painter/soft.cpp`, two new benches), before → after:
+  - a translucent fill of 480 by 320 over a varied background: 1025 → 184 µs
+    (1280 by 720: 6557 → 1025 µs);
+  - the same over a flat background: 105 → 39 µs (1280 by 720: 614 → 254 µs);
+  - a 64 by 64 image of translucent pixels scaled to 256 by 256: 330 → 157 µs;
+    one with every fourth pixel translucent: 200 → 94 µs.
+
+  Text and the scene's first paint are unchanged.
+
 - **Translucent text in one call a glyph.** New `lh_pixel_span_cover_rect_argb` lays
   a block of coverages (a glyph's 8-bit mask) in any colour, and new
   `lh_pixel_span_scale_alphas` scales coverages by the colour's alpha -- the loop

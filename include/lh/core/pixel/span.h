@@ -13,7 +13,8 @@
  * - **blend** — one colour at one alpha over the whole run. An opaque colour is a
  *   store (::lh_memory_set_u32, ::lh_memory_set_u16); a translucent one is mixed
  *   once per **run of equal destination words**, not once per pixel, because a
- *   card over a flat background meets the same word again and again;
+ *   card over a flat background meets the same word again and again (with SSE2,
+ *   four words at a time, a block equal to the one before taking its words);
  * - **cover** — one colour through a row of a mask (a glyph, an anti-aliased
  *   edge): every pixel has its own coverage, which scales the colour's alpha.
  *
@@ -36,8 +37,10 @@ LH_COMPILER_EXTERN_C_BEGIN
 /**
  * @brief Lay @p src at @p alpha over @p count `0xAARRGGBB` words at @p at.
  *
- * Alpha 0 does nothing; 255 stores `0xFF` | @p src; anything between mixes once
- * per run of equal destination words (::lh_pixel_argb_over).
+ * Alpha 0 does nothing; 255 stores `0xFF` | @p src; anything between goes to
+ * ::lh_pixel_span_blend_sse2_argb when the CPU has SSE2 and otherwise mixes once
+ * per run of equal destination words (::lh_pixel_argb_over) -- the same words
+ * either way.
  *
  * @param at    The first word; @p count words must be writable.
  * @param count How many.
@@ -117,6 +120,44 @@ lh_pixel_span_blend_vary_rgb565(lh_u16_t *at, const lh_byte_t *alpha, lh_usize_t
                                 lh_u32_t rgb, lh_bool_t swapped);
 
 #if LH_LIBRARY_OPTION_SIMD_HAVE_SSE2
+/**
+ * @brief SSE2 form of ::lh_pixel_span_blend_argb: four words at a time, the last one
+ *        to three a block too, a block equal to the one before taking the words
+ *        mixed for it.
+ *
+ * Every word is the scalar form's (::lh_pixel_argb_over), bit for bit, at every
+ * alpha. Why: the scalar form mixes once per run of equal words, which is cheap on
+ * a flat background and a call per pixel on a varied one. On an i7-3770K
+ * (`bench/src/lh/ui/painter/soft.cpp`) a translucent fill of 480 by 320 over a
+ * background of its own on every pixel went from 1025 to 184 µs, and over a flat
+ * one from 105 to 39 µs. Only for a CPU that reports SSE2 (::lh_cpu_simd_has_sse2).
+ *
+ * @param at    The first word; @p count words must be writable.
+ * @param count How many.
+ * @param src   The colour, `0x..RRGGBB` (its alpha byte is ignored).
+ * @param alpha Its alpha, 0..255.
+ */
+lh_void
+lh_pixel_span_blend_sse2_argb(lh_u32_t *at, lh_usize_t count, lh_u32_t src, lh_u32_t alpha);
+
+/**
+ * @brief SSE2 form of ::lh_pixel_span_blend_each_argb: four colours at a time, the
+ *        last one to three a block too. Four opaque colours are a store, four clear
+ *        ones nothing, any other block is blended whole.
+ *
+ * Every word is the scalar form's, bit for bit. Why: an image with translucent
+ * pixels mixed each one through the scalar ::lh_pixel_argb_over; a 64 by 64 image
+ * of translucent pixels scaled to 256 by 256 went from 330 to 157 µs on an
+ * i7-3770K, one with every fourth pixel translucent from 200 to 94 µs. Only for a CPU that reports
+ * SSE2 (::lh_cpu_simd_has_sse2).
+ *
+ * @param at    The first word; @p count words must be writable.
+ * @param src   @p count colours, `0xAARRGGBB`; may not overlap @p at.
+ * @param count How many.
+ */
+lh_void
+lh_pixel_span_blend_each_sse2_argb(lh_u32_t *at, const lh_u32_t *src, lh_usize_t count);
+
 /**
  * @brief SSE2 form of ::lh_pixel_span_blend_vary_argb, four pixels at a time, the
  *        last one to three a block too.
@@ -384,10 +425,11 @@ lh_pixel_span_cover_rgb565(lh_u16_t *at, const lh_byte_t *cover, lh_usize_t coun
 
 /**
  * @brief Lay @p count colours of @p src over as many `0xAARRGGBB` words at @p at,
- *        each at its own alpha: a gradient's row.
+ *        each at its own alpha: a gradient's row, an image's.
  *
  * An opaque colour is stored, a clear one leaves the word, anything between is
- * mixed (::lh_pixel_argb_over).
+ * mixed (::lh_pixel_argb_over): through ::lh_pixel_span_blend_each_sse2_argb when
+ * the CPU has SSE2, a pixel at a time otherwise -- the same words either way.
  *
  * @param at    The first word; @p count words must be writable.
  * @param src   @p count colours, `0xAARRGGBB`; may not overlap @p at.
