@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `lh/os/system/surface` and presented to an `lh/os/window`. Only the damaged
   regions are drawn after the first frame, and the time of the last paint is
   shown on screen (about 50–70 µs for a changed label and caret on an i7-3770K).
+  The window resizes (the surface is made again, the long widgets stretch, the
+  scene is drawn whole once), and every focusable widget shows its focus.
 - Roboto is back, in the core: `lh_font_roboto` (`lh/core/font/roboto.h`,
   `LH_LIBRARY_OPTION_FONT_ROBOTO`, default `ON`), 16 px, 4 bits a pixel, 224
   glyphs of Latin and Cyrillic over 7 runs, about 11 KB of masks. `scripts/font.py`

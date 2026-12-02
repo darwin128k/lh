@@ -11,7 +11,9 @@
  * Only what changed is drawn again: the scene records damage in a journal, input
  * asks the window for a paint when the journal is not empty, and the paint draws
  * the damaged regions alone. The time the last paint took is shown at the bottom
- * right, in microseconds, so the cost is in front of you.
+ * right, in microseconds, so the cost is in front of you. The window resizes: the
+ * surface is made again at the new size, the long widgets stretch, and the whole
+ * scene is drawn once more.
  *
  * Keys: Tab / Shift+Tab move the focus, Enter and Space activate, arrows move a
  * slider or the caret, Escape leaves the text field. The mouse works everywhere.
@@ -52,6 +54,8 @@ struct demo
     const lh_font_t *fonts[1];
 
     lh_ui_style_t panel_style, title_style, text_style, button_style, field_style, bar_style;
+    lh_ui_style_t check_style, slider_style;
+    int width, height;
     lh_ui_panel_t panel;
     lh_ui_label_t title, hint, counter, timing;
     lh_ui_button_t button;
@@ -186,6 +190,29 @@ add(struct demo *d, lh_ui_object_t *object)
     lh_ui_object_try_add_child(lh_ui_panel_get_object(&d->panel), object);
 }
 
+/* What stretches with the window: the panel fills it, the title, the hint, the field
+   and the progress bar run to its right edge, the paint time sits in its bottom right
+   corner. The rest keeps its place. */
+static void
+layout(struct demo *d)
+{
+    const int right = d->width - 24;
+    lh_ui_rect_t r;
+
+    r = rect(0, 0, d->width, d->height);
+    lh_ui_object_set_bounds(lh_ui_panel_get_object(&d->panel), &r);
+    r = rect(24, 20, right - 24, 30);
+    lh_ui_object_set_bounds(lh_ui_label_get_object(&d->title), &r);
+    r = rect(24, 52, right - 24, 24);
+    lh_ui_object_set_bounds(lh_ui_label_get_object(&d->hint), &r);
+    r = rect(340, 210, right - 340 > 40 ? right - 340 : 40, 12);
+    lh_ui_object_set_bounds(lh_ui_progress_get_object(&d->progress), &r);
+    r = rect(24, 252, right - 24 > 120 ? right - 24 : 120, 32);
+    lh_ui_object_set_bounds(lh_ui_text_field_get_object(&d->field), &r);
+    r = rect(right - 176, d->height - 40, 176, 24);
+    lh_ui_object_set_bounds(lh_ui_label_get_object(&d->timing), &r);
+}
+
 static lh_bool_t
 build(struct demo *d)
 {
@@ -200,7 +227,13 @@ build(struct demo *d)
     style(&d->button_style, 0xFFFFFFFFU, 0x2F6FB0FFU, 0x4A8FD8FFU, LH_UI_TEXT_ALIGN_CENTER);
     lh_ui_style_set_border(&d->button_style, 1U, 0x7FB0E8FFU);
     style(&d->field_style, 0x10141AFFU, 0xD8DEE4FFU, 0xFFFFFFFFU, LH_UI_TEXT_ALIGN_LEFT);
-    style(&d->bar_style, 0x4A8FD8FFU, 0x2A3038FFU, 0x34404CFFU, LH_UI_TEXT_ALIGN_LEFT);
+    style(&d->bar_style, 0x4A8FD8FFU, 0x2A3038FFU, 0x2A3038FFU, LH_UI_TEXT_ALIGN_LEFT);
+    /* In focus, the checkbox gets a face and the slider a lighter track and a white
+       thumb, so Tab shows where it is the way it does on the button and the field. */
+    style(&d->check_style, 0xB8C0C8FFU, 0x00000000U, 0x2E3A48FFU, LH_UI_TEXT_ALIGN_LEFT);
+    lh_ui_style_set_colors(&d->check_style, LH_UI_STYLE_STATE_FOCUSED, 0xFFFFFFFFU, 0x2E3A48FFU);
+    style(&d->slider_style, 0x4A8FD8FFU, 0x2A3038FFU, 0x46566AFFU, LH_UI_TEXT_ALIGN_LEFT);
+    lh_ui_style_set_colors(&d->slider_style, LH_UI_STYLE_STATE_FOCUSED, 0xFFFFFFFFU, 0x46566AFFU);
 
     r = rect(0, 0, DEMO_WIDTH, DEMO_HEIGHT);
     lh_ui_panel_init(&d->panel, &r);
@@ -226,11 +259,11 @@ build(struct demo *d)
     show_presses(d);
 
     r = rect(24, 156, 300, 28);
-    lh_ui_checkbox_init(&d->checkbox, &r, "Флажок", (lh_u16_t)strlen("Флажок"), &d->text_style);
+    lh_ui_checkbox_init(&d->checkbox, &r, "Флажок", (lh_u16_t)strlen("Флажок"), &d->check_style);
     add(d, lh_ui_checkbox_get_object(&d->checkbox));
 
     r = rect(24, 204, 300, 24);
-    lh_ui_slider_init(&d->slider, &r, &d->bar_style);
+    lh_ui_slider_init(&d->slider, &r, &d->slider_style);
     lh_ui_slider_set_range(&d->slider, 0U, 100U);
     lh_ui_slider_set_step(&d->slider, 5U);
     lh_ui_slider_set_value(&d->slider, 40U);
@@ -255,6 +288,9 @@ build(struct demo *d)
     lh_ui_label_init(&d->timing, &r, "", 0U, &d->text_style);
     add(d, lh_ui_label_get_object(&d->timing));
 
+    d->width = DEMO_WIDTH;
+    d->height = DEMO_HEIGHT;
+    layout(d);
     lh_ui_scene_init(&d->scene, lh_ui_panel_get_object(&d->panel));
     r = rect(0, 0, DEMO_WIDTH, DEMO_HEIGHT);
     lh_ui_damage_init(&d->damage, d->damage_rects,
@@ -266,16 +302,27 @@ build(struct demo *d)
 
 /* -- the surface the painter draws into ------------------------------------------- */
 
+/* A surface of the current size, the painter over it, and the damage journal and the
+   whole scene marked for the next paint. */
 static lh_bool_t
 make_surface(struct demo *d)
 {
-    d->surface = lh_os_system_surface_create(DEMO_WIDTH, DEMO_HEIGHT, 32);
+    lh_ui_rect_t all = rect(0, 0, d->width, d->height);
+
+    if (d->surface != LH_OS_SYSTEM_SURFACE_HANDLE_INVALID)
+    {
+        lh_os_system_surface_destroy(d->surface);
+    }
+    d->surface = lh_os_system_surface_create(d->width, d->height, 32);
     if (d->surface == LH_OS_SYSTEM_SURFACE_HANDLE_INVALID)
     {
         return lh_bool_false;
     }
     lh_ui_painter_soft_init(&d->soft, (lh_u32_t *)lh_os_system_surface_get_pixels(d->surface),
-                            DEMO_WIDTH, DEMO_HEIGHT, DEMO_WIDTH);
+                            (lh_u16_t)d->width, (lh_u16_t)d->height, (lh_u16_t)d->width);
+    lh_ui_damage_init(&d->damage, d->damage_rects,
+                      (lh_u8_t)(sizeof d->damage_rects / sizeof d->damage_rects[0]), &all);
+    d->painted_once = lh_bool_false;
     d->fonts[0] = &lh_font_roboto;
     lh_ui_painter_soft_set_fonts(&d->soft, d->fonts, 1U);
     lh_ui_painter_soft_bind(&d->soft, &d->painter);
@@ -297,7 +344,7 @@ static lh_void
 on_paint(lh_os_window_t *window, lh_ptr context)
 {
     struct demo *d = (struct demo *)context;
-    lh_ui_rect_t viewport = rect(0, 0, DEMO_WIDTH, DEMO_HEIGHT);
+    lh_ui_rect_t viewport = rect(0, 0, d->width, d->height);
     lh_u64_t start;
 
     lh_ui_scene_layout(&d->scene);
@@ -430,6 +477,25 @@ on_input(lh_self_ptr self, const lh_input_event_ptr event)
 }
 
 static lh_void
+on_resize(lh_os_window_t *window, int width, int height, lh_ptr context)
+{
+    struct demo *d = (struct demo *)context;
+
+    /* A minimised window reports 0 by 0: keep what there is until it comes back. */
+    if (width <= 0 || height <= 0 || (width == d->width && height == d->height))
+    {
+        return;
+    }
+    d->width = width;
+    d->height = height;
+    layout(d);
+    if (make_surface(d))
+    {
+        lh_os_window_invalidate(window);
+    }
+}
+
+static lh_void
 on_close(lh_os_window_t *window, lh_os_window_close_reason_t reason, lh_ptr context)
 {
     (void)reason;
@@ -448,6 +514,7 @@ main(void)
     lh_memory_allocator_init(lh_runtime_allocator_get_mut(), host_alloc, host_free);
     lh_runtime_terminate_handler_init(lh_runtime_terminate_get_mut(), host_abort, lh_null);
 
+    g_demo.surface = LH_OS_SYSTEM_SURFACE_HANDLE_INVALID;
     if (!build(&g_demo) || !make_surface(&g_demo))
     {
         return 1;
@@ -461,6 +528,7 @@ main(void)
     lh_os_window_init(&window);
     lh_os_window_set_on_paint(&window, on_paint, &g_demo);
     lh_os_window_set_on_close(&window, on_close, &g_demo);
+    lh_os_window_set_on_resize(&window, on_resize, &g_demo);
     lh_os_window_set_on_input(&window, on_input, &window);
     lh_os_window_set_on_tick(&window, on_tick, &g_demo, 250U);
     if (!lh_os_window_open(&app, &window, "lh/ui demo", DEMO_WIDTH, DEMO_HEIGHT))
