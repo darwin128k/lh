@@ -7,8 +7,6 @@
  * or a column of it (stride 4), without copying a value. It keeps the slice of
  * the elements it spans, so every read goes through ::lh_math_slice_get_at and
  * its bounds.
- *
- * Requires ::LH_LIBRARY_OPTION_MATH_FPU.
  */
 
 #ifndef LH_MATH_VIEW_H

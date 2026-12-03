@@ -4,9 +4,7 @@
 #include <lh/config.h>
 #include <lh/core/numeric/float.h>
 #include <lh/core/math.h>
-#if LH_LIBRARY_OPTION_MATH_FPU
-#    include <lh/core/math/fscalar.h>
-#endif
+#include <lh/core/math/fscalar.h>
 
 TEST(math_scalar, is_int)
 {
@@ -15,14 +13,12 @@ TEST(math_scalar, is_int)
     EXPECT_EQ(lh_math_scalar(-2), -2);
 }
 
-#if LH_LIBRARY_OPTION_MATH_FPU
 TEST(math_fscalar, is_float)
 {
     EXPECT_TRUE((std::is_same<lh_math_fscalar_t, lh_float_t>::value));
     EXPECT_FLOAT_EQ(lh_math_fscalar(3.9), 3.9f);
     EXPECT_FLOAT_EQ(lh_math_fscalar(-2), -2.f);
 }
-#endif
 
 /* -- floor_div / floor_mod ------------------------------------------------- */
 

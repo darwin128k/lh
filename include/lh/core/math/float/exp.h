@@ -6,8 +6,6 @@
  * below half a turn; the remainder is a series that converges fast there, and
  * the whole part is a power of two, built from the bits of the format
  * (::lh/core/math/float/bits.h). Nothing here calls libm.
- *
- * Requires ::LH_LIBRARY_OPTION_MATH_FLOAT.
  */
 
 #ifndef LH_MATH_FLOAT_EXP_H

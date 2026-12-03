@@ -4,7 +4,7 @@
  *
  * The scalar of screen / window geometry (::lh_math_point_t,
  * ::lh_math_size_t, ::lh_math_rect_t).
- * Always signed `int` — math does not read ::LH_LIBRARY_OPTION_MATH_FPU here.
+ * Always signed `int`; the fractional line is ::lh_math_fscalar_t.
  */
 
 #ifndef LH_MATH_SCALAR_H

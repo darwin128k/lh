@@ -96,49 +96,6 @@ option(LH_LIBRARY_OPTION_OS_WERROR
 unset(_LH_OS_WERROR_DEFAULT)
 
 # -----------------------------------------------------------------------------
-# Option: LH_LIBRARY_OPTION_MATH_FLOAT
-#
-# Whether the scalar float math sources are compiled: lh/core/math/float --
-# the square root, the trigonometry, the transcendentals (exp, expm1, log,
-# tanh, pow), the rounding and the finiteness test.
-#
-#   ON  — those sources are built. A host that computes in floating point has
-#         them, and none of them needs libm.
-#   OFF — those sources are left out; nothing in the library asks for a float
-#         operation.
-#
-# LH_LIBRARY_OPTION_MATH_FPU implies this option: the vector geometry calls
-# the scalar float math.
-# -----------------------------------------------------------------------------
-option(LH_LIBRARY_OPTION_MATH_FLOAT
-        "Compile the scalar float math (lh/core/math/float: sqrt, sin_cos, tan, exp, expm1, log, tanh, pow, round, finite)."
-        OFF)
-
-# -----------------------------------------------------------------------------
-# Option: LH_LIBRARY_OPTION_MATH_FPU
-#
-# Whether the float vector geometry is compiled.
-#
-#   ON  — build fpoint/fsize/frect, vec2/vec3/vec4, quat, mat4 on
-#         lh_math_fscalar_t.
-#   OFF — those sources are left out.
-#
-# ON implies LH_LIBRARY_OPTION_MATH_FLOAT: vec* and quat call
-# lh_math_float_sqrt.
-# -----------------------------------------------------------------------------
-option(LH_LIBRARY_OPTION_MATH_FPU
-        "Compile float math (fpoint/fsize/frect, vec/quat/mat4)."
-        OFF)
-
-if (LH_LIBRARY_OPTION_MATH_FPU)
-    # The vector geometry calls the scalar float math (vec* and quat use
-    # lh_math_float_sqrt), so the FPU option carries it.
-    set(LH_LIBRARY_OPTION_MATH_FLOAT ON CACHE BOOL
-        "Compile the scalar float math (lh/core/math/float: sqrt, sin_cos, tan, exp, expm1, log, tanh, pow, round, finite)."
-        FORCE)
-endif ()
-
-# -----------------------------------------------------------------------------
 # Option: LH_LIBRARY_OPTION_RUNTIME_CHECK_REPORT
 #
 # What a failed runtime check hands to its handler (lh/core/runtime/check.h):

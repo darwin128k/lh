@@ -287,16 +287,7 @@ set(LH_TEST_MATH_SOURCES
         ${LH_TEST_SRC_PATH}/lh/core/math/fit.cpp
         ${LH_TEST_SRC_PATH}/lh/core/math/scalar/centre.cpp
 )
-if (LH_LIBRARY_OPTION_MATH_FLOAT)
-    list(APPEND LH_TEST_MATH_SOURCES ${LH_TEST_MATH_FLOAT_SOURCES})
-else ()
-    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_MATH_FLOAT_SOURCES})
-endif ()
-if (LH_LIBRARY_OPTION_MATH_FPU)
-    list(APPEND LH_TEST_MATH_SOURCES ${LH_TEST_MATH_FPU_SOURCES})
-else ()
-    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_MATH_FPU_SOURCES})
-endif ()
+list(APPEND LH_TEST_MATH_SOURCES ${LH_TEST_MATH_FLOAT_SOURCES} ${LH_TEST_MATH_FPU_SOURCES})
 lh_add_test_core(lh_test_math ${LH_TEST_MATH_SOURCES})
 
 # MSVC x86 reports C1001 in overlapping_backward_copy while generating this
@@ -519,13 +510,8 @@ set(LH_TEST_STR_SOURCES
         ${LH_TEST_SRC_PATH}/lh/core/wstr.cpp
         ${LH_TEST_SRC_PATH}/lh/core/wstr/list.cpp
         ${LH_TEST_SRC_PATH}/lh/core/wstr/view.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/str/format/float.cpp
 )
-set(LH_TEST_STR_FPU_SOURCES ${LH_TEST_SRC_PATH}/lh/core/str/format/float.cpp)
-if (LH_LIBRARY_OPTION_MATH_FPU)
-    list(APPEND LH_TEST_STR_SOURCES ${LH_TEST_STR_FPU_SOURCES})
-else ()
-    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_STR_FPU_SOURCES})
-endif ()
 lh_add_test_core(lh_test_str ${LH_TEST_STR_SOURCES})
 
 lh_add_test_core(lh_test_time

@@ -7,8 +7,6 @@
  * `second - first + 1` (::lh_interval_closed_get_size). An empty slice has both
  * bounds ::lh_null. Taking or dropping elements makes a new slice over the same
  * data; nothing is ever copied.
- *
- * Requires ::LH_LIBRARY_OPTION_MATH_FPU.
  */
 
 #ifndef LH_MATH_SLICE_H

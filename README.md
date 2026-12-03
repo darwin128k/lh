@@ -10,9 +10,9 @@ A lightweight C utility library (headers + a small static library) with portable
 
 lh is written in C11 and builds as one static library from CMake. Beyond the
 core utilities it has an optional OS layer (files, directories, sockets, clock,
-windows). Float math is opt-in
-(`LH_LIBRARY_OPTION_MATH_FLOAT` for the scalar math, `LH_LIBRARY_OPTION_MATH_FPU`
-for the vector geometry on top of it, default `OFF`). The same code targets a
+windows). Float math (the scalar functions, the fractional 2D geometry and
+the 3D vectors) is always in the library, like `float` in the C standard
+library: what a host does not call, the linker drops. The same code targets a
 microcontroller with no OS (STM32F407 + ILI9341), a desktop window (Win32 GDI
 from Windows XP up, X11) and a browser — see [Usage](#usage).
 
@@ -125,8 +125,6 @@ Manual (no-CMake) builds set the same names directly in `config.h` or via `-D`.
 | `LH_LIBRARY_OPTION_THREAD_LOCAL` | `ON` | `LH_ATTRIBUTE_THREAD_LOCAL` uses real TLS in library sources |
 | `LH_LIBRARY_OPTION_OS` | `ON` | Compile the OS layer (files, directories, sockets, clock); `OFF` for freestanding / bare-metal builds |
 | `LH_LIBRARY_OPTION_OS_WERROR` | `ON` on Windows, else `OFF` | OS last-error slot uses `lh_werror_t` / `FormatMessageW` instead of `lh_error_t` / `FormatMessageA` |
-| `LH_LIBRARY_OPTION_MATH_FLOAT` | `OFF` | `ON`: compile the scalar float math (`lh/core/math/float`: `sqrt`, `sin_cos`, `tan`, `exp`, `expm1`, `log`, `tanh`, `pow`, `round`, `finite`) — without libm. Implied by `LH_LIBRARY_OPTION_MATH_FPU` |
-| `LH_LIBRARY_OPTION_MATH_FPU` | `OFF` | `ON`: compile float math (`fpoint` / `fsize` / `frect`, `vec` / `quat` / `mat4`) on `lh_math_fscalar_t`. `OFF`: those are left out |
 | `LH_LIBRARY_OPTION_REAL` | `DOUBLE` | `lh_real_t` for `lh_value_t`: `DOUBLE`, `FLOAT`, or `NONE` (no real kind, no soft-float from values) |
 | `LH_LIBRARY_OPTION_RUNTIME_CHECK_REPORT` | `FULL` | What a failed runtime check reports (`lh_exception_origin_t`): `NONE` (error code only), `LOCATION` (+ file, line, message), `FULL` (+ function and condition text) |
 | `LH_LIBRARY_OPTION_MEMORY_ALLOCATOR_INIT_ALLOCATED` | `ON` | Zero-initialize memory returned by `lh_memory_allocator_alloc` |

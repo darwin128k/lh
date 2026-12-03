@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Float math is always in the library** (breaking; owner, 2026-12-03).
+  The options `LH_LIBRARY_OPTION_MATH_FLOAT` and `LH_LIBRARY_OPTION_MATH_FPU`
+  are removed, with their `config.h` macros and the fallback. Math is the
+  core, the same on every platform, like `float` in the C standard library:
+  the scalar functions (`lh/core/math/float`), the fractional 2D geometry
+  (`fpoint` / `fsize` / `frect`), `slice` / `view` and the 3D vectors
+  (`vec2` / `vec3` / `vec4`, `quat`, `mat4`) are always compiled, and
+  `lh/core/math.h` always includes them. A host that never calls them pays
+  nothing (the linker drops what is not called); a host without an FPU that
+  does gets the compiler's software float. The options came from the deleted
+  UI (they first switched `lh_math_scalar_t` between `int` and `float`).
+  Their tests, and `lh/core/str/format/float`'s, always run.
+
 - **Geometry is two lines of one chain** (breaking; owner, 2026-12-03). Math
   keeps an integer line and a fractional line, each built the same way:
   scalar → point → size (the point type) → rect (origin + size).

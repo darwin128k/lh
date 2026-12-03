@@ -6,8 +6,6 @@
  * the format, ::lh/core/math/float/bits.h): the exponent gives the whole
  * turns of ln(2), and the mantissa -- between one and two -- is answered by a
  * series that converges fast there. Nothing here calls libm.
- *
- * Requires ::LH_LIBRARY_OPTION_MATH_FLOAT.
  */
 
 #ifndef LH_MATH_FLOAT_LOG_H

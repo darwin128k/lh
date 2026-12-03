@@ -42,14 +42,6 @@
 #endif /* LH_LIBRARY_OPTION_OS_WERROR */
 
 /**
- * @def LH_LIBRARY_OPTION_MATH_FPU
- * @brief Float math is compiled and UI geometry uses it. Fallback: off.
- */
-#ifndef LH_LIBRARY_OPTION_MATH_FPU
-#    define LH_LIBRARY_OPTION_MATH_FPU LH_LIBRARY_OPTION_OFF
-#endif /* LH_LIBRARY_OPTION_MATH_FPU */
-
-/**
  * @def LH_LIBRARY_OPTION_RUNTIME_CHECK_REPORT
  * @brief What a failed runtime check reports: 0 none, 1 location, 2 full. Fallback: 2 (full).
  */

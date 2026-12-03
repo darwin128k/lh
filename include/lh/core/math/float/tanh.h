@@ -6,8 +6,6 @@
  * difference of the exponential and one over the sum of the exponential and
  * one, and the difference is taken before the sum, so a small argument keeps
  * its digits.
- *
- * Requires ::LH_LIBRARY_OPTION_MATH_FLOAT.
  */
 
 #ifndef LH_MATH_FLOAT_TANH_H

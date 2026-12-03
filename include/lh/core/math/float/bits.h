@@ -13,8 +13,6 @@
  * ::lh/core/real/bits.h is the same trick for the optional numeric subsystem
  * (::lh_real_t, binary32 or binary64 by option). This one belongs to the
  * float math, which is always binary32.
- *
- * Requires ::LH_LIBRARY_OPTION_MATH_FLOAT.
  */
 
 #ifndef LH_MATH_FLOAT_BITS_H

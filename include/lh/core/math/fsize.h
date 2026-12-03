@@ -12,8 +12,6 @@
  * ::lh_math_fsize_to_size narrows to the integer line by cast (truncates
  * toward zero), ::lh_math_size_to_fsize widens the other way; both are the
  * point conversions.
- *
- * Built only when ::LH_LIBRARY_OPTION_MATH_FPU is ON.
  */
 
 #ifndef LH_MATH_FSIZE_H

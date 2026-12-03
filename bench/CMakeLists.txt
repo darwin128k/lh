@@ -90,14 +90,11 @@ if (LH_LIBRARY_OPTION_COMPRESS)
     list(APPEND LH_BENCH_SOURCES ${LH_BENCH_SRC_PATH}/lh/core/compress/deflate.cpp)
 endif ()
 
-# Float math (vec/quat/mat4) is only in the library when MATH_FPU is ON.
-if (LH_LIBRARY_OPTION_MATH_FPU)
-    list(APPEND LH_BENCH_SOURCES
-            ${LH_BENCH_SRC_PATH}/lh/core/math/vec3.cpp
-            ${LH_BENCH_SRC_PATH}/lh/core/math/mat4.cpp
-            ${LH_BENCH_SRC_PATH}/lh/core/math/quat.cpp
-    )
-endif ()
+list(APPEND LH_BENCH_SOURCES
+        ${LH_BENCH_SRC_PATH}/lh/core/math/vec3.cpp
+        ${LH_BENCH_SRC_PATH}/lh/core/math/mat4.cpp
+        ${LH_BENCH_SRC_PATH}/lh/core/math/quat.cpp
+)
 
 if (LH_LIBRARY_OPTION_OS)
     # Clocks, files, a directory listing and loopback sockets: system calls through lh.

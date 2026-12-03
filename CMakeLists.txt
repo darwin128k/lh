@@ -572,57 +572,48 @@ if (LH_LIBRARY_OPTION_JS)
     )
 endif ()
 
-# The scalar float math (lh/core/math/float) is its own option: the square root,
-# the trigonometry and the transcendentals a host computes with, without the
-# vector geometry the FPU option carries. OFF leaves it out of the library.
-if (LH_LIBRARY_OPTION_MATH_FLOAT)
-    list(APPEND LH_LIB_SOURCES
-            ${LH_LIB_SRC_PATH}/core/math/float/bits.c
-            ${LH_LIB_SRC_PATH}/core/math/float/exp.c
-            ${LH_LIB_SRC_PATH}/core/math/float/expm1.c
-            ${LH_LIB_SRC_PATH}/core/math/float/finite.c
-            ${LH_LIB_SRC_PATH}/core/math/float/log.c
-            ${LH_LIB_SRC_PATH}/core/math/float/pow.c
-            ${LH_LIB_SRC_PATH}/core/math/float/round.c
-            ${LH_LIB_SRC_PATH}/core/math/float/sin_cos.c
-            ${LH_LIB_SRC_PATH}/core/math/float/sqrt.c
-            ${LH_LIB_SRC_PATH}/core/math/float/tan.c
-            ${LH_LIB_SRC_PATH}/core/math/float/tanh.c
-    )
-    # Square roots go through __builtin_sqrtf (src/lh/core/math/float/sqrt.c). Without
-    # -fno-math-errno GCC/Clang keep a call to libm's sqrtf next to the CPU
-    # instruction, only to set errno on negative input: a dependency a
-    # freestanding build cannot satisfy, for a value lh never reads. The flag is
-    # a property of these sources only -- never of the target's PUBLIC/INTERFACE
-    # options -- so code that includes lh/core/math/float/*.h builds with its own flags;
-    # vec*.c call lh_math_float_sqrt and no longer need it.
-    if (CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang")
-        set_source_files_properties(
-                ${LH_LIB_SRC_PATH}/core/math/float/sqrt.c
-                ${LH_LIB_SRC_PATH}/core/math/float/sin_cos.c
-                ${LH_LIB_SRC_PATH}/core/math/float/round.c
-                PROPERTIES COMPILE_OPTIONS -fno-math-errno
-        )
-    endif ()
-endif ()
+# The float math is always in the library, as `float` is in the C standard
+# library: the scalar functions (lh/core/math/float), the fractional 2D geometry
+# and the 3D vectors. A host that never calls them pays nothing -- the linker
+# drops what is not called -- and a host without an FPU that does gets the
+# compiler's software float.
+list(APPEND LH_LIB_SOURCES
+        ${LH_LIB_SRC_PATH}/core/math/float/bits.c
+        ${LH_LIB_SRC_PATH}/core/math/float/exp.c
+        ${LH_LIB_SRC_PATH}/core/math/float/expm1.c
+        ${LH_LIB_SRC_PATH}/core/math/float/finite.c
+        ${LH_LIB_SRC_PATH}/core/math/float/log.c
+        ${LH_LIB_SRC_PATH}/core/math/float/pow.c
+        ${LH_LIB_SRC_PATH}/core/math/float/round.c
+        ${LH_LIB_SRC_PATH}/core/math/float/sin_cos.c
+        ${LH_LIB_SRC_PATH}/core/math/float/sqrt.c
+        ${LH_LIB_SRC_PATH}/core/math/float/tan.c
+        ${LH_LIB_SRC_PATH}/core/math/float/tanh.c
+        ${LH_LIB_SRC_PATH}/core/math/slice.c
+        ${LH_LIB_SRC_PATH}/core/math/view.c
+        ${LH_LIB_SRC_PATH}/core/math/fpoint.c
+        ${LH_LIB_SRC_PATH}/core/math/fsize.c
+        ${LH_LIB_SRC_PATH}/core/math/frect.c
+        ${LH_LIB_SRC_PATH}/core/math/vec2.c
+        ${LH_LIB_SRC_PATH}/core/math/vec3.c
+        ${LH_LIB_SRC_PATH}/core/math/vec4.c
+        ${LH_LIB_SRC_PATH}/core/math/quat.c
+        ${LH_LIB_SRC_PATH}/core/math/mat4.c
+)
 
-# Float math (vec, quat, mat4) is the FPU. OFF leaves it out of the library.
-#
-# The vector geometry calls the scalar float math (vec* and quat use
-# lh_math_float_sqrt), so the FPU option implies LH_LIBRARY_OPTION_MATH_FLOAT
-# (cmake/library_options.cmake).
-if (LH_LIBRARY_OPTION_MATH_FPU)
-    list(APPEND LH_LIB_SOURCES
-            ${LH_LIB_SRC_PATH}/core/math/slice.c
-            ${LH_LIB_SRC_PATH}/core/math/view.c
-            ${LH_LIB_SRC_PATH}/core/math/fpoint.c
-            ${LH_LIB_SRC_PATH}/core/math/fsize.c
-            ${LH_LIB_SRC_PATH}/core/math/frect.c
-            ${LH_LIB_SRC_PATH}/core/math/vec2.c
-            ${LH_LIB_SRC_PATH}/core/math/vec3.c
-            ${LH_LIB_SRC_PATH}/core/math/vec4.c
-            ${LH_LIB_SRC_PATH}/core/math/quat.c
-            ${LH_LIB_SRC_PATH}/core/math/mat4.c
+# Square roots go through __builtin_sqrtf (src/lh/core/math/float/sqrt.c). Without
+# -fno-math-errno GCC/Clang keep a call to libm's sqrtf next to the CPU
+# instruction, only to set errno on negative input: a dependency a
+# freestanding build cannot satisfy, for a value lh never reads. The flag is
+# a property of these sources only -- never of the target's PUBLIC/INTERFACE
+# options -- so code that includes lh/core/math/float/*.h builds with its own flags;
+# vec*.c call lh_math_float_sqrt and no longer need it.
+if (CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang")
+    set_source_files_properties(
+            ${LH_LIB_SRC_PATH}/core/math/float/sqrt.c
+            ${LH_LIB_SRC_PATH}/core/math/float/sin_cos.c
+            ${LH_LIB_SRC_PATH}/core/math/float/round.c
+            PROPERTIES COMPILE_OPTIONS -fno-math-errno
     )
 endif ()
 

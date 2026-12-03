@@ -12,9 +12,10 @@
  *   (empty / contains-point / intersects / equal), and combine
  *   (offset, inset, intersection, union).
  * - **Float geometry / 3D** (`fpoint`, `fsize`, `frect`, `vec` / `quat` /
- *   `mat4`) use ::lh_math_fscalar_t (`float`) and are built when
- *   ::LH_LIBRARY_OPTION_MATH_FPU is ON. A renderer picks which scalar (and
- *   which geometry) it draws with.
+ *   `mat4`) use ::lh_math_fscalar_t (`float`). They are always in the
+ *   library, like `float` in the C standard library: a host without an FPU
+ *   that never calls them pays nothing, and one that does gets the
+ *   compiler's software float.
  *
  * Requires nothing from `lh/os`. Safe in STM/embedded.
  *
@@ -25,21 +26,9 @@
 #ifndef LH_MATH_H
 #define LH_MATH_H
 
-#include <lh/config.h>
-
-#include <lh/core/math/rect.h>
-#if LH_LIBRARY_OPTION_MATH_FPU
-#    include <lh/core/math/fscalar.h>
-#    include <lh/core/math/fpoint.h>
-#    include <lh/core/math/fsize.h>
-#    include <lh/core/math/frect.h>
-#    include <lh/core/math/mat4.h>
-#    include <lh/core/math/pi.h>
-#    include <lh/core/math/quat.h>
-#    include <lh/core/math/vec2.h>
-#    include <lh/core/math/vec3.h>
-#    include <lh/core/math/vec4.h>
-#endif
+#include <lh/core/math/frect.h>
+#include <lh/core/math/mat4.h>
+#include <lh/core/math/pi.h>
 
 #include <lh/core/math/floor.h>
 #include <lh/core/math/isqrt.h>

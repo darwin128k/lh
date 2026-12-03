@@ -6,8 +6,6 @@
  * cancels the leading digit. This brick keeps it, so a caller that works with
  * the difference (a growth rate, a decay factor) gets the digits of @p x and
  * not the digits of the rounding.
- *
- * Requires ::LH_LIBRARY_OPTION_MATH_FLOAT.
  */
 
 #ifndef LH_MATH_FLOAT_EXPM1_H

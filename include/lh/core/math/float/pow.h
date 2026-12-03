@@ -6,8 +6,6 @@
  * digits of the base; a fractional one goes through ::lh_math_float_log and
  * ::lh_math_float_exp. A negative base with a fractional exponent has no
  * answer, and the brick says so with a NaN.
- *
- * Requires ::LH_LIBRARY_OPTION_MATH_FLOAT.
  */
 
 #ifndef LH_MATH_FLOAT_POW_H
