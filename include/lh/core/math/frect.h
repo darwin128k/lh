@@ -242,6 +242,58 @@ lh_void
 lh_math_frect_inset(const lh_math_frect_t *self, lh_math_fscalar_t dx, lh_math_fscalar_t dy,
                     lh_math_frect_t *out);
 
+/* -- Components ------------------------------------------------------------ */
+
+/** @brief The left edge of @p self: the x of its origin. @param self Not ::lh_null. */
+lh_math_fscalar_t
+lh_math_frect_get_x(const lh_math_frect_t *self);
+
+/** @brief The top edge of @p self: the y of its origin. @param self Not ::lh_null. */
+lh_math_fscalar_t
+lh_math_frect_get_y(const lh_math_frect_t *self);
+
+/** @brief The width of @p self: the width of its size. @param self Not ::lh_null. */
+lh_math_fscalar_t
+lh_math_frect_get_width(const lh_math_frect_t *self);
+
+/** @brief The height of @p self: the height of its size. @param self Not ::lh_null. */
+lh_math_fscalar_t
+lh_math_frect_get_height(const lh_math_frect_t *self);
+
+/** @brief Move the left edge of @p self to @p x, its size unchanged. @param self Not ::lh_null. */
+lh_void
+lh_math_frect_set_x(lh_math_frect_t *self, lh_math_fscalar_t x);
+
+/** @brief Move the top edge of @p self to @p y, its size unchanged. @param self Not ::lh_null. */
+lh_void
+lh_math_frect_set_y(lh_math_frect_t *self, lh_math_fscalar_t y);
+
+/** @brief Make @p self @p width wide, its origin unchanged. @param self Not ::lh_null. */
+lh_void
+lh_math_frect_set_width(lh_math_frect_t *self, lh_math_fscalar_t width);
+
+/** @brief Make @p self @p height high, its origin unchanged. @param self Not ::lh_null. */
+lh_void
+lh_math_frect_set_height(lh_math_frect_t *self, lh_math_fscalar_t height);
+
+/**
+ * @brief Build a `::lh_math_frect_t` from min/max scalars (Win32-style:
+ *        left, top, right, bottom — right/bottom are exclusive).
+ */
+lh_void
+lh_math_frect_from_min_max(lh_math_fscalar_t x_min, lh_math_fscalar_t y_min, lh_math_fscalar_t x_max,
+                          lh_math_fscalar_t y_max, lh_math_frect_t *out);
+
+/**
+ * @brief The intersection of @p a and @p b into @p out (::lh_math_frect_intersection),
+ *        and whether it holds anything.
+ * @return ::lh_bool_false when they do not overlap (@p out is then empty);
+ *         ::lh_bool_true otherwise.
+ */
+lh_bool_t
+lh_math_frect_try_get_intersection(const lh_math_frect_t *a, const lh_math_frect_t *b,
+                                  lh_math_frect_t *out);
+
 LH_COMPILER_EXTERN_C_END
 
 #endif /* LH_MATH_FRECT_H */

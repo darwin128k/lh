@@ -17,9 +17,9 @@ const lh_float_t k_eps = 1e-5f;
 void
 expect_vec3_near(lh_math_vec3_t v, lh_float_t x, lh_float_t y, lh_float_t z)
 {
-    EXPECT_NEAR(v.x, x, k_eps);
-    EXPECT_NEAR(v.y, y, k_eps);
-    EXPECT_NEAR(v.z, z, k_eps);
+    EXPECT_NEAR(lh_math_vec3_get_x(&v), x, k_eps);
+    EXPECT_NEAR(lh_math_vec3_get_y(&v), y, k_eps);
+    EXPECT_NEAR(lh_math_vec3_get_z(&v), z, k_eps);
 }
 
 TEST(quat, layout_is_xyzw)
@@ -31,11 +31,11 @@ TEST(quat, layout_is_xyzw)
 TEST(quat, to_and_from_vec4_keep_the_numbers)
 {
     const lh_math_vec4_t v = lh_test::out(lh_math_quat_to_vec4, ([&]() { lh_math_quat_t _v; lh_math_quat_init(lh_addr_of(_v), 1, 2, 3, 4); return _v; })());
-    EXPECT_FLOAT_EQ(v.x, 1.0f);
-    EXPECT_FLOAT_EQ(v.w, 4.0f);
+    EXPECT_FLOAT_EQ(lh_math_vec4_get_x(&v), 1.0f);
+    EXPECT_FLOAT_EQ(lh_math_vec4_get_w(&v), 4.0f);
     const lh_math_quat_t q = lh_test::out(lh_math_quat_from_vec4, v);
-    EXPECT_FLOAT_EQ(q.y, 2.0f);
-    EXPECT_FLOAT_EQ(q.z, 3.0f);
+    EXPECT_FLOAT_EQ(lh_math_quat_get_y(&q), 2.0f);
+    EXPECT_FLOAT_EQ(lh_math_quat_get_z(&q), 3.0f);
 }
 
 TEST(quat, identity_rotates_nothing)
@@ -65,8 +65,8 @@ TEST(quat, from_axis_angle_matches_libm_over_many_turns)
     {
         const lh_float_t angle = static_cast<lh_float_t>(i) * 0.05f;
         const lh_math_quat_t q = lh_test::out(lh_math_quat_from_axis_angle, ([&]() { lh_math_vec3_t _v; lh_math_vec3_init(lh_addr_of(_v), 0, 0, 1); return _v; })(), angle);
-        ASSERT_NEAR(q.z, std::sin(angle * 0.5f), 2e-6f) << "angle " << angle;
-        ASSERT_NEAR(q.w, std::cos(angle * 0.5f), 2e-6f) << "angle " << angle;
+        ASSERT_NEAR(lh_math_quat_get_z(&q), std::sin(angle * 0.5f), 2e-6f) << "angle " << angle;
+        ASSERT_NEAR(lh_math_quat_get_w(&q), std::cos(angle * 0.5f), 2e-6f) << "angle " << angle;
     }
 }
 
@@ -79,7 +79,7 @@ TEST(quat, mul_composes_right_to_left)
     lh_math_vec3_init(lh_addr_of(v), 0.3f, -1.2f, 2.0f);
     const lh_math_vec3_t step = lh_test::out(lh_math_quat_rotate, a, lh_test::out(lh_math_quat_rotate, b, v));
     const lh_math_vec3_t both = lh_test::out(lh_math_quat_rotate, lh_test::out(lh_math_quat_mul, a, b), v);
-    expect_vec3_near(both, step.x, step.y, step.z);
+    expect_vec3_near(both, lh_math_vec3_get_x(&step), lh_math_vec3_get_y(&step), lh_math_vec3_get_z(&step));
 }
 
 TEST(quat, conjugate_undoes_rotation)
@@ -94,10 +94,10 @@ TEST(quat, conjugate_undoes_rotation)
 TEST(quat, normalize)
 {
     const lh_math_quat_t q = lh_test::out(lh_math_quat_normalize, ([&]() { lh_math_quat_t _v; lh_math_quat_init(lh_addr_of(_v), 0, 0, 3, 4); return _v; })());
-    EXPECT_FLOAT_EQ(q.z, 0.6f);
-    EXPECT_FLOAT_EQ(q.w, 0.8f);
+    EXPECT_FLOAT_EQ(lh_math_quat_get_z(&q), 0.6f);
+    EXPECT_FLOAT_EQ(lh_math_quat_get_w(&q), 0.8f);
     const lh_math_quat_t zero = lh_test::out(lh_math_quat_normalize, ([&]() { lh_math_quat_t _v; lh_math_quat_init(lh_addr_of(_v), 0, 0, 0, 0); return _v; })());
-    EXPECT_FLOAT_EQ(zero.w, 0.0f);
+    EXPECT_FLOAT_EQ(lh_math_quat_get_w(&zero), 0.0f);
 }
 
 TEST(quat, nlerp_ends_and_short_way)
@@ -114,7 +114,7 @@ TEST(quat, nlerp_ends_and_short_way)
     // same rotation and must not send the path the long way round).
     lh_math_quat_t neg_b;
 
-    lh_math_quat_init(lh_addr_of(neg_b), -b.x, -b.y, -b.z, -b.w);
+    lh_math_quat_init(lh_addr_of(neg_b), -lh_math_quat_get_x(&b), -lh_math_quat_get_y(&b), -lh_math_quat_get_z(&b), -lh_math_quat_get_w(&b));
     const lh_float_t h = std::sqrt(0.5f);
     expect_vec3_near(lh_test::out(lh_math_quat_rotate, lh_test::out(lh_math_quat_nlerp, a, b, 0.5f), ([&]() { lh_math_vec3_t _v; lh_math_vec3_init(lh_addr_of(_v), 1, 0, 0); return _v; })()), h, h, 0);
     expect_vec3_near(lh_test::out(lh_math_quat_rotate, lh_test::out(lh_math_quat_nlerp, a, neg_b, 0.5f), ([&]() { lh_math_vec3_t _v; lh_math_vec3_init(lh_addr_of(_v), 1, 0, 0); return _v; })()), h, h, 0);
@@ -124,10 +124,10 @@ TEST(math_quat_initializer, fills_components_in_order)
 {
     const lh_math_quat_t value = lh_math_quat_initializer(1.0f, 2.0f, 3.0f, 4.0f);
 
-    EXPECT_FLOAT_EQ(value.x, 1.0f);
-    EXPECT_FLOAT_EQ(value.y, 2.0f);
-    EXPECT_FLOAT_EQ(value.z, 3.0f);
-    EXPECT_FLOAT_EQ(value.w, 4.0f);
+    EXPECT_FLOAT_EQ(lh_math_quat_get_x(&value), 1.0f);
+    EXPECT_FLOAT_EQ(lh_math_quat_get_y(&value), 2.0f);
+    EXPECT_FLOAT_EQ(lh_math_quat_get_z(&value), 3.0f);
+    EXPECT_FLOAT_EQ(lh_math_quat_get_w(&value), 4.0f);
 }
 
 } // namespace

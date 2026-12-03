@@ -4,6 +4,7 @@
 #include <lh/core/util/addr.h>
 #include <lh/test/out.h>
 #include <lh/core/math/mat4/initializer.h>
+#include <lh/core/math/vec4/initializer.h>
 
 #include <cstddef>
 
@@ -16,9 +17,9 @@ const lh_float_t k_eps = 1e-5f;
 void
 expect_vec3_near(lh_math_vec3_t v, lh_float_t x, lh_float_t y, lh_float_t z)
 {
-    EXPECT_NEAR(v.x, x, k_eps);
-    EXPECT_NEAR(v.y, y, k_eps);
-    EXPECT_NEAR(v.z, z, k_eps);
+    EXPECT_NEAR(lh_math_vec3_get_x(&v), x, k_eps);
+    EXPECT_NEAR(lh_math_vec3_get_y(&v), y, k_eps);
+    EXPECT_NEAR(lh_math_vec3_get_z(&v), z, k_eps);
 }
 
 TEST(mat4, layout_is_sixteen_floats_column_major)
@@ -26,7 +27,7 @@ TEST(mat4, layout_is_sixteen_floats_column_major)
     EXPECT_EQ(sizeof(lh_math_mat4_t), 16 * sizeof(float));
     const lh_math_mat4_t m = lh_test::out(lh_math_mat4_from_translation, ([&]() { lh_math_vec3_t _v; lh_math_vec3_init(lh_addr_of(_v), 7, 8, 9); return _v; })());
     // OpenGL's layout: the translation sits in elements 12, 13, 14.
-    const float *f = &m.columns[0].x;
+    const float *f = reinterpret_cast<const float *>(&m);
     EXPECT_FLOAT_EQ(f[12], 7.0f);
     EXPECT_FLOAT_EQ(f[13], 8.0f);
     EXPECT_FLOAT_EQ(f[14], 9.0f);
@@ -55,7 +56,7 @@ TEST(mat4, from_quat_matches_quat_rotate)
 
     lh_math_vec3_init(lh_addr_of(v), 0.4f, -2, 5);
     const lh_math_vec3_t expected = lh_test::out(lh_math_quat_rotate, q, v);
-    expect_vec3_near(lh_test::out(lh_math_mat4_transform_dir, m, v), expected.x, expected.y, expected.z);
+    expect_vec3_near(lh_test::out(lh_math_mat4_transform_dir, m, v), lh_math_vec3_get_x(&expected), lh_math_vec3_get_y(&expected), lh_math_vec3_get_z(&expected));
 }
 
 TEST(mat4, mul_applies_right_operand_first)
@@ -83,9 +84,12 @@ TEST(mat4, transpose)
         lh_test::out(lh_math_mat4_from_columns, ([&]() { lh_math_vec4_t _v; lh_math_vec4_init(lh_addr_of(_v), 1, 2, 3, 4); return _v; })(), ([&]() { lh_math_vec4_t _v; lh_math_vec4_init(lh_addr_of(_v), 5, 6, 7, 8); return _v; })(),
                              ([&]() { lh_math_vec4_t _v; lh_math_vec4_init(lh_addr_of(_v), 9, 10, 11, 12); return _v; })(), ([&]() { lh_math_vec4_t _v; lh_math_vec4_init(lh_addr_of(_v), 13, 14, 15, 16); return _v; })());
     const lh_math_mat4_t t = lh_test::out(lh_math_mat4_transpose, m);
-    EXPECT_FLOAT_EQ(t.columns[0].y, 5.0f);
-    EXPECT_FLOAT_EQ(t.columns[3].x, 4.0f);
-    EXPECT_FLOAT_EQ(t.columns[2].w, 15.0f);
+    const lh_math_vec4_t c0 = lh_test::out(lh_math_mat4_get_column, &t, 0U);
+    const lh_math_vec4_t c2 = lh_test::out(lh_math_mat4_get_column, &t, 2U);
+    const lh_math_vec4_t c3 = lh_test::out(lh_math_mat4_get_column, &t, 3U);
+    EXPECT_FLOAT_EQ(lh_math_vec4_get_y(&c0), 5.0f);
+    EXPECT_FLOAT_EQ(lh_math_vec4_get_x(&c3), 4.0f);
+    EXPECT_FLOAT_EQ(lh_math_vec4_get_w(&c2), 15.0f);
     EXPECT_TRUE(lh_math_mat4_near(lh_test::out(lh_math_mat4_transpose, t), m, 0.0f));
 }
 
@@ -123,11 +127,12 @@ TEST(mat4, singular_matrix_has_no_inverse)
 
 TEST(mat4_initializer, takes_one_column_per_argument)
 {
-    const lh_math_mat4_t m = lh_math_mat4_initializer(lh_initializer(1.0f, 2.0f, 3.0f, 4.0f),
-                                                      lh_initializer(5.0f, 6.0f, 7.0f, 8.0f),
-                                                      lh_initializer(9.0f, 10.0f, 11.0f, 12.0f),
-                                                      lh_initializer(13.0f, 14.0f, 15.0f, 16.0f));
-    const float *f = &m.columns[0].x;
+    const lh_math_mat4_t m =
+        lh_math_mat4_initializer(lh_math_vec4_initializer(1.0f, 2.0f, 3.0f, 4.0f),
+                                 lh_math_vec4_initializer(5.0f, 6.0f, 7.0f, 8.0f),
+                                 lh_math_vec4_initializer(9.0f, 10.0f, 11.0f, 12.0f),
+                                 lh_math_vec4_initializer(13.0f, 14.0f, 15.0f, 16.0f));
+    const float *f = reinterpret_cast<const float *>(&m);
 
     for (unsigned i = 0; i < 16; ++i)
     {

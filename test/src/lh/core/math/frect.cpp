@@ -95,6 +95,41 @@ TEST(math_frect, roundtrip_through_rect)
     EXPECT_EQ(lh_math_size_get_height(lh_math_rect_get_size(lh_addr_of(back))), 9);
 }
 
+TEST(math_frect, has_the_whole_rect_api_from_the_same_body)
+{
+    lh_math_frect_t r;
+    lh_math_frect_init(lh_addr_of(r), 1.5f, 2.5f, 4.0f, 3.0f);
+
+    EXPECT_FLOAT_EQ(lh_math_frect_get_x(lh_addr_of(r)), 1.5f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_y(lh_addr_of(r)), 2.5f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_width(lh_addr_of(r)), 4.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_height(lh_addr_of(r)), 3.0f);
+
+    lh_math_frect_set_x(lh_addr_of(r), 0.5f);
+    lh_math_frect_set_y(lh_addr_of(r), 0.25f);
+    lh_math_frect_set_width(lh_addr_of(r), 2.0f);
+    lh_math_frect_set_height(lh_addr_of(r), 1.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_x(lh_addr_of(r)), 0.5f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_y(lh_addr_of(r)), 0.25f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_width(lh_addr_of(r)), 2.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_height(lh_addr_of(r)), 1.0f);
+
+    const lh_math_frect_t span = lh_test::out(lh_math_frect_from_min_max, 1.0f, 0.0f, 4.5f, 3.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_width(lh_addr_of(span)), 3.5f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_height(lh_addr_of(span)), 3.0f);
+
+    lh_math_frect_t overlap;
+    EXPECT_TRUE(lh_math_frect_try_get_intersection(lh_addr_of(r), lh_addr_of(span),
+                                                   lh_addr_of(overlap)));
+    EXPECT_FLOAT_EQ(lh_math_frect_get_x(lh_addr_of(overlap)), 1.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_width(lh_addr_of(overlap)), 1.5f);
+
+    lh_math_frect_t apart;
+    lh_math_frect_init(lh_addr_of(apart), 10.0f, 10.0f, 1.0f, 1.0f);
+    EXPECT_FALSE(lh_math_frect_try_get_intersection(lh_addr_of(r), lh_addr_of(apart),
+                                                    lh_addr_of(overlap)));
+}
+
 TEST(math_frect, to_rect_truncates_toward_zero)
 {
     lh_math_frect_t r;

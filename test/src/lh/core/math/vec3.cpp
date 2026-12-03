@@ -17,18 +17,44 @@ const lh_float_t k_eps = 1e-6f;
 void
 expect_vec3(lh_math_vec3_t v, lh_float_t x, lh_float_t y, lh_float_t z)
 {
-    EXPECT_FLOAT_EQ(v.x, x);
-    EXPECT_FLOAT_EQ(v.y, y);
-    EXPECT_FLOAT_EQ(v.z, z);
+    EXPECT_FLOAT_EQ(lh_math_vec3_get_x(&v), x);
+    EXPECT_FLOAT_EQ(lh_math_vec3_get_y(&v), y);
+    EXPECT_FLOAT_EQ(lh_math_vec3_get_z(&v), z);
 }
 
 TEST(vec3, layout_is_three_consecutive_floats)
 {
     // Same layout as float[3] (GoldSrc's vec3_t), so game data can be read in place.
     EXPECT_EQ(sizeof(lh_math_vec3_t), 3 * sizeof(float));
-    EXPECT_EQ(offsetof(lh_math_vec3_t, x), 0 * sizeof(float));
-    EXPECT_EQ(offsetof(lh_math_vec3_t, y), 1 * sizeof(float));
+    EXPECT_EQ(offsetof(lh_math_vec3_t, xy), 0 * sizeof(float));
     EXPECT_EQ(offsetof(lh_math_vec3_t, z), 2 * sizeof(float));
+
+    lh_math_vec3_t v;
+    lh_math_vec3_init(lh_addr_of(v), 1.0f, 2.0f, 3.0f);
+    const float *f = reinterpret_cast<const float *>(&v);
+    EXPECT_FLOAT_EQ(f[0], 1.0f);
+    EXPECT_FLOAT_EQ(f[1], 2.0f);
+    EXPECT_FLOAT_EQ(f[2], 3.0f);
+}
+
+TEST(vec3, is_a_vec2_and_a_z)
+{
+    lh_math_vec3_t v;
+    lh_math_vec3_init(lh_addr_of(v), 1.0f, 2.0f, 3.0f);
+
+    const lh_math_vec2_t *xy = lh_math_vec3_get_xy(lh_addr_of(v));
+    EXPECT_FLOAT_EQ(lh_math_vec2_get_x(xy), 1.0f);
+    EXPECT_FLOAT_EQ(lh_math_vec2_get_y(xy), 2.0f);
+
+    lh_math_vec2_set_x(lh_math_vec3_get_xy_mut(lh_addr_of(v)), 5.0f);
+    EXPECT_FLOAT_EQ(lh_math_vec3_get_x(lh_addr_of(v)), 5.0f);
+
+    lh_math_vec2_t other;
+    lh_math_vec2_init(lh_addr_of(other), -1.0f, -2.0f);
+    lh_math_vec3_set_xy(lh_addr_of(v), other);
+    EXPECT_FLOAT_EQ(lh_math_vec3_get_x(lh_addr_of(v)), -1.0f);
+    EXPECT_FLOAT_EQ(lh_math_vec3_get_y(lh_addr_of(v)), -2.0f);
+    EXPECT_FLOAT_EQ(lh_math_vec3_get_z(lh_addr_of(v)), 3.0f);
 }
 
 TEST(vec3, make_add_sub_scale_neg)
@@ -192,8 +218,8 @@ TEST(vec3, vec3_to_vec2_drops_z)
 
     lh_math_vec3_init(lh_addr_of(a), 3.5f, -7.25f, 99.0f);
     const lh_math_vec2_t b = lh_test::out(lh_math_vec3_to_vec2, a);
-    EXPECT_FLOAT_EQ(b.x, 3.5f);
-    EXPECT_FLOAT_EQ(b.y, -7.25f);
+    EXPECT_FLOAT_EQ(lh_math_vec2_get_x(&b), 3.5f);
+    EXPECT_FLOAT_EQ(lh_math_vec2_get_y(&b), -7.25f);
 }
 
 TEST(vec3, vec2_round_trip_through_vec3_keeps_xy)
@@ -202,8 +228,8 @@ TEST(vec3, vec2_round_trip_through_vec3_keeps_xy)
 
     lh_math_vec2_init(lh_addr_of(a), 3.5f, -7.25f);
     const lh_math_vec2_t b = lh_test::out(lh_math_vec3_to_vec2, lh_test::out(lh_math_vec2_to_vec3_z0, a));
-    EXPECT_FLOAT_EQ(b.x, a.x);
-    EXPECT_FLOAT_EQ(b.y, a.y);
+    EXPECT_FLOAT_EQ(lh_math_vec2_get_x(&b), lh_math_vec2_get_x(&a));
+    EXPECT_FLOAT_EQ(lh_math_vec2_get_y(&b), lh_math_vec2_get_y(&a));
 }
 
 TEST(vec3, view_of_reads_the_components_in_order)
@@ -223,9 +249,9 @@ TEST(math_vec3_initializer, fills_components_in_order)
 {
     const lh_math_vec3_t value = lh_math_vec3_initializer(1.0f, 2.0f, 3.0f);
 
-    EXPECT_FLOAT_EQ(value.x, 1.0f);
-    EXPECT_FLOAT_EQ(value.y, 2.0f);
-    EXPECT_FLOAT_EQ(value.z, 3.0f);
+    EXPECT_FLOAT_EQ(lh_math_vec3_get_x(&value), 1.0f);
+    EXPECT_FLOAT_EQ(lh_math_vec3_get_y(&value), 2.0f);
+    EXPECT_FLOAT_EQ(lh_math_vec3_get_z(&value), 3.0f);
 }
 
 TEST(math_vec3_is_finite, any_nan_or_infinity_makes_it_false)
@@ -248,10 +274,10 @@ TEST(math_vec3_try_normalize, refuses_short_and_non_finite)
     EXPECT_FALSE(lh_math_vec3_try_normalize(lh_math_vec3_initializer(0.0f, 0.0f, 0.0f), 1e-6f, &out));
     EXPECT_FALSE(lh_math_vec3_try_normalize(
         lh_math_vec3_initializer(std::numeric_limits<float>::infinity(), 0.0f, 0.0f), 1e-6f, &out));
-    EXPECT_FLOAT_EQ(out.x, 7.0f); /* untouched on failure */
+    EXPECT_FLOAT_EQ(lh_math_vec3_get_x(&out), 7.0f); /* untouched on failure */
     ASSERT_TRUE(lh_math_vec3_try_normalize(lh_math_vec3_initializer(0.0f, 3.0f, 4.0f), 1e-6f, &out));
-    EXPECT_FLOAT_EQ(out.y, 0.6f);
-    EXPECT_FLOAT_EQ(out.z, 0.8f);
+    EXPECT_FLOAT_EQ(lh_math_vec3_get_y(&out), 0.6f);
+    EXPECT_FLOAT_EQ(lh_math_vec3_get_z(&out), 0.8f);
 }
 
 } // namespace
