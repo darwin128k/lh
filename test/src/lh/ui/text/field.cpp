@@ -5,11 +5,11 @@
 
 TEST(lh_ui_text_field, exposes_accessors_for_its_borrowed_buffer_state)
 {
-    lh_ui_text_field_t field;
-    lh_math_rect_t bounds;
-    char initial_buffer[8];
     char replacement_buffer[6] = "hello";
+    lh_math_rect_t bounds;
     lh_math_rect_init(&bounds, 0, 0, 80, 16);
+    lh_ui_text_field_t field;
+    char initial_buffer[8];
     ASSERT_TRUE(lh_ui_text_field_try_init(&field, &bounds, initial_buffer, sizeof(initial_buffer),
                                           nullptr));
 
@@ -80,10 +80,10 @@ lh_test_ui_text_field_measure(void *, const char *text, lh_u16_t length, lh_u16_
 
 TEST(lh_ui_text_field, edits_utf8_at_scalar_boundaries_without_allocating)
 {
-    lh_ui_text_field_t field;
     lh_math_rect_t bounds;
-    char buffer[8];
     lh_math_rect_init(&bounds, 0, 0, 80, 16);
+    lh_ui_text_field_t field;
+    char buffer[8];
     ASSERT_TRUE(lh_ui_text_field_try_init(&field, &bounds, buffer, sizeof(buffer), nullptr));
 
     ASSERT_TRUE(lh_ui_text_field_try_insert(&field, 'A'));
@@ -95,8 +95,8 @@ TEST(lh_ui_text_field, edits_utf8_at_scalar_boundaries_without_allocating)
     EXPECT_EQ(lh_ui_text_field_get_cursor(&field), 6);
 
     lh_ui_input_t input;
-    lh_ui_scene_t scene;
     lh_ui_input_init(&input);
+    lh_ui_scene_t scene;
     lh_ui_scene_init(&scene, lh_ui_text_field_get_object_mut(&field));
     ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_text_field_get_object_mut(&field)));
     lh_ui_input_set_text_action_v(&input, LH_UI_TEXT_ACTION_LEFT);
@@ -132,10 +132,10 @@ TEST(lh_ui_text_field, edits_utf8_at_scalar_boundaries_without_allocating)
 
 TEST(lh_ui_text_field, rejects_invalid_utf8_and_non_boundary_cursor_positions)
 {
-    lh_ui_text_field_t field;
     lh_math_rect_t bounds;
-    char buffer[12];
     lh_math_rect_init(&bounds, 0, 0, 80, 16);
+    lh_ui_text_field_t field;
+    char buffer[12];
     ASSERT_TRUE(lh_ui_text_field_try_init(&field, &bounds, buffer, sizeof(buffer), nullptr));
     ASSERT_TRUE(lh_ui_text_field_try_set_text(&field, "ok", 2));
 
@@ -155,22 +155,23 @@ TEST(lh_ui_text_field, rejects_invalid_utf8_and_non_boundary_cursor_positions)
 
 TEST(lh_ui_text_field, consumes_horizontal_navigation_before_scene_focus_traversal)
 {
-    lh_ui_text_field_t field;
-    lh_ui_object_t root, sibling;
     lh_math_rect_t bounds;
-    lh_ui_scene_t scene;
-    lh_ui_input_t input;
-    char buffer[8];
     lh_math_rect_init(&bounds, 0, 0, 80, 16);
+    lh_ui_object_t root;
     lh_ui_object_init(&root, &bounds);
+    lh_ui_text_field_t field;
+    char buffer[8];
     ASSERT_TRUE(lh_ui_text_field_try_init(&field, &bounds, buffer, sizeof(buffer), nullptr));
+    lh_ui_object_t sibling;
     lh_ui_object_init(&sibling, &bounds);
     lh_ui_object_set_focusable(&sibling, lh_bool_true);
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_text_field_get_object_mut(&field)));
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, &sibling));
+    lh_ui_scene_t scene;
     lh_ui_scene_init(&scene, &root);
     ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_text_field_get_object_mut(&field)));
     ASSERT_TRUE(lh_ui_text_field_try_insert(&field, 'a'));
+    lh_ui_input_t input;
     lh_ui_input_init(&input);
     lh_ui_input_set_pressed(&input, LH_UI_INPUT_LEFT);
     lh_ui_input_set_held(&input, LH_UI_INPUT_LEFT);
@@ -184,12 +185,12 @@ TEST(lh_ui_text_field, consumes_horizontal_navigation_before_scene_focus_travers
 
 TEST(lh_ui_text_field, receives_text_and_edit_actions_through_the_focused_scene)
 {
-    lh_ui_text_field_t field;
     lh_math_rect_t bounds;
-    lh_ui_scene_t scene;
-    char buffer[8];
     lh_math_rect_init(&bounds, 0, 0, 80, 16);
+    lh_ui_text_field_t field;
+    char buffer[8];
     ASSERT_TRUE(lh_ui_text_field_try_init(&field, &bounds, buffer, sizeof(buffer), nullptr));
+    lh_ui_scene_t scene;
     lh_ui_scene_init(&scene, lh_ui_text_field_get_object_mut(&field));
     ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_text_field_get_object_mut(&field)));
 
@@ -205,23 +206,23 @@ TEST(lh_ui_text_field, receives_text_and_edit_actions_through_the_focused_scene)
 
 TEST(lh_ui_text_field, scrolls_the_visible_utf8_suffix_to_keep_the_caret_in_bounds)
 {
-    lh_ui_text_field_t field;
-    lh_math_rect_t bounds;
-    lh_ui_style_t style;
-    lh_ui_painter_t painter;
     lh_ui_painter_ops_t ops{};
     lh_ui_text_field_paint_probe probe{};
-    char buffer[16];
+    lh_math_rect_t bounds;
     lh_math_rect_init(&bounds, 10, 10, 32, 8);
+    lh_ui_style_t style;
     lh_ui_style_init(&style);
     lh_ui_style_set_text(&style, 0, LH_UI_TEXT_ALIGN_LEFT);
     lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFu, 0x000000FFu);
     lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_FOCUSED, 0xFFFFFFFFu, 0x000000FFu);
+    lh_ui_text_field_t field;
+    char buffer[16];
     ASSERT_TRUE(lh_ui_text_field_try_init(&field, &bounds, buffer, sizeof(buffer), &style));
     ASSERT_TRUE(lh_ui_text_field_try_set_text(&field, "ABCDEFGHIJK", 11));
     ops.fill_rect = lh_test_ui_text_field_fill;
     ops.draw_text = lh_test_ui_text_field_draw;
     ops.measure_text = lh_test_ui_text_field_measure;
+    lh_ui_painter_t painter;
     lh_ui_painter_init(&painter, &ops, &probe);
 
     lh_ui_text_field_paint(lh_ui_text_field_get_object_mut(&field), &painter, &bounds,
@@ -232,4 +233,40 @@ TEST(lh_ui_text_field, scrolls_the_visible_utf8_suffix_to_keep_the_caret_in_boun
     EXPECT_EQ(probe.x[0], 10);
     EXPECT_STREQ(probe.text[1], "_");
     EXPECT_EQ(probe.x[1], 34);
+}
+
+/* The field is a box: its style's border along the edges, the text and the caret
+   inside the border and the padding, and its measured size counting both. */
+TEST(lh_ui_text_field, draws_inside_its_border_and_measures_it)
+{
+    lh_ui_painter_ops_t ops{};
+    lh_ui_text_field_paint_probe probe{};
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 10, 10, 64, 16);
+    lh_ui_style_t style;
+    lh_ui_style_init(&style);
+    lh_ui_style_set_text(&style, 0, LH_UI_TEXT_ALIGN_LEFT);
+    lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFu, 0x000000FFu);
+    lh_ui_style_set_border(&style, 2, 0x808080FFu);
+    lh_ui_style_set_padding(&style, 1, 1, 1, 3);
+    lh_ui_text_field_t field;
+    char buffer[16];
+    ASSERT_TRUE(lh_ui_text_field_try_init(&field, &bounds, buffer, sizeof(buffer), &style));
+    ASSERT_TRUE(lh_ui_text_field_try_set_text(&field, "AB", 2));
+    ops.fill_rect = lh_test_ui_text_field_fill;
+    ops.draw_text = lh_test_ui_text_field_draw;
+    ops.measure_text = lh_test_ui_text_field_measure;
+    lh_ui_painter_t painter;
+    lh_ui_painter_init(&painter, &ops, &probe);
+
+    lh_ui_text_field_paint(lh_ui_text_field_get_object_mut(&field), &painter, &bounds,
+                           lh_bool_false);
+    ASSERT_EQ(probe.draws, 1);
+    EXPECT_STREQ(probe.text[0], "AB");
+    EXPECT_EQ(probe.x[0], 15);
+
+    ASSERT_TRUE(lh_ui_text_field_measure(&field, &painter));
+    /* 16 of text, 2 + 3 and 2 + 1 across; 8 of text, 2 + 1 and 2 + 1 down. */
+    EXPECT_EQ(lh_ui_object_get_preferred_width(lh_ui_text_field_get_object_mut(&field)), 24);
+    EXPECT_EQ(lh_ui_object_get_preferred_height(lh_ui_text_field_get_object_mut(&field)), 14);
 }

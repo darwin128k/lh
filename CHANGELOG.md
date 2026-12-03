@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The text field paints through the box.** Its style's background, border and
+  shadow come from `lh_ui_box_try_paint_object`; the text and the caret lie
+  inside the border and the padding, and `lh_ui_text_field_measure` counts both
+  (`lh_ui_box_get_insets`), as CSS does. A field with no border is the same to
+  the byte (96 frames of texts, widths, padding and focus compared).
+
 - **lh/ui measures with the core's rectangle** (breaking). `lh_ui_rect_t` (four
   16-bit fields, its own intersection and union) is removed; lh/ui uses
   `lh_math_rect_t` -- an origin (`lh_math_point_t`) and a size (`lh_math_size_t`)
