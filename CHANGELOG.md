@@ -59,7 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `lh/core/draw/target/backend.h`: `lh_draw_target_backend_init` fills an
     `lh_draw_backend_t` with the target's `fill_rect`; the machine then plays
     a list into pixels, byte for byte the same on a PC and on the 68000.
-- **`lh/core/draw`: colour converters and bands** (step 6a of
+- **`lh/core/draw`: colour converters and pieces** (step 6a of
   `docs/design/drawing.md`). Nothing in it knows a platform: what a device
   takes is filled in by its backend, outside LH.
   - `lh_draw_backend_begin` / `_fill_rect` / `_end`: call a slot of a table
@@ -74,9 +74,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     primitive on, or drops it; `lh/core/draw/converter/backend.h` makes it a
     backend. The list stays RGBA; a theme is another palette.
   - `lh_draw_rect_round_out`: grow a rectangle to whole cells of a grid.
-  - `lh_draw_bands_try_play` / `_play`: redraw the damage, grown to the grid,
-    one band (one cell high) at a time, each band a whole frame of the
-    machine — a backend that keeps one band needs no copy of the screen.
+  - `lh_draw_pieces_try_play` / `_play`: redraw the damage, grown to a grid
+    of cells, one piece at a time, each piece a whole frame of the machine.
+    The piece size is a parameter: a line (screen width x one cell), a square
+    tile (`64 x 64`, ...) or the whole screen; which is fastest is measured.
+    A backend that keeps one piece needs no copy of the screen.
   - Removed before release: `lh_draw_tiles_*` and `lh/core/draw/tiles/*`
     (4-bit tiles in the Mega Drive's layout) — a platform's format belongs to
     its backend, not to LH.

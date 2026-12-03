@@ -225,7 +225,7 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/draw/palette.c
         ${LH_LIB_SRC_PATH}/core/draw/converter.c
         ${LH_LIB_SRC_PATH}/core/draw/converter/backend.c
-        ${LH_LIB_SRC_PATH}/core/draw/bands.c
+        ${LH_LIB_SRC_PATH}/core/draw/pieces.c
 
         ${LH_LIB_SRC_PATH}/core/version.c
         ${LH_LIB_SRC_PATH}/core/date.c

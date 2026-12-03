@@ -290,9 +290,11 @@ every speed tool is added only with the numbers before and after.
    **6a done 2026-12-03** (portable, `lh/core/draw`): a colour converter
    between the machine and a backend (`lh_draw_converter_t`), the palette as
    one converter (nearest colour; a mostly clear colour is not drawn), and
-   drawing by bands of one grid row (`lh_draw_bands_*`: for 320 pixels of
-   4-bit tiles, 1.25 KB of RAM instead of a screen copy). Decided by the
-   owner: the list stays RGBA, the palette lives in the converter, bands.
+   drawing piece by piece (`lh_draw_pieces_*`): the host sets the grid and
+   the piece size — a line (for 320 pixels of 4-bit tiles, 1.25 KB of RAM
+   instead of a screen copy), a square tile or the whole screen; the bench
+   decides which is fastest. Decided by the owner: the list stays RGBA, the
+   palette lives in the converter, the piece size is a parameter.
    **Nothing of the Mega Drive lives in LH** (owner, 2026-12-03): a first cut
    put the VDP's tile layout into `lh/core/draw`; it was taken out. The tile
    layout, CRAM, VDP and DMA are the Mega Drive backend's, outside LH, filling

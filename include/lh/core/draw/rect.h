@@ -8,7 +8,7 @@
  * the ink of a chunk (lh/core/draw/chunk/header.h) are all stored this way.
  *
  * ::lh_draw_rect_round_out grows a rectangle out to whole cells of a grid:
- * what a player that draws by bands or tiles (lh/core/draw/bands.h) redraws.
+ * what a player that draws piece by piece (lh/core/draw/pieces.h) redraws.
  */
 
 #ifndef LH_DRAW_RECT_H
