@@ -75,15 +75,6 @@
 #endif /* LH_LIBRARY_OPTION_OS_WINDOW */
 
 /**
- * @def LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS
- * @brief Capacity of ::lh_pixel_gradient_t color stops (1..255; changes the struct layout).
- *        Fallback: 2 (CMake default).
- */
-#ifndef LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS
-#    define LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS 2
-#endif /* LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS */
-
-/**
  * @def LH_LIBRARY_OPTION_ARRAY_INITIAL_CAPACITY
  * @brief Capacity ::lh_array_t grows to on its first insertion. Fallback: 1 (CMake default).
  */

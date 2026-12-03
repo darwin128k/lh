@@ -117,18 +117,17 @@ option(LH_LIBRARY_OPTION_MATH_FLOAT
 # -----------------------------------------------------------------------------
 # Option: LH_LIBRARY_OPTION_MATH_FPU
 #
-# Whether the float vector geometry is compiled, and what UI aliases.
+# Whether the float vector geometry is compiled.
 #
 #   ON  — build fpoint/fsize/frect, vec2/vec3/vec4, quat, mat4 on
-#         lh_math_fscalar_t. UI scalar / geometry alias those types.
-#   OFF — those sources are left out. UI scalar / geometry alias
-#         lh_math_scalar_t and lh_math_point_t / size / rect.
+#         lh_math_fscalar_t.
+#   OFF — those sources are left out.
 #
 # ON implies LH_LIBRARY_OPTION_MATH_FLOAT: vec* and quat call
 # lh_math_float_sqrt.
 # -----------------------------------------------------------------------------
 option(LH_LIBRARY_OPTION_MATH_FPU
-        "Compile float math (fpoint/fsize/frect, vec/quat/mat4). UI aliases fscalar when ON, scalar when OFF."
+        "Compile float math (fpoint/fsize/frect, vec/quat/mat4)."
         OFF)
 
 if (LH_LIBRARY_OPTION_MATH_FPU)
@@ -290,41 +289,6 @@ option(LH_LIBRARY_OPTION_WEB
         OFF)
 
 # -----------------------------------------------------------------------------
-# Option: LH_LIBRARY_OPTION_FONT_ROBOTO
-#
-# Roboto Regular at 16 px, 4 bits a pixel, Latin and Cyrillic, baked as the
-# lh_font_t lh_font_roboto (include/lh/core/font/roboto.h): about 11 KB of glyph
-# masks and their tables. Made by scripts/font.py from fonts/Roboto-Regular.ttf
-# (Apache License 2.0, LICENSE.md).
-#
-#   ON  — compile it (default): a program that shows text has a font to start with.
-#   OFF — leave it out: a program with its own fonts, or with no text, does not
-#         carry it.
-# -----------------------------------------------------------------------------
-option(LH_LIBRARY_OPTION_FONT_ROBOTO
-        "Bake Roboto 16 px (Latin, Cyrillic) into lh as lh_font_roboto."
-        ON)
-
-# -----------------------------------------------------------------------------
-# Option: LH_LIBRARY_OPTION_UI
-#
-# The retained user interface of lh/ui (include/lh/ui): objects, the scene, layout,
-# focus, damage, styles, themes and widgets, and the painter contract
-# (lh_ui_painter_t) every frame is drawn through.
-#
-#   ON  — compile it (default).
-#   OFF — leave it out: a program with no interface does not carry it, and a
-#         host that compiles the lh/ui sources itself with its own placement
-#         (nesgfx on the NES, through LH_UI_CODE_* and its MMC3 banks) turns it
-#         off here.
-#
-# It needs no OS and draws nothing on its own: a backend fills the painter.
-# -----------------------------------------------------------------------------
-option(LH_LIBRARY_OPTION_UI
-        "Compile the lh/ui retained interface (objects, scene, layout, widgets, painter contract)."
-        ON)
-
-# -----------------------------------------------------------------------------
 # Option: LH_LIBRARY_OPTION_COMPRESS
 #
 # The deflate / gzip codec of lh/core/compress (include/lh/core/compress/deflate.h,
@@ -358,18 +322,6 @@ option(LH_LIBRARY_OPTION_COMPRESS
 option(LH_LIBRARY_OPTION_JS
         "Compile the lh/core/web/js JavaScript engine (lexer, parser, interpreter)."
         OFF)
-
-# -----------------------------------------------------------------------------
-# LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS
-#
-# Fixed capacity of lh_pixel_gradient_t::stops: raise it to allow more color
-# stops; each extra stop grows the descriptor by one lh_pixel_gradient_stop_t.
-#
-# CMake: -DLH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS=8 or ccmake.
-# Manual build: set in include/lh/config.h or -D on the compiler command line.
-# -----------------------------------------------------------------------------
-set(LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS "2" CACHE STRING
-        "Max color stops in lh_pixel_gradient_t (must be 1..255; default 2).")
 
 # -----------------------------------------------------------------------------
 # LH_LIBRARY_OPTION_ARRAY_INITIAL_CAPACITY

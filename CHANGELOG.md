@@ -7,385 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- **The image view paints through the box**, as CSS styles an `img`: its style's
-  shadow, background and border, and the image inside the border and the padding
-  (a view with no style has no box and draws the image over its bounds, as
-  before). `lh_ui_image_view_measure` counts the box in the preferred size and
-  fails, the size untouched, past 65535. New brick
-  `lh_ui_image_view_get_contain_bounds`: the contained image's rectangle, now
-  from the core's `lh_math_fit_try_rect` — the view had its own copy of that
-  arithmetic, which also divided by zero for an image of no width or height; such
-  an image now fills the content. A view with no style is the same as before for
-  every rectangle and preferred size (7680 cases compared).
+- **Drawing is removed** (breaking; owner, 2026-12-03). lh draws nothing and
+  ships no painter, pixels or fonts; what a window shows will come from a
+  device's own output contract, designed apart. Removed:
+  - `lh/ui` whole (`lh_ui_*`: objects, scene, layout, styles, widgets, the
+    painter contract and the software painter), its tests (`lh_test_ui`), the
+    painter bench and `example/ui_window.c`, with the option
+    `LH_LIBRARY_OPTION_UI` and `LH_BUILD_EXAMPLES`;
+  - `lh/core/pixel` (`lh_pixel_*`: buffer, mask, span, round box, shadow,
+    gradient) and the option `LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS`;
+  - `lh/core/font` (`lh_font_t`, `lh_font_range_t`, the baked
+    `lh_font_roboto`), `fonts/Roboto-Regular.ttf`, `scripts/font.py`,
+    `scripts/font-selftest.py` and the option `LH_LIBRARY_OPTION_FONT_ROBOTO`;
+  - the window's paint: `lh_os_window_set_on_paint` and its `on_paint` slot,
+    `lh_os_window_get_paint_target` / `_get_paint_rect` / `_get_paint_pixels` /
+    `_get_paint_state` and their setters, `lh_os_window_on_native_paint`,
+    `lh_os_window_invalidate` and `_invalidate_rect`;
+  - the backend slots `invalidate`, `invalidate_rect`, `get_paint_region`,
+    `begin_paint`, `end_paint` and `release_paint` of
+    `lh_os_window_backend_t` (required now: `open`, `close`, `now`), and the
+    system backend's fillers of them;
+  - `lh_os_system_window_invalidate` / `_invalidate_rect` /
+    `_get_paint_region` and the system surfaces (`lh/os/system/surface.h`: the
+    Win32 DIB, the X11 image with MIT-SHM, the AppKit image). The Win32 window
+    no longer handles `WM_PAINT`; the X11 window is made on the screen's own
+    visual, without the 32-bit RENDER path and its backing pixmap, and no
+    longer selects `Expose`; libXrender is no longer opened. The X11 round
+    corners stay, cut by SHAPE.
 
-- **`lh_ui_box_get_object_content`**: the content of an object's box at given
-  bounds, or the bounds for an object with no style. The slider and the keyboard
-  each had their own copy; **removed** `lh_ui_slider_get_content` and
-  `lh_ui_keyboard_get_content` in its favour. `lh_ui_box_get_local_content` is
-  built on it.
+  The unreleased `lh/ui`, painter, pixel and Roboto entries that stood here are
+  gone with what they described.
 
-- **The keyboard is a box of keys.** The keyboard paints its own box from its
-  style (`lh_ui_box_try_paint_object`) and lays its keys in the content, inside
-  the border and the padding. Every key is a part with a style of its own, as
-  the slider's track and thumb: `lh_ui_keyboard_get_key_style` / `_set_key_style`
-  / `_change_key_style` (starts empty: no key style, no keys drawn); a key is a
-  box of that style (background, border) with its label centred in its content.
-  New bricks: `lh_ui_keyboard_try_get_key_bounds` (where key *n* sits in the
-  box's content, `lh_ui_box_get_object_content`) and
-  `lh_ui_keyboard_try_find_key` (which key is under a point, from the same
-  cells, so the pointer hits exactly what is drawn). **Changed:** the keyboard's
-  own style no longer colours the keys; put that style on the keys
-  (`lh_ui_keyboard_set_key_style`) and give the keyboard a style for its box —
-  with an empty box style the picture is the same to the byte (540 frames
-  compared). `lh_ui_keyboard_fields` takes the style pointer type; its
-  `selected` field is `selected_index`, as its accessors.
-
-- **The text block paints through the box.** Its style's background, border and
-  shadow come from `lh_ui_box_try_paint_object`; the lines wrap inside the border
-  and the padding, and `lh_ui_text_block_measure` counts both in the height and
-  the baseline (`lh_ui_box_get_insets`). `lh_ui_text_block_paint_lines` lays the
-  lines alone, in the rectangle it is given (it took the bounds and painted the
-  background before). A block with no border is the same to the byte, measured
-  height and baseline included (72 frames compared).
-
-- **The text field paints through the box.** Its style's background, border and
-  shadow come from `lh_ui_box_try_paint_object`; the text and the caret lie
-  inside the border and the padding, and `lh_ui_text_field_measure` counts both
-  (`lh_ui_box_get_insets`), as CSS does. A field with no border is the same to
-  the byte (96 frames of texts, widths, padding and focus compared).
-
-- **lh/ui measures with the core's rectangle** (breaking). `lh_ui_rect_t` (four
-  16-bit fields, its own intersection and union) is removed; lh/ui uses
-  `lh_math_rect_t` -- an origin (`lh_math_point_t`) and a size (`lh_math_size_t`)
-  in `lh_math_scalar_t`, the platform's `int` -- everywhere a rectangle was:
-  objects, styles, the painter contract, the scene, the damage journal. One
-  geometry for all of lh. New in `lh/core/math/rect.h`: `lh_math_rect_get_x`,
-  `_get_y`, `_get_width`, `_get_height` and their `set_` forms (through the origin
-  and the size), and `lh_math_rect_try_get_intersection`, which says whether the
-  intersection holds anything. A box's content no longer stops at the ends of the
-  16-bit range.
-- **A style state with no colours looks normal.** `lh_ui_style_get_colors` gives a
-  state that neither the style nor a parent sets the normal state's colours, as
-  CSS does for a `:hover` or `:active` with no rule: a pressed or hovered widget --
-  a text field clicked into, a button held down -- no longer turns transparent.
-
-- **A window hands its application the pixels to draw into, whatever its backend.**
-  New `lh/core/pixel/buffer.h` (`lh_pixel_buffer_t`): a view of rows of
-  `0xAARRGGBB` pixels, owning nothing. The window contract
-  (`lh_os_window_backend_t`) has three optional slots, `begin_paint`,
-  `end_paint` and `release_paint` (`lh_os_window_backend_get/set_*`): around the
-  application's paint the window asks the backend for the client's pixels, which
-  the application reads with the new `lh_os_window_get_paint_pixels`, and the
-  backend shows them after; when the window goes, the backend lets them go. A
-  backend without them paints as before, with the target alone. The system
-  backend keeps a surface as big as the client per window (new
-  `lh_os_window_get/set_paint_state`), made again when the size changes, and
-  presents the rectangle asked for (`lh_os_window_backend_system_begin_paint`,
-  `_end_paint`, `_release_paint`). `example/ui_window.c` no longer touches the
-  system's surface: it draws into the window's pixels, the same way it will draw
-  into a window the engine draws itself. `lh_os_window_backend_fields` takes
-  three more arguments.
-
-- **The window is no longer a type; the dialog and the window stack take any
-  object** (breaking). `lh/ui/window.h` (`lh_ui_window_*`, its frame, padding,
-  title bar, close control, drag and resize) is removed: a window is composed of
-  bricks -- a column, a drag handle around a title row, a close button, a resize
-  grip. `lh_ui_dialog_t` is a modal overlay that centres whatever the caller puts
-  in it (new `lh_ui_box_arrange_center`; its backdrop is its style's background):
-  `lh_ui_dialog_init(self, bounds)`, and `lh_ui_dialog_get_window_mut`,
-  `_get/set_backdrop`, `_change_backdrop`, `_get/set_window_width/height`,
-  `_arrange` and `_paint` are gone. `lh_ui_window_stack_t` holds objects
-  (`try_add`, `try_activate`, `get_active` take or return `lh_ui_object_t`);
-  `lh_ui_window_stack_close_active_callback` is gone -- a close button's callback
-  calls `lh_ui_window_stack_try_close_active`. New `lh_ui_box_get_local_content`.
-
-- **Layouts are boxes; a window's parts are bricks** (breaking). The UI is
-  composed: a window is a column, a title bar is a drag handle around a row of a
-  label and a button, a resize grip sits where the caller places it -- each part
-  one job, none knowing the others.
-  - The linear layout, the grid layout and the scroll view paint their style's box
-    (new `lh_ui_box_paint_object`, the paint slot of an object whose look is its
-    box) and place their children inside its border and padding (new
-    `lh_ui_box_get_object_insets`), as CSS does. Their own padding is gone:
-    `lh_ui_linear_layout_get/set_padding*`, `lh_ui_grid_layout_get/set_padding*`,
-    `lh_ui_scroll_view_set_padding` and `lh_ui_list_set_padding` are removed (a
-    style's padding takes their place), and `lh_ui_scroll_view_get_padding` is
-    `lh_ui_scroll_view_get_insets`. The layout tests keep every expected position,
-    their padding now from a style.
-  - New `lh/ui/drag/handle.h` (`lh_ui_drag_handle_*`): a box whose children fill
-    it and which moves its target when dragged; a press on a child that takes the
-    pointer, such as a close button, stays that child's.
-  - New `lh/ui/resize/grip.h` (`lh_ui_resize_grip_*`): an 8 by 8 box with three
-    dots that resizes its target when dragged, never below its minimum.
-  - New `lh_ui_box_arrange_fill`, the layout slot of a wrapper whose children fill
-    its content.
-
-- **The panel is a box; its own shadow is gone** (breaking). A panel paints its
-  style's shadow, background and border through `lh_ui_box_try_paint_object`, as
-  every object does, and lays its palette as a stepped gradient over the
-  background inside the border, as CSS lays a `background-image` over a
-  `background-color` (new `lh_ui_panel_get_face`; a panel with no style lays it
-  over its whole bounds, as before). Before, a panel ignored its style's
-  background and border and had a second shadow of its own, inside its bounds: a
-  leftover of the NES backend that nothing in lh used. Removed:
-  `lh_ui_panel_set_shadow`, `lh_ui_panel_get/set_shadow_x`, `_shadow_y`,
-  `_shadow_color`; `lh_ui_panel_fields` takes three arguments. New
-  `lh_ui_panel_get_object` (read-only). A panel with no background and no border
-  in its style is the same to the byte (576 frames compared); the demo and the
-  painter bench take their panel's face from its style instead of a one-colour
-  palette, the same pixels with one fill less.
-
-- **The progress bar paints through the box.** Its style's background, border and
-  shadow come from `lh_ui_box_try_paint_object`, and the filled part lies inside
-  the border and the padding, which it ignored before; new
-  `lh_ui_progress_try_get_fill` says where. A bar with no border and no padding is
-  the same to the byte (2880 frames of sizes, values, colours and states
-  compared). `example/ui_window.c` gives its bar no padding, so it looks as before.
-
-- **The slider's track and thumb are parts with styles of their own** (breaking).
-  A slider is a box of its own style, holding a track and a thumb that are boxes of
-  their own styles, as CSS styles a range input's track and thumb: new
-  `lh_ui_slider_get/set/change_track_style` and `_thumb_style` (they start empty;
-  a slider without them draws only its box). The track's background is the bar,
-  its foreground fills it up to the value; the thumb draws its style's background,
-  border and padding. Before, the slider's own background was the track and its
-  foreground the fill and the thumb, and its padding and border were ignored; a
-  caller moves those colours to the part styles (`example/ui_window.c` does), and
-  then every pixel is the same (2016 frames of sizes, values and states compared).
-  The parts lie in the slider's content, inside its border and padding, and the
-  pointer is measured there too. The geometry is public bricks for the paint and
-  the pointer alike: `lh_ui_slider_get_content`, `_get_thumb_size`, `_get_travel`,
-  `_get_offset`, `_get_parts`; and `lh_ui_slider_get_object` (read-only).
-  `lh_ui_slider_fields` takes a seventh argument, the part styles' pointer type.
-
-- **The box of an object.** New `lh/ui/box.h`: the shadow, background and border
-  of an object, painted from its style once instead of by each widget its own way.
-  Bricks: `lh_ui_box_get_inner` (the rectangle inside a border),
-  `lh_ui_box_get_content` (the rectangle inside the style's padding),
-  `lh_ui_box_paint_border` (four edges that do not overlap), `lh_ui_box_paint`
-  (shadow, background, border from a style) and `lh_ui_box_try_paint_object` (an
-  object's own style, state and shadow flag), `lh_ui_box_get_border_width` (the
-  width of a border that is drawn, 0 for one with no alpha) and
-  `lh_ui_box_get_insets` (border plus padding on each side). New
-  `lh_ui_object_is_style_shadow_enabled`. The content sits inside the border and
-  the padding, as in CSS: a button's or label's text moves in by the width of a
-  visible border, and a label measures its border into its preferred size and
-  baseline. The button, the label and the check box paint their box through it:
-  their pixels are the same to the byte wherever the style sets no visible border
-  (7776 frames of styles compared), and a label and a check box now draw the
-  border their style sets, which they ignored.
-
-- **An opaque image is laid by stores alone.** `lh_ui_image_t` has a new field,
-  `opaque` (`lh_ui_image_is_opaque`, `lh_ui_image_set_opaque`), which the new
-  `lh_ui_image_detect_opaque` fills by looking at the pixels once through the new
-  `lh_pixel_span_is_opaque_rgba`; `lh_ui_image_init` stays a plain store (the
-  image not taken for opaque), and the owner of the pixels calls
-  `lh_ui_image_detect_opaque` after binding or changing them. The software painter samples such an image at
-  full opacity straight into the target, with no run of colours on the stack and no
-  look at each alpha: a 64 by 64 opaque image scaled to 256 by 256 went from 85 to
-  44 µs on an i7-3770K (new bench `BM_ui_painter_soft_image_opaque`); the words
-  are the general path's (tested). Breaking: `lh_ui_image_fields` takes a fourth
-  argument, the flag's type. Converting images to ARGB once at load was measured
-  too and dropped: the conversion is one rotate per pixel inside a loop that loads
-  and stores anyway, and costs nothing measurable.
-
-- **Translucent fills and images four pixels at a time.** New
-  `lh_pixel_span_blend_sse2_argb` (one colour at one alpha) and
-  `lh_pixel_span_blend_each_sse2_argb` (a colour a pixel), which
-  `lh_pixel_span_blend_argb` and `lh_pixel_span_blend_each_argb` now choose on a
-  CPU with SSE2; the words are the scalar ones, bit for bit (tested at every alpha
-  and length). The SSE2 quad kernels inside `span.c` take the colour as a register,
-  one word a lane, so one kernel serves one colour and a colour a pixel. Timed on an
-  i7-3770K (`bench/src/lh/ui/painter/soft.cpp`, two new benches), before → after:
-  - a translucent fill of 480 by 320 over a varied background: 1025 → 184 µs
-    (1280 by 720: 6557 → 1025 µs);
-  - the same over a flat background: 105 → 39 µs (1280 by 720: 614 → 254 µs);
-  - a 64 by 64 image of translucent pixels scaled to 256 by 256: 330 → 157 µs;
-    one with every fourth pixel translucent: 200 → 94 µs.
-
-  Text and the scene's first paint are unchanged.
-
-- **Translucent text in one call a glyph.** New `lh_pixel_span_cover_rect_argb` lays
-  a block of coverages (a glyph's 8-bit mask) in any colour, and new
-  `lh_pixel_span_scale_alphas` scales coverages by the colour's alpha -- the loop
-  `lh_pixel_span_cover_argb` and `lh_pixel_span_cover_rgb565` each held inline,
-  which now call it. The software painter lays every 8-bit glyph through the block
-  form, so translucent text takes the block kernel too: a line of 48 glyphs at
-  alpha 128 went from 17.8 to 12 µs on an i7-3770K (new bench
-  `BM_ui_painter_soft_text_line_translucent`); opaque text is unchanged within
-  noise. The words are the row form's, bit for bit (tested).
-
-- **Faster software painter.** Timed on an i7-3770K with
-  `bench/src/lh/ui/painter/soft.cpp` (Release, LTO), before → after:
-  - a line of 48 glyphs: 13 → 7 µs;
-  - a 480 by 320 screen of text: 280 → 157 µs;
-  - a scaled 64 by 64 image filling 480 by 320: 400 → 200 µs;
-  - the first paint of the bench's scene: ~150 → ~90 µs;
-  - a frame of `example/ui_window.c`: 61–69 → ~46 µs.
-
-  Two changes made it:
-  - New `lh_pixel_span_blend_alphas_rect_argb` and its SSE2 form
-    `lh_pixel_span_blend_alphas_rect_sse2_argb` lay a whole block of alphas, a
-    glyph, in one call. A profile (`perf`) showed text spending a third of its
-    time in the calls around the row kernel and much of the rest setting the
-    kernel up again for every 7-pixel row; the block form sets it up once. The
-    row kernel's body is shared, not copied, so every word is the row form's. A
-    test checks it bit for bit against the row form for widths 1 to 20.
-    `lh_ui_painter_soft_draw_mask` uses it for an opaque colour through an 8-bit
-    mask.
-  - `lh_ui_painter_soft_on_draw_image` blended every pixel by hand. It now samples
-    a run of the row into ARGB with the new `lh_ui_painter_soft_sample_row` (1
-    test) and lays it over with the existing `lh_pixel_span_blend_each_argb`, which
-    stores an opaque pixel and skips a clear one.
-- `lh/ui` writes the 16-bit limits with lh's own constants and bricks. About
-  130 places held `32767` / `-32768` / `65535` as literals. They read now:
-  - one-sided caps: `lh_math_min` / `lh_math_max`;
-  - two-sided caps: `lh_math_clamp(v, LH_S16_T_MIN, LH_S16_T_MAX)`;
-  - "fits in 16 bits" tests: `lh_interval_closed_contains_value`;
-  - the shadow offset check in `lh_ui_painter_draw_shadow`:
-    `lh_interval_closed_is_add_overflow`;
-  - the sentinels `LH_UI_LIST_NO_ITEM`, `LH_UI_NINE_SLICE_NO_IMAGE` and
-    `LH_UI_OBJECT_NO_BASELINE`: `LH_U16_T_MAX`.
-  Where the value compared is unsigned, the limit is cast with `lh_cast_static`
-  so the comparison keeps its sign. `lh_web_ws_frame_size` and the frame writer
-  test the 16-bit length with `LH_U16_T_MAX` too.
-- `lh/ui` reaches its fields through level-1 accessors: `check-fields.py` counted
-  902 raw accesses outside them. The 17 left sit inside level-1 accessors named
-  apart from their field, such as `lh_ui_object_get_class` for `object_class`.
-  - **Breaking:** a composite no longer holds a level-1 name. Before, a
-    `set_<field>` or `get_<field>` that did more than the field forced `*_init`
-    and the style's own code to write fields raw: calling the composite there
-    would invalidate a half-built object or read a resolved value. The level-1
-    name now belongs to the plain accessor, and the composite is renamed by what
-    it does:
-    - `change_`, for those that compare, invalidate or notify. Examples:
-      `lh_ui_label_change_text`, `lh_ui_button_change_text`,
-      `lh_ui_slider_change_value`, `lh_ui_progress_change_value`,
-      `lh_ui_checkbox_change_checked`, `lh_ui_object_change_style`,
-      `_change_baseline`, `_change_layout_grow`, `lh_ui_window_change_title`,
-      `_change_gap`, `_change_resizable`, `lh_ui_scene_change_focused`,
-      `_change_hovered`, `_change_pointer_pressed`,
-      `lh_ui_linear_layout_change_direction`, `_change_gap`. 36 in all.
-    - `_v`, for those that only check the value:
-      `lh_ui_input_set_text_codepoint_v`, `_set_text_action_v`,
-      `lh_ui_slider_set_step_v`, `lh_ui_scene_set_navigation_mode_v`.
-    - `bind_`, for those that set a callback and its context together:
-      `lh_ui_checkbox_bind_changed`, `lh_ui_slider_bind_changed`,
-      `lh_ui_scene_bind_paint_dispatch`.
-    - `resolve_`, for the style values found through the parent styles:
-      `lh_ui_style_resolve_font`, `_resolve_align`, `_resolve_padding_top` and
-      the other three sides, `_resolve_foreground`, `_resolve_background`,
-      `_resolve_revision`.
-    - The linear layout's level-1 setters, which were `_set_<field>_value`,
-      take the plain names: `lh_ui_linear_layout_set_gap`, `_set_direction`,
-      and so on.
-  - `lh_ui_dialog_get_window` and `lh_ui_painter_metrics_adapter_get_painter`
-    returned the same mutable pointer as their `_mut` forms, so they are gone.
-  - About 290 level-1 getters and setters were added, only those the code calls: a
-    generated accessor nothing called was not kept. Each is declared with a
-    brief in the header of its struct and ordered first by level, as rule 0.0
-    asks. `check-levels.py --order` reports 0 for every `lh/ui` source.
-  - **Breaking:** the widgets' `lh_ui_<widget>_get_object(T *)` returned a
-    mutable pointer, so by rule 5 they are `lh_ui_<widget>_get_object_mut` now.
-    This covers 19 types, button through window stack. `get_object` takes a
-    `const` widget and returns a `const` object.
-  - New `_mut` getters for pointer fields whose getter returns `const`:
-    `lh_ui_object_get_parent_mut`, `_get_first_child_mut`, `_get_next_sibling_mut`,
-    `lh_ui_scene_get_root_mut`, `_get_hovered_mut`, `lh_ui_style_get_parent_mut`
-    and `lh_ui_window_stack_get_active_mut`.
-  - The child list of an object is edited through bricks instead of the address
-    of `first_child`: `lh_ui_object_get_last_child_mut`,
-    `lh_ui_object_try_find_previous_child` and `lh_ui_object_set_child_after`
-    (2 tests). The add, remove, bring-to-front and send-to-back operations are
-    built on them.
-  - The cached ancestor of a scene paint walk is its own type,
-    `lh_ui_scene_paint_clip_t`, with a header, a `fields.h` and accessors. Its
-    `LH_UI_SMALL_STACK` depth switch went with nesgfx: the depth is 3.
-  - The grid layout's accessors were generated by `LH_UI_GRID_LAYOUT_GET_*` /
-    `_SET_*` macros; they are plain functions now.
-  - 201 `lh_test_ui` tests pass. The painter bench's first scene paint takes
-    about 150 µs (LTO on, ±5 %), the same as before this step (137–165 µs).
-- `lh/ui` has no `static` functions left: the 80 there were became public,
-  documented bricks in the header of their entity, or went.
-  - Forwarders were merged into what they forwarded to. `_invalidate_impl`,
-    `_arrange_impl`, `_measure_impl`, `lh_ui_scene_try_get_clip_internal`,
-    `lh_ui_list_focus_child_object` (the class table now uses
-    `lh_ui_scroll_view_focus_child`) and the three window `*_pointer_intercept`
-    hops are gone.
-  - The grid and the linear layout each had a copy of the limits of a child and
-    of a clamp. They now use one brick, `lh_ui_layout_constraints_get_limits`
-    (2 tests), and `lh_math_clamp`.
-  - The state of one placing pass of a linear layout is a type of its own:
-    `lh_ui_linear_layout_place_state_t`, in `lh/ui/linear/layout/place/state.h`
-    with its `fields.h`.
-  - The rest are public, named for what they return. For example:
-    - the painter metrics adapter's slots
-      (`lh_ui_painter_metrics_adapter_on_*`, `_bind_ops`);
-    - `lh_ui_scene_try_get_visual_clip`, `_get_composite_opacity`,
-      `_set_hovered`, `_try_cancel_scope`;
-    - `lh_ui_slider_try_step`, `_get_thumb_extent`;
-    - `lh_ui_text_field_is_printable_utf8`, `_get_previous_boundary`,
-      `_get_next_boundary`, `_get_visible_start`, `_remove`;
-    - `lh_ui_list_arrange_virtual`, `_get_virtual_extent`;
-    - `lh_ui_text_block_next_line`, `_measure_lines`, `_paint_lines`;
-    - `lh_ui_window_pointer`, `_close_pointer_route`, `_resizable_pointer`;
-    - `lh_ui_linear_layout_place_children`.
-  - `lh/ui/slider.h` and `lh/ui/window.h` now include `lh/ui/scene.h`.
-  - 199 `lh_test_ui` tests pass.
-- `lh/ui` no longer carries nesgfx's MMC3 code placement: the
-  `#if LH_UI_CODE_BANKED` branches, the `LH_UI_CODE_*` / `LH_UI_DATA_BANK_*`
-  attributes and each widget's placement macros, the bank-switching trampolines,
-  `lh/ui/code.h` and the private `object/region.h` are gone (806 lines from 16
-  files). nesgfx, the only user, is frozen; a placement a host needs comes back
-  as a contract it fills, not as a configuration `#if` in portable code. The 188
-  `lh_test_ui` tests pass unchanged.
-- `example/ui_window.c` (`LH_BUILD_EXAMPLES`, back as an option): a window with an
-  `lh/ui` scene — labels, a button that counts, a checkbox, a slider driving a
-  progress bar, a text field — drawn by `lh_ui_painter_soft_t` in Roboto into an
-  `lh/os/system/surface` and presented to an `lh/os/window`. Only the damaged
-  regions are drawn after the first frame, and the time of the last paint is
-  shown on screen (about 50–70 µs for a changed label and caret on an i7-3770K).
-  The window resizes (the surface is made again, the long widgets stretch, the
-  scene is drawn whole once), and every focusable widget shows its focus.
-- Roboto is back, in the core: `lh_font_roboto` (`lh/core/font/roboto.h`,
-  `LH_LIBRARY_OPTION_FONT_ROBOTO`, default `ON`), 16 px, 4 bits a pixel, 224
-  glyphs of Latin and Cyrillic over 7 runs, about 11 KB of masks. `scripts/font.py`
-  and `scripts/font-selftest.py` are back too and write `lh_font_t` /
-  `lh_pixel_mask_t` / `lh_font_range_t`, including only the headers lh's rules
-  allow; `fonts/Roboto-Regular.ttf` and its Apache 2.0 notice are back in
-  `LICENSE.md`.
-- `lh_ui_label_set_text` says what it does with text rewritten in place: it
-  compares only the pointer and the length, so the same buffer at the same
-  length is no change and the caller invalidates the label itself.
-- `lh_ui_painter_soft_t` (`lh/ui/painter/soft.h`): the software painter of
-  `lh/ui`. It fills every slot of the painter contract by drawing into a buffer
-  of `0xAARRGGBB` words the caller owns — clip, opacity, rectangles
-  (`lh_pixel_span_blend_argb`), UTF-8 text in `lh_font_t` fonts a line per `\n`,
-  aligned and centred (`lh_pixel_span_cover_argb` through each glyph's mask; an
-  8-bit mask's rows are laid as they are), images scaled to their box by the
-  nearest pixel in 16.16 steps — and measures text with
-  `lh_ui_painter_try_measure_text_from_glyphs` over its own metrics. Fonts and
-  images come from tables the caller sets; nothing is allocated.
-  `lh_ui_painter_soft_bind` gives the `lh_ui_painter_t` a scene paints through.
-  9 tests in `lh_test_ui`; `bench/src/lh/ui/painter/soft.cpp` times it. On an
-  i7-3770K (Release, medians of 5): a full 480x320 opaque fill 35 µs, translucent
-  147 µs; a 48-character line 17 µs; a 480x320 screen of text (22 lines) 355 µs;
-  a 64x64 image scaled to 256x256 420 µs; the first paint of a 480x320 scene of a
-  panel (filled), 12 labels and 8 buttons 198 µs.
-- `lh_pixel_argb_from_rgba` (`lh/core/pixel/argb.h`): a `0xRRGGBBAA` word, the
-  colour of `lh/ui` and its images, as `0xAARRGGBB`.
-- **`lh/ui`**: a retained user interface, moved from nesgfx (`ng/ui`), where it
-  runs on the NES. Objects in a tree, a scene (layout, focus, pointer capture, a
-  caller-buffered damage journal), styles and themes, animations, and widgets:
-  label, button, checkbox, slider, progress, text block and text field, image
-  view, nine-slice, panel, dialog, window and window stack, virtual keyboard,
-  lists (virtual, with row pooling) and scroll views, with linear and grid
-  layout. Everything is drawn through the painter contract (`lh_ui_painter_t`)
-  and driven by `lh_ui_input_t`; there is no painter in lh yet. Built with
-  `LH_LIBRARY_OPTION_UI` (default `ON`); 188 tests in `lh_test_ui`. It was
-  renamed (`ng_ui_*` to `lh_ui_*`) and otherwise moved as it was: the 21 nesgfx
-  NES images built from it are the same to the byte. It does not follow lh's
-  rules yet (`docs/cleanup.md`).
 - `lh/core/str/utf8.h` reads strictly and by length as well. New bricks:
   `lh_str_utf8_get_lead_size_v` (`0` for a byte no character starts with:
   continuations, `0xC0`, `0xC1`, `0xF5..0xFF`), `lh_str_utf8_try_decode` (one
@@ -467,7 +119,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The scene that stood beside the UI model is removed. That model is `lh/gl` now: `lh_ui_*` is `lh_gl_*`, and `LH_LIBRARY_OPTION_UI` is `LH_LIBRARY_OPTION_GL`.
 
-- A native window on macOS is AppKit (`NSWindow`), beside Win32 and X11. The off-screen surface is the same `0xAARRGGBB` words; a present draws them into the paint. This machine does not build the AppKit backend.
+- A native window on macOS is AppKit (`NSWindow`), beside Win32 and X11. This machine does not build the AppKit backend.
 
 - `lh_input_keys_report` emits a key down or key up only when that portable key changed. Shift, Control and Alt on the held mask are the event's modifiers. `lh_key_other` is not a key of that report.
 

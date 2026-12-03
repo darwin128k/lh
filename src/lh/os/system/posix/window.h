@@ -3,8 +3,8 @@
  * @brief Backend-private: ::lh_os_system_posix_window_t, one X11 window of ours.
  *
  * What the X11 backend keeps per window that the server does not: the window it
- * stands for, its backing pixmap and pictures, its size and corner, whether it is
- * enabled and maximized, the area waiting to be painted, and its tick. Not a public
+ * stands for, its size and corner, whether it is enabled and maximized, and its
+ * tick. Not a public
  * API; reached only through the level-1 accessors below.
  */
 
@@ -108,85 +108,6 @@ lh_os_system_posix_window_set_window(lh_os_system_posix_window_t *self,
                                      lh_os_system_posix_xid_t window);
 
 /**
- * @brief The pixmap the window is painted into first (level 1).
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-lh_os_system_posix_xid_t
-lh_os_system_posix_window_get_backing(const lh_os_system_posix_window_t *self);
-
-/**
- * @brief Store the pixmap the window is painted into first (level 1).
- *
- * A level-1 setter: the value is stored as given and is not validated.
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- * @param backing The new value.
- */
-lh_void
-lh_os_system_posix_window_set_backing(lh_os_system_posix_window_t *self,
-                                      lh_os_system_posix_xid_t backing);
-
-/**
- * @brief The Render picture over the backing pixmap (level 1).
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-lh_os_system_posix_xid_t
-lh_os_system_posix_window_get_backing_picture(const lh_os_system_posix_window_t *self);
-
-/**
- * @brief Store the Render picture over the backing pixmap (level 1).
- *
- * A level-1 setter: the value is stored as given and is not validated.
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- * @param backing_picture The new value.
- */
-lh_void
-lh_os_system_posix_window_set_backing_picture(lh_os_system_posix_window_t *self,
-                                              lh_os_system_posix_xid_t backing_picture);
-
-/**
- * @brief The Render picture over the window (level 1).
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-lh_os_system_posix_xid_t
-lh_os_system_posix_window_get_window_picture(const lh_os_system_posix_window_t *self);
-
-/**
- * @brief Store the Render picture over the window (level 1).
- *
- * A level-1 setter: the value is stored as given and is not validated.
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- * @param window_picture The new value.
- */
-lh_void
-lh_os_system_posix_window_set_window_picture(lh_os_system_posix_window_t *self,
-                                             lh_os_system_posix_xid_t window_picture);
-
-/**
- * @brief The graphics context the window is painted with (level 1).
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-lh_os_system_posix_gc_t *
-lh_os_system_posix_window_get_gc(const lh_os_system_posix_window_t *self);
-
-/**
- * @brief Store the graphics context the window is painted with (level 1).
- *
- * A level-1 setter: the value is stored as given and is not validated.
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- * @param gc The new value.
- */
-lh_void
-lh_os_system_posix_window_set_gc(lh_os_system_posix_window_t *self, lh_os_system_posix_gc_t *gc);
-
-/**
  * @brief The width of the window in pixels (level 1).
  *
  * @param self The window; checked by ::lh_assert_runtime_ref.
@@ -244,26 +165,6 @@ lh_void
 lh_os_system_posix_window_set_corner(lh_os_system_posix_window_t *self, int corner);
 
 /**
- * @brief The colormap of the window (level 1).
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-lh_os_system_posix_xid_t
-lh_os_system_posix_window_get_colormap(const lh_os_system_posix_window_t *self);
-
-/**
- * @brief Store the colormap of the window (level 1).
- *
- * A level-1 setter: the value is stored as given and is not validated.
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- * @param colormap The new value.
- */
-lh_void
-lh_os_system_posix_window_set_colormap(lh_os_system_posix_window_t *self,
-                                       lh_os_system_posix_xid_t colormap);
-
-/**
  * @brief Whether the window takes input (false while a modal child is open) (level 1).
  *
  * @param self The window; checked by ::lh_assert_runtime_ref.
@@ -300,101 +201,6 @@ lh_os_system_posix_window_is_maximized(const lh_os_system_posix_window_t *self);
  */
 lh_void
 lh_os_system_posix_window_set_maximized(lh_os_system_posix_window_t *self, lh_bool_t maximized);
-
-/**
- * @brief Whether part of the window waits to be painted (level 1).
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-lh_bool_t
-lh_os_system_posix_window_is_dirty(const lh_os_system_posix_window_t *self);
-
-/**
- * @brief Store whether part of the window waits to be painted (level 1).
- *
- * A level-1 setter: the value is stored as given and is not validated.
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- * @param dirty The new value.
- */
-lh_void
-lh_os_system_posix_window_set_dirty(lh_os_system_posix_window_t *self, lh_bool_t dirty);
-
-/**
- * @brief The left edge of the area waiting to be painted (level 1).
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-int
-lh_os_system_posix_window_get_dirty_left(const lh_os_system_posix_window_t *self);
-
-/**
- * @brief Store the left edge of the area waiting to be painted (level 1).
- *
- * A level-1 setter: the value is stored as given and is not validated.
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- * @param dirty_left The new value.
- */
-lh_void
-lh_os_system_posix_window_set_dirty_left(lh_os_system_posix_window_t *self, int dirty_left);
-
-/**
- * @brief The top edge of the area waiting to be painted (level 1).
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-int
-lh_os_system_posix_window_get_dirty_top(const lh_os_system_posix_window_t *self);
-
-/**
- * @brief Store the top edge of the area waiting to be painted (level 1).
- *
- * A level-1 setter: the value is stored as given and is not validated.
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- * @param dirty_top The new value.
- */
-lh_void
-lh_os_system_posix_window_set_dirty_top(lh_os_system_posix_window_t *self, int dirty_top);
-
-/**
- * @brief The right edge of the area waiting to be painted (level 1).
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-int
-lh_os_system_posix_window_get_dirty_right(const lh_os_system_posix_window_t *self);
-
-/**
- * @brief Store the right edge of the area waiting to be painted (level 1).
- *
- * A level-1 setter: the value is stored as given and is not validated.
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- * @param dirty_right The new value.
- */
-lh_void
-lh_os_system_posix_window_set_dirty_right(lh_os_system_posix_window_t *self, int dirty_right);
-
-/**
- * @brief The bottom edge of the area waiting to be painted (level 1).
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-int
-lh_os_system_posix_window_get_dirty_bottom(const lh_os_system_posix_window_t *self);
-
-/**
- * @brief Store the bottom edge of the area waiting to be painted (level 1).
- *
- * A level-1 setter: the value is stored as given and is not validated.
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- * @param dirty_bottom The new value.
- */
-lh_void
-lh_os_system_posix_window_set_dirty_bottom(lh_os_system_posix_window_t *self, int dirty_bottom);
 
 /**
  * @brief The tick period in milliseconds; 0 for no tick (level 1).

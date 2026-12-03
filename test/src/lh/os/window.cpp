@@ -284,8 +284,6 @@ struct FakeBackend
     lh_os_window_backend_t table;
     int opens;
     int closes;
-    int invalidates;
-    int invalidate_rects;
     int timers;
     lh_u32_t last_timer;
     int enables;
@@ -318,19 +316,6 @@ fake_close(lh_ptr context, lh_os_window_t *window)
 {
     static_cast<FakeBackend *>(context)->closes++;
     lh_os_window_on_native_destroy(window);
-}
-
-lh_void
-fake_invalidate(lh_ptr context, lh_os_window_t * /*window*/)
-{
-    static_cast<FakeBackend *>(context)->invalidates++;
-}
-
-lh_void
-fake_invalidate_rect(lh_ptr context, lh_os_window_t * /*window*/, int /*left*/, int /*top*/,
-                     int /*right*/, int /*bottom*/)
-{
-    static_cast<FakeBackend *>(context)->invalidate_rects++;
 }
 
 lh_tick_t
@@ -368,8 +353,6 @@ fake_app(lh_os_app_t *app, FakeBackend *fake)
     lh_os_window_backend_init(lh_addr_of(fake->table));
     lh_os_window_backend_set_open(lh_addr_of(fake->table), fake_open);
     lh_os_window_backend_set_close(lh_addr_of(fake->table), fake_close);
-    lh_os_window_backend_set_invalidate(lh_addr_of(fake->table), fake_invalidate);
-    lh_os_window_backend_set_invalidate_rect(lh_addr_of(fake->table), fake_invalidate_rect);
     lh_os_window_backend_set_now(lh_addr_of(fake->table), fake_now);
     lh_os_window_backend_set_set_timer(lh_addr_of(fake->table), fake_set_timer);
     lh_os_window_backend_set_set_enabled(lh_addr_of(fake->table), fake_set_enabled);
@@ -429,30 +412,6 @@ TEST(os_window, an_application_without_a_window_backend_cannot_open_one)
     lh_os_app_init(lh_addr_of(app));
     lh_os_window_init(lh_addr_of(window));
     LH_EXPECT_CHECK_DEATH(lh_os_window_open(lh_addr_of(app), lh_addr_of(window), "none", 10, 10));
-    lh_os_app_deinit(lh_addr_of(app));
-}
-
-TEST(os_window, a_paint_request_goes_to_the_backend_only_while_open)
-{
-    FakeBackend fake{};
-    lh_os_app_t app{};
-    lh_os_window_t window{};
-
-    fake_app(lh_addr_of(app), lh_addr_of(fake));
-    lh_os_window_init(lh_addr_of(window));
-    lh_os_window_invalidate(lh_addr_of(window));
-    lh_os_window_invalidate_rect(lh_addr_of(window), 0, 0, 4, 4);
-    EXPECT_EQ(fake.invalidates + fake.invalidate_rects, 0) << "a closed window asks nobody";
-
-    ASSERT_EQ(lh_os_window_open(lh_addr_of(app), lh_addr_of(window), "paint", 10, 10),
-              lh_bool_true);
-    lh_os_window_invalidate(lh_addr_of(window));
-    lh_os_window_invalidate_rect(lh_addr_of(window), 0, 0, 4, 4);
-    EXPECT_EQ(fake.invalidates, 1);
-    EXPECT_EQ(fake.invalidate_rects, 1);
-
-    lh_os_window_close(lh_addr_of(window));
-    lh_os_window_deinit(lh_addr_of(window));
     lh_os_app_deinit(lh_addr_of(app));
 }
 
@@ -587,146 +546,6 @@ TEST(os_window, the_size_and_position_fall_back_to_the_place)
     lh_os_window_close(lh_addr_of(window));
     lh_os_window_deinit(lh_addr_of(window));
     lh_os_app_deinit(lh_addr_of(app));
-}
-
-/* What a board's paint looks like: the backend hands its own target, and the
-   application reads it while it paints and never after. */
-struct PaintLog
-{
-    lh_ptr target;
-    int left;
-    int right;
-};
-
-lh_void
-on_paint(lh_os_window_t *window, lh_ptr context)
-{
-    auto *log = static_cast<PaintLog *>(context);
-    int top = 0;
-    int bottom = 0;
-
-    log->target = lh_os_window_get_paint_target(window);
-    lh_os_window_get_paint_rect(window, lh_addr_of(log->left), lh_addr_of(top),
-                                lh_addr_of(log->right), lh_addr_of(bottom));
-}
-
-TEST(os_window, a_paint_holds_the_backends_target_while_it_runs)
-{
-    lh_os_window_t window{};
-    PaintLog log{};
-    int pixels = 0;
-
-    lh_os_window_init(lh_addr_of(window));
-    lh_os_window_set_on_paint(lh_addr_of(window), on_paint, lh_addr_of(log));
-    lh_os_window_on_native_paint(lh_addr_of(window), lh_addr_of(pixels), 2, 3, 40, 30);
-    EXPECT_EQ(log.target, lh_addr_of(pixels));
-    EXPECT_EQ(log.left, 2);
-    EXPECT_EQ(log.right, 40);
-    EXPECT_EQ(lh_os_window_get_paint_target(lh_addr_of(window)), nullptr)
-        << "outside a paint there is no target";
-    lh_os_window_deinit(lh_addr_of(window));
-}
-
-/* A backend that hands out pixels: a 4 by 3 picture it keeps, the order of its calls
-   around the application's paint, and the release when the window goes. */
-struct PixelBackend
-{
-    FakeBackend fake;
-    lh_u32_t picture[4U * 3U];
-    int begins;
-    int ends;
-    int releases;
-    int end_right;
-};
-
-lh_bool_t
-pixel_begin(lh_ptr context, lh_os_window_t * /*window*/, lh_ptr /*target*/, int /*left*/,
-            int /*top*/, int /*right*/, int /*bottom*/, lh_pixel_buffer_t *pixels)
-{
-    auto *backend = static_cast<PixelBackend *>(context);
-
-    backend->begins++;
-    lh_pixel_buffer_init(pixels, backend->picture, 4, 3, 4);
-    return lh_bool_true;
-}
-
-lh_void
-pixel_end(lh_ptr context, lh_os_window_t * /*window*/, lh_ptr /*target*/, int /*left*/, int /*top*/,
-          int right, int /*bottom*/)
-{
-    auto *backend = static_cast<PixelBackend *>(context);
-
-    backend->ends++;
-    backend->end_right = right;
-}
-
-lh_void
-pixel_release(lh_ptr context, lh_os_window_t * /*window*/)
-{
-    static_cast<PixelBackend *>(context)->releases++;
-}
-
-/* The application's paint draws one pixel into whatever pixels the window has. */
-lh_void
-draw_one_pixel(lh_os_window_t *window, lh_ptr context)
-{
-    const lh_pixel_buffer_t *pixels = lh_os_window_get_paint_pixels(window);
-
-    *static_cast<int *>(context) = lh_pixel_buffer_is_empty(pixels) ? -1 : 1;
-    if (!lh_pixel_buffer_is_empty(pixels))
-    {
-        lh_pixel_buffer_get_pixels_mut(pixels)[lh_pixel_buffer_get_stride(pixels) + 2] =
-            0xFF112233U;
-    }
-}
-
-/* The pixels come from the backend for the paint and only for it: begin, the
-   application's paint into them, end with the rectangle asked for; empty after; and
-   released when the window closes. */
-TEST(os_window, a_paint_draws_into_the_pixels_the_backend_hands_out)
-{
-    PixelBackend backend{};
-    lh_os_app_t app{};
-    lh_os_window_t window{};
-    int drew = 0;
-
-    fake_app(lh_addr_of(app), lh_addr_of(backend.fake));
-    lh_os_window_backend_set_begin_paint(lh_addr_of(backend.fake.table), pixel_begin);
-    lh_os_window_backend_set_end_paint(lh_addr_of(backend.fake.table), pixel_end);
-    lh_os_window_backend_set_release_paint(lh_addr_of(backend.fake.table), pixel_release);
-    lh_os_app_install_window_backend(lh_addr_of(app), lh_addr_of(backend.fake.table),
-                                     lh_addr_of(backend));
-    lh_os_window_init(lh_addr_of(window));
-    lh_os_window_set_on_paint(lh_addr_of(window), draw_one_pixel, lh_addr_of(drew));
-    ASSERT_TRUE(lh_os_window_open(lh_addr_of(app), lh_addr_of(window), "pixels", 4, 3));
-    EXPECT_TRUE(lh_pixel_buffer_is_empty(lh_os_window_get_paint_pixels(lh_addr_of(window))));
-
-    lh_os_window_on_native_paint(lh_addr_of(window), nullptr, 0, 0, 4, 3);
-    EXPECT_EQ(drew, 1);
-    EXPECT_EQ(backend.picture[4 + 2], 0xFF112233U);
-    EXPECT_EQ(backend.begins, 1);
-    EXPECT_EQ(backend.ends, 1);
-    EXPECT_EQ(backend.end_right, 4);
-    EXPECT_TRUE(lh_pixel_buffer_is_empty(lh_os_window_get_paint_pixels(lh_addr_of(window))))
-        << "outside a paint there are no pixels";
-
-    lh_os_window_close(lh_addr_of(window));
-    EXPECT_EQ(backend.releases, 1);
-    lh_os_window_deinit(lh_addr_of(window));
-    lh_os_app_deinit(lh_addr_of(app));
-}
-
-/* A backend without the pixel slots paints as before: the target alone. */
-TEST(os_window, a_backend_without_pixels_leaves_them_empty)
-{
-    lh_os_window_t window{};
-    int drew = 0;
-
-    lh_os_window_init(lh_addr_of(window));
-    lh_os_window_set_on_paint(lh_addr_of(window), draw_one_pixel, lh_addr_of(drew));
-    lh_os_window_on_native_paint(lh_addr_of(window), nullptr, 0, 0, 4, 3);
-    EXPECT_EQ(drew, -1);
-    lh_os_window_deinit(lh_addr_of(window));
 }
 
 #if LH_LIBRARY_OPTION_OS_WINDOW

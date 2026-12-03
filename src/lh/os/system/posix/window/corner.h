@@ -27,18 +27,6 @@ int
 lh_os_system_posix_corner_rows(lh_os_system_posix_xrectangle_t *rows, int width, int height,
                                int radius);
 
-/**
- * @brief Rows of the corners outside a round-rect of @p radius (left and right
- *        of every cut row).
- *
- * @p rows must hold `4 * radius` entries (at most `4 * ::LH_OS_WINDOW_CORNER_MAX`).
- *
- * @return How many rectangles were written.
- */
-int
-lh_os_system_posix_corner_outside(lh_os_system_posix_xrectangle_t *rows, int width, int height,
-                                  int radius);
-
 LH_COMPILER_EXTERN_C_END
 
 #endif /* LH_SRC_OS_SYSTEM_POSIX_WINDOW_CORNER_H */

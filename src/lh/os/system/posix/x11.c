@@ -22,11 +22,6 @@ static lh_os_system_posix_xext_t lh_os_system_posix_xext;
 /** Same states as ::lh_os_system_posix_x11_state, for libXext. */
 static int lh_os_system_posix_xext_state;
 
-/** libXrender's entry points, once loaded. */
-static lh_os_system_posix_xrender_t lh_os_system_posix_xrender;
-/** Same states as ::lh_os_system_posix_x11_state, for libXrender. */
-static int lh_os_system_posix_xrender_state;
-
 /** @{ */
 /** Each pointer is filled from the symbol of its own name. Assigned through a
    `void **` because ISO C has no conversion from `void *` to a function pointer,
@@ -45,8 +40,7 @@ static int lh_os_system_posix_xrender_state;
     LH_OS_SYSTEM_POSIX_X11_LOAD_INTO(lh_os_system_posix_x11, name)
 #define LH_OS_SYSTEM_POSIX_XEXT_LOAD(name)                                                         \
     LH_OS_SYSTEM_POSIX_X11_LOAD_INTO(lh_os_system_posix_xext, name)
-#define LH_OS_SYSTEM_POSIX_XRENDER_LOAD(name)                                                      \
-    LH_OS_SYSTEM_POSIX_X11_LOAD_INTO(lh_os_system_posix_xrender, name)
+
 /** @} */
 
 /** Load libX11 and every symbol the backend calls; ::lh_null when it is not there. */
@@ -70,8 +64,6 @@ lh_os_system_posix_x11_open(void)
     LH_OS_SYSTEM_POSIX_X11_LOAD(XConnectionNumber);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XDefaultScreen);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XRootWindow);
-    LH_OS_SYSTEM_POSIX_X11_LOAD(XDefaultVisual);
-    LH_OS_SYSTEM_POSIX_X11_LOAD(XDefaultDepth);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XDisplayWidth);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XDisplayHeight);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XCreateWindow);
@@ -85,10 +77,6 @@ lh_os_system_posix_x11_open(void)
     LH_OS_SYSTEM_POSIX_X11_LOAD(XSetWMProtocols);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XSetWMNormalHints);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XSetTransientForHint);
-    LH_OS_SYSTEM_POSIX_X11_LOAD(XCreateGC);
-    LH_OS_SYSTEM_POSIX_X11_LOAD(XFreeGC);
-    LH_OS_SYSTEM_POSIX_X11_LOAD(XInitImage);
-    LH_OS_SYSTEM_POSIX_X11_LOAD(XPutImage);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XPending);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XEventsQueued);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XNextEvent);
@@ -100,11 +88,6 @@ lh_os_system_posix_x11_open(void)
     LH_OS_SYSTEM_POSIX_X11_LOAD(XLookupString);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XTranslateCoordinates);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XGetGeometry);
-    LH_OS_SYSTEM_POSIX_X11_LOAD(XMatchVisualInfo);
-    LH_OS_SYSTEM_POSIX_X11_LOAD(XCreateColormap);
-    LH_OS_SYSTEM_POSIX_X11_LOAD(XFreeColormap);
-    LH_OS_SYSTEM_POSIX_X11_LOAD(XCreatePixmap);
-    LH_OS_SYSTEM_POSIX_X11_LOAD(XFreePixmap);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XUngrabPointer);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XIconifyWindow);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XSetErrorHandler);
@@ -122,7 +105,7 @@ lh_os_system_posix_x11_load(void)
     return lh_os_system_posix_x11_state > 0 ? lh_addr_of(lh_os_system_posix_x11) : lh_null;
 }
 
-/** Load libXext (MIT-SHM, SHAPE); ::lh_null when it is not there. */
+/** Load libXext (SHAPE); ::lh_null when it is not there. */
 const lh_os_system_posix_xext_t *
 lh_os_system_posix_xext_open(void)
 {
@@ -139,10 +122,6 @@ lh_os_system_posix_xext_open(void)
     LH_OS_SYSTEM_POSIX_XEXT_LOAD(XShapeQueryExtension);
     LH_OS_SYSTEM_POSIX_XEXT_LOAD(XShapeCombineRectangles);
     LH_OS_SYSTEM_POSIX_XEXT_LOAD(XShapeCombineMask);
-    LH_OS_SYSTEM_POSIX_XEXT_LOAD(XShmQueryExtension);
-    LH_OS_SYSTEM_POSIX_XEXT_LOAD(XShmAttach);
-    LH_OS_SYSTEM_POSIX_XEXT_LOAD(XShmDetach);
-    LH_OS_SYSTEM_POSIX_XEXT_LOAD(XShmPutImage);
     return lh_addr_of(lh_os_system_posix_xext);
 }
 
@@ -154,38 +133,4 @@ lh_os_system_posix_xext_load(void)
         lh_os_system_posix_xext_state = lh_null_ne(lh_os_system_posix_xext_open()) ? 1 : -1;
     }
     return lh_os_system_posix_xext_state > 0 ? lh_addr_of(lh_os_system_posix_xext) : lh_null;
-}
-
-/** Load libXrender; ::lh_null when it is not there. */
-const lh_os_system_posix_xrender_t *
-lh_os_system_posix_xrender_open(void)
-{
-    void *library = dlopen("libXrender.so.1", RTLD_NOW | RTLD_LOCAL);
-
-    if (lh_null_eq(library))
-    {
-        library = dlopen("libXrender.so", RTLD_NOW | RTLD_LOCAL);
-    }
-    if (lh_null_eq(library))
-    {
-        return lh_null;
-    }
-    LH_OS_SYSTEM_POSIX_XRENDER_LOAD(XRenderQueryExtension);
-    LH_OS_SYSTEM_POSIX_XRENDER_LOAD(XRenderFindVisualFormat);
-    LH_OS_SYSTEM_POSIX_XRENDER_LOAD(XRenderFindStandardFormat);
-    LH_OS_SYSTEM_POSIX_XRENDER_LOAD(XRenderCreatePicture);
-    LH_OS_SYSTEM_POSIX_XRENDER_LOAD(XRenderFreePicture);
-    LH_OS_SYSTEM_POSIX_XRENDER_LOAD(XRenderComposite);
-    LH_OS_SYSTEM_POSIX_XRENDER_LOAD(XRenderFillRectangles);
-    return lh_addr_of(lh_os_system_posix_xrender);
-}
-
-const lh_os_system_posix_xrender_t *
-lh_os_system_posix_xrender_load(void)
-{
-    if (lh_os_system_posix_xrender_state == 0)
-    {
-        lh_os_system_posix_xrender_state = lh_null_ne(lh_os_system_posix_xrender_open()) ? 1 : -1;
-    }
-    return lh_os_system_posix_xrender_state > 0 ? lh_addr_of(lh_os_system_posix_xrender) : lh_null;
 }

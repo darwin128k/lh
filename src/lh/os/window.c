@@ -192,34 +192,6 @@ lh_os_window_set_on_resize_context(lh_os_window_t *self, lh_ptr on_resize_contex
     self->on_resize_context = on_resize_context;
 }
 
-lh_os_window_on_paint_cb
-lh_os_window_get_on_paint_fn(const lh_os_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return self->on_paint;
-}
-
-lh_void
-lh_os_window_set_on_paint_fn(lh_os_window_t *self, lh_os_window_on_paint_cb on_paint)
-{
-    lh_assert_runtime_ref(self);
-    self->on_paint = on_paint;
-}
-
-lh_ptr
-lh_os_window_get_on_paint_context(const lh_os_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return self->on_paint_context;
-}
-
-lh_void
-lh_os_window_set_on_paint_context(lh_os_window_t *self, lh_ptr on_paint_context)
-{
-    lh_assert_runtime_ref(self);
-    self->on_paint_context = on_paint_context;
-}
-
 lh_input_sink_cb
 lh_os_window_get_on_input_fn(const lh_os_window_t *self)
 {
@@ -374,104 +346,6 @@ lh_os_window_set_native(lh_os_window_t *self, lh_ptr native)
     self->native = native;
 }
 
-lh_ptr
-lh_os_window_get_paint_target(const lh_os_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return self->paint_target;
-}
-
-lh_void
-lh_os_window_set_paint_target(lh_os_window_t *self, lh_ptr paint_target)
-{
-    lh_assert_runtime_ref(self);
-    self->paint_target = paint_target;
-}
-
-const lh_pixel_buffer_t *
-lh_os_window_get_paint_pixels(const lh_os_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return &self->paint_pixels;
-}
-
-lh_pixel_buffer_t *
-lh_os_window_get_paint_pixels_mut(lh_os_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return &self->paint_pixels;
-}
-
-lh_ptr
-lh_os_window_get_paint_state(const lh_os_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return self->paint_state;
-}
-
-lh_void
-lh_os_window_set_paint_state(lh_os_window_t *self, lh_ptr paint_state)
-{
-    lh_assert_runtime_ref(self);
-    self->paint_state = paint_state;
-}
-
-int
-lh_os_window_get_paint_left(const lh_os_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return self->paint_left;
-}
-
-lh_void
-lh_os_window_set_paint_left(lh_os_window_t *self, int paint_left)
-{
-    lh_assert_runtime_ref(self);
-    self->paint_left = paint_left;
-}
-
-int
-lh_os_window_get_paint_top(const lh_os_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return self->paint_top;
-}
-
-lh_void
-lh_os_window_set_paint_top(lh_os_window_t *self, int paint_top)
-{
-    lh_assert_runtime_ref(self);
-    self->paint_top = paint_top;
-}
-
-int
-lh_os_window_get_paint_right(const lh_os_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return self->paint_right;
-}
-
-lh_void
-lh_os_window_set_paint_right(lh_os_window_t *self, int paint_right)
-{
-    lh_assert_runtime_ref(self);
-    self->paint_right = paint_right;
-}
-
-int
-lh_os_window_get_paint_bottom(const lh_os_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return self->paint_bottom;
-}
-
-lh_void
-lh_os_window_set_paint_bottom(lh_os_window_t *self, int paint_bottom)
-{
-    lh_assert_runtime_ref(self);
-    self->paint_bottom = paint_bottom;
-}
-
 lh_os_window_frame_t
 lh_os_window_get_frame(const lh_os_window_t *self)
 {
@@ -597,8 +471,6 @@ lh_os_window_init(lh_os_window_t *self)
     lh_os_window_set_height(self, 0);
     lh_os_window_set_on_resize_fn(self, lh_null);
     lh_os_window_set_on_resize_context(self, lh_null);
-    lh_os_window_set_on_paint_fn(self, lh_null);
-    lh_os_window_set_on_paint_context(self, lh_null);
     lh_os_window_set_on_input_fn(self, lh_null);
     lh_os_window_set_on_input_context(self, lh_null);
     lh_os_window_set_on_close_fn(self, lh_null);
@@ -611,13 +483,6 @@ lh_os_window_init(lh_os_window_t *self)
     lh_os_window_set_backend(self, lh_null);
     lh_os_window_set_backend_context(self, lh_null);
     lh_os_window_set_native(self, lh_null);
-    lh_os_window_set_paint_target(self, lh_null);
-    lh_pixel_buffer_init(lh_os_window_get_paint_pixels_mut(self), lh_null, 0, 0, 0);
-    lh_os_window_set_paint_state(self, lh_null);
-    lh_os_window_set_paint_left(self, 0);
-    lh_os_window_set_paint_top(self, 0);
-    lh_os_window_set_paint_right(self, 0);
-    lh_os_window_set_paint_bottom(self, 0);
     lh_os_window_set_frame(self, lh_os_window_frame_system);
     lh_os_window_set_corner(self, 0);
     lh_os_window_set_placement(self, lh_os_window_placement_default);
@@ -649,13 +514,6 @@ lh_os_window_set_on_close(lh_os_window_t *self, lh_os_window_on_close_cb on_clos
 {
     lh_os_window_set_on_close_fn(self, on_close);
     lh_os_window_set_on_close_context(self, context);
-}
-
-lh_void
-lh_os_window_set_on_paint(lh_os_window_t *self, lh_os_window_on_paint_cb on_paint, lh_ptr context)
-{
-    lh_os_window_set_on_paint_fn(self, on_paint);
-    lh_os_window_set_on_paint_context(self, context);
 }
 
 lh_void
@@ -743,62 +601,6 @@ lh_os_window_zone_at(lh_os_window_t *self, int x, int y)
 
     lh_return_if(lh_null_eq(lh_ptr_rcast(lh_void, on_zone)), lh_os_window_zone_client);
     return on_zone(self, x, y, lh_os_window_get_on_zone_context(self));
-}
-
-lh_void
-lh_os_window_get_paint_rect(const lh_os_window_t *self, int *left, int *top, int *right,
-                            int *bottom)
-{
-    lh_assert_runtime_ref(left);
-    lh_assert_runtime_ref(top);
-    lh_assert_runtime_ref(right);
-    lh_assert_runtime_ref(bottom);
-    lh_ptr_deref(left) = lh_os_window_get_paint_left(self);
-    lh_ptr_deref(top) = lh_os_window_get_paint_top(self);
-    lh_ptr_deref(right) = lh_os_window_get_paint_right(self);
-    lh_ptr_deref(bottom) = lh_os_window_get_paint_bottom(self);
-}
-
-lh_void
-lh_os_window_on_native_paint(lh_os_window_t *self, lh_ptr target, int left, int top, int right,
-                             int bottom)
-{
-    lh_os_window_set_paint_target(self, target);
-    lh_os_window_set_paint_left(self, left);
-    lh_os_window_set_paint_top(self, top);
-    lh_os_window_set_paint_right(self, right);
-    lh_os_window_set_paint_bottom(self, bottom);
-    /* The backend's pixels of the client area, when it has them: what the
-       application draws into, the same whatever shows them. */
-    const lh_os_window_backend_t *backend = lh_os_window_get_backend(self);
-    lh_os_window_backend_begin_paint_fn *begin_paint =
-        lh_null_eq(backend) ? lh_null : lh_os_window_backend_get_begin_paint(backend);
-    const lh_bool_t has_pixels =
-        lh_null_ne(lh_ptr_rcast(lh_void, begin_paint)) &&
-        begin_paint(lh_os_window_get_backend_context(self), self, target, left, top, right, bottom,
-                    lh_os_window_get_paint_pixels_mut(self));
-    lh_os_window_on_paint_cb on_paint = lh_os_window_get_on_paint_fn(self);
-
-    if (lh_null_ne(lh_ptr_rcast(lh_void, on_paint)))
-    {
-        on_paint(self, lh_os_window_get_on_paint_context(self));
-    }
-    if (has_pixels)
-    {
-        lh_os_window_backend_end_paint_fn *end_paint = lh_os_window_backend_get_end_paint(backend);
-
-        if (lh_null_ne(lh_ptr_rcast(lh_void, end_paint)))
-        {
-            end_paint(lh_os_window_get_backend_context(self), self, target, left, top, right,
-                      bottom);
-        }
-    }
-    lh_pixel_buffer_init(lh_os_window_get_paint_pixels_mut(self), lh_null, 0, 0, 0);
-    lh_os_window_set_paint_target(self, lh_null);
-    lh_os_window_set_paint_left(self, 0);
-    lh_os_window_set_paint_top(self, 0);
-    lh_os_window_set_paint_right(self, 0);
-    lh_os_window_set_paint_bottom(self, 0);
 }
 
 lh_void
@@ -897,22 +699,6 @@ lh_os_window_open_modal(lh_os_window_t *parent, lh_os_window_t *self, const lh_c
         set_enabled(lh_os_window_get_backend_context(parent), parent, lh_bool_false);
     }
     return lh_bool_true;
-}
-
-lh_void
-lh_os_window_invalidate(lh_os_window_t *self)
-{
-    lh_return_if(!lh_os_window_is_open(self));
-    lh_os_window_backend_get_invalidate(lh_os_window_get_backend(self))(
-        lh_os_window_get_backend_context(self), self);
-}
-
-lh_void
-lh_os_window_invalidate_rect(lh_os_window_t *self, int left, int top, int right, int bottom)
-{
-    lh_return_if(!lh_os_window_is_open(self));
-    lh_os_window_backend_get_invalidate_rect(lh_os_window_get_backend(self))(
-        lh_os_window_get_backend_context(self), self, left, top, right, bottom);
 }
 
 lh_void
@@ -1042,16 +828,6 @@ lh_os_window_on_native_destroy(lh_os_window_t *self)
 
     lh_os_window_set_closing(self, lh_bool_false);
     lh_os_window_set_recognizer_armed(self, lh_bool_false);
-    /* Whoever closed the window, the backend lets go of its pixels while it is
-       still the window's backend. */
-    const lh_os_window_backend_t *backend = lh_os_window_get_backend(self);
-    lh_os_window_backend_release_paint_fn *release_paint =
-        lh_null_eq(backend) ? lh_null : lh_os_window_backend_get_release_paint(backend);
-
-    if (lh_null_ne(lh_ptr_rcast(lh_void, release_paint)))
-    {
-        release_paint(lh_os_window_get_backend_context(self), self);
-    }
     lh_os_window_set_native(self, lh_null);
     if (modal && lh_null_ne(parent) && lh_os_window_is_open(parent))
     {
@@ -1227,7 +1003,7 @@ lh_os_window_deinit(lh_os_window_t *self)
 lh_void
 lh_os_window_on_native_tick(lh_os_window_t *self)
 {
-    /* The recognizer first, so `on_tick` paints what a long press that just came due
+    /* The recognizer first, so `on_tick` sees what a long press that just came due
        did to the view. */
     lh_os_window_update_recognizer(self);
     lh_os_window_on_tick_cb on_tick = lh_os_window_get_on_tick_fn(self);

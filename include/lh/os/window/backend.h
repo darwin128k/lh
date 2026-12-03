@@ -6,8 +6,8 @@
  * fills it: Win32, X11 and AppKit through the system backend
  * (`lh/os/window/backend/system.h`), a board with a panel and a touch driver, a
  * test's fake, a host's own. The window calls the table; the backend calls
- * the window back through its up-calls (::lh_os_window_on_native_paint,
- * ::lh_os_window_on_native_resize, ::lh_os_window_on_native_input,
+ * the window back through its up-calls (::lh_os_window_on_native_resize,
+ * ::lh_os_window_on_native_input,
  * ::lh_os_window_on_native_tick, ::lh_os_window_on_native_destroy,
  * ::lh_os_window_zone_at).
  *
@@ -24,19 +24,13 @@
 #define LH_OS_WINDOW_BACKEND_H
 
 #include <lh/core/timer/clock/fn.h>
-#include <lh/os/window/backend/begin_paint/fn.h>
 #include <lh/os/window/backend/close/fn.h>
-#include <lh/os/window/backend/end_paint/fn.h>
 #include <lh/os/window/backend/fields.h>
 #include <lh/os/window/backend/get_client_size/fn.h>
-#include <lh/os/window/backend/get_paint_region/fn.h>
 #include <lh/os/window/backend/get_position/fn.h>
-#include <lh/os/window/backend/invalidate/fn.h>
-#include <lh/os/window/backend/invalidate_rect/fn.h>
 #include <lh/os/window/backend/minimize/fn.h>
 #include <lh/os/window/backend/now_us/fn.h>
 #include <lh/os/window/backend/open/fn.h>
-#include <lh/os/window/backend/release_paint/fn.h>
 #include <lh/os/window/backend/set_corner_radius/fn.h>
 #include <lh/os/window/backend/set_enabled/fn.h>
 #include <lh/os/window/backend/set_maximized/fn.h>
@@ -50,14 +44,11 @@ struct lh_os_window_backend
 {
     /** Members: ::lh_os_window_backend_fields. */
     lh_os_window_backend_fields(
-        lh_os_window_backend_open_fn, lh_os_window_backend_close_fn,
-        lh_os_window_backend_invalidate_fn, lh_os_window_backend_invalidate_rect_fn,
-        lh_timer_clock_fn, lh_os_window_backend_set_timer_fn, lh_os_window_backend_set_enabled_fn,
+        lh_os_window_backend_open_fn, lh_os_window_backend_close_fn, lh_timer_clock_fn,
+        lh_os_window_backend_set_timer_fn, lh_os_window_backend_set_enabled_fn,
         lh_os_window_backend_minimize_fn, lh_os_window_backend_set_maximized_fn,
         lh_os_window_backend_set_corner_radius_fn, lh_os_window_backend_get_client_size_fn,
-        lh_os_window_backend_get_position_fn, lh_os_window_backend_get_paint_region_fn,
-        lh_os_window_backend_now_us_fn, lh_os_window_backend_begin_paint_fn,
-        lh_os_window_backend_end_paint_fn, lh_os_window_backend_release_paint_fn);
+        lh_os_window_backend_get_position_fn, lh_os_window_backend_now_us_fn);
 };
 /** @copybrief lh_os_window_backend */
 typedef struct lh_os_window_backend lh_os_window_backend_t;
@@ -99,44 +90,6 @@ lh_os_window_backend_get_close(const lh_os_window_backend_t *self);
  */
 lh_void
 lh_os_window_backend_set_close(lh_os_window_backend_t *self, lh_os_window_backend_close_fn *fn);
-
-/**
- * @brief The `invalidate` slot of @p self (level 1): ask for a paint of the whole window.
- *
- * @param self The table; checked by ::lh_assert_runtime_ref.
- * @return The call, or ::lh_null when the backend does not have it.
- */
-lh_os_window_backend_invalidate_fn *
-lh_os_window_backend_get_invalidate(const lh_os_window_backend_t *self);
-
-/**
- * @brief Store the `invalidate` slot of @p self (level 1).
- *
- * @param self The table; checked by ::lh_assert_runtime_ref.
- * @param fn   The call; ::lh_null when the backend does not have it.
- */
-lh_void
-lh_os_window_backend_set_invalidate(lh_os_window_backend_t *self,
-                                    lh_os_window_backend_invalidate_fn *fn);
-
-/**
- * @brief The `invalidate_rect` slot of @p self (level 1): ask for a paint of a rectangle.
- *
- * @param self The table; checked by ::lh_assert_runtime_ref.
- * @return The call, or ::lh_null when the backend does not have it.
- */
-lh_os_window_backend_invalidate_rect_fn *
-lh_os_window_backend_get_invalidate_rect(const lh_os_window_backend_t *self);
-
-/**
- * @brief Store the `invalidate_rect` slot of @p self (level 1).
- *
- * @param self The table; checked by ::lh_assert_runtime_ref.
- * @param fn   The call; ::lh_null when the backend does not have it.
- */
-lh_void
-lh_os_window_backend_set_invalidate_rect(lh_os_window_backend_t *self,
-                                         lh_os_window_backend_invalidate_rect_fn *fn);
 
 /**
  * @brief The `now` slot of @p self (level 1): the clock the window's timers run by.
@@ -290,25 +243,6 @@ lh_os_window_backend_set_get_position(lh_os_window_backend_t *self,
                                       lh_os_window_backend_get_position_fn *fn);
 
 /**
- * @brief The `get_paint_region` slot of @p self (level 1): read what a paint was asked for.
- *
- * @param self The table; checked by ::lh_assert_runtime_ref.
- * @return The call, or ::lh_null when the backend does not have it.
- */
-lh_os_window_backend_get_paint_region_fn *
-lh_os_window_backend_get_get_paint_region(const lh_os_window_backend_t *self);
-
-/**
- * @brief Store the `get_paint_region` slot of @p self (level 1).
- *
- * @param self The table; checked by ::lh_assert_runtime_ref.
- * @param fn   The call; ::lh_null when the backend does not have it.
- */
-lh_void
-lh_os_window_backend_set_get_paint_region(lh_os_window_backend_t *self,
-                                          lh_os_window_backend_get_paint_region_fn *fn);
-
-/**
  * @brief The `now_us` slot of @p self (level 1): a clock in microseconds, for frame stats.
  *
  * @param self The table; checked by ::lh_assert_runtime_ref.
@@ -327,63 +261,6 @@ lh_void
 lh_os_window_backend_set_now_us(lh_os_window_backend_t *self, lh_os_window_backend_now_us_fn *fn);
 
 /**
- * @brief The `begin_paint` slot of @p self (level 1): the client's pixels for a paint.
- *
- * @param self The table; checked by ::lh_assert_runtime_ref.
- * @return The call, or ::lh_null when the backend does not have it.
- */
-lh_os_window_backend_begin_paint_fn *
-lh_os_window_backend_get_begin_paint(const lh_os_window_backend_t *self);
-
-/**
- * @brief Store the `begin_paint` slot of @p self (level 1).
- *
- * @param self The table; checked by ::lh_assert_runtime_ref.
- * @param fn   The call; ::lh_null when the backend does not have it.
- */
-lh_void
-lh_os_window_backend_set_begin_paint(lh_os_window_backend_t *self,
-                                     lh_os_window_backend_begin_paint_fn *fn);
-
-/**
- * @brief The `end_paint` slot of @p self (level 1): show what a paint drew.
- *
- * @param self The table; checked by ::lh_assert_runtime_ref.
- * @return The call, or ::lh_null when the backend does not have it.
- */
-lh_os_window_backend_end_paint_fn *
-lh_os_window_backend_get_end_paint(const lh_os_window_backend_t *self);
-
-/**
- * @brief Store the `end_paint` slot of @p self (level 1).
- *
- * @param self The table; checked by ::lh_assert_runtime_ref.
- * @param fn   The call; ::lh_null when the backend does not have it.
- */
-lh_void
-lh_os_window_backend_set_end_paint(lh_os_window_backend_t *self,
-                                   lh_os_window_backend_end_paint_fn *fn);
-
-/**
- * @brief The `release_paint` slot of @p self (level 1): let go of a window's pixels.
- *
- * @param self The table; checked by ::lh_assert_runtime_ref.
- * @return The call, or ::lh_null when the backend does not have it.
- */
-lh_os_window_backend_release_paint_fn *
-lh_os_window_backend_get_release_paint(const lh_os_window_backend_t *self);
-
-/**
- * @brief Store the `release_paint` slot of @p self (level 1).
- *
- * @param self The table; checked by ::lh_assert_runtime_ref.
- * @param fn   The call; ::lh_null when the backend does not have it.
- */
-lh_void
-lh_os_window_backend_set_release_paint(lh_os_window_backend_t *self,
-                                       lh_os_window_backend_release_paint_fn *fn);
-
-/**
  * @brief Empty table: every slot ::lh_null.
  *
  * A backend then sets the slots it has. The table is the backend's and is
@@ -395,8 +272,7 @@ lh_void
 lh_os_window_backend_init(lh_os_window_backend_t *self);
 
 /**
- * @brief True when every required slot of @p self is set: `open`, `close`, `invalidate`,
- * `invalidate_rect`, `now`.
+ * @brief True when every required slot of @p self is set: `open`, `close`, `now`.
  *
  * The other slots are optional, and each one's type says what happens
  * without it.

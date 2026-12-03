@@ -9,8 +9,7 @@
  * **Manual build (no CMake):** copy this file to `config.h` and substitute every
  * CMake-style placeholder (at-sign delimited identifiers) with decimal integers:
  * version macros from the root `VERSION` file; library options use `0` or `1`
- * except `LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS` (must be 1..255),
- * `LH_LIBRARY_OPTION_ARRAY_INITIAL_CAPACITY` (must be > 0),
+ * except `LH_LIBRARY_OPTION_ARRAY_INITIAL_CAPACITY` (must be > 0),
  * `LH_LIBRARY_OPTION_ARRAY_GROWTH_FACTOR` (must be > 1),
  * `LH_LIBRARY_OPTION_ALGORITHM_COMPARE_BLOCK` (must be > 0), and the
  * `LH_LIBRARY_OPTION_MEMORY_STD_*` tuning thresholds below (must be > 0).
@@ -127,10 +126,8 @@
 
 /**
  * @def LH_LIBRARY_OPTION_MATH_FPU
- * @brief UI aliases ::lh_math_fscalar_t when ON (::LH_LIBRARY_OPTION_OFF /
- *        ::LH_LIBRARY_OPTION_ON).
- *
- * OFF: the scalar is ::lh_int_t. ON: the scalar is ::lh_float_t.
+ * @brief Compile the float vector geometry on ::lh_math_fscalar_t
+ *        (::LH_LIBRARY_OPTION_OFF / ::LH_LIBRARY_OPTION_ON).
  *
  * ON implies ::LH_LIBRARY_OPTION_MATH_FLOAT: the vector geometry calls the
  * scalar float math.
@@ -200,20 +197,6 @@
 #define LH_LIBRARY_OPTION_SQL_SQLITE @ValSqlSqlite@
 
 /**
- * @def LH_LIBRARY_OPTION_FONT_ROBOTO
- * @brief Roboto 16 px is baked into lh as ::lh_font_roboto (`lh/core/font/roboto.h`)
- *        (::LH_LIBRARY_OPTION_OFF / ::LH_LIBRARY_OPTION_ON).
- */
-#define LH_LIBRARY_OPTION_FONT_ROBOTO @ValFontRoboto@
-
-/**
- * @def LH_LIBRARY_OPTION_UI
- * @brief Compile the lh/ui retained interface (`lh/ui/...`) into lh
- *        (::LH_LIBRARY_OPTION_OFF / ::LH_LIBRARY_OPTION_ON). Needs no OS.
- */
-#define LH_LIBRARY_OPTION_UI @ValUi@
-
-/**
  * @def LH_LIBRARY_OPTION_COMPRESS
  * @brief Compile the lh/core/compress deflate / gzip codec (`lh/core/compress/deflate.h`,
  *        `lh/core/compress/gzip.h`) into lh (::LH_LIBRARY_OPTION_OFF /
@@ -234,17 +217,6 @@
  *        into lh (::LH_LIBRARY_OPTION_OFF / ::LH_LIBRARY_OPTION_ON).
  */
 #define LH_LIBRARY_OPTION_WEB @ValWeb@
-
-/**
- * @def LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS
- * @brief Fixed capacity of ::lh_pixel_gradient_t color stops.
- *
- * Default `2`. Raise to allow more stops; each extra stop grows the descriptor
- * by one ::lh_pixel_gradient_stop_t.
- *
- * @note The value must be in `1..255`: the stop count is one byte.
- */
-#define LH_LIBRARY_OPTION_PIXEL_GRADIENT_MAX_STOPS @ValPixelGradientMaxStops@
 
 /**
  * @def LH_LIBRARY_OPTION_ARRAY_INITIAL_CAPACITY

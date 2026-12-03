@@ -1,6 +1,6 @@
 /**
  * @file pump.h
- * @brief Backend-private: dirty/tick walkers and EWMH helpers for the X pump.
+ * @brief Backend-private: tick walkers and EWMH helpers for the X pump.
  *
  * Walk the process window list and read `_NET_*` properties. Not portable, but
  * not the event dispatch itself.
@@ -17,10 +17,6 @@ struct lh_os_system_posix_window;
 typedef struct lh_os_system_posix_window lh_os_system_posix_window_t;
 
 LH_COMPILER_EXTERN_C_BEGIN
-
-/** First window that waits to be painted, or ::lh_null. */
-lh_os_system_posix_window_t *
-lh_os_system_posix_first_dirty(void);
 
 /** First window whose tick is due at @p now, or ::lh_null. */
 lh_os_system_posix_window_t *

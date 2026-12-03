@@ -11,7 +11,7 @@
  * @brief One pointer per libX11 call, with Xlib's name and Xlib's signature.
  *
  * `Window`, `Atom`, `Drawable` and `Time` are all ::lh_os_system_posix_xid_t
- * (an `unsigned long`); `Bool` and `Status` are `int`; `GC` is a pointer.
+ * (an `unsigned long`); `Bool` and `Status` are `int`.
  */
 #define lh_os_system_posix_x11_fields                                                              \
     lh_os_system_posix_display_t *(*XOpenDisplay)(const char *name);                               \
@@ -19,9 +19,6 @@
     int (*XConnectionNumber)(lh_os_system_posix_display_t * display);                              \
     int (*XDefaultScreen)(lh_os_system_posix_display_t * display);                                 \
     lh_os_system_posix_xid_t (*XRootWindow)(lh_os_system_posix_display_t * display, int screen);   \
-    lh_os_system_posix_visual_t *(*XDefaultVisual)(lh_os_system_posix_display_t * display,         \
-                                                   int screen);                                    \
-    int (*XDefaultDepth)(lh_os_system_posix_display_t * display, int screen);                      \
     int (*XDisplayWidth)(lh_os_system_posix_display_t * display, int screen);                      \
     int (*XDisplayHeight)(lh_os_system_posix_display_t * display, int screen);                     \
     lh_os_system_posix_xid_t (*XCreateWindow)(                                                     \
@@ -54,14 +51,6 @@
                                  lh_os_system_posix_xsize_hints_t * hints);                        \
     int (*XSetTransientForHint)(lh_os_system_posix_display_t * display,                            \
                                 lh_os_system_posix_xid_t window, lh_os_system_posix_xid_t owner);  \
-    lh_os_system_posix_gc_t *(*XCreateGC)(lh_os_system_posix_display_t * display,                  \
-                                          lh_os_system_posix_xid_t drawable, unsigned long mask,   \
-                                          void *values);                                           \
-    int (*XFreeGC)(lh_os_system_posix_display_t * display, lh_os_system_posix_gc_t * gc);          \
-    int (*XInitImage)(lh_os_system_posix_ximage_t * image);                                        \
-    int (*XPutImage)(lh_os_system_posix_display_t * display, lh_os_system_posix_xid_t drawable,    \
-                     lh_os_system_posix_gc_t * gc, lh_os_system_posix_ximage_t * image, int src_x, \
-                     int src_y, int dest_x, int dest_y, unsigned int width, unsigned int height);  \
     int (*XPending)(lh_os_system_posix_display_t * display);                                       \
     int (*XEventsQueued)(lh_os_system_posix_display_t * display, int mode);                        \
     int (*XNextEvent)(lh_os_system_posix_display_t * display,                                      \
@@ -84,17 +73,6 @@
     int (*XGetGeometry)(lh_os_system_posix_display_t * display, lh_os_system_posix_xid_t drawable, \
                         lh_os_system_posix_xid_t * root, int *x, int *y, unsigned int *width,      \
                         unsigned int *height, unsigned int *border, unsigned int *depth);          \
-    int (*XMatchVisualInfo)(lh_os_system_posix_display_t * display, int screen, int depth,         \
-                            int klass, lh_os_system_posix_xvisual_info_t *info);                   \
-    lh_os_system_posix_xid_t (*XCreateColormap)(lh_os_system_posix_display_t * display,            \
-                                                lh_os_system_posix_xid_t window,                   \
-                                                lh_os_system_posix_visual_t * visual, int alloc);  \
-    int (*XFreeColormap)(lh_os_system_posix_display_t * display,                                   \
-                         lh_os_system_posix_xid_t colormap);                                       \
-    lh_os_system_posix_xid_t (*XCreatePixmap)(                                                     \
-        lh_os_system_posix_display_t * display, lh_os_system_posix_xid_t drawable,                 \
-        unsigned int width, unsigned int height, unsigned int depth);                              \
-    int (*XFreePixmap)(lh_os_system_posix_display_t * display, lh_os_system_posix_xid_t pixmap);   \
     int (*XUngrabPointer)(lh_os_system_posix_display_t * display, lh_os_system_posix_xid_t time);  \
     int (*XIconifyWindow)(lh_os_system_posix_display_t * display, lh_os_system_posix_xid_t window, \
                           int screen);                                                             \

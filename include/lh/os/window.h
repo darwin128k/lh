@@ -90,8 +90,7 @@ lh_os_window_get_parent(const lh_os_window_t *self);
  *   up to one period.
  *
  * Without a sink the recognizer is neither fed nor updated: there is nobody to
- * send to. The window does not repaint for the recognizer: the sink, or
- * `on_tick`, asks for the paint (::lh_os_window_invalidate_rect). Do not call
+ * send to. Do not call
  * ::lh_input_recognizer_update for this recognizer from `on_tick` too: the window already has. The
  * recognizer is the caller's and must outlive the window, or be cleared first. A level-1 setter:
  * stored as given.
@@ -137,60 +136,6 @@ lh_os_window_get_placement(const lh_os_window_t *self);
  */
 lh_u32_t
 lh_os_window_get_pressed_buttons(const lh_os_window_t *self);
-
-/**
- * @brief What the backend paints on in the current ::lh_os_window_on_paint_fn, or
- *        ::lh_null outside a paint cycle (level 1).
- *
- * The backend's own: an `HDC` from `BeginPaint` on Win32, the backend's paint
- * context on X11 and AppKit, a pixmap on a board.
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-lh_ptr
-lh_os_window_get_paint_target(const lh_os_window_t *self);
-
-/**
- * @brief The pixels of the client area in the current ::lh_os_window_on_paint_fn,
- *        empty (::lh_pixel_buffer_is_empty) outside a paint or when the backend
- *        hands out none (level 1).
- *
- * What the application draws into, the same whatever the backend: a system
- * window's surface, a window drawn inside another, a board's panel
- * (::lh_os_window_backend_begin_paint_fn). They are kept from one paint to the
- * next; new ones (after a resize) come with their content undefined, so an
- * application that sees the pointer or the size change draws everything.
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-const lh_pixel_buffer_t *
-lh_os_window_get_paint_pixels(const lh_os_window_t *self);
-
-/**
- * @brief The pixels of the current paint, for the backend to fill (level 1).
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-lh_pixel_buffer_t *
-lh_os_window_get_paint_pixels_mut(lh_os_window_t *self);
-
-/**
- * @brief What the backend keeps to paint @p self -- its surface -- or ::lh_null
- *        (level 1). The backend's own, like ::lh_os_window_get_native.
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-lh_ptr
-lh_os_window_get_paint_state(const lh_os_window_t *self);
-
-/**
- * @brief Store what the backend keeps to paint @p self (level 1).
- *
- * @param self        The window; checked by ::lh_assert_runtime_ref.
- * @param paint_state The new value.
- */
-lh_void
-lh_os_window_set_paint_state(lh_os_window_t *self, lh_ptr paint_state);
 
 /**
  * @brief The node that links @p self into its application's window list (level 1).
@@ -400,44 +345,6 @@ lh_os_window_get_on_resize_context(const lh_os_window_t *self);
  */
 lh_void
 lh_os_window_set_on_resize_context(lh_os_window_t *self, lh_ptr on_resize_context);
-
-/**
- * @brief The callback told when the window is to be drawn (level 1).
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-lh_os_window_on_paint_cb
-lh_os_window_get_on_paint_fn(const lh_os_window_t *self);
-
-/**
- * @brief Store the callback told when the window is to be drawn (level 1).
- *
- * A level-1 setter: the value is stored as given and is not validated.
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- * @param on_paint The new value.
- */
-lh_void
-lh_os_window_set_on_paint_fn(lh_os_window_t *self, lh_os_window_on_paint_cb on_paint);
-
-/**
- * @brief The value passed to the paint callback (level 1).
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-lh_ptr
-lh_os_window_get_on_paint_context(const lh_os_window_t *self);
-
-/**
- * @brief Store the value passed to the paint callback (level 1).
- *
- * A level-1 setter: the value is stored as given and is not validated.
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- * @param on_paint_context The new value.
- */
-lh_void
-lh_os_window_set_on_paint_context(lh_os_window_t *self, lh_ptr on_paint_context);
 
 /**
  * @brief The callback that takes every raw input event (level 1).
@@ -652,93 +559,6 @@ lh_void
 lh_os_window_set_native(lh_os_window_t *self, lh_ptr native);
 
 /**
- * @brief Store what the backend paints on in the current paint (level 1).
- *
- * A level-1 setter: the value is stored as given and is not validated.
- *
- * @param self         The window; checked by ::lh_assert_runtime_ref.
- * @param paint_target The new value.
- */
-lh_void
-lh_os_window_set_paint_target(lh_os_window_t *self, lh_ptr paint_target);
-
-/**
- * @brief The left edge of the rectangle the current paint asks for (level 1).
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-int
-lh_os_window_get_paint_left(const lh_os_window_t *self);
-
-/**
- * @brief Store the left edge of the rectangle the current paint asks for (level 1).
- *
- * A level-1 setter: the value is stored as given and is not validated.
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- * @param paint_left The new value.
- */
-lh_void
-lh_os_window_set_paint_left(lh_os_window_t *self, int paint_left);
-
-/**
- * @brief The top edge of the rectangle the current paint asks for (level 1).
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-int
-lh_os_window_get_paint_top(const lh_os_window_t *self);
-
-/**
- * @brief Store the top edge of the rectangle the current paint asks for (level 1).
- *
- * A level-1 setter: the value is stored as given and is not validated.
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- * @param paint_top The new value.
- */
-lh_void
-lh_os_window_set_paint_top(lh_os_window_t *self, int paint_top);
-
-/**
- * @brief The right edge (exclusive) of the rectangle the current paint asks for (level 1).
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-int
-lh_os_window_get_paint_right(const lh_os_window_t *self);
-
-/**
- * @brief Store the right edge (exclusive) of the rectangle the current paint asks for (level 1).
- *
- * A level-1 setter: the value is stored as given and is not validated.
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- * @param paint_right The new value.
- */
-lh_void
-lh_os_window_set_paint_right(lh_os_window_t *self, int paint_right);
-
-/**
- * @brief The bottom edge (exclusive) of the rectangle the current paint asks for (level 1).
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- */
-int
-lh_os_window_get_paint_bottom(const lh_os_window_t *self);
-
-/**
- * @brief Store the bottom edge (exclusive) of the rectangle the current paint asks for (level 1).
- *
- * A level-1 setter: the value is stored as given and is not validated.
- *
- * @param self The window; checked by ::lh_assert_runtime_ref.
- * @param paint_bottom The new value.
- */
-lh_void
-lh_os_window_set_paint_bottom(lh_os_window_t *self, int paint_bottom);
-
-/**
  * @brief Whose frame the window has, read by the backend in `open` (level 1).
  *
  * @param self The window; checked by ::lh_assert_runtime_ref.
@@ -885,22 +705,12 @@ lh_void
 lh_os_window_set_on_close(lh_os_window_t *self, lh_os_window_on_close_cb on_close, lh_ptr context);
 
 /**
- * @brief Notify @p on_paint when the window is to be drawn.
- *
- * @p context is passed through. ::lh_null clears the slot. While the callback
- * runs, ::lh_os_window_get_paint_target returns what the backend paints on and
- * ::lh_os_window_get_paint_rect the rectangle it asked for.
- */
-lh_void
-lh_os_window_set_on_paint(lh_os_window_t *self, lh_os_window_on_paint_cb on_paint, lh_ptr context);
-
-/**
  * @brief Set what ::lh_os_window_set_on_resize tells @p self about its size.
  *
  * Without it a caller cannot tell a window apart from one whose size simply never
  * changes, which matters as soon as the window can be resized: a drag of one of the
  * zones named through ::lh_os_window_set_on_zone, or the window system's own
- * maximize, and neither announces itself through a paint.
+ * maximize.
  */
 lh_void
 lh_os_window_set_on_resize(lh_os_window_t *self, lh_os_window_on_resize_cb on_resize,
@@ -929,10 +739,7 @@ lh_os_window_set_on_resize(lh_os_window_t *self, lh_os_window_on_resize_cb on_re
  * {
  *     struct my_main *my = lh_ptr_rcast(struct my_main, self);
  *
- *     if (my_view_input(lh_addr_of(my->view), event))
- *     {
- *         lh_os_window_invalidate(lh_addr_of(my->window));
- *     }
+ *     my_view_input(lh_addr_of(my->view), event);
  * }
  *
  * lh_os_window_set_on_input(lh_addr_of(window), on_input, lh_addr_of(self));
@@ -999,26 +806,6 @@ lh_void
 lh_os_window_set_on_zone(lh_os_window_t *self, lh_os_window_on_zone_cb on_zone, lh_ptr context);
 
 /**
- * @brief Client paint rectangle for the current paint cycle (right/bottom
- *        exclusive), or zeros outside a paint.
- */
-lh_void
-lh_os_window_get_paint_rect(const lh_os_window_t *self, int *left, int *top, int *right,
-                            int *bottom);
-
-/**
- * @brief Called from the backend inside a paint cycle: what it paints on and the
- *        rectangle it asks for.
- *
- * Holds @p target and the rectangle for ::lh_os_window_get_paint_target and
- * ::lh_os_window_get_paint_rect while the paint callback runs, and empties them
- * after.
- */
-lh_void
-lh_os_window_on_native_paint(lh_os_window_t *self, lh_ptr target, int left, int top, int right,
-                             int bottom);
-
-/**
  * @brief What the window system should do with the client point (@p x, @p y).
  *
  * The backend's way of asking ::lh_os_window_set_on_zone, so the answer is made in
@@ -1082,23 +869,6 @@ lh_os_window_open(struct lh_os_app *app, lh_os_window_t *self, const lh_char_t *
 lh_bool_t
 lh_os_window_open_modal(lh_os_window_t *parent, lh_os_window_t *self, const lh_char_t *title,
                         int width, int height);
-
-/**
- * @brief Ask the backend for a paint of the whole client of @p self.
- *
- * A no-op when the window is closed.
- */
-lh_void
-lh_os_window_invalidate(lh_os_window_t *self);
-
-/**
- * @brief Ask the backend for a paint of a client rectangle of @p self
- *        (right/bottom exclusive).
- *
- * A no-op when the window is closed.
- */
-lh_void
-lh_os_window_invalidate_rect(lh_os_window_t *self, int left, int top, int right, int bottom);
 
 /**
  * @brief Minimize, maximize or restore @p self, the way its own frame's buttons do.

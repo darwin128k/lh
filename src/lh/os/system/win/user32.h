@@ -13,12 +13,8 @@
 
 #include <lh/os/system/win/types.h>
 #include <lh/os/system/win/window/msg/fields.h>
-#include <lh/os/system/win/window/paintstruct/fields.h>
 #include <lh/os/system/win/window/wndclassexw/fields.h>
 #include <lh/core/str/ptr.h>
-
-/** @brief `HDC`. Present since Windows 95. */
-typedef lh_ptr lh_os_system_win_hdc_t;
 
 /** @brief `HWND`. Present since Windows 95. */
 typedef lh_ptr lh_os_system_win_hwnd_t;
@@ -180,19 +176,6 @@ struct lh_os_system_win_msg
 typedef struct lh_os_system_win_msg lh_os_system_win_msg_t;
 
 /**
- * @struct lh_os_system_win_paintstruct
- * @brief `PAINTSTRUCT`. Present since Windows 95.
- */
-struct lh_os_system_win_paintstruct
-{
-    /** Members: ::lh_os_system_win_paintstruct_fields. */
-    lh_os_system_win_paintstruct_fields(lh_os_system_win_hdc_t, lh_os_system_win_bool_t,
-                                        lh_os_system_win_rect_t, lh_byte_t);
-};
-/** @copybrief lh_os_system_win_paintstruct */
-typedef struct lh_os_system_win_paintstruct lh_os_system_win_paintstruct_t;
-
-/**
  * @struct lh_os_system_win_wndclassexa
  * @brief `WNDCLASSEXA`. Present since Windows 95 (`WNDCLASSEX`).
  */
@@ -293,9 +276,7 @@ typedef struct lh_os_system_win_createstructa lh_os_system_win_createstructa_t;
 /** @{ */
 /** Messages. Present since Windows 95 unless noted. */
 #define LH_OS_SYSTEM_WIN_WM_DESTROY 0x0002U
-#define LH_OS_SYSTEM_WIN_WM_PAINT 0x000FU
 #define LH_OS_SYSTEM_WIN_WM_TIMER 0x0113U
-#define LH_OS_SYSTEM_WIN_WM_ERASEBKGND 0x0014U
 #define LH_OS_SYSTEM_WIN_WM_NCCREATE 0x0081U
 #define LH_OS_SYSTEM_WIN_WM_NCHITTEST 0x0084U
 #define LH_OS_SYSTEM_WIN_WM_QUIT 0x0012U
@@ -515,20 +496,6 @@ AdjustWindowRect(lh_os_system_win_rect_t *lpRect, lh_os_system_win_dword_t dwSty
 /** The client area, with its top-left at (0, 0). Present since Windows 95. */
 LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_bool_t LH_OS_SYSTEM_WIN_CALL
 GetClientRect(lh_os_system_win_hwnd_t hWnd, lh_os_system_win_rect_t *lpRect);
-
-/** Add a rectangle (or the whole client when null) to the update region. Present since Windows 95.
- */
-LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_bool_t LH_OS_SYSTEM_WIN_CALL
-InvalidateRect(lh_os_system_win_hwnd_t hWnd, const lh_os_system_win_rect_t *lpRect,
-               lh_os_system_win_bool_t bErase);
-
-/** Start painting the update region; the DC is valid until ::EndPaint. Present since Windows 95. */
-LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_hdc_t LH_OS_SYSTEM_WIN_CALL
-BeginPaint(lh_os_system_win_hwnd_t hWnd, lh_os_system_win_paintstruct_t *lpPaint);
-
-/** End painting started by ::BeginPaint. Present since Windows 95. */
-LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_bool_t LH_OS_SYSTEM_WIN_CALL
-EndPaint(lh_os_system_win_hwnd_t hWnd, const lh_os_system_win_paintstruct_t *lpPaint);
 
 /** Send every mouse message to this window until released. Present since Windows 95. */
 LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_hwnd_t LH_OS_SYSTEM_WIN_CALL

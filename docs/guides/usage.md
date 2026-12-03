@@ -18,9 +18,9 @@ windows and input, and whatever needs something from below states it as a table
 of slots the host fills. The application code is one for every target; only the
 options and the installed backends differ.
 
-Drawing is not part of lh any more: the `lh/gl/` UI model was removed on
-2026-12-01 (commit 178e9b17 is the last tree with it). A program draws with its
-own renderer, or with the one that replaces gl when it lands.
+Drawing is not part of lh: the window has no paint call, and lh ships no
+painter, pixels or fonts (`lh/ui`, `lh/core/pixel` and `lh/core/font` were
+removed on 2026-12-03). A program draws with its own renderer.
 
 ---
 
@@ -78,5 +78,5 @@ fatal exit (`lh_runtime_terminate_get_mut`), output
 | On an MCU the runtime writer / terminate is `NULL`; crash on the first `print` | PIC: `.got` is never copied, globals are read through an empty table | `LH_POSITION_INDEPENDENT_CODE=OFF` and `-fno-pic -fno-pie` in the toolchain file |
 | The linker wants `malloc` / `abort` / `stdout` in firmware | the firmware's own host code calls them | Install a pool / UART / reset instead; lh itself calls none of them |
 | `lh_os_window_open` is undefined at link time | Platform without a window backend (macOS) | Windows exist for Win32 and X11 only |
-| Window "hangs" and stops repainting | A long loop inside `on_tick` / `on_paint` | One pass per call; nothing blocking in callbacks |
+| Window "hangs" and takes no input | A long loop inside `on_tick` / `on_input` | One pass per call; nothing blocking in callbacks |
 | Russian / non-ASCII text cut short | `snprintf` cuts UTF-8 in the middle of a code point | Size text buffers in bytes, ×2 for Cyrillic |

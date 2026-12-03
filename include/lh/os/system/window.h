@@ -4,9 +4,6 @@
  *
  * Win32 lives in `src/lh/os/system/win/window.c`, X11 in
  * `src/lh/os/system/posix/window.c`, AppKit in `src/lh/os/system/apple/window.m`.
- * On X11 and AppKit a paint's `paint_dc` is the
- * backend's own paint context rather than a device context, and it is only ever
- * handed back to `lh/os/system/surface.h`, which knows it.
  *
  * Requires ::LH_LIBRARY_OPTION_OS_WINDOW.
  */
@@ -116,26 +113,11 @@ lh_void
 lh_os_system_window_post_quit(void);
 
 /**
- * @brief Mark @p handle dirty so the OS will send a paint.
- */
-lh_void
-lh_os_system_window_invalidate(lh_os_system_window_handle_t handle);
-
-/**
- * @brief Mark a client rectangle of @p handle dirty (`left`/`top`/`right`/`bottom`,
- *        right and bottom exclusive).
- */
-lh_void
-lh_os_system_window_invalidate_rect(lh_os_system_window_handle_t handle, int left, int top,
-                                    int right, int bottom);
-
-/**
  * @brief Ask the window system to call back every @p ms, or stop with `0`.
  *
  * The primitive behind ::lh_os_window_set_on_tick. A window has nothing of its own that
- * comes back on a schedule: a paint comes back when somebody asks for one, so work that
- * repeats can only either spin or stall. This is the "come back later" that neither of
- * those has.
+ * comes back on a schedule, so work that repeats can only either spin or stall. This is the "come
+ * back later" that neither of those has.
  *
  * @p ms of `0` stops the timer. A period the window system cannot reach is raised to the
  * nearest it can rather than refused.
@@ -150,16 +132,6 @@ lh_os_system_window_set_timer(lh_os_system_window_handle_t handle, lh_u32_t ms);
  */
 lh_bool_t
 lh_os_system_window_get_client_size(lh_os_system_window_handle_t handle, int *width, int *height);
-
-/**
- * @brief The update region of the paint in progress on @p paint_dc: its area in pixels
- *        into @p area and the number of rectangles it is made of into @p count.
- *
- * @return False when the platform cannot say, or the region is too complex to read
- *         without allocating; @p area and @p count are then 0.
- */
-lh_bool_t
-lh_os_system_window_get_paint_region(lh_ptr paint_dc, lh_u64_t *area, lh_u32_t *count);
 
 /**
  * @brief Where @p handle is on the screen, into @p x and @p y (top-left corner,

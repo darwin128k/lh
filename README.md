@@ -126,7 +126,7 @@ Manual (no-CMake) builds set the same names directly in `config.h` or via `-D`.
 | `LH_LIBRARY_OPTION_OS` | `ON` | Compile the OS layer (files, directories, sockets, clock); `OFF` for freestanding / bare-metal builds |
 | `LH_LIBRARY_OPTION_OS_WERROR` | `ON` on Windows, else `OFF` | OS last-error slot uses `lh_werror_t` / `FormatMessageW` instead of `lh_error_t` / `FormatMessageA` |
 | `LH_LIBRARY_OPTION_MATH_FLOAT` | `OFF` | `ON`: compile the scalar float math (`lh/core/math/float`: `sqrt`, `sin_cos`, `tan`, `exp`, `expm1`, `log`, `tanh`, `pow`, `round`, `finite`) — without libm. Implied by `LH_LIBRARY_OPTION_MATH_FPU` |
-| `LH_LIBRARY_OPTION_MATH_FPU` | `OFF` | `ON`: compile float math (`fpoint` / `fsize` / `frect`, `vec` / `quat` / `mat4`) on `lh_math_fscalar_t`; UI aliases those. `OFF`: UI aliases `lh_math_scalar_t` / `point` / `size` / `rect` |
+| `LH_LIBRARY_OPTION_MATH_FPU` | `OFF` | `ON`: compile float math (`fpoint` / `fsize` / `frect`, `vec` / `quat` / `mat4`) on `lh_math_fscalar_t`. `OFF`: those are left out |
 | `LH_LIBRARY_OPTION_REAL` | `DOUBLE` | `lh_real_t` for `lh_value_t`: `DOUBLE`, `FLOAT`, or `NONE` (no real kind, no soft-float from values) |
 | `LH_LIBRARY_OPTION_RUNTIME_CHECK_REPORT` | `FULL` | What a failed runtime check reports (`lh_exception_origin_t`): `NONE` (error code only), `LOCATION` (+ file, line, message), `FULL` (+ function and condition text) |
 | `LH_LIBRARY_OPTION_MEMORY_ALLOCATOR_INIT_ALLOCATED` | `ON` | Zero-initialize memory returned by `lh_memory_allocator_alloc` |
@@ -373,21 +373,6 @@ single-producer ring `lh_input_queue_t` for events from an interrupt or a
 thread, and the gesture recognizer `lh_input_recognizer_t` (click count,
 double click, long press, drag). A desktop window delivers its input to one
 sink (`lh_os_window_set_on_input`), the web host to its `input` hook.
-
-## UI
-
-`lh/ui/` (`LH_LIBRARY_OPTION_UI`, default `ON`; no OS needed) is a retained
-interface: objects in a tree, a scene with layout, focus and a damage journal,
-styles and themes, and widgets — label, button, checkbox, slider, progress,
-text block and field, image, nine-slice, panel, dialog, window, keyboard, lists
-and scroll views. It draws nothing itself: every frame goes through the painter
-contract (`lh_ui_painter_t`, a table of slots a backend fills), and the input is
-`lh_ui_input_t`, actions rather than devices. It came from nesgfx, where it runs
-on the NES (2 KB of RAM); nesgfx keeps the NES painter as a backend outside lh.
-lh does not ship a painter of its own yet.
-
-The `lh/gl/` model it replaces was removed on 2026-12-01 (commit 178e9b17 is the
-last tree with it).
 
 ## Version
 

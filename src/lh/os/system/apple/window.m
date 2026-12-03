@@ -5,7 +5,7 @@
  * One `NSWindow` and a flipped content view, so the client origin is the top
  * left, the same way Win32 and X11 count. The pump is `nextEventMatchingMask`
  * — this file does not call `[NSApp run]`, because the portable app already
- * owns the loop. A paint's "DC" is ::lh_os_system_apple_paint_t. Key codes are
+ * owns the loop. Key codes are
  * the virtual codes in `Events.h` (`kVK_Return` and the rest).
  */
 
@@ -19,7 +19,6 @@
 #include <lh/core/runtime/allocator.h>
 #include <lh/core/util/return.h>
 #include <lh/core/input/event.h>
-#include <lh/os/system/apple/paint.h>
 #include <lh/os/tick.h>
 #include <lh/os/window.h>
 
@@ -261,8 +260,8 @@ lh_os_system_apple_window_set_restore_h(struct lh_os_system_apple_window *self, 
 struct lh_os_system_apple_window *
 lh_os_system_apple_window_find(lh_ptr native)
 {
-    for (struct lh_os_system_apple_window *self = lh_os_system_apple_window_list;
-         lh_null_ne(self); self = lh_os_system_apple_window_get_next(self))
+    for (struct lh_os_system_apple_window *self = lh_os_system_apple_window_list; lh_null_ne(self);
+         self = lh_os_system_apple_window_get_next(self))
     {
         if (lh_os_system_apple_window_get_native(self) == native)
         {
@@ -312,8 +311,7 @@ lh_os_system_apple_window_free_dead(void)
         struct lh_os_system_apple_window *self = lh_os_system_apple_window_dead;
 
         lh_os_system_apple_window_dead = lh_os_system_apple_window_get_next(self);
-        NSWindow *window =
-            (__bridge_transfer NSWindow *)lh_os_system_apple_window_get_native(self);
+        NSWindow *window = (__bridge_transfer NSWindow *)lh_os_system_apple_window_get_native(self);
 
         [window setDelegate:nil];
         lh_os_system_apple_window_set_native(self, lh_null);
@@ -502,11 +500,11 @@ lh_os_system_apple_window_track(NSWindow *window, NSEvent *event, lh_os_window_z
 
     for (;;)
     {
-        NSEvent *step = [NSApp nextEventMatchingMask:(NSEventMaskLeftMouseDragged |
-                                                       NSEventMaskLeftMouseUp)
-                                            untilDate:[NSDate distantFuture]
-                                               inMode:NSEventTrackingRunLoopMode
-                                              dequeue:YES];
+        NSEvent *step =
+            [NSApp nextEventMatchingMask:(NSEventMaskLeftMouseDragged | NSEventMaskLeftMouseUp)
+                               untilDate:[NSDate distantFuture]
+                                  inMode:NSEventTrackingRunLoopMode
+                                 dequeue:YES];
 
         if (step == nil || [step type] == NSEventTypeLeftMouseUp)
         {
@@ -535,9 +533,9 @@ lh_os_system_apple_window_pointer(NSWindow *window, NSEvent *event, lh_input_kin
 
     if (kind == lh_input_kind_pointer_down && button == lh_input_button_primary)
     {
-        lh_os_window_zone_t zone = lh_os_window_zone_at(
-            lh_os_system_apple_window_get_user(self), lh_cast_static(int, point.x),
-            lh_cast_static(int, point.y));
+        lh_os_window_zone_t zone =
+            lh_os_window_zone_at(lh_os_system_apple_window_get_user(self),
+                                 lh_cast_static(int, point.x), lh_cast_static(int, point.y));
 
         if (zone != lh_os_window_zone_client)
         {
@@ -637,41 +635,6 @@ lh_os_system_apple_window_flags(NSWindow *window, NSEvent *event)
 }
 
 lh_void
-lh_os_system_apple_window_paint(NSWindow *window, NSRect dirty)
-{
-    struct lh_os_system_apple_window *self =
-        lh_os_system_apple_window_find((__bridge lh_ptr)window);
-
-    if (lh_null_eq(self) || lh_null_eq(lh_os_system_apple_window_get_user(self)))
-    {
-        return;
-    }
-    CGContextRef context = [[NSGraphicsContext currentContext] CGContext];
-    lh_os_system_apple_paint_t paint;
-    int left = lh_cast_static(int, dirty.origin.x);
-    int top = lh_cast_static(int, dirty.origin.y);
-    int right = left + lh_cast_static(int, dirty.size.width);
-    int bottom = top + lh_cast_static(int, dirty.size.height);
-
-    lh_memory_set(lh_addr_of(paint), sizeof(paint), 0);
-    lh_os_system_apple_paint_set_context(lh_addr_of(paint), lh_ptr_rcast(lh_ptr, context));
-    if (right < left)
-    {
-        right = left;
-    }
-    if (bottom < top)
-    {
-        bottom = top;
-    }
-    lh_os_system_apple_paint_set_area(lh_addr_of(paint),
-                                      lh_cast_static(lh_u64_t, right - left) *
-                                          lh_cast_static(lh_u64_t, bottom - top));
-    lh_os_system_apple_paint_set_rects(lh_addr_of(paint), 1U);
-    lh_os_window_on_native_paint(lh_os_system_apple_window_get_user(self), lh_addr_of(paint), left,
-                                 top, right, bottom);
-}
-
-lh_void
 lh_os_system_apple_window_will_close(NSWindow *window)
 {
     struct lh_os_system_apple_window *self =
@@ -704,10 +667,9 @@ lh_os_system_apple_window_did_resize(NSWindow *window)
     }
     NSRect bounds = [[window contentView] bounds];
 
-    lh_os_window_on_native_resize(lh_os_system_apple_window_get_user(self),
-                                  lh_cast_static(int, bounds.size.width),
-                                  lh_cast_static(int, bounds.size.height),
-                                  lh_os_system_apple_window_is_maximized(self));
+    lh_os_window_on_native_resize(
+        lh_os_system_apple_window_get_user(self), lh_cast_static(int, bounds.size.width),
+        lh_cast_static(int, bounds.size.height), lh_os_system_apple_window_is_maximized(self));
 }
 
 lh_void
@@ -783,8 +745,8 @@ lh_os_system_apple_window_tick_date(void)
     {
         return [NSDate date];
     }
-    return [NSDate dateWithTimeIntervalSinceNow:lh_cast_static(NSTimeInterval, soon - now) /
-                                                 1000000.0];
+    return [NSDate
+        dateWithTimeIntervalSinceNow:lh_cast_static(NSTimeInterval, soon - now) / 1000000.0];
 }
 
 lh_void
@@ -855,11 +817,6 @@ lh_os_system_apple_window_place(NSWindow *window, NSWindow *owner,
                owner:self
             userInfo:nil];
     [self addTrackingArea:tracking];
-}
-
-- (void)drawRect:(NSRect)dirty
-{
-    lh_os_system_apple_window_paint([self window], dirty);
 }
 
 - (void)mouseDown:(NSEvent *)event
@@ -1025,9 +982,9 @@ lh_os_system_window_open(const lh_char_t *title, int width, int height, lh_ptr u
                                                      backing:NSBackingStoreBuffered
                                                        defer:NO];
     LHView *view = [[LHView alloc] initWithFrame:content];
-    struct lh_os_system_apple_window *self = lh_ptr_rcast(
-        struct lh_os_system_apple_window,
-        lh_runtime_allocator_try_alloc(sizeof(lh_ptr_deref(self))));
+    struct lh_os_system_apple_window *self =
+        lh_ptr_rcast(struct lh_os_system_apple_window,
+                     lh_runtime_allocator_try_alloc(sizeof(lh_ptr_deref(self))));
 
     if (lh_null_eq(window) || lh_null_eq(view) || lh_null_eq(self))
     {
@@ -1173,11 +1130,11 @@ lh_os_system_window_pump_wait(lh_tick_t timeout_ms)
     }
     lh_os_system_apple_window_start();
     lh_os_system_apple_window_fire_ticks();
-    NSDate *until = timeout_ms == LH_TICK_T_MAX
-                        ? [NSDate distantFuture]
-                        : [NSDate dateWithTimeIntervalSinceNow:lh_cast_static(NSTimeInterval,
-                                                                               timeout_ms) /
-                                                               1000.0];
+    NSDate *until =
+        timeout_ms == LH_TICK_T_MAX
+            ? [NSDate distantFuture]
+            : [NSDate
+                  dateWithTimeIntervalSinceNow:lh_cast_static(NSTimeInterval, timeout_ms) / 1000.0];
     NSDate *tick = lh_os_system_apple_window_tick_date();
 
     if (tick != nil && [tick compare:until] == NSOrderedAscending)
@@ -1209,9 +1166,9 @@ lh_os_system_window_pump_wait(lh_tick_t timeout_ms)
             return lh_os_system_window_pump_quit;
         }
         event = [NSApp nextEventMatchingMask:NSEventMaskAny
-                                    untilDate:[NSDate date]
-                                       inMode:NSDefaultRunLoopMode
-                                      dequeue:YES];
+                                   untilDate:[NSDate date]
+                                      inMode:NSDefaultRunLoopMode
+                                     dequeue:YES];
     } while (event != nil);
     lh_os_system_apple_window_fire_ticks();
     lh_os_system_apple_window_free_dead();
@@ -1240,32 +1197,6 @@ lh_os_system_window_post_quit(void)
 }
 
 lh_void
-lh_os_system_window_invalidate(lh_os_system_window_handle_t handle)
-{
-    struct lh_os_system_apple_window *self = lh_os_system_apple_window_find(handle);
-
-    if (lh_null_eq(self))
-    {
-        return;
-    }
-    [[(__bridge NSWindow *)handle contentView] setNeedsDisplay:YES];
-}
-
-lh_void
-lh_os_system_window_invalidate_rect(lh_os_system_window_handle_t handle, int left, int top,
-                                    int right, int bottom)
-{
-    struct lh_os_system_apple_window *self = lh_os_system_apple_window_find(handle);
-
-    if (lh_null_eq(self))
-    {
-        return;
-    }
-    [[(__bridge NSWindow *)handle contentView]
-        setNeedsDisplayInRect:NSMakeRect(left, top, right - left, bottom - top)];
-}
-
-lh_void
 lh_os_system_window_set_timer(lh_os_system_window_handle_t handle, lh_u32_t ms)
 {
     struct lh_os_system_apple_window *self = lh_os_system_apple_window_find(handle);
@@ -1279,8 +1210,8 @@ lh_os_system_window_set_timer(lh_os_system_window_handle_t handle, lh_u32_t ms)
     {
         return;
     }
-    lh_os_system_apple_window_set_tick_due_us(
-        self, lh_os_tick_us() + lh_cast_static(lh_u64_t, ms) * 1000U);
+    lh_os_system_apple_window_set_tick_due_us(self, lh_os_tick_us() +
+                                                        lh_cast_static(lh_u64_t, ms) * 1000U);
 }
 
 lh_bool_t
@@ -1293,21 +1224,6 @@ lh_os_system_window_get_client_size(lh_os_system_window_handle_t handle, int *wi
 
     lh_ptr_deref(width) = lh_cast_static(int, bounds.size.width);
     lh_ptr_deref(height) = lh_cast_static(int, bounds.size.height);
-    return lh_bool_true;
-}
-
-lh_bool_t
-lh_os_system_window_get_paint_region(lh_ptr paint_dc, lh_u64_t *area, lh_u32_t *count)
-{
-    lh_return_if(lh_null_eq(area) || lh_null_eq(count), lh_bool_false);
-    lh_ptr_deref(area) = 0U;
-    lh_ptr_deref(count) = 0U;
-    lh_return_if(lh_null_eq(paint_dc), lh_bool_false);
-    const lh_os_system_apple_paint_t *paint =
-        lh_ptr_rcast(const lh_os_system_apple_paint_t, paint_dc);
-
-    lh_ptr_deref(area) = lh_os_system_apple_paint_get_area(paint);
-    lh_ptr_deref(count) = lh_os_system_apple_paint_get_rects(paint);
     return lh_bool_true;
 }
 

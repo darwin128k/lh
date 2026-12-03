@@ -5,9 +5,9 @@ A walk through the hot spots of the `H:\Projects\f4ve-bare` firmware
 where the firmware touches lh: what happens there and what to repeat in your
 own project.
 
-Drawing is not part of lh any more: the `lh/gl/` UI model was removed on
-2026-12-01 (commit 178e9b17 is the last tree with it). A program draws with its
-own renderer, or with the one that replaces gl when it lands.
+Drawing is not part of lh: the window has no paint call, and lh ships no
+painter, pixels or fonts (`lh/ui`, `lh/core/pixel` and `lh/core/font` were
+removed on 2026-12-03). A program draws with its own renderer.
 
 Overview and option matrix: [usage.md](usage.md).
 

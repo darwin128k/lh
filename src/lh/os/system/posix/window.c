@@ -2,12 +2,11 @@
  * @file window.c
  * @brief X11 backend for `lh/os/system/window.h`.
  *
- * Windows has a message queue per thread, a window procedure per window, and a
- * paint the system schedules. X has one connection to a server and a stream of
- * events on it, so the parts Windows does for us are done here: the area that
- * waits to be painted is kept per window and painted at the end of a pump, the
- * tick is a deadline per window that the pump waits for, and a window that is
- * disabled for a modal child simply has its input dropped.
+ * Windows has a message queue per thread and a window procedure per window. X
+ * has one connection to a server and a stream of events on it, so the parts
+ * Windows does for us are done here: the tick is a deadline per window that the
+ * pump waits for, and a window that is disabled for a modal child simply has its
+ * input dropped.
  *
  * Core Xlib only, plus the EWMH hints every current window manager reads
  * (`_NET_WM_NAME`, `_NET_WM_STATE`, `_NET_WM_MOVERESIZE`, `_NET_WORKAREA`) and
@@ -20,10 +19,8 @@
 #include <lh/core/byte/ptr.h>
 #include <lh/core/memory.h>
 #include <lh/os/alloc.h>
-#include <lh/os/system/posix/connection.h>
 #include <lh/os/system/posix/input.h>
 #include <lh/os/system/posix/key.h>
-#include <lh/os/system/posix/paint.h>
 #include <lh/os/system/posix/window.h>
 #include <lh/os/system/posix/window/corner.h>
 #include <lh/os/system/posix/window/glue.h>
@@ -63,16 +60,12 @@ static const lh_os_system_posix_x11_t *lh_os_system_posix_x;
 static lh_os_system_posix_display_t *lh_os_system_posix_display;
 /** The default screen. */
 static int lh_os_system_posix_screen;
-/** Bits per pixel of the default visual. */
-static int lh_os_system_posix_depth;
 /** The root window of ::lh_os_system_posix_screen. */
 static lh_os_system_posix_xid_t lh_os_system_posix_root;
 /** Every open window of ours, linked through `next`. */
 static lh_os_system_posix_window_t *lh_os_system_posix_windows;
 /** Set by a quit request; ends the pump. */
 static lh_bool_t lh_os_system_posix_quit;
-/** Set by the error handler: the last request failed. */
-static lh_bool_t lh_os_system_posix_failed;
 /** -1 not asked yet, 0 the server has no SHAPE, 1 it has. */
 static int lh_os_system_posix_shape = -1;
 /** The keycode of the key release last skipped as an auto-repeat, `0` for none: the
@@ -91,6 +84,7 @@ static lh_os_system_posix_xid_t lh_os_system_posix_atom_net_wm_state_max_horz;
 static lh_os_system_posix_xid_t lh_os_system_posix_atom_net_workarea;
 static lh_os_system_posix_xid_t lh_os_system_posix_atom_net_wm_moveresize;
 static lh_os_system_posix_xid_t lh_os_system_posix_atom_motif_wm_hints;
+
 /** @} */
 
 /** Xlib's default error handler prints and calls exit(). A window that is already
@@ -102,23 +96,7 @@ lh_os_system_posix_on_error(lh_os_system_posix_display_t *display,
 {
     LH_ATTRIBUTE_UNUSED(display);
     LH_ATTRIBUTE_UNUSED(error);
-    lh_os_system_posix_failed = lh_bool_true;
     return 0;
-}
-
-lh_os_system_posix_display_t *
-lh_os_system_posix_connection_get_display(void)
-{
-    return lh_os_system_posix_display;
-}
-
-lh_bool_t
-lh_os_system_posix_connection_take_error(void)
-{
-    const lh_bool_t failed = lh_os_system_posix_failed;
-
-    lh_os_system_posix_failed = lh_bool_false;
-    return failed;
 }
 
 /** Open the X connection once per process, and intern the atoms; false without a server. */
@@ -137,8 +115,6 @@ lh_os_system_posix_connect(void)
     lh_os_system_posix_x = x;
     LH_ATTRIBUTE_UNUSED(x->XSetErrorHandler(lh_os_system_posix_on_error));
     lh_os_system_posix_screen = x->XDefaultScreen(lh_os_system_posix_display);
-    lh_os_system_posix_depth =
-        x->XDefaultDepth(lh_os_system_posix_display, lh_os_system_posix_screen);
     lh_os_system_posix_root = x->XRootWindow(lh_os_system_posix_display, lh_os_system_posix_screen);
     lh_os_system_posix_atom_wm_protocols =
         x->XInternAtom(lh_os_system_posix_display, "WM_PROTOCOLS", 0);
@@ -213,49 +189,6 @@ lh_os_system_posix_window_unlist(lh_os_system_posix_window_t *self)
     }
 }
 
-/** Add a rectangle to what waits to be painted, clipped to the window. Windows
-   keeps the update region itself; here it is the bounding box of what was asked
-   for, which is what a paint on Windows is handed too (`rcPaint`). */
-lh_void
-lh_os_system_posix_window_damage(lh_os_system_posix_window_t *self, int left, int top, int right,
-                                 int bottom)
-{
-    left = left < 0 ? 0 : left;
-    top = top < 0 ? 0 : top;
-    right = right > lh_os_system_posix_window_get_width(self)
-                ? lh_os_system_posix_window_get_width(self)
-                : right;
-    bottom = bottom > lh_os_system_posix_window_get_height(self)
-                 ? lh_os_system_posix_window_get_height(self)
-                 : bottom;
-    lh_return_if(left >= right || top >= bottom);
-    if (!lh_os_system_posix_window_is_dirty(self))
-    {
-        lh_os_system_posix_window_set_dirty(self, lh_bool_true);
-        lh_os_system_posix_window_set_dirty_left(self, left);
-        lh_os_system_posix_window_set_dirty_top(self, top);
-        lh_os_system_posix_window_set_dirty_right(self, right);
-        lh_os_system_posix_window_set_dirty_bottom(self, bottom);
-        return;
-    }
-    lh_os_system_posix_window_set_dirty_left(self,
-                                             left < lh_os_system_posix_window_get_dirty_left(self)
-                                                 ? left
-                                                 : lh_os_system_posix_window_get_dirty_left(self));
-    lh_os_system_posix_window_set_dirty_top(self,
-                                            top < lh_os_system_posix_window_get_dirty_top(self)
-                                                ? top
-                                                : lh_os_system_posix_window_get_dirty_top(self));
-    lh_os_system_posix_window_set_dirty_right(
-        self, right > lh_os_system_posix_window_get_dirty_right(self)
-                  ? right
-                  : lh_os_system_posix_window_get_dirty_right(self));
-    lh_os_system_posix_window_set_dirty_bottom(
-        self, bottom > lh_os_system_posix_window_get_dirty_bottom(self)
-                  ? bottom
-                  : lh_os_system_posix_window_get_dirty_bottom(self));
-}
-
 int
 lh_os_system_posix_corner_rows(lh_os_system_posix_xrectangle_t *rows, int width, int height,
                                int radius)
@@ -289,12 +222,7 @@ lh_os_system_posix_corner_rows(lh_os_system_posix_xrectangle_t *rows, int width,
    taken off while the window is maximized, as a maximized window has no corners
    on any desktop. Without the SHAPE extension the corners simply stay square.
 
-   SHAPE is what takes the corners off on a server without a compositor, and what
-   lets a click there fall through. Under a compositor -- every Wayland desktop,
-   through XWayland -- a cut alone shows black, and the corners are cleared to
-   transparent at every paint as well (::lh_os_system_posix_window_paint). A new cut
-   repaints the window, because a corner that is smaller now has pixels to show
-   that were transparent a moment ago. */
+   SHAPE takes the corners off and lets a click there fall through. */
 lh_void
 lh_os_system_posix_window_cut(lh_os_system_posix_window_t *self)
 {
@@ -303,11 +231,6 @@ lh_os_system_posix_window_cut(lh_os_system_posix_window_t *self)
         lh_os_system_posix_window_get_corner(self), lh_os_system_posix_window_get_width(self),
         lh_os_system_posix_window_get_height(self), lh_os_system_posix_window_is_maximized(self));
 
-    if (lh_os_system_posix_window_get_backing(self) != LH_OS_SYSTEM_POSIX_X_NONE)
-    {
-        lh_os_system_posix_window_damage(self, 0, 0, lh_os_system_posix_window_get_width(self),
-                                         lh_os_system_posix_window_get_height(self));
-    }
     lh_return_if(lh_null_eq(ext));
     if (lh_os_system_posix_shape < 0)
     {
@@ -336,125 +259,6 @@ lh_os_system_posix_window_cut(lh_os_system_posix_window_t *self)
         lh_os_system_posix_corner_rows(rows, lh_os_system_posix_window_get_width(self),
                                        lh_os_system_posix_window_get_height(self), radius),
         LH_OS_SYSTEM_POSIX_X_SHAPE_SET, LH_OS_SYSTEM_POSIX_X_SHAPE_UNSORTED);
-}
-
-int
-lh_os_system_posix_corner_outside(lh_os_system_posix_xrectangle_t *rows, int width, int height,
-                                  int radius)
-{
-    int count = 0;
-
-    for (int row = 0; lh_math_lt(row, radius); ++row)
-    {
-        const int inset = lh_os_window_corner_inset(radius, row);
-
-        if (lh_math_is_positive(inset))
-        {
-            rows[count].x = 0;
-            rows[count].y = lh_cast_static(short, row);
-            rows[count].width = lh_cast_static(unsigned short, inset);
-            rows[count].height = 1U;
-            rows[count + 1] = rows[count];
-            rows[count + 1].x = lh_cast_static(short, (width - inset));
-            rows[count + 2] = rows[count];
-            rows[count + 2].y = lh_cast_static(short, (height - 1 - row));
-            rows[count + 3] = rows[count + 1];
-            rows[count + 3].y = lh_cast_static(short, (height - 1 - row));
-            count += 4;
-        }
-    }
-    return count;
-}
-
-/** The pixmap a paint goes into, the size of the window: made when the window is,
-   and made again when its size changes. What was in the old one is not kept: a
-   window of another size is painted again whole. */
-lh_void
-lh_os_system_posix_window_back(lh_os_system_posix_window_t *self)
-{
-    const lh_os_system_posix_x11_t *x = lh_os_system_posix_x;
-    const lh_os_system_posix_xrender_t *render = lh_os_system_posix_xrender_load();
-
-    if (lh_os_system_posix_window_get_backing_picture(self) != LH_OS_SYSTEM_POSIX_X_NONE)
-    {
-        render->XRenderFreePicture(lh_os_system_posix_display,
-                                   lh_os_system_posix_window_get_backing_picture(self));
-    }
-    if (lh_os_system_posix_window_get_backing(self) != LH_OS_SYSTEM_POSIX_X_NONE)
-    {
-        LH_ATTRIBUTE_UNUSED(x->XFreePixmap(lh_os_system_posix_display,
-                                           lh_os_system_posix_window_get_backing(self)));
-    }
-    lh_os_system_posix_window_set_backing(
-        self,
-        x->XCreatePixmap(lh_os_system_posix_display, lh_os_system_posix_window_get_window(self),
-                         lh_cast_static(unsigned int, lh_os_system_posix_window_get_width(self)),
-                         lh_cast_static(unsigned int, lh_os_system_posix_window_get_height(self)),
-                         lh_cast_static(unsigned int, lh_os_system_posix_depth)));
-    lh_os_system_posix_window_set_backing_picture(
-        self, render->XRenderCreatePicture(
-                  lh_os_system_posix_display, lh_os_system_posix_window_get_backing(self),
-                  render->XRenderFindStandardFormat(lh_os_system_posix_display,
-                                                    LH_OS_SYSTEM_POSIX_X_PICT_STANDARD_RGB24),
-                  0UL, lh_null));
-}
-
-/** Paint the dirty rectangle of @p self through the app, then show it. */
-lh_void
-lh_os_system_posix_window_paint(lh_os_system_posix_window_t *self)
-{
-    const int left = lh_os_system_posix_window_get_dirty_left(self);
-    const int top = lh_os_system_posix_window_get_dirty_top(self);
-    const int right = lh_os_system_posix_window_get_dirty_right(self);
-    const int bottom = lh_os_system_posix_window_get_dirty_bottom(self);
-
-    lh_os_system_posix_window_set_dirty(self, lh_bool_false);
-    lh_os_system_posix_paint_t paint;
-    lh_os_system_posix_paint_set_x11(lh_addr_of(paint), lh_os_system_posix_x);
-    lh_os_system_posix_paint_set_display(lh_addr_of(paint), lh_os_system_posix_display);
-    lh_os_system_posix_paint_set_window(
-        lh_addr_of(paint), lh_os_system_posix_window_get_backing(self) != LH_OS_SYSTEM_POSIX_X_NONE
-                               ? lh_os_system_posix_window_get_backing(self)
-                               : lh_os_system_posix_window_get_window(self));
-    lh_os_system_posix_paint_set_gc(lh_addr_of(paint), lh_os_system_posix_window_get_gc(self));
-    lh_os_system_posix_paint_set_depth(lh_addr_of(paint), lh_os_system_posix_depth);
-    lh_os_system_posix_paint_set_area(lh_addr_of(paint),
-                                      lh_cast_static(lh_u64_t, (right - left)) *
-                                          lh_cast_static(lh_u64_t, (bottom - top)));
-    lh_os_system_posix_paint_set_rects(lh_addr_of(paint), 1U);
-    lh_os_window_on_native_paint(lh_os_system_posix_window_get_user(self), lh_addr_of(paint), left,
-                                 top, right, bottom);
-    /* What the paint put in the pixmap goes into the window, opaque, and the
-       corners outside the cut go back to transparent -- every paint, because every
-       paint can cover them. The window may have been closed by the paint. */
-    if (lh_null_ne(lh_os_system_posix_window_find(self)) &&
-        lh_os_system_posix_window_get_backing(self) != LH_OS_SYSTEM_POSIX_X_NONE)
-    {
-        const lh_os_system_posix_xrender_t *render = lh_os_system_posix_xrender_load();
-        const int radius = lh_os_window_corner_clamp(lh_os_system_posix_window_get_corner(self),
-                                                     lh_os_system_posix_window_get_width(self),
-                                                     lh_os_system_posix_window_get_height(self),
-                                                     lh_os_system_posix_window_is_maximized(self));
-
-        render->XRenderComposite(lh_os_system_posix_display, LH_OS_SYSTEM_POSIX_X_PICT_OP_SRC,
-                                 lh_os_system_posix_window_get_backing_picture(self),
-                                 LH_OS_SYSTEM_POSIX_X_NONE,
-                                 lh_os_system_posix_window_get_window_picture(self), left, top, 0,
-                                 0, left, top, lh_cast_static(unsigned int, (right - left)),
-                                 lh_cast_static(unsigned int, (bottom - top)));
-        if (radius > 0)
-        {
-            const lh_os_system_posix_xrender_color_t transparent = {0U, 0U, 0U, 0U};
-            lh_os_system_posix_xrectangle_t rows[4 * LH_OS_WINDOW_CORNER_MAX];
-
-            render->XRenderFillRectangles(
-                lh_os_system_posix_display, LH_OS_SYSTEM_POSIX_X_PICT_OP_SRC,
-                lh_os_system_posix_window_get_window_picture(self), lh_addr_of(transparent), rows,
-                lh_os_system_posix_corner_outside(rows, lh_os_system_posix_window_get_width(self),
-                                                  lh_os_system_posix_window_get_height(self),
-                                                  radius));
-        }
-    }
 }
 
 /** Whether the window manager has the window maximized: both halves of
@@ -692,12 +496,9 @@ lh_os_system_window_open(const lh_char_t *title, int width, int height, lh_ptr u
     const lh_os_system_posix_x11_t *x;
     lh_os_system_posix_window_t *self;
     lh_os_system_posix_window_t *owner_window;
-    const lh_os_system_posix_xrender_t *render;
     const unsigned long mask = LH_OS_SYSTEM_POSIX_X_CW_BACK_PIXMAP |
                                LH_OS_SYSTEM_POSIX_X_CW_BIT_GRAVITY |
                                LH_OS_SYSTEM_POSIX_X_CW_EVENT_MASK;
-    int event_base = 0;
-    int error_base = 0;
     unsigned int got_width = 0U;
     unsigned int got_height = 0U;
     unsigned int border = 0U;
@@ -742,85 +543,24 @@ lh_os_system_window_open(const lh_char_t *title, int width, int height, lh_ptr u
 
     lh_os_system_posix_xset_window_attributes_t attributes;
     lh_memory_set(lh_addr_of(attributes), sizeof(attributes), 0);
-    /* No background: the server would clear every exposed area to it before the
-       paint, which is a flash of it on every resize. The app paints all of it. */
     attributes.background_pixmap = LH_OS_SYSTEM_POSIX_X_NONE;
     attributes.bit_gravity = LH_OS_SYSTEM_POSIX_X_NORTH_WEST_GRAVITY;
     attributes.event_mask =
         LH_OS_SYSTEM_POSIX_X_KEY_PRESS_MASK | LH_OS_SYSTEM_POSIX_X_KEY_RELEASE_MASK |
         LH_OS_SYSTEM_POSIX_X_BUTTON_PRESS_MASK | LH_OS_SYSTEM_POSIX_X_BUTTON_RELEASE_MASK |
-        LH_OS_SYSTEM_POSIX_X_POINTER_MOTION_MASK | LH_OS_SYSTEM_POSIX_X_EXPOSURE_MASK |
-        LH_OS_SYSTEM_POSIX_X_STRUCTURE_NOTIFY_MASK | LH_OS_SYSTEM_POSIX_X_PROPERTY_CHANGE_MASK |
-        LH_OS_SYSTEM_POSIX_X_FOCUS_CHANGE_MASK;
-    render = lh_os_system_posix_xrender_load();
-    lh_os_system_posix_xvisual_info_t info;
-
-    lh_memory_set(lh_addr_of(info), sizeof(info), 0);
-    if (lh_null_ne(render) &&
-        render->XRenderQueryExtension(lh_os_system_posix_display, lh_addr_of(event_base),
-                                      lh_addr_of(error_base)) != 0 &&
-        x->XMatchVisualInfo(lh_os_system_posix_display, lh_os_system_posix_screen, 32,
-                            LH_OS_SYSTEM_POSIX_X_TRUE_COLOR, lh_addr_of(info)) != 0)
-    {
-        /* Every window is a 32-bit one where it can be, not only one that has round
-           corners when it opens: the corners are the window's to change at any
-           time, and the visual is not. A visual other than the root's needs a
-           colormap and a border pixel of its own, or the server refuses the window. */
-        lh_os_system_posix_window_set_colormap(
-            self, x->XCreateColormap(lh_os_system_posix_display, lh_os_system_posix_root,
-                                     info.visual, LH_OS_SYSTEM_POSIX_X_ALLOC_NONE));
-        attributes.border_pixel = 0UL;
-        attributes.colormap = lh_os_system_posix_window_get_colormap(self);
-        lh_os_system_posix_window_set_window(
-            self, x->XCreateWindow(lh_os_system_posix_display, lh_os_system_posix_root, at_x, at_y,
-                                   lh_cast_static(unsigned int, width),
-                                   lh_cast_static(unsigned int, height), 0U, 32,
-                                   LH_OS_SYSTEM_POSIX_X_INPUT_OUTPUT, info.visual,
-                                   mask | LH_OS_SYSTEM_POSIX_X_CW_BORDER_PIXEL |
-                                       LH_OS_SYSTEM_POSIX_X_CW_COLORMAP,
-                                   lh_addr_of(attributes)));
-        if (lh_os_system_posix_window_get_window(self) != LH_OS_SYSTEM_POSIX_X_NONE)
-        {
-            lh_os_system_posix_window_set_window_picture(
-                self, render->XRenderCreatePicture(
-                          lh_os_system_posix_display, lh_os_system_posix_window_get_window(self),
-                          render->XRenderFindVisualFormat(lh_os_system_posix_display, info.visual),
-                          0UL, lh_null));
-            lh_os_system_posix_window_back(self);
-        }
-        else
-        {
-            LH_ATTRIBUTE_UNUSED(x->XFreeColormap(lh_os_system_posix_display,
-                                                 lh_os_system_posix_window_get_colormap(self)));
-            lh_os_system_posix_window_set_colormap(self, LH_OS_SYSTEM_POSIX_X_NONE);
-        }
-    }
-    if (lh_os_system_posix_window_get_window(self) == LH_OS_SYSTEM_POSIX_X_NONE)
-    {
-        /* No 32-bit visual or no RENDER: the screen's own visual, drawn into as it
-           is. Round corners are then cut by SHAPE alone, and a compositor shows
-           them black. */
-        lh_os_system_posix_window_set_window(
-            self, x->XCreateWindow(
-                      lh_os_system_posix_display, lh_os_system_posix_root, at_x, at_y,
-                      lh_cast_static(unsigned int, width), lh_cast_static(unsigned int, height), 0U,
-                      LH_OS_SYSTEM_POSIX_X_COPY_FROM_PARENT, LH_OS_SYSTEM_POSIX_X_INPUT_OUTPUT,
-                      lh_null, mask, lh_addr_of(attributes)));
-    }
+        LH_OS_SYSTEM_POSIX_X_POINTER_MOTION_MASK | LH_OS_SYSTEM_POSIX_X_STRUCTURE_NOTIFY_MASK |
+        LH_OS_SYSTEM_POSIX_X_PROPERTY_CHANGE_MASK | LH_OS_SYSTEM_POSIX_X_FOCUS_CHANGE_MASK;
+    lh_os_system_posix_window_set_window(
+        self,
+        x->XCreateWindow(lh_os_system_posix_display, lh_os_system_posix_root, at_x, at_y,
+                         lh_cast_static(unsigned int, width), lh_cast_static(unsigned int, height),
+                         0U, LH_OS_SYSTEM_POSIX_X_COPY_FROM_PARENT,
+                         LH_OS_SYSTEM_POSIX_X_INPUT_OUTPUT, lh_null, mask, lh_addr_of(attributes)));
     if (lh_os_system_posix_window_get_window(self) == LH_OS_SYSTEM_POSIX_X_NONE)
     {
         lh_runtime_allocator_free(self);
         return LH_OS_SYSTEM_WINDOW_HANDLE_INVALID;
     }
-    /* On whatever a paint draws into; a GC is bound to a depth, not to a drawable,
-       so the one made on the first backing pixmap serves every one after it. */
-    lh_os_system_posix_window_set_gc(
-        self, x->XCreateGC(lh_os_system_posix_display,
-                           lh_os_system_posix_window_get_backing(self) != LH_OS_SYSTEM_POSIX_X_NONE
-                               ? lh_os_system_posix_window_get_backing(self)
-                               : lh_os_system_posix_window_get_window(self),
-                           0UL, lh_null));
-
     /* The title twice: WM_NAME for the window managers that read only that, and
        _NET_WM_NAME in UTF-8 for every current one -- WM_NAME is Latin-1, and a
        Russian title in it is not a Russian title. */
@@ -900,10 +640,6 @@ lh_os_system_window_open(const lh_char_t *title, int width, int height, lh_ptr u
     {
         lh_os_system_posix_window_set_width(self, lh_cast_static(int, got_width));
         lh_os_system_posix_window_set_height(self, lh_cast_static(int, got_height));
-        if (lh_os_system_posix_window_get_backing(self) != LH_OS_SYSTEM_POSIX_X_NONE)
-        {
-            lh_os_system_posix_window_back(self);
-        }
     }
     lh_os_system_posix_window_cut(self);
     if (lh_null_ne(lh_os_system_posix_window_get_user(self)))
@@ -911,14 +647,6 @@ lh_os_system_window_open(const lh_char_t *title, int width, int height, lh_ptr u
         lh_os_window_on_native_resize(lh_os_system_posix_window_get_user(self),
                                       lh_os_system_posix_window_get_width(self),
                                       lh_os_system_posix_window_get_height(self), lh_bool_false);
-        /* And painted before the open returns, as UpdateWindow paints it there. */
-        lh_os_system_posix_window_damage(self, 0, 0, lh_os_system_posix_window_get_width(self),
-                                         lh_os_system_posix_window_get_height(self));
-        if (lh_null_ne(lh_os_system_posix_window_find(self)) &&
-            lh_os_system_posix_window_is_dirty(self))
-        {
-            lh_os_system_posix_window_paint(self);
-        }
     }
     LH_ATTRIBUTE_UNUSED(x->XFlush(lh_os_system_posix_display));
     return self;
@@ -1015,26 +743,8 @@ lh_os_system_window_close(lh_os_system_window_handle_t handle)
         lh_os_system_window_close(owned);
     }
     lh_os_system_posix_window_unlist(self);
-    LH_ATTRIBUTE_UNUSED(lh_os_system_posix_x->XFreeGC(lh_os_system_posix_display,
-                                                      lh_os_system_posix_window_get_gc(self)));
-    if (lh_os_system_posix_window_get_backing(self) != LH_OS_SYSTEM_POSIX_X_NONE)
-    {
-        const lh_os_system_posix_xrender_t *render = lh_os_system_posix_xrender_load();
-
-        render->XRenderFreePicture(lh_os_system_posix_display,
-                                   lh_os_system_posix_window_get_backing_picture(self));
-        render->XRenderFreePicture(lh_os_system_posix_display,
-                                   lh_os_system_posix_window_get_window_picture(self));
-        LH_ATTRIBUTE_UNUSED(lh_os_system_posix_x->XFreePixmap(
-            lh_os_system_posix_display, lh_os_system_posix_window_get_backing(self)));
-    }
     LH_ATTRIBUTE_UNUSED(lh_os_system_posix_x->XDestroyWindow(
         lh_os_system_posix_display, lh_os_system_posix_window_get_window(self)));
-    if (lh_os_system_posix_window_get_colormap(self) != LH_OS_SYSTEM_POSIX_X_NONE)
-    {
-        LH_ATTRIBUTE_UNUSED(lh_os_system_posix_x->XFreeColormap(
-            lh_os_system_posix_display, lh_os_system_posix_window_get_colormap(self)));
-    }
     LH_ATTRIBUTE_UNUSED(lh_os_system_posix_x->XFlush(lh_os_system_posix_display));
     /* Destroying is synchronous on Windows and ends in WM_DESTROY; the portable
        layer is told here, the same way and at the same point. */
@@ -1162,11 +872,6 @@ lh_os_system_posix_dispatch(lh_os_system_posix_xevent_t *event)
     lh_return_if(lh_null_eq(self));
     switch (event->type)
     {
-    case LH_OS_SYSTEM_POSIX_X_EXPOSE:
-        lh_os_system_posix_window_damage(self, event->expose.x, event->expose.y,
-                                         event->expose.x + event->expose.width,
-                                         event->expose.y + event->expose.height);
-        return;
     case LH_OS_SYSTEM_POSIX_X_CONFIGURE_NOTIFY:
         if (event->configure.configured == lh_os_system_posix_window_get_window(self) &&
             (event->configure.width != lh_os_system_posix_window_get_width(self) ||
@@ -1174,14 +879,6 @@ lh_os_system_posix_dispatch(lh_os_system_posix_xevent_t *event)
         {
             lh_os_system_posix_window_set_width(self, event->configure.width);
             lh_os_system_posix_window_set_height(self, event->configure.height);
-            if (lh_os_system_posix_window_get_backing(self) != LH_OS_SYSTEM_POSIX_X_NONE)
-            {
-                lh_os_system_posix_window_back(self);
-            }
-            /* A window of another size is drawn again whole, as a Windows class
-               with CS_HREDRAW | CS_VREDRAW is. */
-            lh_os_system_posix_window_damage(self, 0, 0, lh_os_system_posix_window_get_width(self),
-                                             lh_os_system_posix_window_get_height(self));
             lh_os_system_posix_window_cut(self);
             lh_os_window_on_native_resize(lh_os_system_posix_window_get_user(self),
                                           lh_os_system_posix_window_get_width(self),
@@ -1292,23 +989,9 @@ lh_os_system_posix_dispatch(lh_os_system_posix_xevent_t *event)
     }
 }
 
-/** The first window that waits to be painted, the first whose tick is due. Asked
-   afresh after every callback, because a callback can close any window, its own
-   included, and a list walked across that is a list of freed memory. */
-lh_os_system_posix_window_t *
-lh_os_system_posix_first_dirty(void)
-{
-    lh_os_system_posix_window_t *window;
-
-    for (window = lh_os_system_posix_windows; lh_null_ne(window);
-         window = lh_os_system_posix_window_get_next(window))
-    {
-        lh_return_if(lh_os_system_posix_window_is_dirty(window), window);
-    }
-    return lh_null;
-}
-
-/** The first window whose tick is due at @p now, or ::lh_null. */
+/** The first window whose tick is due at @p now, or ::lh_null. Asked afresh after
+   every callback, because a callback can close any window, its own included, and a
+   list walked across that is a list of freed memory. */
 lh_os_system_posix_window_t *
 lh_os_system_posix_first_due(lh_u64_t now)
 {
@@ -1377,9 +1060,8 @@ lh_os_system_window_pump_wait(lh_tick_t timeout_ms)
         wait = tick;
     }
     /* XPending also sends what is buffered, so a request made in the last pass is
-       on its way before this waits. Something already queued, or a paint still
-       owed, is no time to sleep. */
-    if (x->XPending(lh_os_system_posix_display) > 0 || lh_null_ne(lh_os_system_posix_first_dirty()))
+       on its way before this waits. Something already queued is no time to sleep. */
+    if (x->XPending(lh_os_system_posix_display) > 0)
     {
         wait = 0;
     }
@@ -1414,12 +1096,6 @@ lh_os_system_window_pump_wait(lh_tick_t timeout_ms)
         lh_os_window_on_native_tick(lh_os_system_posix_window_get_user(window));
         handled = lh_bool_true;
     }
-    for (window = lh_os_system_posix_first_dirty(); lh_null_ne(window);
-         window = lh_os_system_posix_first_dirty())
-    {
-        lh_os_system_posix_window_paint(window);
-        handled = lh_bool_true;
-    }
     LH_ATTRIBUTE_UNUSED(x->XFlush(lh_os_system_posix_display));
 
     if (lh_os_system_posix_quit)
@@ -1436,26 +1112,6 @@ lh_os_system_window_post_quit(void)
     /* Read by the pump on its way out, or at the start of the next one: the quit is
        always posted from inside a callback the pump is running, on its thread. */
     lh_os_system_posix_quit = lh_bool_true;
-}
-
-lh_void
-lh_os_system_window_invalidate(lh_os_system_window_handle_t handle)
-{
-    lh_os_system_posix_window_t *self = lh_os_system_posix_window_find(handle);
-
-    lh_return_if(lh_null_eq(self));
-    lh_os_system_posix_window_damage(self, 0, 0, lh_os_system_posix_window_get_width(self),
-                                     lh_os_system_posix_window_get_height(self));
-}
-
-lh_void
-lh_os_system_window_invalidate_rect(lh_os_system_window_handle_t handle, int left, int top,
-                                    int right, int bottom)
-{
-    lh_os_system_posix_window_t *self = lh_os_system_posix_window_find(handle);
-
-    lh_return_if(lh_null_eq(self));
-    lh_os_system_posix_window_damage(self, left, top, right, bottom);
 }
 
 lh_void
@@ -1477,22 +1133,6 @@ lh_os_system_window_get_client_size(lh_os_system_window_handle_t handle, int *wi
     lh_return_if(lh_null_eq(self) || lh_null_eq(width) || lh_null_eq(height), lh_bool_false);
     lh_ptr_deref(width) = lh_os_system_posix_window_get_width(self);
     lh_ptr_deref(height) = lh_os_system_posix_window_get_height(self);
-    return lh_bool_true;
-}
-
-lh_bool_t
-lh_os_system_window_get_paint_region(lh_ptr paint_dc, lh_u64_t *area, lh_u32_t *count)
-{
-    const lh_os_system_posix_paint_t *paint =
-        lh_ptr_rcast(const lh_os_system_posix_paint_t, paint_dc);
-
-    lh_return_if(lh_null_eq(area) || lh_null_eq(count), lh_bool_false);
-    lh_ptr_deref(area) = 0U;
-    lh_ptr_deref(count) = 0U;
-    lh_return_if(lh_null_eq(paint), lh_bool_false);
-    /* One rectangle, the bounding box: that is all this backend keeps. */
-    lh_ptr_deref(area) = lh_os_system_posix_paint_get_area(paint);
-    lh_ptr_deref(count) = lh_os_system_posix_paint_get_rects(paint);
     return lh_bool_true;
 }
 
@@ -1572,65 +1212,6 @@ lh_os_system_posix_window_set_window(lh_os_system_posix_window_t *self,
     self->window = window;
 }
 
-lh_os_system_posix_xid_t
-lh_os_system_posix_window_get_backing(const lh_os_system_posix_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return self->backing;
-}
-
-lh_void
-lh_os_system_posix_window_set_backing(lh_os_system_posix_window_t *self,
-                                      lh_os_system_posix_xid_t backing)
-{
-    lh_assert_runtime_ref(self);
-    self->backing = backing;
-}
-
-lh_os_system_posix_xid_t
-lh_os_system_posix_window_get_backing_picture(const lh_os_system_posix_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return self->backing_picture;
-}
-
-lh_void
-lh_os_system_posix_window_set_backing_picture(lh_os_system_posix_window_t *self,
-                                              lh_os_system_posix_xid_t backing_picture)
-{
-    lh_assert_runtime_ref(self);
-    self->backing_picture = backing_picture;
-}
-
-lh_os_system_posix_xid_t
-lh_os_system_posix_window_get_window_picture(const lh_os_system_posix_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return self->window_picture;
-}
-
-lh_void
-lh_os_system_posix_window_set_window_picture(lh_os_system_posix_window_t *self,
-                                             lh_os_system_posix_xid_t window_picture)
-{
-    lh_assert_runtime_ref(self);
-    self->window_picture = window_picture;
-}
-
-lh_os_system_posix_gc_t *
-lh_os_system_posix_window_get_gc(const lh_os_system_posix_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return self->gc;
-}
-
-lh_void
-lh_os_system_posix_window_set_gc(lh_os_system_posix_window_t *self, lh_os_system_posix_gc_t *gc)
-{
-    lh_assert_runtime_ref(self);
-    self->gc = gc;
-}
-
 int
 lh_os_system_posix_window_get_width(const lh_os_system_posix_window_t *self)
 {
@@ -1673,21 +1254,6 @@ lh_os_system_posix_window_set_corner(lh_os_system_posix_window_t *self, int corn
     self->corner = corner;
 }
 
-lh_os_system_posix_xid_t
-lh_os_system_posix_window_get_colormap(const lh_os_system_posix_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return self->colormap;
-}
-
-lh_void
-lh_os_system_posix_window_set_colormap(lh_os_system_posix_window_t *self,
-                                       lh_os_system_posix_xid_t colormap)
-{
-    lh_assert_runtime_ref(self);
-    self->colormap = colormap;
-}
-
 lh_bool_t
 lh_os_system_posix_window_is_enabled(const lh_os_system_posix_window_t *self)
 {
@@ -1714,76 +1280,6 @@ lh_os_system_posix_window_set_maximized(lh_os_system_posix_window_t *self, lh_bo
 {
     lh_assert_runtime_ref(self);
     self->maximized = maximized;
-}
-
-lh_bool_t
-lh_os_system_posix_window_is_dirty(const lh_os_system_posix_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return self->dirty;
-}
-
-lh_void
-lh_os_system_posix_window_set_dirty(lh_os_system_posix_window_t *self, lh_bool_t dirty)
-{
-    lh_assert_runtime_ref(self);
-    self->dirty = dirty;
-}
-
-int
-lh_os_system_posix_window_get_dirty_left(const lh_os_system_posix_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return self->dirty_left;
-}
-
-lh_void
-lh_os_system_posix_window_set_dirty_left(lh_os_system_posix_window_t *self, int dirty_left)
-{
-    lh_assert_runtime_ref(self);
-    self->dirty_left = dirty_left;
-}
-
-int
-lh_os_system_posix_window_get_dirty_top(const lh_os_system_posix_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return self->dirty_top;
-}
-
-lh_void
-lh_os_system_posix_window_set_dirty_top(lh_os_system_posix_window_t *self, int dirty_top)
-{
-    lh_assert_runtime_ref(self);
-    self->dirty_top = dirty_top;
-}
-
-int
-lh_os_system_posix_window_get_dirty_right(const lh_os_system_posix_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return self->dirty_right;
-}
-
-lh_void
-lh_os_system_posix_window_set_dirty_right(lh_os_system_posix_window_t *self, int dirty_right)
-{
-    lh_assert_runtime_ref(self);
-    self->dirty_right = dirty_right;
-}
-
-int
-lh_os_system_posix_window_get_dirty_bottom(const lh_os_system_posix_window_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return self->dirty_bottom;
-}
-
-lh_void
-lh_os_system_posix_window_set_dirty_bottom(lh_os_system_posix_window_t *self, int dirty_bottom)
-{
-    lh_assert_runtime_ref(self);
-    self->dirty_bottom = dirty_bottom;
 }
 
 lh_u32_t

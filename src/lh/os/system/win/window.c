@@ -480,23 +480,6 @@ lh_os_system_win_window_proc(lh_os_system_win_hwnd_t hwnd, lh_os_system_win_uint
             }
         }
         return 0;
-    case LH_OS_SYSTEM_WIN_WM_ERASEBKGND:
-        /* Client is fully redrawn in WM_PAINT; skip the system fill. */
-        return 1;
-    case LH_OS_SYSTEM_WIN_WM_PAINT:
-    {
-        lh_os_system_win_paintstruct_t ps;
-        lh_os_system_win_hdc_t hdc;
-
-        hdc = BeginPaint(hwnd, lh_addr_of(ps));
-        if (lh_null_ne(window))
-        {
-            lh_os_window_on_native_paint(window, lh_cast_reinterpret(lh_ptr, hdc), ps.rcPaint.left,
-                                         ps.rcPaint.top, ps.rcPaint.right, ps.rcPaint.bottom);
-        }
-        EndPaint(hwnd, lh_addr_of(ps));
-        return 0;
-    }
     case LH_OS_SYSTEM_WIN_WM_LBUTTONDOWN:
     case LH_OS_SYSTEM_WIN_WM_RBUTTONDOWN:
     case LH_OS_SYSTEM_WIN_WM_MBUTTONDOWN:
@@ -639,7 +622,6 @@ lh_os_system_win_window_register_class(lh_os_system_win_hinstance_t instance)
     wc.lpfnWndProc = lh_os_system_win_window_proc;
     wc.hInstance = instance;
     wc.hCursor = LoadCursorA(lh_null, LH_OS_SYSTEM_WIN_IDC_ARROW);
-    /* No class brush: the app paints the whole client; erase would flash. */
     wc.hbrBackground = lh_null;
     wc.lpszClassName = LH_OS_SYSTEM_WIN_WINDOW_CLASS_NAME;
     atom = RegisterClassExA(lh_addr_of(wc));
@@ -795,35 +777,6 @@ lh_os_system_window_post_quit(void)
     PostQuitMessage(0);
 }
 
-lh_void
-lh_os_system_window_invalidate(lh_os_system_window_handle_t handle)
-{
-    if (lh_null_eq(handle))
-    {
-        return;
-    }
-    lh_os_system_win_hwnd_t hwnd = lh_cast_reinterpret(lh_os_system_win_hwnd_t, handle);
-    InvalidateRect(hwnd, lh_null, LH_OS_SYSTEM_WIN_FALSE);
-}
-
-lh_void
-lh_os_system_window_invalidate_rect(lh_os_system_window_handle_t handle, int left, int top,
-                                    int right, int bottom)
-{
-    if (lh_null_eq(handle))
-    {
-        return;
-    }
-    lh_os_system_win_hwnd_t hwnd = lh_cast_reinterpret(lh_os_system_win_hwnd_t, handle);
-    lh_os_system_win_rect_t area;
-
-    area.left = left;
-    area.top = top;
-    area.right = right;
-    area.bottom = bottom;
-    InvalidateRect(hwnd, lh_addr_of(area), LH_OS_SYSTEM_WIN_FALSE);
-}
-
 /** The one timer id this backend uses, and the only one a window of ours may own. */
 #define LH_OS_SYSTEM_WIN_TIMER_ID 1U
 
@@ -868,59 +821,6 @@ lh_os_system_window_get_client_size(lh_os_system_window_handle_t handle, int *wi
     lh_ptr_deref(width) = client.right - client.left;
     lh_ptr_deref(height) = client.bottom - client.top;
     return lh_bool_true;
-}
-
-lh_bool_t
-lh_os_system_window_get_paint_region(lh_ptr paint_dc, lh_u64_t *area, lh_u32_t *count)
-{
-    /* On the stack, in rects so it is aligned for them: a header and about 250
-       rectangles, which is far more than an invalidation of widgets makes. A region
-       that does not fit is reported as unknown rather than allocated for inside a
-       paint. */
-    lh_os_system_win_rect_t buffer[256];
-    const lh_os_system_win_rgndataheader_t *header =
-        lh_ptr_rcast(const lh_os_system_win_rgndataheader_t, buffer);
-    lh_bool_t ok = lh_bool_false;
-
-    lh_return_if(lh_null_eq(area) || lh_null_eq(count), lh_bool_false);
-    lh_ptr_deref(area) = 0U;
-    lh_ptr_deref(count) = 0U;
-    lh_return_if(lh_null_eq(paint_dc), lh_bool_false);
-    lh_os_system_win_handle_t rgn = CreateRectRgn(0, 0, 0, 0);
-
-    lh_return_if(lh_null_eq(rgn), lh_bool_false);
-    lh_int_t got = GetRandomRgn(lh_cast_reinterpret(lh_os_system_win_hdc_t, paint_dc), rgn,
-                                LH_OS_SYSTEM_WIN_SYSRGN);
-
-    if (got == 0)
-    {
-        /* No system region: nothing was asked for. */
-        ok = lh_bool_true;
-    }
-    else if (got == 1)
-    {
-        lh_os_system_win_dword_t bytes = GetRegionData(rgn, 0U, lh_null);
-
-        if (bytes != 0U && bytes <= sizeof(buffer) && GetRegionData(rgn, bytes, buffer) == bytes)
-        {
-            /* The rectangles never overlap, so their areas add up to the region's. They
-               are in screen coordinates on NT and client ones on 9x, which moves them
-               and does not resize them -- and only the size is wanted. */
-            const lh_os_system_win_rect_t *rects =
-                lh_ptr_rcast(const lh_os_system_win_rect_t,
-                             lh_ptr_rcast(const lh_byte_t, buffer) + header->dwSize);
-
-            for (lh_os_system_win_dword_t i = 0U; i < header->nCount; ++i)
-            {
-                lh_ptr_deref(area) += lh_cast_static(lh_u64_t, rects[i].right - rects[i].left) *
-                                      lh_cast_static(lh_u64_t, rects[i].bottom - rects[i].top);
-            }
-            lh_ptr_deref(count) = lh_cast_static(lh_u32_t, header->nCount);
-            ok = lh_bool_true;
-        }
-    }
-    LH_ATTRIBUTE_UNUSED(DeleteObject(rgn));
-    return ok;
 }
 
 lh_bool_t

@@ -35,29 +35,20 @@ typedef unsigned long lh_os_system_posix_xid_t;
 typedef struct lh_os_system_posix_display lh_os_system_posix_display_t;
 /** @brief `Visual`: only ever a pointer. */
 typedef struct lh_os_system_posix_visual lh_os_system_posix_visual_t;
-/** @brief `GC`'s target: only ever a pointer. */
-typedef struct lh_os_system_posix_gc lh_os_system_posix_gc_t;
 /** @brief `XErrorEvent`: only ever a pointer, and never read. */
 typedef struct lh_os_system_posix_xerror_event lh_os_system_posix_xerror_event_t;
-/** @brief `XRenderPictFormat`: only ever a pointer. */
-typedef struct lh_os_system_posix_xrender_format lh_os_system_posix_xrender_format_t;
 
 #include <lh/os/system/posix/x11/xany_event/fields.h>
 #include <lh/os/system/posix/x11/xbutton_event/fields.h>
 #include <lh/os/system/posix/x11/xclient_message_event/fields.h>
 #include <lh/os/system/posix/x11/xconfigure_event/fields.h>
-#include <lh/os/system/posix/x11/xexpose_event/fields.h>
 #include <lh/os/system/posix/x11/xfocus_change_event/fields.h>
-#include <lh/os/system/posix/x11/ximage/fields.h>
 #include <lh/os/system/posix/x11/xkey_event/fields.h>
 #include <lh/os/system/posix/x11/xmotion_event/fields.h>
 #include <lh/os/system/posix/x11/xproperty_event/fields.h>
 #include <lh/os/system/posix/x11/xrectangle/fields.h>
-#include <lh/os/system/posix/x11/xrender_color/fields.h>
 #include <lh/os/system/posix/x11/xset_window_attributes/fields.h>
-#include <lh/os/system/posix/x11/xshm_segment_info/fields.h>
 #include <lh/os/system/posix/x11/xsize_hints/fields.h>
-#include <lh/os/system/posix/x11/xvisual_info/fields.h>
 
 /** @brief `XAnyEvent`. */
 struct lh_os_system_posix_xany_event
@@ -104,15 +95,6 @@ struct lh_os_system_posix_xfocus_change_event
 /** @copybrief lh_os_system_posix_xfocus_change_event */
 typedef struct lh_os_system_posix_xfocus_change_event lh_os_system_posix_xfocus_change_event_t;
 
-/** @brief `XExposeEvent`. */
-struct lh_os_system_posix_xexpose_event
-{
-    /** Members: ::lh_os_system_posix_xexpose_event_fields. */
-    lh_os_system_posix_xexpose_event_fields;
-};
-/** @copybrief lh_os_system_posix_xexpose_event */
-typedef struct lh_os_system_posix_xexpose_event lh_os_system_posix_xexpose_event_t;
-
 /** @brief `XConfigureEvent`. */
 struct lh_os_system_posix_xconfigure_event
 {
@@ -154,7 +136,6 @@ union lh_os_system_posix_xevent
     lh_os_system_posix_xkey_event_t key;               /**< `KeyPress` / `KeyRelease` */
     lh_os_system_posix_xbutton_event_t button;         /**< `ButtonPress` / `ButtonRelease` */
     lh_os_system_posix_xmotion_event_t motion;         /**< `MotionNotify` */
-    lh_os_system_posix_xexpose_event_t expose;         /**< `Expose` */
     lh_os_system_posix_xfocus_change_event_t focus;    /**< `FocusIn` / `FocusOut` */
     lh_os_system_posix_xconfigure_event_t configure;   /**< `ConfigureNotify` */
     lh_os_system_posix_xclient_message_event_t client; /**< `ClientMessage` */
@@ -183,24 +164,6 @@ struct lh_os_system_posix_xsize_hints
 /** @copybrief lh_os_system_posix_xsize_hints */
 typedef struct lh_os_system_posix_xsize_hints lh_os_system_posix_xsize_hints_t;
 
-/** @brief `XVisualInfo`. */
-struct lh_os_system_posix_xvisual_info
-{
-    /** Members: ::lh_os_system_posix_xvisual_info_fields. */
-    lh_os_system_posix_xvisual_info_fields;
-};
-/** @copybrief lh_os_system_posix_xvisual_info */
-typedef struct lh_os_system_posix_xvisual_info lh_os_system_posix_xvisual_info_t;
-
-/** @brief `XImage`. */
-struct lh_os_system_posix_ximage
-{
-    /** Members: ::lh_os_system_posix_ximage_fields. */
-    lh_os_system_posix_ximage_fields;
-};
-/** @copybrief lh_os_system_posix_ximage */
-typedef struct lh_os_system_posix_ximage lh_os_system_posix_ximage_t;
-
 /** @brief `XRectangle`. */
 struct lh_os_system_posix_xrectangle
 {
@@ -209,24 +172,6 @@ struct lh_os_system_posix_xrectangle
 };
 /** @copybrief lh_os_system_posix_xrectangle */
 typedef struct lh_os_system_posix_xrectangle lh_os_system_posix_xrectangle_t;
-
-/** @brief `XRenderColor`. */
-struct lh_os_system_posix_xrender_color
-{
-    /** Members: ::lh_os_system_posix_xrender_color_fields. */
-    lh_os_system_posix_xrender_color_fields;
-};
-/** @copybrief lh_os_system_posix_xrender_color */
-typedef struct lh_os_system_posix_xrender_color lh_os_system_posix_xrender_color_t;
-
-/** @brief `XShmSegmentInfo`. */
-struct lh_os_system_posix_xshm_segment_info
-{
-    /** Members: ::lh_os_system_posix_xshm_segment_info_fields. */
-    lh_os_system_posix_xshm_segment_info_fields;
-};
-/** @copybrief lh_os_system_posix_xshm_segment_info */
-typedef struct lh_os_system_posix_xshm_segment_info lh_os_system_posix_xshm_segment_info_t;
 
 /* -- Constants (X.h, Xutil.h, keysymdef.h) --------------------------------- */
 
@@ -244,7 +189,6 @@ typedef struct lh_os_system_posix_xshm_segment_info lh_os_system_posix_xshm_segm
 #define LH_OS_SYSTEM_POSIX_X_MOTION_NOTIFY 6
 #define LH_OS_SYSTEM_POSIX_X_FOCUS_IN 9
 #define LH_OS_SYSTEM_POSIX_X_FOCUS_OUT 10
-#define LH_OS_SYSTEM_POSIX_X_EXPOSE 12
 #define LH_OS_SYSTEM_POSIX_X_MAP_NOTIFY 19
 #define LH_OS_SYSTEM_POSIX_X_CONFIGURE_NOTIFY 22
 #define LH_OS_SYSTEM_POSIX_X_PROPERTY_NOTIFY 28
@@ -258,7 +202,6 @@ typedef struct lh_os_system_posix_xshm_segment_info lh_os_system_posix_xshm_segm
 #define LH_OS_SYSTEM_POSIX_X_BUTTON_PRESS_MASK lh_bit_shl(1L, 2)
 #define LH_OS_SYSTEM_POSIX_X_BUTTON_RELEASE_MASK lh_bit_shl(1L, 3)
 #define LH_OS_SYSTEM_POSIX_X_POINTER_MOTION_MASK lh_bit_shl(1L, 6)
-#define LH_OS_SYSTEM_POSIX_X_EXPOSURE_MASK lh_bit_shl(1L, 15)
 #define LH_OS_SYSTEM_POSIX_X_STRUCTURE_NOTIFY_MASK lh_bit_shl(1L, 17)
 #define LH_OS_SYSTEM_POSIX_X_SUBSTRUCTURE_NOTIFY_MASK lh_bit_shl(1L, 19)
 #define LH_OS_SYSTEM_POSIX_X_SUBSTRUCTURE_REDIRECT_MASK lh_bit_shl(1L, 20)
@@ -295,21 +238,9 @@ typedef struct lh_os_system_posix_xshm_segment_info lh_os_system_posix_xshm_segm
 #define LH_OS_SYSTEM_POSIX_X_INPUT_OUTPUT 1U
 #define LH_OS_SYSTEM_POSIX_X_COPY_FROM_PARENT 0
 #define LH_OS_SYSTEM_POSIX_X_CW_BACK_PIXMAP lh_bit_shl(1UL, 0)
-#define LH_OS_SYSTEM_POSIX_X_CW_BACK_PIXEL lh_bit_shl(1UL, 1)
-#define LH_OS_SYSTEM_POSIX_X_CW_BORDER_PIXEL lh_bit_shl(1UL, 3)
 #define LH_OS_SYSTEM_POSIX_X_CW_BIT_GRAVITY lh_bit_shl(1UL, 4)
 #define LH_OS_SYSTEM_POSIX_X_CW_EVENT_MASK lh_bit_shl(1UL, 11)
-#define LH_OS_SYSTEM_POSIX_X_CW_COLORMAP lh_bit_shl(1UL, 13)
-#define LH_OS_SYSTEM_POSIX_X_TRUE_COLOR 4
-#define LH_OS_SYSTEM_POSIX_X_ALLOC_NONE 0
 #define LH_OS_SYSTEM_POSIX_X_NORTH_WEST_GRAVITY 1
-/** @} */
-
-/** @{ */
-/** Image formats and byte orders. */
-#define LH_OS_SYSTEM_POSIX_X_ZPIXMAP 2
-#define LH_OS_SYSTEM_POSIX_X_LSB_FIRST 0
-#define LH_OS_SYSTEM_POSIX_X_MSB_FIRST 1
 /** @} */
 
 /** @{ */
@@ -350,12 +281,6 @@ typedef struct lh_os_system_posix_xshm_segment_info lh_os_system_posix_xshm_segm
 #define LH_OS_SYSTEM_POSIX_X_SHAPE_UNSORTED 0
 /** @} */
 
-/** @{ */
-/** RENDER (render.h): replace the destination; the standard xRGB format. */
-#define LH_OS_SYSTEM_POSIX_X_PICT_OP_SRC 1
-#define LH_OS_SYSTEM_POSIX_X_PICT_STANDARD_RGB24 1
-/** @} */
-
 /* -- The library ----------------------------------------------------------- */
 
 #include <lh/os/system/posix/x11/fields.h>
@@ -389,7 +314,7 @@ LH_COMPILER_EXTERN_C_END
 #include <lh/os/system/posix/x11/xext/fields.h>
 
 /**
- * @brief libXext, opened at run time: SHAPE and MIT-SHM.
+ * @brief libXext, opened at run time: SHAPE.
  */
 struct lh_os_system_posix_xext
 {
@@ -404,38 +329,11 @@ LH_COMPILER_EXTERN_C_BEGIN
 /**
  * @brief libXext, loaded on the first call and kept.
  *
- * @return The functions, or `lh_null` when there is no libXext. Both extensions
- *         are things a window is better with and works without: square corners,
- *         and pixels sent through the socket.
+ * @return The functions, or `lh_null` when there is no libXext. A window is
+ *         better with SHAPE and works without it: its corners stay square.
  */
 const lh_os_system_posix_xext_t *
 lh_os_system_posix_xext_load(void);
-
-LH_COMPILER_EXTERN_C_END
-
-#include <lh/os/system/posix/x11/xrender/fields.h>
-
-/**
- * @brief libXrender, opened at run time.
- */
-struct lh_os_system_posix_xrender
-{
-    /** Members: ::lh_os_system_posix_xrender_fields. */
-    lh_os_system_posix_xrender_fields;
-};
-/** @copybrief lh_os_system_posix_xrender */
-typedef struct lh_os_system_posix_xrender lh_os_system_posix_xrender_t;
-
-LH_COMPILER_EXTERN_C_BEGIN
-
-/**
- * @brief libXrender, loaded on the first call and kept.
- *
- * @return The functions, or `lh_null` when there is no libXrender: a window then
- *         has no alpha of its own, and round corners are cut by SHAPE alone.
- */
-const lh_os_system_posix_xrender_t *
-lh_os_system_posix_xrender_load(void);
 
 LH_COMPILER_EXTERN_C_END
 

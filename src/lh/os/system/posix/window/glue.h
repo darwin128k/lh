@@ -1,6 +1,6 @@
 /**
  * @file glue.h
- * @brief Backend-private: X11 window lifecycle, paint path, and event dispatch.
+ * @brief Backend-private: X11 window lifecycle and event dispatch.
  *
  * The remaining event-path guts of `posix/window.c` — still not a public API,
  * but no longer file-local `static`.
@@ -32,17 +32,7 @@ lh_void
 lh_os_system_posix_window_unlist(lh_os_system_posix_window_t *self);
 
 lh_void
-lh_os_system_posix_window_damage(lh_os_system_posix_window_t *self, int left, int top, int right,
-                                 int bottom);
-
-lh_void
 lh_os_system_posix_window_cut(lh_os_system_posix_window_t *self);
-
-lh_void
-lh_os_system_posix_window_back(lh_os_system_posix_window_t *self);
-
-lh_void
-lh_os_system_posix_window_paint(lh_os_system_posix_window_t *self);
 
 lh_bool_t
 lh_os_system_posix_window_begin_moveresize(lh_os_system_posix_window_t *self,

@@ -1,11 +1,11 @@
 # lh in a desktop application
 
 A desktop program on lh: a Win32 (or X11) window, its input, and work on a
-timer. What the window shows is the program's: lh hands it the paint call.
+timer.
 
-Drawing is not part of lh any more: the `lh/gl/` UI model was removed on
-2026-12-01 (commit 178e9b17 is the last tree with it). A program draws with its
-own renderer, or with the one that replaces gl when it lands.
+Drawing is not part of lh: the window has no paint call, and lh ships no
+painter, pixels or fonts (`lh/ui`, `lh/core/pixel` and `lh/core/font` were
+removed on 2026-12-03). A program draws with its own renderer.
 
 Overview and option matrix: [usage.md](usage.md).
 
@@ -39,8 +39,8 @@ endif ()
 
 Worth adding:
 
-- **`-O2` for lh even in Debug** — a software-rendered UI at `-O0` is
-  noticeably slower, and you usually debug the application, not the library:
+- **`-O2` for lh even in Debug** — you usually debug the application, not the
+  library:
 
   ```cmake
   if (CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
@@ -84,7 +84,6 @@ main(void)
     if (!my_main_init(lh_addr_of(self)))   /* the program's own state */
         return 1;
 
-    lh_os_window_set_on_paint  (lh_addr_of(window), on_paint,   lh_addr_of(self));
     lh_os_window_set_on_resize (lh_addr_of(window), on_resize,  lh_addr_of(self));
     lh_os_window_set_on_close  (lh_addr_of(window), on_close,   lh_addr_of(self));
     lh_os_window_set_on_input  (lh_addr_of(window), on_input,   lh_addr_of(self));
@@ -112,12 +111,12 @@ Lessons:
 
 - **The main struct is `static`.** One that holds a large session (a Modbus
   poller's is ~1 MB) on the stack is an overflow, and it surfaces as an exception inside the
-  window procedure — i.e. it looks like a drawing bug.
+  window procedure.
 - **Set the timer before `open`** — the period is kept and armed on open.
 - **`on_tick` is the only thing that comes back on a schedule.** Device
-  polling and animations belong there, not in `on_paint`.
+  polling and animations belong there.
 - **One pass per call.** A callback that loops "while there is work" stops
-  the message pump: the window cannot paint, take a click, or be closed.
+  the message pump: the window cannot take a click or be closed.
 - **All input is one event type.** Every mouse, touch, pen, wheel, key, text
   and focus event is one `lh_input_event_t`; there are no per-event setters.
   The window hands each one to its sink (`lh_os_window_set_on_input`); a

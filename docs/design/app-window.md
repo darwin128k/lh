@@ -3,9 +3,16 @@
 Status: the application and its windows run on contracts (owner and mavis,
 2026-11-17). `lh_os_window_t` and `lh_os_app_t` are the same code with an
 operating system and without one; below them are two tables a backend fills —
-the system, a board, a test (section 8). What is left is the title and the
-target — the pixels the window shows — and that belongs to the drawing part,
-not to `lh/os/`.
+the system, a board, a test (section 8). What is left is the title.
+
+**Drawing removed (owner, 2026-12-03).** The window no longer paints: the
+`on_paint` callback, the paint target and rectangle, the pixels
+(`begin_paint` / `end_paint` / `release_paint`), `get_paint_region`,
+`invalidate` and `invalidate_rect` are gone from the window and its contract,
+with the system surfaces under them, `lh/ui`, `lh/core/pixel` and
+`lh/core/font`. What a window shows will come from the device's own output
+contract, designed apart. Sections 6, 7 and 9 below are the history of the
+split and still speak of the target and the paint.
 
 ## 1. What the owner wants
 
@@ -25,10 +32,7 @@ not to `lh/os/`.
 | brick | what it does |
 |---|---|
 | `lh/os/app.h` | `lh_os_app_t`: the window list (the first linked window is the main one), the timer group, the quit flag, and `lh_os_app_run` — the message pump. |
-| `lh/os/window.h` | `lh_os_window_t`: the window. It exists without an application (`lh_os_window_init`); `lh_os_window_open` links it into an application and shows it; `lh_os_window_open_modal` makes it a modal child and disables the parent; `lh_os_window_unlink` takes it out. The callbacks: close, input, paint, resize, tick, zone. |
-| `lh/os/system/surface.h` | The off-screen surface: a DIB on Windows, an image on X11 and AppKit. |
-| `lh/gl/present/sink.h` | The present target: a panel, a window, the web player. Portable as it is. |
-| `lh/gl/display.h` | The display of a microcontroller. |
+| `lh/os/window.h` | `lh_os_window_t`: the window. It exists without an application (`lh_os_window_init`); `lh_os_window_open` links it into an application and shows it; `lh_os_window_open_modal` makes it a modal child and disables the parent; `lh_os_window_unlink` takes it out. The callbacks: close, input, resize, tick, zone. |
 
 So the model the owner describes **is** the model of the tree: an application
 that owns windows, a main window, modal children, a window that exists before
@@ -199,26 +203,17 @@ what `window.c` called before:
 |---|---|---|
 | `open(context, window, title, width, height, owner)` → bool | `lh_os_system_window_open` | yes |
 | `close(context, window)` | `_close` | yes |
-| `invalidate(context, window)` | `_invalidate` | yes |
-| `invalidate_rect(context, window, l, t, r, b)` | `_invalidate_rect` | yes |
 | `now(context)` → tick (`lh_timer_clock_fn`) | `lh_os_tick_ms` | yes: the recognizer's deadlines are timed by it |
 | `set_timer(context, window, ms)` (`0` stops it) | `_set_timer` | no: the window has no timer of its own; whoever drives the backend calls `lh_os_window_on_native_tick` |
 | `set_enabled(context, window, enabled)` | `_set_enabled` | no: a modal child does not disable its parent |
 | `minimize`, `set_maximized` | `_minimize`, `_set_maximized` | no: the call does nothing |
 | `set_corner_radius` | `_set_corner_radius` | no: the radius is kept for the next `open` |
 | `get_client_size`, `get_position` | `_get_client_size`, `_get_position` | no: the window answers with its place |
-| `get_paint_region`, `now_us` | `_get_paint_region`, `lh_os_tick_us` | no: frame stats record the request unknown and the time `0` |
-| `begin_paint(context, window, target, l, t, r, b, pixels)` → bool | a surface as big as the client, kept on the window (`lh_os_window_set_paint_state`) | no: the paint goes on with the target alone, and `lh_os_window_get_paint_pixels` is empty |
-| `end_paint(context, window, target, l, t, r, b)` | `lh_os_system_surface_present_part` of the rectangle | no: nothing is shown that the backend does not show by itself |
-| `release_paint(context, window)` | `lh_os_system_surface_destroy` | no: nothing is kept per window |
+| `now_us` | `lh_os_tick_us` | no: the time is `0` |
 
-The three paint slots (2026-12-03) make the pixels the application draws into
-the same whatever shows them: the window asks its backend for the pixels of the
-client area (`lh_pixel_buffer_t`, `lh/core/pixel/buffer.h`) around the
-application's paint, and the backend shows them. The application never reaches
-for the system's surface or its device context -- so a window drawn by the
-engine inside another, a board's panel and a system window are painted by the
-same code.
+The paint slots (`invalidate`, `invalidate_rect`, `get_paint_region`,
+`begin_paint`, `end_paint`, `release_paint`) were removed with drawing on
+2026-12-03.
 
 There is no handle in the contract. A backend keeps its own state per window
 behind one opaque pointer the window carries (`lh_os_window_get_native`,
@@ -229,17 +224,14 @@ window is not open. For the system backend that pointer is the handle itself
 What the native half held and is not the system's went up to the portable
 window, because it is the application's **ask**, read by the backend in `open`:
 `frame`, `corner`, `placement`. `pressed_buttons` is input tracking, which is
-the window's whatever fed the input, and the paint target is what the backend
-hands the paint (`lh_os_window_get_paint_target`).
+the window's whatever fed the input.
 
 **Up-calls — what a backend tells the window.** These exist already and are
-portable: `lh_os_window_on_native_paint`, `_on_native_resize`,
-`_on_native_input`, `_on_native_tick`, `_on_native_destroy`,
-`lh_os_window_zone_at`. They stop being under `#if`: a board's touch driver
-reports input through the same call as Win32 does. The paint up-call carries
-the damage (today the system's paint region, read back through
-`lh_os_system_window_get_paint_region`) and an opaque target, the drawing part's
-pixmap.
+portable: `lh_os_window_on_native_resize`, `_on_native_input`,
+`_on_native_tick`, `_on_native_destroy`, `lh_os_window_zone_at`. They stop
+being under `#if`: a board's touch driver reports input through the same call
+as Win32 does. (The paint up-call, `lh_os_window_on_native_paint`, was removed
+with drawing on 2026-12-03.)
 
 **`lh_os_app_backend_t` — what an application's loop needs** (calls down):
 
@@ -309,8 +301,6 @@ as a rule for every part, not for the window alone:
 |---|---|---|
 | the caption | the system draws it | the application draws it |
 | the size | the system resizes and says so | the application says so |
-| the paint | the backend calls the paint up-call | the same |
-| the present | the system | the present sink |
 | the input | the sink and its recognizer, fed by the backend | the same |
 | the close | the backend says | the same |
 

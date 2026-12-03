@@ -226,53 +226,6 @@ lh_add_test_core(lh_test_hash
         ${LH_TEST_SRC_PATH}/lh/core/hash/crc.cpp
 )
 
-# The retained interface exists only with LH_LIBRARY_OPTION_UI.
-set(LH_TEST_UI_SOURCES
-        ${LH_TEST_SRC_PATH}/lh/ui/animation.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/animation/ease.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/box.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/button.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/canvas.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/checkbox.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/damage.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/dialog.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/drag/handle.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/grid/layout.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/image.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/image_view.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/input.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/keyboard.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/keyboard/key.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/label.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/layout/constraints.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/linear/layout.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/list.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/list/virtual.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/nine_slice.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/object.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/painter.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/painter/metrics/adapter.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/painter/soft.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/panel.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/progress.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/resize/grip.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/scene.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/scene_paint.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/scene_pointer.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/scroll/view.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/slider.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/style.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/text/block.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/text/field.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/theme.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/window/stack.cpp
-)
-if (LH_LIBRARY_OPTION_UI)
-    lh_add_test_core(lh_test_ui ${LH_TEST_UI_SOURCES})
-else ()
-    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_UI_SOURCES})
-endif ()
-
 # The deflate / gzip codec exists only with LH_LIBRARY_OPTION_COMPRESS.
 set(LH_TEST_COMPRESS_SOURCES
         ${LH_TEST_SRC_PATH}/lh/core/compress/deflate.cpp
@@ -330,10 +283,6 @@ set(LH_TEST_MATH_SOURCES
         ${LH_TEST_SRC_PATH}/lh/core/math/point.cpp
         ${LH_TEST_SRC_PATH}/lh/core/math/size.cpp
         ${LH_TEST_SRC_PATH}/lh/core/math/rect.cpp
-        ${LH_TEST_SRC_PATH}/lh/core/pixel/pixel.cpp
-        ${LH_TEST_SRC_PATH}/lh/core/pixel/mask.cpp
-        ${LH_TEST_SRC_PATH}/lh/core/pixel/gradient.cpp
-        ${LH_TEST_SRC_PATH}/lh/core/pixel/shadow.cpp
         ${LH_TEST_SRC_PATH}/lh/core/math/rescale.cpp
         ${LH_TEST_SRC_PATH}/lh/core/math/fit.cpp
         ${LH_TEST_SRC_PATH}/lh/core/math/scalar/centre.cpp
@@ -528,11 +477,6 @@ endif ()
 if (NOT (WIN32 AND LH_LIBRARY_OPTION_OS AND LH_LIBRARY_OPTION_OS_WINDOW))
     list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/os/system/win/input.cpp)
     list(REMOVE_ITEM LH_TEST_OS_SOURCES ${LH_TEST_SRC_PATH}/lh/os/system/win/input.cpp)
-endif ()
-if (NOT WIN32 AND LH_LIBRARY_OPTION_OS AND LH_LIBRARY_OPTION_OS_WINDOW)
-    list(APPEND LH_TEST_OS_SOURCES ${LH_TEST_SRC_PATH}/lh/os/system/posix/surface.cpp)
-else ()
-    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/os/system/posix/surface.cpp)
 endif ()
 if (LH_TEST_OS_SOURCES)
     # os is being rebuilt from scratch, one piece at a time.
