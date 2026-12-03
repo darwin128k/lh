@@ -540,7 +540,7 @@ lh_add_test_core(lh_test_os_input
         ${LH_TEST_SRC_PATH}/lh/core/input/wheel.cpp
 )
 
-# lh/core/draw: the display list format, the canvas that records it, the reader.
+# lh/core/draw: the display list format, the canvas that records it, the reader, the machine.
 lh_add_test_core(lh_test_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/scalar.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/point.cpp
@@ -548,7 +548,10 @@ lh_add_test_core(lh_test_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/command.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/chunk/header.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/canvas.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/draw/state.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/reader.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/draw/backend.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/draw/machine.cpp
 )
 
 lh_add_test_core(lh_test_random

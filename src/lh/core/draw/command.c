@@ -117,6 +117,15 @@ lh_draw_command_init_unclip(lh_draw_command_t *self)
 }
 
 lh_bool_t
+lh_draw_command_is_state(const lh_draw_command_t *self)
+{
+    const lh_draw_command_kind_t kind = lh_draw_command_get_kind(self);
+    return lh_math_eq(kind, lh_draw_command_kind_translate) ||
+           lh_math_eq(kind, lh_draw_command_kind_clip) ||
+           lh_math_eq(kind, lh_draw_command_kind_unclip);
+}
+
+lh_bool_t
 lh_draw_command_is_packable(const lh_draw_command_t *self)
 {
     switch (lh_draw_command_get_kind(self))

@@ -64,7 +64,8 @@ TEST(draw_reader, reads_back_every_chunk_and_command_the_canvas_wrote)
     lh_draw_chunk_header_t header;
     ASSERT_TRUE(lh_draw_reader_try_read_chunk(&reader, &header));
     EXPECT_EQ(lh_draw_chunk_header_get_size(&header), 5u + 9u + 13u);
-    EXPECT_EQ(lh_draw_chunk_header_get_flags(&header), LH_DRAW_CHUNK_FLAG_CLIPS_CHILDREN);
+    EXPECT_EQ(lh_draw_chunk_header_get_flags(&header),
+              LH_DRAW_CHUNK_FLAG_CLIPS_CHILDREN | LH_DRAW_CHUNK_FLAG_STATE);
     const lh_math_rect_t parent_ink = rect(10, 20, 8, 8);
     EXPECT_TRUE(lh_math_rect_eq(lh_draw_chunk_header_get_ink(&header), &parent_ink));
 

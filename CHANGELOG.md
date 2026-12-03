@@ -23,10 +23,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reports a refused growth instead of failing. `lh_array_insert_of` is now the
   `try_` call plus the check. Needed by the canvas, whose recording calls are
   fallible.
-- `LH_LIBRARY_OPTION_DRAW_CANVAS_CLIP_DEPTH` (CMake, default `16`): how many
-  clips one `lh_draw_canvas_t` keeps open at once (`LH_DRAW_CANVAS_CLIP_DEPTH`
-  was a fixed 16). It sizes the canvas only; the stored list does not depend
-  on it. Checked `> 0` in `lh/config/check.h`.
+- `LH_LIBRARY_OPTION_DRAW_CLIP_DEPTH` (CMake, default `16`): how many
+  clips one `lh_draw_state_t` keeps open at once (`LH_DRAW_STATE_CLIP_DEPTH`,
+  was a fixed `LH_DRAW_CANVAS_CLIP_DEPTH`). It sizes the state (the canvas and
+  the machine) only; the stored list does not depend on it. Checked `> 0` in
+  `lh/config/check.h`.
+- **`lh/core/draw`: the machine that plays a display list, and the backend
+  contract** (step 4 of `docs/design/drawing.md`).
+  - `lh_draw_state_t`: the translate and the open clips, shared by the canvas
+    (which now keeps one instead of its own copy) and the machine; each
+    operation as `can_` / `try_` / checked, and `try_apply` for a command.
+  - `lh_draw_backend_t`: one slot per primitive, the context passed first —
+    `begin` (optional), `fill_rect` (required), `end` (optional);
+    `lh_draw_backend_is_complete`.
+  - `lh_draw_machine_t`: `try_play` / `play` a list over a damaged region.
+    Places every primitive itself (translate, clips, damage) so a backend only
+    covers rectangles; skips chunks whose ink misses the damage, and still
+    applies the translates and clips of a skipped chunk marked
+    `LH_DRAW_CHUNK_FLAG_STATE`. A broken list stops the frame, `end` is still
+    called.
+  - `LH_DRAW_CHUNK_FLAG_STATE`: the canvas sets it by itself on a chunk that
+    records a translate, a clip or an unclip (`lh_draw_canvas_try_write_state`).
+    Without it a skipped parent would leave its children in the wrong place.
+  - `lh_draw_command_is_state`. The canvas loses `get_origin`, `get_clip*`,
+    `get_clip_top` and `try_measure` to `lh_draw_canvas_get_state`.
 
 - **Float math is always in the library** (breaking; owner, 2026-12-03).
   The options `LH_LIBRARY_OPTION_MATH_FLOAT` and `LH_LIBRARY_OPTION_MATH_FPU`

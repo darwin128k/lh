@@ -114,6 +114,13 @@ lh_void
 lh_draw_command_init_unclip(lh_draw_command_t *self);
 
 /**
+ * @brief True when @p self changes where drawing goes instead of drawing: a
+ *        `translate`, a `clip` or an `unclip` (lh/core/draw/state.h).
+ */
+lh_bool_t
+lh_draw_command_is_state(const lh_draw_command_t *self);
+
+/**
  * @brief True when @p self can be stored: its kind is a command and every
  *        coordinate it uses fits the format (::lh_draw_scalar_is_packable).
  */

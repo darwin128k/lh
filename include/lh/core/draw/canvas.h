@@ -14,12 +14,14 @@
  * translates recorded so far and cut by the open clip. The producer does
  * not report where it drew.
  *
- * The translate and the clips belong to the whole list, not to one chunk: a
- * parent records a translate and a clip, ends its chunk, and the chunks of
- * its children are drawn moved and clipped; a later chunk records the
- * unclip and the translate back. Coordinates of the commands are local (the
- * machine applies the translate); the ink and the clips are in list
- * coordinates.
+ * The translate and the clips belong to the whole list, not to one chunk
+ * (lh/core/draw/state.h): a parent records a translate and a clip, ends its
+ * chunk, and the chunks of its children are drawn moved and clipped; a later
+ * chunk records the unclip and the translate back. Coordinates of the
+ * commands are local (the machine applies the translate); the ink and the
+ * clips are in list coordinates. A chunk that records a translate, a clip or
+ * an unclip gets ::LH_DRAW_CHUNK_FLAG_STATE by itself, so a player that skips
+ * the chunk still applies them.
  *
  * Every coordinate must fit the format (lh/core/draw/scalar.h), and so must
  * a coordinate moved by the translate. Every recording call comes in two
@@ -38,7 +40,7 @@
 #include <lh/core/array.h>
 #include <lh/core/draw/canvas/fields.h>
 #include <lh/core/draw/chunk/header.h>
-#include <lh/core/draw/command.h>
+#include <lh/core/draw/state.h>
 
 /**
  * @struct lh_draw_canvas
@@ -47,8 +49,8 @@
 struct lh_draw_canvas
 {
     /** Members: ::lh_draw_canvas_fields. */
-    lh_draw_canvas_fields(lh_array_t, lh_usize_t, lh_bool_t, lh_draw_chunk_flags_t, lh_math_point_t,
-                          lh_math_rect_t);
+    lh_draw_canvas_fields(lh_array_t, lh_usize_t, lh_bool_t, lh_draw_chunk_flags_t, lh_math_rect_t,
+                          lh_draw_state_t);
 };
 
 /** @copybrief lh_draw_canvas */
@@ -92,14 +94,6 @@ lh_draw_canvas_get_flags(const lh_draw_canvas_t *self);
 lh_void
 lh_draw_canvas_set_flags(lh_draw_canvas_t *self, lh_draw_chunk_flags_t flags);
 
-/** @brief The sum of the translates recorded so far. */
-const lh_math_point_t *
-lh_draw_canvas_get_origin(const lh_draw_canvas_t *self);
-
-/** @brief The sum of the translates, to change in place. */
-lh_math_point_t *
-lh_draw_canvas_get_origin_mut(lh_draw_canvas_t *self);
-
 /** @brief What the open chunk has touched so far, in list coordinates. */
 const lh_math_rect_t *
 lh_draw_canvas_get_ink(const lh_draw_canvas_t *self);
@@ -108,29 +102,13 @@ lh_draw_canvas_get_ink(const lh_draw_canvas_t *self);
 lh_math_rect_t *
 lh_draw_canvas_get_ink_mut(lh_draw_canvas_t *self);
 
-/**
- * @brief The open clip at @p index, in list coordinates; `0` is the oldest.
- *
- * @p index is not checked. It must be below ::LH_DRAW_CANVAS_CLIP_DEPTH.
- */
-const lh_math_rect_t *
-lh_draw_canvas_get_clip(const lh_draw_canvas_t *self, lh_usize_t index);
+/** @brief The translate and the open clips recorded so far. */
+const lh_draw_state_t *
+lh_draw_canvas_get_state(const lh_draw_canvas_t *self);
 
-/**
- * @brief The clip slot at @p index, to change in place.
- *
- * @p index is not checked. It must be below ::LH_DRAW_CANVAS_CLIP_DEPTH.
- */
-lh_math_rect_t *
-lh_draw_canvas_get_clip_mut(lh_draw_canvas_t *self, lh_usize_t index);
-
-/** @brief How many clips are open. */
-lh_usize_t
-lh_draw_canvas_get_clip_depth(const lh_draw_canvas_t *self);
-
-/** @brief Store how many clips are open. */
-lh_void
-lh_draw_canvas_set_clip_depth(lh_draw_canvas_t *self, lh_usize_t clip_depth);
+/** @brief The translate and the open clips, to change in place. */
+lh_draw_state_t *
+lh_draw_canvas_get_state_mut(lh_draw_canvas_t *self);
 
 /**
  * @brief Start recording into @p target: no chunk open, no translate, no clip.
@@ -143,10 +121,6 @@ lh_draw_canvas_set_clip_depth(lh_draw_canvas_t *self, lh_usize_t clip_depth);
  */
 lh_void
 lh_draw_canvas_init(lh_draw_canvas_t *self, lh_array_t *target);
-
-/** @brief The latest open clip, or `lh_null` when none is open. */
-const lh_math_rect_t *
-lh_draw_canvas_get_clip_top(const lh_draw_canvas_t *self);
 
 /**
  * @brief Bytes of commands recorded into the open chunk so far.
@@ -164,20 +138,6 @@ lh_draw_canvas_get_chunk_size(const lh_draw_canvas_t *self);
  */
 lh_bool_t
 lh_draw_canvas_try_begin_chunk(lh_draw_canvas_t *self, lh_draw_chunk_flags_t flags);
-
-/**
- * @brief Where @p rect lands in list coordinates: moved by the translate and
- *        cut by the open clip.
- *
- * @param self Canvas whose translate and clip apply.
- * @param rect Rectangle in local coordinates.
- * @param out  Receives the result; empty when the clip cuts it all away.
- * @return ::lh_bool_false when the moved @p rect does not fit the format
- *         (@p out is then unchanged); ::lh_bool_true otherwise.
- */
-lh_bool_t
-lh_draw_canvas_try_measure(const lh_draw_canvas_t *self, const lh_math_rect_t *rect,
-                           lh_math_rect_t *out);
 
 /**
  * @brief Append @p command to the open chunk as it is.
@@ -204,6 +164,19 @@ lh_draw_canvas_begin_chunk(lh_draw_canvas_t *self, lh_draw_chunk_flags_t flags);
  */
 lh_bool_t
 lh_draw_canvas_try_end_chunk(lh_draw_canvas_t *self);
+
+/**
+ * @brief Record a translate, a clip or an unclip: store @p command, apply it
+ *        to the state, and mark the chunk with ::LH_DRAW_CHUNK_FLAG_STATE.
+ *
+ * @return ::lh_bool_false when @p command is not a state command
+ *         (::lh_draw_command_is_state), the state cannot take it
+ *         (::lh_draw_state_can_apply), or it cannot be written
+ *         (::lh_draw_canvas_try_write_command); nothing changes then.
+ *         ::lh_bool_true otherwise.
+ */
+lh_bool_t
+lh_draw_canvas_try_write_state(lh_draw_canvas_t *self, const lh_draw_command_t *command);
 
 /** @brief ::lh_draw_canvas_try_end_chunk, checked. */
 lh_void
@@ -233,7 +206,7 @@ lh_draw_canvas_try_translate(lh_draw_canvas_t *self, lh_math_scalar_t dx, lh_mat
  * @brief Record a clip to @p rect (local coordinates): until the matching
  *        unclip, nothing is drawn outside it nor outside the clips before it.
  *
- * @return ::lh_bool_false when ::LH_DRAW_CANVAS_CLIP_DEPTH clips are open,
+ * @return ::lh_bool_false when ::LH_DRAW_STATE_CLIP_DEPTH clips are open,
  *         the moved @p rect does not fit the format, or the command cannot
  *         be written; ::lh_bool_true otherwise.
  */

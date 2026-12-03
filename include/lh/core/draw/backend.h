@@ -1,0 +1,87 @@
+/**
+ * @file backend.h
+ * @brief The contract under the machine: ::lh_draw_backend_t.
+ *
+ * What playing a display list needs from below, as a table of calls, one
+ * slot per primitive. LH does not know who fills it: the reference
+ * rasterizer into a memory target, the Mega Drive's tiles, a GPU, a test's
+ * recorder, a host's own. The machine (lh/core/draw/machine.h) calls the
+ * table; the backend never reads the list.
+ *
+ * The machine does the placing for every backend: a slot gets rectangles in
+ * list coordinates, already moved by the translate and cut by the clips and
+ * the damage. A new primitive adds one slot here, next to its command kind
+ * (lh/core/draw/command/kind.h).
+ *
+ * The table holds no context: whoever holds the table (the machine) holds
+ * the backend's context beside it and passes it first into every call.
+ * Slots start empty (::lh_draw_backend_init); the host fills them.
+ */
+
+#ifndef LH_DRAW_BACKEND_H
+#define LH_DRAW_BACKEND_H
+
+#include <lh/core/draw/backend/begin/fn.h>
+#include <lh/core/draw/backend/end/fn.h>
+#include <lh/core/draw/backend/fields.h>
+#include <lh/core/draw/backend/fill_rect/fn.h>
+
+/**
+ * @struct lh_draw_backend
+ * @brief The slots a backend fills to have display lists played on it.
+ */
+struct lh_draw_backend
+{
+    /** Members: ::lh_draw_backend_fields. */
+    lh_draw_backend_fields(lh_draw_backend_begin_fn, lh_draw_backend_fill_rect_fn,
+                           lh_draw_backend_end_fn);
+};
+
+/** @copybrief lh_draw_backend */
+typedef struct lh_draw_backend lh_draw_backend_t;
+
+LH_COMPILER_EXTERN_C_BEGIN
+
+/** @brief The `begin` slot of @p self: a frame starts. ::lh_null when unset. */
+lh_draw_backend_begin_fn *
+lh_draw_backend_get_begin(const lh_draw_backend_t *self);
+
+/** @brief Store the `begin` slot of @p self; ::lh_null clears it. */
+lh_void
+lh_draw_backend_set_begin(lh_draw_backend_t *self, lh_draw_backend_begin_fn *fn);
+
+/** @brief The `fill_rect` slot of @p self: cover a rectangle. ::lh_null when unset. */
+lh_draw_backend_fill_rect_fn *
+lh_draw_backend_get_fill_rect(const lh_draw_backend_t *self);
+
+/** @brief Store the `fill_rect` slot of @p self; ::lh_null clears it. */
+lh_void
+lh_draw_backend_set_fill_rect(lh_draw_backend_t *self, lh_draw_backend_fill_rect_fn *fn);
+
+/** @brief The `end` slot of @p self: the frame is over. ::lh_null when unset. */
+lh_draw_backend_end_fn *
+lh_draw_backend_get_end(const lh_draw_backend_t *self);
+
+/** @brief Store the `end` slot of @p self; ::lh_null clears it. */
+lh_void
+lh_draw_backend_set_end(lh_draw_backend_t *self, lh_draw_backend_end_fn *fn);
+
+/** @brief Every slot of @p self empty: the backend fills in what it has. */
+lh_void
+lh_draw_backend_init(lh_draw_backend_t *self);
+
+/**
+ * @brief True when every required slot of @p self is set: `fill_rect`.
+ *
+ * `begin` and `end` are optional, and each one's type says what happens
+ * without it.
+ *
+ * @param self The table; must not be null.
+ * @return True when the table can be played on.
+ */
+lh_bool_t
+lh_draw_backend_is_complete(const lh_draw_backend_t *self);
+
+LH_COMPILER_EXTERN_C_END
+
+#endif /* LH_DRAW_BACKEND_H */

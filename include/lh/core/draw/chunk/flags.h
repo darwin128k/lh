@@ -30,5 +30,9 @@ typedef lh_byte_t lh_draw_chunk_flags_t;
 /** @brief The chunk opens a clip that its children draw inside, up to the
  *         matching unclip: when its ink misses the damage, so do theirs. */
 #define LH_DRAW_CHUNK_FLAG_CLIPS_CHILDREN lh_bit_mask(2)
+/** @brief The chunk records a translate, a clip or an unclip. A player that
+ *         skips the chunk still reads it and applies those, or the chunks after
+ *         it would land in the wrong place. The canvas sets it by itself. */
+#define LH_DRAW_CHUNK_FLAG_STATE lh_bit_mask(3)
 
 #endif /* LH_DRAW_CHUNK_FLAGS_H */

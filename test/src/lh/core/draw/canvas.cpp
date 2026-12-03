@@ -114,7 +114,7 @@ TEST(draw_canvas, the_ink_is_every_fill_moved_by_the_translate_and_cut_by_the_cl
     const lh_math_rect_t both = rect(2, 2, 101, 201);
     const lh_math_rect_t second_ink = r.ink_at(second);
     EXPECT_TRUE(lh_math_rect_eq(&second_ink, &both));
-    EXPECT_EQ(lh_draw_canvas_get_clip_depth(&r.canvas), 0u);
+    EXPECT_EQ(lh_draw_state_get_clip_depth(lh_draw_canvas_get_state(&r.canvas)), 0u);
 }
 
 TEST(draw_canvas, a_fill_cut_away_by_the_clip_adds_no_ink)
@@ -144,11 +144,13 @@ TEST(draw_canvas, nested_clips_cut_each_other)
 
     const lh_math_rect_t both = rect(5, 5, 5, 5);
     EXPECT_TRUE(lh_math_rect_eq(lh_draw_canvas_get_ink(&r.canvas), &both));
-    EXPECT_TRUE(lh_math_rect_eq(lh_draw_canvas_get_clip_top(&r.canvas), &both));
+    EXPECT_TRUE(
+        lh_math_rect_eq(lh_draw_state_get_clip_top(lh_draw_canvas_get_state(&r.canvas)), &both));
     lh_draw_canvas_unclip(&r.canvas);
-    EXPECT_TRUE(lh_math_rect_eq(lh_draw_canvas_get_clip_top(&r.canvas), &outer));
+    EXPECT_TRUE(
+        lh_math_rect_eq(lh_draw_state_get_clip_top(lh_draw_canvas_get_state(&r.canvas)), &outer));
     lh_draw_canvas_unclip(&r.canvas);
-    EXPECT_EQ(lh_draw_canvas_get_clip_top(&r.canvas), nullptr);
+    EXPECT_EQ(lh_draw_state_get_clip_top(lh_draw_canvas_get_state(&r.canvas)), nullptr);
 }
 
 TEST(draw_canvas, out_of_order_calls_are_refused_and_store_nothing)
@@ -193,7 +195,8 @@ TEST(draw_canvas, what_does_not_fit_s16_is_refused_and_changes_nothing)
     EXPECT_FALSE(lh_draw_canvas_try_fill_rect(&r.canvas, &far_right, 0U));
     EXPECT_EQ(lh_array_get_size(&r.target), size);
     EXPECT_TRUE(lh_math_rect_eq(lh_draw_canvas_get_ink(&r.canvas), &far_left));
-    EXPECT_EQ(lh_math_point_get_x(lh_draw_canvas_get_origin(&r.canvas)), 0);
+    EXPECT_EQ(lh_math_point_get_x(lh_draw_state_get_origin(lh_draw_canvas_get_state(&r.canvas))),
+              0);
 }
 
 TEST(draw_canvas, a_chunk_holds_at_most_a_u16_of_bytes)
@@ -216,12 +219,13 @@ TEST(draw_canvas, too_many_clips_are_refused)
     const lh_math_rect_t box = rect(0, 0, 1, 1);
 
     lh_draw_canvas_begin_chunk(&r.canvas, LH_DRAW_CHUNK_FLAG_NONE);
-    for (lh_usize_t i = 0; i < LH_DRAW_CANVAS_CLIP_DEPTH; ++i)
+    for (lh_usize_t i = 0; i < LH_DRAW_STATE_CLIP_DEPTH; ++i)
     {
         ASSERT_TRUE(lh_draw_canvas_try_clip(&r.canvas, &box));
     }
     EXPECT_FALSE(lh_draw_canvas_try_clip(&r.canvas, &box));
-    EXPECT_EQ(lh_draw_canvas_get_clip_depth(&r.canvas), LH_DRAW_CANVAS_CLIP_DEPTH);
+    EXPECT_EQ(lh_draw_state_get_clip_depth(lh_draw_canvas_get_state(&r.canvas)),
+              LH_DRAW_STATE_CLIP_DEPTH);
 }
 
 TEST(draw_canvas, checked_forms_fail_where_try_forms_refuse)
@@ -236,4 +240,47 @@ TEST(draw_canvas, checked_forms_fail_where_try_forms_refuse)
     lh_draw_canvas_begin_chunk(&r.canvas, LH_DRAW_CHUNK_FLAG_NONE);
     LH_EXPECT_CHECK_DEATH(lh_draw_canvas_begin_chunk(&r.canvas, LH_DRAW_CHUNK_FLAG_NONE));
     LH_EXPECT_CHECK_DEATH(lh_draw_canvas_unclip(&r.canvas));
+}
+
+TEST(draw_canvas, a_chunk_that_moves_or_clips_is_marked_by_itself)
+{
+    recording r;
+    const lh_math_rect_t box = rect(0, 0, 1, 1);
+
+    lh_draw_canvas_begin_chunk(&r.canvas, LH_DRAW_CHUNK_FLAG_OPAQUE);
+    lh_draw_canvas_fill_rect(&r.canvas, &box, 0U);
+    EXPECT_FALSE(lh_draw_canvas_try_unclip(&r.canvas)); /* refused: marks nothing */
+    EXPECT_EQ(lh_draw_canvas_get_flags(&r.canvas), LH_DRAW_CHUNK_FLAG_OPAQUE);
+    lh_draw_canvas_end_chunk(&r.canvas);
+
+    for (int kind = 0; kind < 3; ++kind)
+    {
+        lh_draw_canvas_begin_chunk(&r.canvas, LH_DRAW_CHUNK_FLAG_NONE);
+        if (kind == 0)
+        {
+            lh_draw_canvas_translate(&r.canvas, 1, 1);
+        }
+        else if (kind == 1)
+        {
+            lh_draw_canvas_clip(&r.canvas, &box);
+        }
+        else
+        {
+            lh_draw_canvas_unclip(&r.canvas);
+        }
+        EXPECT_EQ(lh_draw_canvas_get_flags(&r.canvas), LH_DRAW_CHUNK_FLAG_STATE);
+        lh_draw_canvas_end_chunk(&r.canvas);
+    }
+}
+
+TEST(draw_canvas, only_state_commands_go_through_write_state)
+{
+    recording r;
+    const lh_math_rect_t box = rect(0, 0, 1, 1);
+    lh_draw_command_t fill;
+    lh_draw_command_init_fill_rect(&fill, &box, 0U);
+
+    lh_draw_canvas_begin_chunk(&r.canvas, LH_DRAW_CHUNK_FLAG_NONE);
+    EXPECT_FALSE(lh_draw_canvas_try_write_state(&r.canvas, &fill));
+    EXPECT_EQ(lh_draw_canvas_get_chunk_size(&r.canvas), 0u);
 }

@@ -305,18 +305,19 @@ set(LH_LIBRARY_OPTION_ARRAY_GROWTH_FACTOR "2" CACHE STRING
         "Factor by which lh_array_t capacity grows when full (must be > 1).")
 
 # -----------------------------------------------------------------------------
-# LH_LIBRARY_OPTION_DRAW_CANVAS_CLIP_DEPTH
+# LH_LIBRARY_OPTION_DRAW_CLIP_DEPTH
 #
-# The most clips one lh_draw_canvas_t keeps open at once (lh/core/draw/canvas.h).
-# The clips live inside the canvas, so this is its size: 8 bytes per clip on a
+# The most clips one lh_draw_state_t keeps open at once (lh/core/draw/state.h):
+# the canvas that records a list and the machine that plays it each hold one.
+# The clips live inside the state, so this is its size: 8 bytes per clip on a
 # 16-bit int, 16 on a 32-bit one. Not part of the stored format: lists recorded
 # with any depth read the same. Must be a positive decimal integer.
 #
-# CMake: -DLH_LIBRARY_OPTION_DRAW_CANVAS_CLIP_DEPTH=8 or ccmake.
+# CMake: -DLH_LIBRARY_OPTION_DRAW_CLIP_DEPTH=8 or ccmake.
 # Manual build: set in include/lh/config.h or -D on the compiler command line.
 # -----------------------------------------------------------------------------
-set(LH_LIBRARY_OPTION_DRAW_CANVAS_CLIP_DEPTH "16" CACHE STRING
-        "Most clips one lh_draw_canvas_t keeps open at once (must be > 0).")
+set(LH_LIBRARY_OPTION_DRAW_CLIP_DEPTH "16" CACHE STRING
+        "Most clips one lh_draw_state_t (canvas, machine) keeps open at once (must be > 0).")
 
 # -----------------------------------------------------------------------------
 # LH_LIBRARY_OPTION_ALGORITHM_COMPARE_BLOCK

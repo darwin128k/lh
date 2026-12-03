@@ -276,6 +276,12 @@ every speed tool is added only with the numbers before and after.
    ink), the reader (walks, skips, refuses broken bytes); tests in
    `lh_test_draw`, the same bytes on Windows and on the 68000 under QEMU.
 4. The machine and the backend contract (a test backend that records calls).
+   **Done 2026-12-03**: `lh_draw_state_t` (shared by canvas and machine),
+   `lh_draw_backend_t` (`begin` / `fill_rect` / `end`), `lh_draw_machine_t`
+   (places, cuts by the damage, skips chunks). Found on the way: a skipped
+   chunk that only moves and clips must still be applied, so the canvas marks
+   such chunks with `LH_DRAW_CHUNK_FLAG_STATE` (owner's choice; a state per
+   chunk, like Chrome's property trees, waits for the subtree cache).
 5. The reference rasterizer into a memory target.
 6. The Mega Drive backend: display list → tiles.
 7. Entities on top: the flat tree, onPaint, the damage journal, input.
