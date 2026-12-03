@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include <lh/core/math/point.h>
+#include <lh/core/math/fpoint.h>
 #include <lh/core/math/vec2.h>
 #include <lh/core/util/addr.h>
 #include <lh/test/out.h>
@@ -20,53 +20,85 @@ y_of(lh_math_point_t p)
     return lh_math_point_get_y(lh_addr_of(p));
 }
 
-/* -- point ↔ vec2 ---------------------------------------------------------- */
-
-TEST(convert_point_vec2, point_to_vec2_is_exact)
+lh_math_fpoint_t
+fpoint(lh_math_fscalar_t x, lh_math_fscalar_t y)
 {
-    const lh_math_vec2_t v = lh_test::out(lh_math_point_to_vec2, ([&]() { lh_math_point_t _v; lh_math_point_init(lh_addr_of(_v), 3, -7); return _v; })());
-    EXPECT_FLOAT_EQ(v.x, 3.0f);
-    EXPECT_FLOAT_EQ(v.y, -7.0f);
+    lh_math_fpoint_t p;
+    lh_math_fpoint_init(lh_addr_of(p), x, y);
+    return p;
 }
 
-TEST(convert_point_vec2, vec2_to_point_rounds_to_nearest)
+lh_math_scalar_t
+rounded_x(lh_math_fscalar_t x)
 {
-    EXPECT_EQ(x_of(lh_test::out(lh_math_vec2_to_point, ([&]() { lh_math_vec2_t _v; lh_math_vec2_init(lh_addr_of(_v), 3.4f, 0.0f); return _v; })())), 3);
-    EXPECT_EQ(x_of(lh_test::out(lh_math_vec2_to_point, ([&]() { lh_math_vec2_t _v; lh_math_vec2_init(lh_addr_of(_v), 3.6f, 0.0f); return _v; })())), 4);
-    /* A tie goes to the lower pixel, as the rasterizer's ceil(x - 0.5f) does. */
-    EXPECT_EQ(x_of(lh_test::out(lh_math_vec2_to_point, ([&]() { lh_math_vec2_t _v; lh_math_vec2_init(lh_addr_of(_v), 3.5f, 0.0f); return _v; })())), 3);
-    EXPECT_EQ(x_of(lh_test::out(lh_math_vec2_to_point, ([&]() { lh_math_vec2_t _v; lh_math_vec2_init(lh_addr_of(_v), -3.5f, 0.0f); return _v; })())), -4);
-    EXPECT_EQ(x_of(lh_test::out(lh_math_vec2_to_point, ([&]() { lh_math_vec2_t _v; lh_math_vec2_init(lh_addr_of(_v), -3.4f, 0.0f); return _v; })())), -3);
-    /* Already integral: unchanged. */
-    EXPECT_EQ(x_of(lh_test::out(lh_math_vec2_to_point, ([&]() { lh_math_vec2_t _v; lh_math_vec2_init(lh_addr_of(_v), 5.0f, 0.0f); return _v; })())), 5);
+    return x_of(lh_test::out(lh_math_fpoint_round_to_point, fpoint(x, 0.0f)));
 }
 
-TEST(convert_point_vec2, point_round_trip_is_lossless)
+/* -- integer line ↔ fractional line ----------------------------------------- */
+
+TEST(convert_point_fpoint, point_to_fpoint_is_exact)
 {
     lh_math_point_t p;
+    lh_math_point_init(lh_addr_of(p), 3, -7);
 
-    lh_math_point_init(lh_addr_of(p), 12, -34);
-    const lh_math_point_t back = lh_test::out(lh_math_vec2_to_point, lh_test::out(lh_math_point_to_vec2, p));
-    EXPECT_EQ(x_of(back), 12);
-    EXPECT_EQ(y_of(back), -34);
+    const lh_math_fpoint_t f = lh_test::out(lh_math_point_to_fpoint, p);
+    EXPECT_FLOAT_EQ(lh_math_fpoint_get_x(lh_addr_of(f)), 3.0f);
+    EXPECT_FLOAT_EQ(lh_math_fpoint_get_y(lh_addr_of(f)), -7.0f);
 }
 
-/* -- the float → pixel boundary agrees with the rasterizer ----------------- */
-
-/* Pixel coverage typically uses `ceil(x - 0.5f)`.
- * A vec2_to_point at the same position must land on the same pixel, or a
- * picked point and a drawn rect would disagree. */
-TEST(convert_float_pixel, agrees_with_the_pixel_the_rasterizer_covers)
+TEST(convert_point_fpoint, fpoint_to_point_truncates_toward_zero)
 {
-    /* Pixel 10 covers [10, 11) in continuous coordinates, so its centre is
-     * 10.5. Everything from 9.5 up to (but not including) 10.5 rounds to
-     * pixel 10, which is what the rect covers. */
-    EXPECT_EQ(x_of(lh_test::out(lh_math_vec2_to_point, ([&]() { lh_math_vec2_t _v; lh_math_vec2_init(lh_addr_of(_v), 9.5f, 0.0f); return _v; })())), 9);
-    EXPECT_EQ(x_of(lh_test::out(lh_math_vec2_to_point, ([&]() { lh_math_vec2_t _v; lh_math_vec2_init(lh_addr_of(_v), 9.9f, 0.0f); return _v; })())), 10);
-    EXPECT_EQ(x_of(lh_test::out(lh_math_vec2_to_point, ([&]() { lh_math_vec2_t _v; lh_math_vec2_init(lh_addr_of(_v), 10.0f, 0.0f); return _v; })())), 10);
-    EXPECT_EQ(x_of(lh_test::out(lh_math_vec2_to_point, ([&]() { lh_math_vec2_t _v; lh_math_vec2_init(lh_addr_of(_v), 10.4f, 0.0f); return _v; })())), 10);
-    EXPECT_EQ(x_of(lh_test::out(lh_math_vec2_to_point, ([&]() { lh_math_vec2_t _v; lh_math_vec2_init(lh_addr_of(_v), 10.5f, 0.0f); return _v; })())), 10);
-    EXPECT_EQ(x_of(lh_test::out(lh_math_vec2_to_point, ([&]() { lh_math_vec2_t _v; lh_math_vec2_init(lh_addr_of(_v), 10.6f, 0.0f); return _v; })())), 11);
+    const lh_math_point_t p = lh_test::out(lh_math_fpoint_to_point, fpoint(3.9f, -3.9f));
+    EXPECT_EQ(x_of(p), 3);
+    EXPECT_EQ(y_of(p), -3);
+}
+
+TEST(convert_point_fpoint, round_to_point_rounds_to_nearest)
+{
+    EXPECT_EQ(rounded_x(3.4f), 3);
+    EXPECT_EQ(rounded_x(3.6f), 4);
+    /* A tie goes to the lower integer: ceil(x - 0.5f). */
+    EXPECT_EQ(rounded_x(3.5f), 3);
+    EXPECT_EQ(rounded_x(-3.5f), -4);
+    EXPECT_EQ(rounded_x(-3.4f), -3);
+    /* Already integral: unchanged. */
+    EXPECT_EQ(rounded_x(5.0f), 5);
+}
+
+TEST(convert_point_fpoint, round_to_point_rounds_both_components)
+{
+    const lh_math_point_t p = lh_test::out(lh_math_fpoint_round_to_point, fpoint(9.9f, 10.6f));
+    EXPECT_EQ(x_of(p), 10);
+    EXPECT_EQ(y_of(p), 11);
+}
+
+TEST(convert_point_fpoint, point_round_trip_is_lossless)
+{
+    lh_math_point_t p;
+    lh_math_point_init(lh_addr_of(p), 12, -34);
+
+    const lh_math_fpoint_t f = lh_test::out(lh_math_point_to_fpoint, p);
+    const lh_math_point_t truncated = lh_test::out(lh_math_fpoint_to_point, f);
+    const lh_math_point_t rounded = lh_test::out(lh_math_fpoint_round_to_point, f);
+    EXPECT_EQ(x_of(truncated), 12);
+    EXPECT_EQ(y_of(truncated), -34);
+    EXPECT_EQ(x_of(rounded), 12);
+    EXPECT_EQ(y_of(rounded), -34);
+}
+
+/* -- vec2 is the fractional point ------------------------------------------- */
+
+TEST(convert_vec2, is_the_fpoint_under_vector_names)
+{
+    lh_math_vec2_t v;
+    lh_math_vec2_init(lh_addr_of(v), 1.5f, -2.0f);
+
+    EXPECT_FLOAT_EQ(lh_math_fpoint_get_x(lh_addr_of(v)), 1.5f);
+    EXPECT_FLOAT_EQ(lh_math_fpoint_get_y(lh_addr_of(v)), -2.0f);
+
+    const lh_math_point_t p = lh_test::out(lh_math_fpoint_round_to_point, v);
+    EXPECT_EQ(x_of(p), 1);
+    EXPECT_EQ(y_of(p), -2);
 }
 
 } // namespace

@@ -5,10 +5,6 @@
 
 #include <lh/core/assert/runtime.h>
 #include <lh/core/util/return.h>
-#include <lh/config.h>
-#if LH_LIBRARY_OPTION_MATH_FPU
-#    include <lh/core/math/float/round.h>
-#endif
 #include <lh/core/math.h>
 
 /* -- init ------------------------------------------------------------------ */
@@ -50,44 +46,7 @@ lh_math_point_init(lh_math_point_t *self, lh_math_scalar_t x, lh_math_scalar_t y
     lh_math_point_set_y(self, y);
 }
 
-lh_void
-lh_math_point_init_empty(lh_math_point_t *self)
-{
-    lh_math_point_init(self, 0, 0);
-}
-
 /* -- Queries --------------------------------------------------------------- */
-
-/* -- Conversions ----------------------------------------------------------- */
-
-#if LH_LIBRARY_OPTION_MATH_FPU
-lh_void
-lh_math_point_to_vec2(lh_math_point_t self, lh_math_vec2_t *out)
-{
-    lh_assert_runtime_ref(out);
-    lh_math_vec2_t v;
-    lh_math_vec2_init(lh_addr_of(v),
-                      lh_cast_static(lh_float_t, lh_math_point_get_x(lh_addr_of(self))),
-                      lh_cast_static(lh_float_t, lh_math_point_get_y(lh_addr_of(self))));
-    lh_ptr_deref(out) = v;
-}
-
-lh_void
-lh_math_vec2_to_point(lh_math_vec2_t v, lh_math_point_t *out)
-{
-    lh_assert_runtime_ref(out);
-    /* `ceil(x - 0.5f)`: round to nearest, halves toward the lower pixel, the
-     * same rule a pixel-coverage rasterizer typically uses. */
-    lh_math_point_t p;
-    lh_math_point_init(
-        lh_addr_of(p),
-        lh_cast_static(lh_math_scalar_t,
-                       lh_math_float_ceil_to_int(lh_math_vec2_get_x(lh_addr_of(v)) - 0.5f)),
-        lh_cast_static(lh_math_scalar_t,
-                       lh_math_float_ceil_to_int(lh_math_vec2_get_y(lh_addr_of(v)) - 0.5f)));
-    lh_ptr_deref(out) = p;
-}
-#endif
 
 /* -- Queries --------------------------------------------------------------- */
 
@@ -97,12 +56,6 @@ lh_math_point_eq(const lh_math_point_t *a, const lh_math_point_t *b)
     lh_return_if(a == b, lh_bool_true);
     return lh_math_eq(lh_math_point_get_x(a), lh_math_point_get_x(b)) &&
            lh_math_eq(lh_math_point_get_y(a), lh_math_point_get_y(b));
-}
-
-lh_bool_t
-lh_math_point_equals(const lh_math_point_t *self, const lh_math_point_t *other)
-{
-    return lh_math_point_eq(self, other);
 }
 
 lh_bool_t
@@ -119,38 +72,6 @@ lh_math_point_is_at_least(const lh_math_point_t *self, const lh_math_point_t *mi
     const lh_math_scalar_t minimum_y = lh_math_point_get_y(minimum);
 
     return lh_cast_static(lh_bool_t, lh_math_ge(self_y, minimum_y));
-}
-
-lh_bool_t
-lh_math_point_is_less(const lh_math_point_t *self, const lh_math_point_t *other)
-{
-    return lh_cast_static(lh_bool_t, !lh_math_point_is_at_least(self, other));
-}
-
-lh_bool_t
-lh_math_point_is_greater(const lh_math_point_t *self, const lh_math_point_t *other)
-{
-    return lh_math_point_is_less(other, self);
-}
-
-lh_void
-lh_math_point_min(const lh_math_point_t *a, const lh_math_point_t *b, lh_math_point_t *out)
-{
-    lh_assert_runtime_ref(out);
-    lh_math_point_t p;
-    lh_math_point_init(lh_addr_of(p), lh_math_min(lh_math_point_get_x(a), lh_math_point_get_x(b)),
-                       lh_math_min(lh_math_point_get_y(a), lh_math_point_get_y(b)));
-    lh_ptr_deref(out) = p;
-}
-
-lh_void
-lh_math_point_max(const lh_math_point_t *a, const lh_math_point_t *b, lh_math_point_t *out)
-{
-    lh_assert_runtime_ref(out);
-    lh_math_point_t p;
-    lh_math_point_init(lh_addr_of(p), lh_math_max(lh_math_point_get_x(a), lh_math_point_get_x(b)),
-                       lh_math_max(lh_math_point_get_y(a), lh_math_point_get_y(b)));
-    lh_ptr_deref(out) = p;
 }
 
 lh_bool_t
@@ -176,6 +97,44 @@ lh_math_point_in_extent(const lh_math_point_t *self, const lh_math_point_t *min,
     return lh_bool_true;
 }
 
+lh_void
+lh_math_point_init_empty(lh_math_point_t *self)
+{
+    lh_math_point_init(self, 0, 0);
+}
+
+lh_bool_t
+lh_math_point_equals(const lh_math_point_t *self, const lh_math_point_t *other)
+{
+    return lh_math_point_eq(self, other);
+}
+
+lh_bool_t
+lh_math_point_is_less(const lh_math_point_t *self, const lh_math_point_t *other)
+{
+    return lh_cast_static(lh_bool_t, !lh_math_point_is_at_least(self, other));
+}
+
+lh_void
+lh_math_point_min(const lh_math_point_t *a, const lh_math_point_t *b, lh_math_point_t *out)
+{
+    lh_assert_runtime_ref(out);
+    lh_math_point_t p;
+    lh_math_point_init(lh_addr_of(p), lh_math_min(lh_math_point_get_x(a), lh_math_point_get_x(b)),
+                       lh_math_min(lh_math_point_get_y(a), lh_math_point_get_y(b)));
+    lh_ptr_deref(out) = p;
+}
+
+lh_void
+lh_math_point_max(const lh_math_point_t *a, const lh_math_point_t *b, lh_math_point_t *out)
+{
+    lh_assert_runtime_ref(out);
+    lh_math_point_t p;
+    lh_math_point_init(lh_addr_of(p), lh_math_max(lh_math_point_get_x(a), lh_math_point_get_x(b)),
+                       lh_math_max(lh_math_point_get_y(a), lh_math_point_get_y(b)));
+    lh_ptr_deref(out) = p;
+}
+
 /* -- Set ops --------------------------------------------------------------- */
 
 lh_void
@@ -189,9 +148,15 @@ lh_math_point_offset(const lh_math_point_t *self, lh_math_scalar_t dx, lh_math_s
     lh_ptr_deref(out) = p;
 }
 
+lh_bool_t
+lh_math_point_is_greater(const lh_math_point_t *self, const lh_math_point_t *other)
+{
+    return lh_math_point_is_less(other, self);
+}
+
 lh_void
 lh_math_point_offset_size(const lh_math_point_t *self, const lh_math_size_t *size,
                           lh_math_point_t *out)
 {
     lh_math_point_offset(self, lh_math_size_get_width(size), lh_math_size_get_height(size), out);
-}
+}

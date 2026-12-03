@@ -49,17 +49,6 @@ lh_math_size_init_empty(lh_math_size_t *self)
     lh_math_point_init_empty(self);
 }
 
-lh_void
-lh_math_size_from_extent(const lh_math_point_t *min, const lh_math_point_t *max,
-                         lh_math_size_t *out)
-{
-    lh_assert_runtime_ref(out);
-    lh_math_size_t s;
-    lh_math_size_init(lh_addr_of(s), lh_math_point_get_x(max) - lh_math_point_get_x(min),
-                      lh_math_point_get_y(max) - lh_math_point_get_y(min));
-    lh_ptr_deref(out) = s;
-}
-
 /* -- Queries --------------------------------------------------------------- */
 
 lh_bool_t
@@ -92,13 +81,6 @@ lh_math_size_is_greater(const lh_math_size_t *self, const lh_math_size_t *other)
     return lh_math_point_is_greater(self, other);
 }
 
-lh_bool_t
-lh_math_size_is_empty(const lh_math_size_t *self)
-{
-    return lh_math_le(lh_math_size_get_width(self), 0) ||
-           lh_math_le(lh_math_size_get_height(self), 0);
-}
-
 /* -- Component-wise -------------------------------------------------------- */
 
 lh_void
@@ -111,6 +93,24 @@ lh_void
 lh_math_size_max(const lh_math_size_t *a, const lh_math_size_t *b, lh_math_size_t *out)
 {
     lh_math_point_max(a, b, out);
+}
+
+lh_void
+lh_math_size_from_extent(const lh_math_point_t *min, const lh_math_point_t *max,
+                         lh_math_size_t *out)
+{
+    lh_assert_runtime_ref(out);
+    lh_math_size_t s;
+    lh_math_size_init(lh_addr_of(s), lh_math_point_get_x(max) - lh_math_point_get_x(min),
+                      lh_math_point_get_y(max) - lh_math_point_get_y(min));
+    lh_ptr_deref(out) = s;
+}
+
+lh_bool_t
+lh_math_size_is_empty(const lh_math_size_t *self)
+{
+    return lh_math_le(lh_math_size_get_width(self), 0) ||
+           lh_math_le(lh_math_size_get_height(self), 0);
 }
 
 lh_math_scalar_t

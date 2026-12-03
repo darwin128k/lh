@@ -32,21 +32,9 @@ struct lh_math_fpoint
 /** @copybrief lh_math_fpoint */
 typedef struct lh_math_fpoint lh_math_fpoint_t;
 
-LH_COMPILER_EXTERN_C_BEGIN
-
-/**
- * @brief Fill @p self from components.
- */
-lh_void
-lh_math_fpoint_init(lh_math_fpoint_t *self, lh_math_fscalar_t x, lh_math_fscalar_t y);
-
-/**
- * @brief Fill @p self with zero components.
- */
-lh_void
-lh_math_fpoint_init_empty(lh_math_fpoint_t *self);
-
 /* -- Accessors ------------------------------------------------------------- */
+
+LH_COMPILER_EXTERN_C_BEGIN
 
 /**
  * @brief X component of @p self.
@@ -72,6 +60,12 @@ lh_math_fpoint_set_x(lh_math_fpoint_t *self, lh_math_fscalar_t x);
 lh_void
 lh_math_fpoint_set_y(lh_math_fpoint_t *self, lh_math_fscalar_t y);
 
+/**
+ * @brief Fill @p self from components.
+ */
+lh_void
+lh_math_fpoint_init(lh_math_fpoint_t *self, lh_math_fscalar_t x, lh_math_fscalar_t y);
+
 /* -- Conversions ----------------------------------------------------------- */
 
 /**
@@ -90,6 +84,20 @@ lh_math_fpoint_to_point(lh_math_fpoint_t self, lh_math_point_t *out);
 lh_void
 lh_math_point_to_fpoint(lh_math_point_t self, lh_math_fpoint_t *out);
 
+/**
+ * @brief Narrow @p self to the integer point it lands on.
+ *
+ * Rounds each component to the nearest integer, halves toward the lower one:
+ * `3.4` gives `3`, `3.6` gives `4`, exactly `3.5` gives `3`, `-3.5` gives
+ * `-4` (`ceil(v - 0.5)`, the usual pixel-coverage rule). ::lh_math_fpoint_to_point
+ * truncates instead.
+ *
+ * @param self Fractional point.
+ * @param out  Receives the rounded point; must not be null.
+ */
+lh_void
+lh_math_fpoint_round_to_point(lh_math_fpoint_t self, lh_math_point_t *out);
+
 /* -- Queries --------------------------------------------------------------- */
 
 /**
@@ -97,12 +105,6 @@ lh_math_point_to_fpoint(lh_math_point_t self, lh_math_fpoint_t *out);
  */
 lh_bool_t
 lh_math_fpoint_eq(const lh_math_fpoint_t *a, const lh_math_fpoint_t *b);
-
-/**
- * @brief True if @p self and @p other have the same `x` and `y`.
- */
-lh_bool_t
-lh_math_fpoint_equals(const lh_math_fpoint_t *self, const lh_math_fpoint_t *other);
 
 /**
  * @brief True if @p self is not lexicographically earlier than @p minimum.
@@ -113,20 +115,31 @@ lh_bool_t
 lh_math_fpoint_is_at_least(const lh_math_fpoint_t *self, const lh_math_fpoint_t *minimum);
 
 /**
+ * @brief Test whether @p self lies in the half-open extent `[@p min, @p max)`.
+ */
+lh_bool_t
+lh_math_fpoint_in_extent(const lh_math_fpoint_t *self, const lh_math_fpoint_t *min,
+                         const lh_math_fpoint_t *max);
+
+/**
+ * @brief Fill @p self with zero components.
+ */
+lh_void
+lh_math_fpoint_init_empty(lh_math_fpoint_t *self);
+
+/**
+ * @brief True if @p self and @p other have the same `x` and `y`.
+ */
+lh_bool_t
+lh_math_fpoint_equals(const lh_math_fpoint_t *self, const lh_math_fpoint_t *other);
+
+/**
  * @brief True if @p self is strictly lexicographically earlier than @p other.
  *
  * Same field order as ::lh_math_fpoint_is_at_least.
  */
 lh_bool_t
 lh_math_fpoint_is_less(const lh_math_fpoint_t *self, const lh_math_fpoint_t *other);
-
-/**
- * @brief True if @p self is strictly lexicographically later than @p other.
- *
- * Same field order as ::lh_math_fpoint_is_at_least.
- */
-lh_bool_t
-lh_math_fpoint_is_greater(const lh_math_fpoint_t *self, const lh_math_fpoint_t *other);
 
 /**
  * @brief Element-wise minimum of @p a and @p b.
@@ -140,13 +153,6 @@ lh_math_fpoint_min(const lh_math_fpoint_t *a, const lh_math_fpoint_t *b, lh_math
 lh_void
 lh_math_fpoint_max(const lh_math_fpoint_t *a, const lh_math_fpoint_t *b, lh_math_fpoint_t *out);
 
-/**
- * @brief Test whether @p self lies in the half-open extent `[@p min, @p max)`.
- */
-lh_bool_t
-lh_math_fpoint_in_extent(const lh_math_fpoint_t *self, const lh_math_fpoint_t *min,
-                         const lh_math_fpoint_t *max);
-
 /* -- Set ops --------------------------------------------------------------- */
 
 /**
@@ -155,6 +161,14 @@ lh_math_fpoint_in_extent(const lh_math_fpoint_t *self, const lh_math_fpoint_t *m
 lh_void
 lh_math_fpoint_offset(const lh_math_fpoint_t *self, lh_math_fscalar_t dx, lh_math_fscalar_t dy,
                       lh_math_fpoint_t *out);
+
+/**
+ * @brief True if @p self is strictly lexicographically later than @p other.
+ *
+ * Same field order as ::lh_math_fpoint_is_at_least.
+ */
+lh_bool_t
+lh_math_fpoint_is_greater(const lh_math_fpoint_t *self, const lh_math_fpoint_t *other);
 
 /**
  * @brief Exclusive far corner: @p self offset by @p size (`x + width`, `y + height`).

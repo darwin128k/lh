@@ -32,9 +32,9 @@
  */
 typedef struct lh_math_point lh_math_size_t;
 
-LH_COMPILER_EXTERN_C_BEGIN
-
 /* -- init ------------------------------------------------------------------ */
+
+LH_COMPILER_EXTERN_C_BEGIN
 
 /**
  * @brief Fill @p self from explicit extents (::lh_math_point_init).
@@ -74,14 +74,6 @@ lh_math_size_set_width(lh_math_size_t *self, lh_math_scalar_t width);
 lh_void
 lh_math_size_set_height(lh_math_size_t *self, lh_math_scalar_t height);
 
-/**
- * @brief Size spanning from @p min (inclusive) to @p max (exclusive):
- *        `max - min` on each axis.
- */
-lh_void
-lh_math_size_from_extent(const lh_math_point_t *min, const lh_math_point_t *max,
-                         lh_math_size_t *out);
-
 /* -- Queries --------------------------------------------------------------- */
 
 /**
@@ -120,12 +112,6 @@ lh_math_size_is_less(const lh_math_size_t *self, const lh_math_size_t *other);
 lh_bool_t
 lh_math_size_is_greater(const lh_math_size_t *self, const lh_math_size_t *other);
 
-/**
- * @brief Test whether @p self is empty (zero or negative extent).
- */
-lh_bool_t
-lh_math_size_is_empty(const lh_math_size_t *self);
-
 /* -- Component-wise -------------------------------------------------------- */
 
 /**
@@ -139,6 +125,20 @@ lh_math_size_min(const lh_math_size_t *a, const lh_math_size_t *b, lh_math_size_
  */
 lh_void
 lh_math_size_max(const lh_math_size_t *a, const lh_math_size_t *b, lh_math_size_t *out);
+
+/**
+ * @brief Size spanning from @p min (inclusive) to @p max (exclusive):
+ *        `max - min` on each axis.
+ */
+lh_void
+lh_math_size_from_extent(const lh_math_point_t *min, const lh_math_point_t *max,
+                         lh_math_size_t *out);
+
+/**
+ * @brief Test whether @p self is empty (zero or negative extent).
+ */
+lh_bool_t
+lh_math_size_is_empty(const lh_math_size_t *self);
 
 /**
  * @brief The shorter side of @p self: `min(width, height)`.

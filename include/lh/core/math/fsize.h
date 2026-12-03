@@ -28,9 +28,9 @@
  */
 typedef struct lh_math_fpoint lh_math_fsize_t;
 
-LH_COMPILER_EXTERN_C_BEGIN
-
 /* -- init ------------------------------------------------------------------ */
+
+LH_COMPILER_EXTERN_C_BEGIN
 
 /**
  * @brief Fill @p self from explicit extents (::lh_math_fpoint_init).
@@ -69,14 +69,6 @@ lh_math_fsize_set_width(lh_math_fsize_t *self, lh_math_fscalar_t width);
  */
 lh_void
 lh_math_fsize_set_height(lh_math_fsize_t *self, lh_math_fscalar_t height);
-
-/**
- * @brief Size spanning from @p min (inclusive) to @p max (exclusive):
- *        `max - min` on each axis.
- */
-lh_void
-lh_math_fsize_from_extent(const lh_math_fpoint_t *min, const lh_math_fpoint_t *max,
-                          lh_math_fsize_t *out);
 
 /* -- Conversions ----------------------------------------------------------- */
 
@@ -134,12 +126,6 @@ lh_math_fsize_is_less(const lh_math_fsize_t *self, const lh_math_fsize_t *other)
 lh_bool_t
 lh_math_fsize_is_greater(const lh_math_fsize_t *self, const lh_math_fsize_t *other);
 
-/**
- * @brief Test whether @p self is empty (zero or negative extent).
- */
-lh_bool_t
-lh_math_fsize_is_empty(const lh_math_fsize_t *self);
-
 /* -- Component-wise -------------------------------------------------------- */
 
 /**
@@ -153,6 +139,20 @@ lh_math_fsize_min(const lh_math_fsize_t *a, const lh_math_fsize_t *b, lh_math_fs
  */
 lh_void
 lh_math_fsize_max(const lh_math_fsize_t *a, const lh_math_fsize_t *b, lh_math_fsize_t *out);
+
+/**
+ * @brief Size spanning from @p min (inclusive) to @p max (exclusive):
+ *        `max - min` on each axis.
+ */
+lh_void
+lh_math_fsize_from_extent(const lh_math_fpoint_t *min, const lh_math_fpoint_t *max,
+                          lh_math_fsize_t *out);
+
+/**
+ * @brief Test whether @p self is empty (zero or negative extent).
+ */
+lh_bool_t
+lh_math_fsize_is_empty(const lh_math_fsize_t *self);
 
 /**
  * @brief The shorter side of @p self: `min(width, height)`.

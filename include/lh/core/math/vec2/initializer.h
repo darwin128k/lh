@@ -6,14 +6,14 @@
 #ifndef LH_MATH_VEC2_INITIALIZER_H
 #define LH_MATH_VEC2_INITIALIZER_H
 
-#include <lh/core/initializer.h>
+#include <lh/core/math/fpoint/initializer.h>
 
 /**
  * @def lh_math_vec2_initializer(x, y)
  * @brief Produces a brace-enclosed initializer for ::lh_math_vec2_t.
  *
- * Expands to ::lh_initializer with the arguments in the field order of
- * ::lh_math_vec2_fields.
+ * A vec2 is the fractional point type, so this is
+ * ::lh_math_fpoint_initializer: @p x goes to `x`, @p y to `y`.
  *
  * @param x Value for @c x.
  * @param y Value for @c y.
@@ -26,6 +26,6 @@
  * @see lh_initializer
  * @see lh_math_vec2_t
  */
-#define lh_math_vec2_initializer(x, y) lh_initializer(x, y)
+#define lh_math_vec2_initializer(x, y) lh_math_fpoint_initializer(x, y)
 
 #endif /* LH_MATH_VEC2_INITIALIZER_H */

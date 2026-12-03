@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Geometry is two lines of one chain** (breaking; owner, 2026-12-03). Math
+  keeps an integer line and a fractional line, each built the same way:
+  scalar → point → size (the point type) → rect (origin + size).
+  - `lh_math_size_t` is `struct lh_math_point` and `lh_math_fsize_t` is
+    `struct lh_math_fpoint`: no struct of their own, `width` is `x`,
+    `height` is `y`. The size functions call the point's; the size adds only
+    `from_extent`, `is_empty`, `min_side` and `inset`. Removed
+    `lh/core/math/size/fields.h` (`lh_math_size_fields`) and
+    `lh/core/math/size/ops.h` (`lh_math_size_pairwise`,
+    `lh_math_size_min_side_of`). `lh_math_point_offset_size` and
+    `lh_math_fpoint_offset_size` take the size as the point type.
+  - `lh_math_vec2_t` is `struct lh_math_fpoint` as well: the vector
+    operations stay, init and the accessors are the point's. Removed
+    `lh/core/math/vec2/fields.h` (`lh_math_vec2_fields`), and
+    `lh_math_point_to_vec2` / `lh_math_vec2_to_point` with point.h's
+    `#if LH_LIBRARY_OPTION_MATH_FPU` include of vec2: the integer point no
+    longer knows the fractional line. Widening is `lh_math_point_to_fpoint`,
+    truncating `lh_math_fpoint_to_point`, and the round-to-nearest narrow
+    (`ceil(v - 0.5)`) is the new `lh_math_fpoint_round_to_point`.
+
 - **Drawing is removed** (breaking; owner, 2026-12-03). lh draws nothing and
   ships no painter, pixels or fonts; what a window shows will come from a
   device's own output contract, designed apart. Removed:

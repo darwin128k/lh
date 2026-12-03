@@ -6,42 +6,56 @@
 lh_float_t
 lh_math_vec2_get_x(const lh_math_vec2_t *self)
 {
-    lh_assert_runtime_ref(self);
-    return self->x;
+    return lh_math_fpoint_get_x(self);
 }
 
 lh_float_t
 lh_math_vec2_get_y(const lh_math_vec2_t *self)
 {
-    lh_assert_runtime_ref(self);
-    return self->y;
+    return lh_math_fpoint_get_y(self);
 }
 
 lh_void
 lh_math_vec2_set_x(lh_math_vec2_t *self, lh_float_t x)
 {
-    lh_assert_runtime_ref(self);
-    self->x = x;
+    lh_math_fpoint_set_x(self, x);
 }
 
 lh_void
 lh_math_vec2_set_y(lh_math_vec2_t *self, lh_float_t y)
 {
-    lh_assert_runtime_ref(self);
-    self->y = y;
+    lh_math_fpoint_set_y(self, y);
 }
 
 lh_void
 lh_math_vec2_init(lh_math_vec2_t *self, lh_float_t x, lh_float_t y)
 {
-    lh_math_vec2_set_x(self, x);
-    lh_math_vec2_set_y(self, y);
+    lh_math_fpoint_init(self, x, y);
 }
 
 lh_void
 lh_math_vec2_init_empty(lh_math_vec2_t *self)
 {
-    lh_math_vec2_init(self, 0, 0);
+    lh_math_fpoint_init_empty(self);
+}
+
+/* lh_math_vec2_view_of reads the vector as lh_float_t[2]: the components must
+   follow each other with no padding, from the first byte. */
+lh_assert_static(sizeof(lh_math_vec2_t) == 2U * sizeof(lh_float_t),
+                 "lh_math_vec2_t must be laid out as lh_float_t[2]");
+lh_assert_static(lh_offset_of(lh_math_vec2_t, x) == 0U, "lh_math_vec2_t must start with x");
+
+lh_void
+lh_math_vec2_view_of(const lh_math_vec2_t *v, lh_math_view_t *out)
+{
+    lh_assert_runtime_ref(out);
+    lh_math_slice_t slice;
+
+    lh_math_slice_init(lh_addr_of(slice), lh_ptr_rcast(const lh_float_t, v), 2U);
+    lh_math_view_t view;
+
+    lh_math_view_init_by_slice(lh_addr_of(view), lh_addr_of(slice));
+    lh_ptr_deref(out) = view;
 }
 
 lh_void
@@ -86,25 +100,6 @@ lh_math_vec2_neg(lh_math_vec2_t v, lh_math_vec2_t *out)
     lh_ptr_deref(out) = result;
 }
 
-/* lh_math_vec2_view_of reads the vector as lh_float_t[2]: the components must
-   follow each other with no padding, from the first byte. */
-lh_assert_static(sizeof(lh_math_vec2_t) == 2U * sizeof(lh_float_t),
-                 "lh_math_vec2_t must be laid out as lh_float_t[2]");
-lh_assert_static(lh_offset_of(lh_math_vec2_t, x) == 0U, "lh_math_vec2_t must start with x");
-
-lh_void
-lh_math_vec2_view_of(const lh_math_vec2_t *v, lh_math_view_t *out)
-{
-    lh_assert_runtime_ref(out);
-    lh_math_slice_t slice;
-
-    lh_math_slice_init(lh_addr_of(slice), lh_ptr_rcast(const lh_float_t, v), 2U);
-    lh_math_view_t view;
-
-    lh_math_view_init_by_slice(lh_addr_of(view), lh_addr_of(slice));
-    lh_ptr_deref(out) = view;
-}
-
 lh_float_t
 lh_math_vec2_dot(lh_math_vec2_t a, lh_math_vec2_t b)
 {
@@ -135,19 +130,6 @@ lh_math_vec2_length(lh_math_vec2_t v)
 }
 
 lh_void
-lh_math_vec2_normalize(lh_math_vec2_t v, lh_math_vec2_t *out)
-{
-    lh_assert_runtime_ref(out);
-    const lh_float_t length = lh_math_vec2_length(v);
-    if (length == 0.0f)
-    {
-        lh_ptr_deref(out) = v;
-        return;
-    }
-    lh_math_vec2_scale(v, 1.0f / length, out);
-}
-
-lh_void
 lh_math_vec2_lerp(lh_math_vec2_t a, lh_math_vec2_t b, lh_float_t t, lh_math_vec2_t *out)
 {
     lh_assert_runtime_ref(out);
@@ -162,6 +144,28 @@ lh_math_vec2_lerp(lh_math_vec2_t a, lh_math_vec2_t b, lh_float_t t, lh_math_vec2
 }
 
 lh_bool_t
+lh_math_vec2_equals(lh_math_vec2_t self, lh_math_vec2_t other)
+{
+    return lh_cast_static(lh_bool_t, lh_math_eq(lh_math_vec2_get_x(lh_addr_of(self)),
+                                                lh_math_vec2_get_x(lh_addr_of(other))) &&
+                                         lh_math_eq(lh_math_vec2_get_y(lh_addr_of(self)),
+                                                    lh_math_vec2_get_y(lh_addr_of(other))));
+}
+
+lh_void
+lh_math_vec2_normalize(lh_math_vec2_t v, lh_math_vec2_t *out)
+{
+    lh_assert_runtime_ref(out);
+    const lh_float_t length = lh_math_vec2_length(v);
+    if (length == 0.0f)
+    {
+        lh_ptr_deref(out) = v;
+        return;
+    }
+    lh_math_vec2_scale(v, 1.0f / length, out);
+}
+
+lh_bool_t
 lh_math_vec2_near(lh_math_vec2_t a, lh_math_vec2_t b, lh_float_t eps)
 {
     lh_math_vec2_t d;
@@ -171,12 +175,3 @@ lh_math_vec2_near(lh_math_vec2_t a, lh_math_vec2_t b, lh_float_t eps)
     return lh_cast_static(lh_bool_t, (dx <= eps && lh_math_neg(dx) <= eps) &&
                                          (dy <= eps && lh_math_neg(dy) <= eps));
 }
-
-lh_bool_t
-lh_math_vec2_equals(lh_math_vec2_t self, lh_math_vec2_t other)
-{
-    return lh_cast_static(lh_bool_t, lh_math_eq(lh_math_vec2_get_x(lh_addr_of(self)),
-                                                lh_math_vec2_get_x(lh_addr_of(other))) &&
-                                         lh_math_eq(lh_math_vec2_get_y(lh_addr_of(self)),
-                                                    lh_math_vec2_get_y(lh_addr_of(other))));
-}
