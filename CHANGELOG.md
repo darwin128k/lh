@@ -7,14 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The image view paints through the box**, as CSS styles an `img`: its style's
+  shadow, background and border, and the image inside the border and the padding
+  (a view with no style has no box and draws the image over its bounds, as
+  before). `lh_ui_image_view_measure` counts the box in the preferred size and
+  fails, the size untouched, past 65535. New brick
+  `lh_ui_image_view_get_contain_bounds`: the contained image's rectangle, now
+  from the core's `lh_math_fit_try_rect` — the view had its own copy of that
+  arithmetic, which also divided by zero for an image of no width or height; such
+  an image now fills the content. A view with no style is the same as before for
+  every rectangle and preferred size (7680 cases compared).
+
+- **`lh_ui_box_get_object_content`**: the content of an object's box at given
+  bounds, or the bounds for an object with no style. The slider and the keyboard
+  each had their own copy; **removed** `lh_ui_slider_get_content` and
+  `lh_ui_keyboard_get_content` in its favour. `lh_ui_box_get_local_content` is
+  built on it.
+
 - **The keyboard is a box of keys.** The keyboard paints its own box from its
   style (`lh_ui_box_try_paint_object`) and lays its keys in the content, inside
   the border and the padding. Every key is a part with a style of its own, as
   the slider's track and thumb: `lh_ui_keyboard_get_key_style` / `_set_key_style`
   / `_change_key_style` (starts empty: no key style, no keys drawn); a key is a
   box of that style (background, border) with its label centred in its content.
-  New bricks: `lh_ui_keyboard_get_content` (where the keys lie),
-  `lh_ui_keyboard_try_get_key_bounds` (where key *n* sits) and
+  New bricks: `lh_ui_keyboard_try_get_key_bounds` (where key *n* sits in the
+  box's content, `lh_ui_box_get_object_content`) and
   `lh_ui_keyboard_try_find_key` (which key is under a point, from the same
   cells, so the pointer hits exactly what is drawn). **Changed:** the keyboard's
   own style no longer colours the keys; put that style on the keys

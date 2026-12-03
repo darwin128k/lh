@@ -116,23 +116,11 @@ void
 lh_ui_keyboard_change_key_style(lh_ui_keyboard_t *self, const lh_ui_style_t *style);
 
 /**
- * @brief The rectangle the keys lie in: @p bounds less the border and the padding
- *        of the keyboard's style (::lh_ui_box_get_content), or @p bounds itself for
- *        a keyboard with no style.
- * @param self    Not checked.
- * @param bounds  Where the keyboard is; not checked.
- * @param content Receives the rectangle; not checked.
- */
-void
-lh_ui_keyboard_get_content(const lh_ui_keyboard_t *self, const lh_math_rect_t *bounds,
-                           lh_math_rect_t *content);
-
-/**
  * @brief Where key @p index sits in the grid laid over @p content: the grid's
  *        columns and rows share the content's width and height, the extra pixels
  *        going to the later cells.
  * @param self    Not checked; its column count is not 0.
- * @param content The keys' rectangle (::lh_ui_keyboard_get_content); not checked.
+ * @param content The keys' rectangle (::lh_ui_box_get_object_content); not checked.
  * @param index   A key below the key count; not checked.
  * @param key     Receives the key's rectangle; untouched on failure.
  * @return ::lh_bool_false for a cell with no width or no height (a content too
@@ -165,7 +153,7 @@ lh_ui_keyboard_activate(lh_ui_keyboard_t *self);
  *        ::lh_ui_keyboard_try_get_key_bounds, so the pointer finds exactly what the
  *        paint draws.
  * @param self    Not checked; its column count is not 0.
- * @param content The keys' rectangle (::lh_ui_keyboard_get_content); not checked.
+ * @param content The keys' rectangle (::lh_ui_box_get_object_content); not checked.
  * @param point   In the same coordinates as @p content.
  * @param index   Receives the key's index, which may be a key with no value;
  *                untouched on failure; not checked.

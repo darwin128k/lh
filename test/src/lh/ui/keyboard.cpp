@@ -238,30 +238,6 @@ TEST(lh_ui_keyboard, key_style_starts_empty_and_a_change_repaints_only_when_it_d
     EXPECT_EQ(lh_ui_keyboard_get_key_style(&keyboard), nullptr);
 }
 
-TEST(lh_ui_keyboard, content_is_the_box_less_border_and_padding_or_the_bounds_without_style)
-{
-    const lh_ui_keyboard_key_t keys[] = {{"A", 1, 'a'}};
-    lh_math_rect_t bounds, content;
-    lh_math_rect_init(&bounds, 10, 20, 100, 50);
-    lh_ui_keyboard_t keyboard;
-    ASSERT_TRUE(lh_ui_keyboard_try_init(&keyboard, &bounds, keys, 1, 1, nullptr, nullptr, nullptr));
-
-    lh_ui_keyboard_get_content(&keyboard, &bounds, &content);
-    EXPECT_EQ(lh_math_rect_get_x(&content), 10);
-    EXPECT_EQ(lh_math_rect_get_width(&content), 100);
-
-    lh_ui_style_t style;
-    lh_ui_style_init(&style);
-    lh_ui_style_set_border(&style, 2, 0x000000FFu);
-    lh_ui_style_set_padding(&style, 1, 3, 5, 7);
-    lh_ui_object_set_style(lh_ui_keyboard_get_object_mut(&keyboard), &style);
-    lh_ui_keyboard_get_content(&keyboard, &bounds, &content);
-    EXPECT_EQ(lh_math_rect_get_x(&content), 19);
-    EXPECT_EQ(lh_math_rect_get_y(&content), 23);
-    EXPECT_EQ(lh_math_rect_get_width(&content), 86);
-    EXPECT_EQ(lh_math_rect_get_height(&content), 40);
-}
-
 TEST(lh_ui_keyboard, key_bounds_tile_the_content_and_fail_for_an_empty_cell)
 {
     const lh_ui_keyboard_key_t keys[] = {{"A", 1, 'a'}, {"B", 1, 'b'}, {"C", 1, 'c'}};

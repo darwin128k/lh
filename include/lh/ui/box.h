@@ -92,7 +92,7 @@ lh_ui_box_paint_border(lh_ui_painter_t *painter, const lh_math_rect_t *bounds, l
  * @param bounds  The box; not checked.
  * @param style   Its style, whose border and padding are read through its
  *                parents; not checked.
- * @param content Receives the content's rectangle; not checked.
+ * @param content Receives the content's rectangle; may be @p bounds; not checked.
  */
 void
 lh_ui_box_get_content(const lh_math_rect_t *bounds, const lh_ui_style_t *style,
@@ -153,7 +153,24 @@ lh_ui_box_get_object_insets(const lh_ui_object_t *object, lh_u16_t *top, lh_u16_
  */
 lh_bool_t
 lh_ui_box_try_paint_object(lh_ui_painter_t *painter, const lh_ui_object_t *object,
-                           const lh_math_rect_t *bounds, lh_bool_t focused, lh_math_rect_t *content);
+                           const lh_math_rect_t *bounds, lh_bool_t focused,
+                           lh_math_rect_t *content);
+
+/**
+ * @brief The content of @p object's box at @p bounds: @p bounds less the border
+ *        and the padding of its style (::lh_ui_box_get_content), or @p bounds
+ *        itself for an object with no style.
+ *
+ * Where an object lays what it draws inside its box, and where its pointer
+ * handler measures, so both see the same rectangle.
+ *
+ * @param object  The object; not checked.
+ * @param bounds  Where the object is; not checked.
+ * @param content Receives the rectangle; may be @p bounds; not checked.
+ */
+void
+lh_ui_box_get_object_content(const lh_ui_object_t *object, const lh_math_rect_t *bounds,
+                             lh_math_rect_t *content);
 
 /**
  * @brief The content of @p object's box in its own coordinates: its bounds from a
@@ -167,6 +184,22 @@ lh_ui_box_try_paint_object(lh_ui_painter_t *painter, const lh_ui_object_t *objec
  */
 void
 lh_ui_box_get_local_content(const lh_ui_object_t *object, lh_math_rect_t *content);
+
+/**
+ * @brief Paint the box of @p object and nothing else: the paint slot of an object
+ *        whose look is its box alone -- a layout, a container.
+ *
+ * ::lh_ui_box_try_paint_object, the content's rectangle left unused; an object with
+ * no style paints nothing.
+ *
+ * @param object  The object; not checked.
+ * @param painter The painter; not checked.
+ * @param bounds  Where it is painted; not checked.
+ * @param focused Whether it has the focus.
+ */
+void
+lh_ui_box_paint_object(const lh_ui_object_t *object, lh_ui_painter_t *painter,
+                       const lh_math_rect_t *bounds, lh_bool_t focused);
 
 /**
  * @brief Centre every child of @p object in its content
@@ -192,22 +225,6 @@ lh_ui_box_arrange_center(lh_ui_object_t *object);
  */
 void
 lh_ui_box_arrange_fill(lh_ui_object_t *object);
-
-/**
- * @brief Paint the box of @p object and nothing else: the paint slot of an object
- *        whose look is its box alone -- a layout, a container.
- *
- * ::lh_ui_box_try_paint_object, the content's rectangle left unused; an object with
- * no style paints nothing.
- *
- * @param object  The object; not checked.
- * @param painter The painter; not checked.
- * @param bounds  Where it is painted; not checked.
- * @param focused Whether it has the focus.
- */
-void
-lh_ui_box_paint_object(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                       const lh_math_rect_t *bounds, lh_bool_t focused);
 
 LH_COMPILER_EXTERN_C_END
 

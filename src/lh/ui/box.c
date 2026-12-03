@@ -173,20 +173,38 @@ lh_ui_box_try_paint_object(lh_ui_painter_t *painter, const lh_ui_object_t *objec
 }
 
 void
+lh_ui_box_get_object_content(const lh_ui_object_t *object, const lh_math_rect_t *bounds,
+                             lh_math_rect_t *content)
+{
+    const lh_ui_style_t *style = lh_ui_object_get_style(object);
+
+    if (lh_null_eq(style))
+    {
+        *content = *bounds;
+        return;
+    }
+    lh_ui_box_get_content(bounds, style, content);
+}
+
+void
 lh_ui_box_get_local_content(const lh_ui_object_t *object, lh_math_rect_t *content)
 {
     const lh_math_rect_t *bounds = lh_ui_object_get_bounds(object);
-    const lh_ui_style_t *style = lh_ui_object_get_style(object);
+    lh_math_rect_t local;
 
-    /* The rule a painted box uses (::lh_ui_box_get_content), from a corner at 0, 0. */
-    lh_math_rect_init(content, 0, 0, lh_math_rect_get_width(bounds),
+    /* The rule of a painted box, from a corner at 0, 0. */
+    lh_math_rect_init(&local, 0, 0, lh_math_rect_get_width(bounds),
                       lh_math_rect_get_height(bounds));
-    if (!lh_null_eq(style))
-    {
-        lh_math_rect_t local = *content;
+    lh_ui_box_get_object_content(object, &local, content);
+}
 
-        lh_ui_box_get_content(&local, style, content);
-    }
+void
+lh_ui_box_paint_object(const lh_ui_object_t *object, lh_ui_painter_t *painter,
+                       const lh_math_rect_t *bounds, lh_bool_t focused)
+{
+    lh_math_rect_t content;
+
+    (void)lh_ui_box_try_paint_object(painter, object, bounds, focused, &content);
 }
 
 void
@@ -236,13 +254,4 @@ lh_ui_box_arrange_fill(lh_ui_object_t *object)
             lh_ui_object_set_layout_bounds(child, &content);
         }
     }
-}
-
-void
-lh_ui_box_paint_object(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                       const lh_math_rect_t *bounds, lh_bool_t focused)
-{
-    lh_math_rect_t content;
-
-    (void)lh_ui_box_try_paint_object(painter, object, bounds, focused, &content);
 }

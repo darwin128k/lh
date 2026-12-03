@@ -141,22 +141,10 @@ void
 lh_ui_slider_set_vertical(lh_ui_slider_t *self, lh_bool_t vertical);
 
 /**
- * @brief The rectangle the slider's parts lie in: @p bounds less the border and the
- *        padding of the slider's style (::lh_ui_box_get_content), or @p bounds
- *        itself for a slider with no style.
- * @param self    Not checked.
- * @param bounds  Where the slider is; not checked.
- * @param content Receives the rectangle; not checked.
- */
-void
-lh_ui_slider_get_content(const lh_ui_slider_t *self, const lh_math_rect_t *bounds,
-                         lh_math_rect_t *content);
-
-/**
  * @brief The thumb's size along the axis for parts lying in @p content
  *        (::lh_ui_slider_get_thumb_extent of its thickness across the axis).
  * @param self    Not checked.
- * @param content The parts' rectangle (::lh_ui_slider_get_content); not checked.
+ * @param content The parts' rectangle (::lh_ui_box_get_object_content); not checked.
  */
 lh_u16_t
 lh_ui_slider_get_thumb_size(const lh_ui_slider_t *self, const lh_math_rect_t *content);
@@ -205,7 +193,7 @@ lh_ui_slider_init(lh_ui_slider_t *self, const lh_math_rect_t *bounds, const lh_u
  * @brief How far the thumb travels along the axis in @p content: its length less
  *        the thumb, 0 when the thumb fills it.
  * @param self    Not checked.
- * @param content The parts' rectangle (::lh_ui_slider_get_content); not checked.
+ * @param content The parts' rectangle (::lh_ui_box_get_object_content); not checked.
  */
 lh_u32_t
 lh_ui_slider_get_travel(const lh_ui_slider_t *self, const lh_math_rect_t *content);
@@ -231,14 +219,14 @@ lh_ui_slider_try_step(lh_ui_object_t *object, lh_u8_t direction);
  *        (from the left, or from the bottom of a vertical slider) and the thumb (a
  *        square at the value).
  * @param self    Not checked.
- * @param content The parts' rectangle (::lh_ui_slider_get_content); not checked.
+ * @param content The parts' rectangle (::lh_ui_box_get_object_content); not checked.
  * @param track   Receives the track; not checked.
  * @param fill    Receives the filled part, empty at the minimum; not checked.
  * @param thumb   Receives the thumb; not checked.
  */
 void
-lh_ui_slider_get_parts(const lh_ui_slider_t *self, const lh_math_rect_t *content, lh_math_rect_t *track,
-                       lh_math_rect_t *fill, lh_math_rect_t *thumb);
+lh_ui_slider_get_parts(const lh_ui_slider_t *self, const lh_math_rect_t *content,
+                       lh_math_rect_t *track, lh_math_rect_t *fill, lh_math_rect_t *thumb);
 
 /**
  * @brief Set the value from the pointer position along the track (the thumb centred

@@ -175,20 +175,6 @@ lh_ui_keyboard_change_key_style(lh_ui_keyboard_t *self, const lh_ui_style_t *sty
     lh_ui_object_invalidate(lh_ui_keyboard_get_object_mut(self));
 }
 
-void
-lh_ui_keyboard_get_content(const lh_ui_keyboard_t *self, const lh_math_rect_t *bounds,
-                           lh_math_rect_t *content)
-{
-    const lh_ui_style_t *style = lh_ui_object_get_style(lh_ui_keyboard_get_object(self));
-
-    if (lh_null_eq(style))
-    {
-        *content = *bounds;
-        return;
-    }
-    lh_ui_box_get_content(bounds, style, content);
-}
-
 lh_bool_t
 lh_ui_keyboard_try_get_key_bounds(const lh_ui_keyboard_t *self, const lh_math_rect_t *content,
                                   lh_u8_t index, lh_math_rect_t *key)
@@ -396,7 +382,7 @@ lh_ui_keyboard_pointer(lh_ui_scene_t *scene, lh_ui_object_t *handler, lh_ui_obje
     }
     lh_math_rect_t content;
 
-    lh_ui_keyboard_get_content(self, &bounds, &content);
+    lh_ui_box_get_object_content(lh_ui_keyboard_get_object(self), &bounds, &content);
     lh_math_point_t point;
 
     lh_math_point_init(&point, x, y);

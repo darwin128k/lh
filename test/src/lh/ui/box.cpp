@@ -289,6 +289,31 @@ TEST(lh_ui_box, an_object_insets_its_content_by_its_style_or_not_at_all)
     EXPECT_EQ(left, 5U);
 }
 
+TEST(lh_ui_box, an_object_content_is_its_box_less_border_and_padding_or_its_bounds)
+{
+    const lh_math_rect_t bounds = rect(10, 20, 100, 50);
+    lh_ui_object_t object;
+    lh_ui_object_init(&object, &bounds);
+    lh_math_rect_t content;
+
+    lh_ui_box_get_object_content(&object, &bounds, &content);
+    EXPECT_TRUE(lh_math_rect_eq(&content, &bounds));
+    lh_ui_style_t style;
+    lh_ui_style_init(&style);
+    lh_ui_style_set_border(&style, 2U, 0x000000FFU);
+    lh_ui_style_set_padding(&style, 1U, 3U, 5U, 7U);
+    lh_ui_object_set_style(&object, &style);
+    lh_ui_box_get_object_content(&object, &bounds, &content);
+    EXPECT_EQ(lh_math_rect_get_x(&content), 19);
+    EXPECT_EQ(lh_math_rect_get_y(&content), 23);
+    EXPECT_EQ(lh_math_rect_get_width(&content), 86);
+    EXPECT_EQ(lh_math_rect_get_height(&content), 40);
+    /* The content may be written over the bounds it is measured from. */
+    lh_math_rect_t same = bounds;
+    lh_ui_box_get_object_content(&object, &same, &same);
+    EXPECT_TRUE(lh_math_rect_eq(&same, &content));
+}
+
 /* The paint slot of a container: its box from its style, nothing without one. */
 TEST(lh_ui_box, the_paint_slot_paints_the_box_alone)
 {

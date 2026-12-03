@@ -58,7 +58,7 @@ buttons; a button knows the box, not the scene's painting.
 
 ## Not there yet
 
-- On the box still to come: `image_view`, `nine_slice`, `canvas`. Then the scene paints every object's box itself, and a
+- On the box still to come: `nine_slice`, `canvas`. Then the scene paints every object's box itself, and a
   widget's paint draws only its content.
 - About 150 casts to 16 bits and clamps to `LH_S16_T_MIN .. MAX` left in 19 files
   from the old rectangle.
