@@ -283,6 +283,9 @@ every speed tool is added only with the numbers before and after.
    such chunks with `LH_DRAW_CHUNK_FLAG_STATE` (owner's choice; a state per
    chunk, like Chrome's property trees, waits for the subtree cache).
 5. The reference rasterizer into a memory target.
+   **Done 2026-12-03**: `lh_draw_color_*` (R, G, B, A bytes; source-over
+   with straight alpha, integers only) and `lh_draw_target_t` with its backend
+   binding. The bench scenes of section 9 can now run on it.
 6. The Mega Drive backend: display list → tiles.
 7. Entities on top: the flat tree, onPaint, the damage journal, input.
 8. Styles and themes (section 7), when the owner returns to them.

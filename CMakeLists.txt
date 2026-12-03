@@ -219,6 +219,9 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/draw/reader.c
         ${LH_LIB_SRC_PATH}/core/draw/backend.c
         ${LH_LIB_SRC_PATH}/core/draw/machine.c
+        ${LH_LIB_SRC_PATH}/core/draw/color.c
+        ${LH_LIB_SRC_PATH}/core/draw/target.c
+        ${LH_LIB_SRC_PATH}/core/draw/target/backend.c
 
         ${LH_LIB_SRC_PATH}/core/version.c
         ${LH_LIB_SRC_PATH}/core/date.c

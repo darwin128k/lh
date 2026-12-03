@@ -1,0 +1,98 @@
+/**
+ * @file color.h
+ * @brief One colour of the drawing format: `0xRRGGBBAA` in an ::lh_u32_t.
+ *
+ * Commands carry a colour as one 32-bit value, red in the top byte and
+ * alpha in the bottom one (lh/core/draw/command.h). In a pixel buffer
+ * (lh/core/draw/target.h) a colour is four bytes in the order R, G, B, A,
+ * whatever the CPU's byte order, so a frame drawn on a PC and on a 68000 is
+ * the same bytes.
+ *
+ * Alpha is straight, not premultiplied: `0xFF` covers, `0x00` leaves the
+ * pixel as it was. ::lh_draw_color_blend_over is the one blend of the
+ * reference rasterizer, in integers only.
+ */
+
+#ifndef LH_DRAW_COLOR_H
+#define LH_DRAW_COLOR_H
+
+#include <lh/core/byte/ptr.h>
+#include <lh/core/compiler/extern/c.h>
+
+/**
+ * @def LH_DRAW_COLOR_PACKED_SIZE
+ * @brief Bytes of one colour in a pixel buffer: R, G, B, A.
+ */
+#define LH_DRAW_COLOR_PACKED_SIZE 4U
+
+/**
+ * @def LH_DRAW_COLOR_OPAQUE
+ * @brief The alpha that covers completely.
+ */
+#define LH_DRAW_COLOR_OPAQUE 0xFFU
+
+LH_COMPILER_EXTERN_C_BEGIN
+
+/** @brief The red channel of @p color, `0..255`. */
+lh_u8_t
+lh_draw_color_get_red(lh_u32_t color);
+
+/** @brief The green channel of @p color, `0..255`. */
+lh_u8_t
+lh_draw_color_get_green(lh_u32_t color);
+
+/** @brief The blue channel of @p color, `0..255`. */
+lh_u8_t
+lh_draw_color_get_blue(lh_u32_t color);
+
+/** @brief The alpha of @p color, `0..255`; ::LH_DRAW_COLOR_OPAQUE covers. */
+lh_u8_t
+lh_draw_color_get_alpha(lh_u32_t color);
+
+/** @brief The colour `0xRRGGBBAA` of four channels. */
+lh_u32_t
+lh_draw_color_from_channels(lh_u8_t red, lh_u8_t green, lh_u8_t blue, lh_u8_t alpha);
+
+/**
+ * @brief Write @p color into @p out as R, G, B, A.
+ *
+ * @param color Colour to store.
+ * @param out   Destination for exactly ::LH_DRAW_COLOR_PACKED_SIZE bytes.
+ */
+lh_void
+lh_draw_color_pack(lh_u32_t color, lh_byte_ptr out);
+
+/**
+ * @brief Read a colour written by ::lh_draw_color_pack.
+ *
+ * @param in Source of exactly ::LH_DRAW_COLOR_PACKED_SIZE bytes.
+ * @return The colour `0xRRGGBBAA`.
+ */
+lh_u32_t
+lh_draw_color_unpack(const lh_byte_ptr in);
+
+/**
+ * @brief One channel of a source-over blend: `(src * alpha + dst * (255 - alpha)) / 255`,
+ *        rounded to nearest (::lh_math_div_round).
+ *
+ * @return @p src when @p alpha is ::LH_DRAW_COLOR_OPAQUE, @p dst when it is `0`.
+ */
+lh_u8_t
+lh_draw_color_mix_channel(lh_u8_t src, lh_u8_t dst, lh_u8_t alpha);
+
+/**
+ * @brief @p src drawn over @p dst (source-over, straight alpha).
+ *
+ * Each colour channel is ::lh_draw_color_mix_channel with the alpha `a` of
+ * @p src; the alpha is the same mix of `255` over the alpha of @p dst, which
+ * is `a + dst_a * (255 - a) / 255`. An opaque @p src gives @p src; a
+ * transparent one gives @p dst.
+ *
+ * @return The blended colour `0xRRGGBBAA`.
+ */
+lh_u32_t
+lh_draw_color_blend_over(lh_u32_t dst, lh_u32_t src);
+
+LH_COMPILER_EXTERN_C_END
+
+#endif /* LH_DRAW_COLOR_H */

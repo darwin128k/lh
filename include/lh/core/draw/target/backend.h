@@ -1,0 +1,45 @@
+/**
+ * @file backend.h
+ * @brief The memory target as a backend of the machine.
+ *
+ * Fills an ::lh_draw_backend_t with the target's own calls, so the machine
+ * (lh/core/draw/machine.h) plays a display list into a pixel buffer: the
+ * reference backend. The context of the table is the ::lh_draw_target_t.
+ *
+ * The target needs no `begin` and no `end`: a frame is the pixels left in the
+ * buffer, and showing them is the host's.
+ */
+
+#ifndef LH_DRAW_TARGET_BACKEND_H
+#define LH_DRAW_TARGET_BACKEND_H
+
+#include <lh/core/draw/backend.h>
+#include <lh/core/draw/target.h>
+
+LH_COMPILER_EXTERN_C_BEGIN
+
+/**
+ * @brief The `fill_rect` slot over a target: ::lh_draw_target_fill_rect.
+ *
+ * Matches ::lh_draw_backend_fill_rect_fn.
+ *
+ * @param context The ::lh_draw_target_t; must not be null.
+ * @param rect    Rectangle to fill.
+ * @param color   `0xRRGGBBAA`.
+ */
+lh_void
+lh_draw_target_backend_fill_rect(lh_ptr context, const lh_math_rect_t *rect, lh_u32_t color);
+
+/**
+ * @brief Fill @p backend with the target's slots: `fill_rect`, no `begin`,
+ *        no `end`.
+ *
+ * Pass the ::lh_draw_target_t as the context when binding the machine
+ * (::lh_draw_machine_init).
+ */
+lh_void
+lh_draw_target_backend_init(lh_draw_backend_t *backend);
+
+LH_COMPILER_EXTERN_C_END
+
+#endif /* LH_DRAW_TARGET_BACKEND_H */

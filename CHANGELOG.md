@@ -47,6 +47,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     Without it a skipped parent would leave its children in the wrong place.
   - `lh_draw_command_is_state`. The canvas loses `get_origin`, `get_clip*`,
     `get_clip_top` and `try_measure` to `lh_draw_canvas_get_state`.
+- **`lh/core/draw`: the reference rasterizer into a memory target** (step 5
+  of `docs/design/drawing.md`).
+  - `lh_draw_color_*`: channels of `0xRRGGBBAA`, `pack` / `unpack` as the
+    bytes R, G, B, A on every CPU, `mix_channel` and `blend_over`
+    (source-over, straight alpha, integers rounded by `lh_math_div_round`).
+  - `lh_draw_target_t`: a pixel buffer the caller owns (width, height,
+    stride). `fill_span` (one `lh_memory_set_pattern` per row), `blend_span`,
+    and `fill_rect`: cut to the bounds, opaque writes, transparent skips,
+    translucent blends.
+  - `lh/core/draw/target/backend.h`: `lh_draw_target_backend_init` fills an
+    `lh_draw_backend_t` with the target's `fill_rect`; the machine then plays
+    a list into pixels, byte for byte the same on a PC and on the 68000.
 
 - **Float math is always in the library** (breaking; owner, 2026-12-03).
   The options `LH_LIBRARY_OPTION_MATH_FLOAT` and `LH_LIBRARY_OPTION_MATH_FPU`

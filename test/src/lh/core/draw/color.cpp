@@ -1,0 +1,52 @@
+/**
+ * @file color.cpp
+ * @brief One colour of the drawing format and its blend.
+ */
+
+#include <gtest/gtest.h>
+
+#include <lh/core/draw/color.h>
+
+#include <vector>
+
+TEST(draw_color, channels_come_out_of_0xRRGGBBAA_and_go_back_in)
+{
+    const lh_u32_t color = 0x11223344U;
+
+    EXPECT_EQ(lh_draw_color_get_red(color), 0x11u);
+    EXPECT_EQ(lh_draw_color_get_green(color), 0x22u);
+    EXPECT_EQ(lh_draw_color_get_blue(color), 0x33u);
+    EXPECT_EQ(lh_draw_color_get_alpha(color), 0x44u);
+    EXPECT_EQ(lh_draw_color_from_channels(0x11U, 0x22U, 0x33U, 0x44U), color);
+}
+
+TEST(draw_color, is_stored_as_r_g_b_a_on_every_cpu)
+{
+    lh_byte_t out[LH_DRAW_COLOR_PACKED_SIZE];
+    lh_draw_color_pack(0x11223344U, out);
+
+    EXPECT_EQ(std::vector<lh_byte_t>(out, out + sizeof(out)),
+              (std::vector<lh_byte_t>{0x11, 0x22, 0x33, 0x44}));
+    EXPECT_EQ(lh_draw_color_unpack(out), 0x11223344U);
+}
+
+TEST(draw_color, a_channel_mixes_rounded_to_nearest)
+{
+    EXPECT_EQ(lh_draw_color_mix_channel(200U, 100U, 255U), 200u);
+    EXPECT_EQ(lh_draw_color_mix_channel(200U, 100U, 0U), 100u);
+    EXPECT_EQ(lh_draw_color_mix_channel(255U, 0U, 128U), 128u); /* 32640 / 255 = 128 */
+    EXPECT_EQ(lh_draw_color_mix_channel(0U, 255U, 128U), 127u); /* 32385 / 255 = 127 */
+    EXPECT_EQ(lh_draw_color_mix_channel(1U, 0U, 127U), 0u);     /* 127 / 255 rounds to 0 */
+    EXPECT_EQ(lh_draw_color_mix_channel(1U, 0U, 128U), 1u);     /* 128 / 255 rounds to 1 */
+}
+
+TEST(draw_color, blend_over_is_source_over_with_straight_alpha)
+{
+    const lh_u32_t white = 0xFFFFFFFFU;
+
+    EXPECT_EQ(lh_draw_color_blend_over(white, 0xFF0000FFU), 0xFF0000FFU);
+    EXPECT_EQ(lh_draw_color_blend_over(white, 0xFF000000U), white);
+    EXPECT_EQ(lh_draw_color_blend_over(white, 0xFF000080U), 0xFF7F7FFFU);
+    /* Over nothing, the colour stays and the alpha is the source's. */
+    EXPECT_EQ(lh_draw_color_blend_over(0x00000000U, 0xFF000080U), 0x80000080U);
+}
