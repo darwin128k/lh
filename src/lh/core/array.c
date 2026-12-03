@@ -168,19 +168,20 @@ lh_array_get_data(const lh_array_t *self)
     return lh_array_get_begin(self);
 }
 
-lh_void
-lh_array_insert_of(lh_array_t *self, lh_uindex_t index, const lh_ptr values, lh_usize_t count)
+lh_bool_t
+lh_array_try_insert_of(lh_array_t *self, lh_uindex_t index, const lh_ptr values, lh_usize_t count)
 {
     const lh_usize_t size = lh_array_get_size(self);
     lh_assert_runtime_ifn(index <= size, lh_runtime_error_code_out_of_range);
-    lh_return_if(lh_math_is_zero(count));
+    lh_return_if(lh_math_is_zero(count), lh_bool_true);
 
     const lh_usize_t new_size = lh_math_add(size, count);
 
     const lh_usize_t capacity = lh_array_get_capacity(self);
     if (capacity < new_size)
     {
-        lh_array_reserve(self, lh_array_get_grown_capacity(capacity, new_size));
+        lh_return_ifn(lh_array_try_reserve(self, lh_array_get_grown_capacity(capacity, new_size)),
+                      lh_bool_false);
     }
 
     if (index < size)
@@ -192,6 +193,20 @@ lh_array_insert_of(lh_array_t *self, lh_uindex_t index, const lh_ptr values, lh_
     lh_memory_typed_set_values(lh_array_get_typed_mut(self), index, values, count);
 
     lh_array_set_size(self, new_size);
+    return lh_bool_true;
+}
+
+lh_void
+lh_array_insert_of(lh_array_t *self, lh_uindex_t index, const lh_ptr values, lh_usize_t count)
+{
+    lh_runtime_check_ifn(lh_array_try_insert_of(self, index, values, count),
+                         lh_runtime_error_code_memory_not_allocated);
+}
+
+lh_bool_t
+lh_array_try_push_back_of(lh_array_t *self, const lh_ptr values, lh_usize_t count)
+{
+    return lh_array_try_insert_of(self, lh_array_get_size(self), values, count);
 }
 
 lh_ptr

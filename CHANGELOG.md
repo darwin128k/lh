@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`lh/core/draw`: the display list format, recorded and read back**
+  (step 3 of `docs/design/drawing.md`). Bricks from the smaller to the
+  larger: `lh_draw_scalar_*` (one coordinate, `s16` little-endian, sign
+  extension with no implementation-defined conversion), `lh_draw_point_*`,
+  `lh_draw_rect_*`; `lh_draw_command_t` with `lh_draw_command_kind_t`
+  (`fill_rect`, `translate`, `clip`, `unclip`; pack / `try_unpack`);
+  `lh_draw_chunk_header_t` (12 bytes: size, ink, `LH_DRAW_CHUNK_FLAG_*`,
+  reserved); `lh_draw_canvas_t` (records into a caller's byte array, measures
+  the ink of each chunk itself through the translate and the clips, `try_` and
+  checked forms); `lh_draw_reader_t` (walks the chunks and commands, skips a
+  chunk without reading it, refuses broken bytes). Integers only, a fixed byte
+  order: the same bytes on a PC and on the 68000. Tests in `lh_test_draw`.
+- `lh_array_try_insert_of` and `lh_array_try_push_back_of`: insertion that
+  reports a refused growth instead of failing. `lh_array_insert_of` is now the
+  `try_` call plus the check. Needed by the canvas, whose recording calls are
+  fallible.
+
 - **Float math is always in the library** (breaking; owner, 2026-12-03).
   The options `LH_LIBRARY_OPTION_MATH_FLOAT` and `LH_LIBRARY_OPTION_MATH_FPU`
   are removed, with their `config.h` macros and the fallback. Math is the

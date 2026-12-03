@@ -209,6 +209,14 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/math/fit.c
         ${LH_LIB_SRC_PATH}/core/math/rect.c
 
+        ${LH_LIB_SRC_PATH}/core/draw/scalar.c
+        ${LH_LIB_SRC_PATH}/core/draw/point.c
+        ${LH_LIB_SRC_PATH}/core/draw/rect.c
+        ${LH_LIB_SRC_PATH}/core/draw/command.c
+        ${LH_LIB_SRC_PATH}/core/draw/chunk/header.c
+        ${LH_LIB_SRC_PATH}/core/draw/canvas.c
+        ${LH_LIB_SRC_PATH}/core/draw/reader.c
+
         ${LH_LIB_SRC_PATH}/core/version.c
         ${LH_LIB_SRC_PATH}/core/date.c
         ${LH_LIB_SRC_PATH}/core/date/year.c

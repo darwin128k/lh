@@ -1,0 +1,57 @@
+/**
+ * @file rect.h
+ * @brief One rectangle as the drawing format stores it.
+ *
+ * An ::lh_math_rect_t is stored as its origin, then its size, each a point
+ * of the format (lh/core/draw/point.h): `x`, `y`, `width`, `height`, four
+ * signed 16-bit little-endian coordinates. A filled rectangle, a clip and
+ * the ink of a chunk (lh/core/draw/chunk/header.h) are all stored this way.
+ */
+
+#ifndef LH_DRAW_RECT_H
+#define LH_DRAW_RECT_H
+
+#include <lh/core/draw/point.h>
+#include <lh/core/math/rect.h>
+
+/**
+ * @def LH_DRAW_RECT_PACKED_SIZE
+ * @brief Bytes of one stored rectangle: origin and size.
+ */
+#define LH_DRAW_RECT_PACKED_SIZE (2U * LH_DRAW_POINT_PACKED_SIZE)
+
+LH_COMPILER_EXTERN_C_BEGIN
+
+/**
+ * @brief True when the origin and the size of @p self fit the format
+ *        (::lh_draw_point_is_packable).
+ */
+lh_bool_t
+lh_draw_rect_is_packable(const lh_math_rect_t *self);
+
+/**
+ * @brief Write @p self into @p out: origin, then size.
+ *
+ * The fast form: the range is not checked (::lh_draw_rect_is_packable).
+ *
+ * @param self Rectangle to store.
+ * @param out  Destination for exactly ::LH_DRAW_RECT_PACKED_SIZE bytes.
+ */
+lh_void
+lh_draw_rect_pack(const lh_math_rect_t *self, lh_byte_ptr out);
+
+/**
+ * @brief Read a rectangle written by ::lh_draw_rect_pack into @p self.
+ *
+ * Every eight bytes are a rectangle; a negative size is read as it is and
+ * is empty for ::lh_math_rect_is_empty.
+ *
+ * @param self Rectangle to fill.
+ * @param in   Source of exactly ::LH_DRAW_RECT_PACKED_SIZE bytes.
+ */
+lh_void
+lh_draw_rect_unpack(lh_math_rect_t *self, const lh_byte_ptr in);
+
+LH_COMPILER_EXTERN_C_END
+
+#endif /* LH_DRAW_RECT_H */

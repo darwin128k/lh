@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 
 #include <lh/core/array.h>
+#include <lh/expect/death.h>
 
 #include <algorithm>
 #include <cstdlib>
@@ -515,4 +516,55 @@ TEST(array_init_by, merge_within_one_allocator_takes_the_block)
     EXPECT_EQ(heap.taken(), taken);
     lh_array_deinit(&self);
     lh_array_deinit(&other);
+}
+
+namespace
+{
+
+lh_ptr
+refuse_alloc(lh_self_ptr, lh_usize_t)
+{
+    return nullptr;
+}
+
+lh_void
+refuse_dealloc(lh_self_ptr, lh_ptr)
+{
+}
+
+} // namespace
+
+TEST(array_try_insert_of, a_refused_growth_leaves_the_array_intact)
+{
+    lh_memory_allocator_t refusing;
+    lh_memory_allocator_init(&refusing, &refuse_alloc, &refuse_dealloc);
+    lh_array_t array;
+    lh_array_init_by(&array, sizeof(int), &refusing);
+    const int values[] = {1, 2, 3};
+
+    EXPECT_TRUE(lh_array_try_insert_of(&array, 0, values, 0));
+    EXPECT_FALSE(lh_array_try_insert_of(&array, 0, values, 3));
+    EXPECT_FALSE(lh_array_try_push_back_of(&array, values, 3));
+    EXPECT_EQ(lh_array_get_size(&array), 0u);
+    EXPECT_EQ(lh_array_get_capacity(&array), 0u);
+    LH_EXPECT_CHECK_DEATH(lh_array_insert_of(&array, 0, values, 3));
+    lh_array_deinit(&array);
+}
+
+TEST(array_try_push_back_of, appends_in_order)
+{
+    lh_array_t array;
+    lh_array_init(&array, sizeof(int));
+    const int values[] = {1, 2, 3};
+
+    EXPECT_TRUE(lh_array_try_push_back_of(&array, values, 1));
+    EXPECT_TRUE(lh_array_try_push_back_of(&array, values + 1, 2));
+    ASSERT_EQ(lh_array_get_size(&array), 3u);
+    for (int i = 0; i < 3; ++i)
+    {
+        const auto *value =
+            static_cast<int *>(lh_array_get_ptr(&array, static_cast<lh_uindex_t>(i)));
+        EXPECT_EQ(*value, i + 1);
+    }
+    lh_array_deinit(&array);
 }

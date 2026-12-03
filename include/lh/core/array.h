@@ -249,13 +249,33 @@ lh_array_get_data(const lh_array_t *self);
 
 /**
  * @brief Insert @p count contiguous elements at @p index, shifting later
+ *        elements right by @p count, or return false without changing the array.
+ *
+ * The one real insertion primitive: ::lh_array_insert_of, ::lh_array_push_back_of,
+ * ::lh_array_try_push_back_of and ::lh_array_insert are all expressed in terms
+ * of this function. Grows the array at most once for the whole batch when
+ * needed, via ::lh_array_get_grown_capacity and ::lh_array_try_reserve.
+ * Passing @p index equal to the current size appends.
+ *
+ * @param self   Array to insert into.
+ * @param index  Position to insert at; must be <= ::lh_array_get_size.
+ * @param values Pointer to @p count contiguous values of the array's element
+ *               type (not null unless @p count is 0); their bytes are copied
+ *               into the new slots.
+ * @param count  Number of elements to insert.
+ * @return ::lh_bool_false when the array could not grow (the allocator
+ *         refused); size, capacity and contents are then unchanged.
+ *         ::lh_bool_true otherwise, also for @p count `0`.
+ */
+lh_bool_t
+lh_array_try_insert_of(lh_array_t *self, lh_uindex_t index, const lh_ptr values, lh_usize_t count);
+
+/**
+ * @brief Insert @p count contiguous elements at @p index, shifting later
  *        elements right by @p count.
  *
- * The one real insertion primitive: ::lh_array_push_back_of and
- * ::lh_array_insert are both expressed in terms of this function. Grows the
- * array at most once for the whole batch when needed, via
- * ::lh_array_get_grown_capacity and ::lh_array_reserve. Passing @p index
- * equal to the current size appends.
+ * The checked form of ::lh_array_try_insert_of: a refused growth fails with
+ * ::lh_runtime_error_code_memory_not_allocated.
  *
  * @param self   Array to insert into.
  * @param index  Position to insert at; must be <= ::lh_array_get_size.
@@ -266,6 +286,21 @@ lh_array_get_data(const lh_array_t *self);
  */
 lh_void
 lh_array_insert_of(lh_array_t *self, lh_uindex_t index, const lh_ptr values, lh_usize_t count);
+
+/**
+ * @brief Append @p count contiguous elements to the end of @p self, or return
+ *        false without changing the array.
+ *
+ * ::lh_array_try_insert_of at index ::lh_array_get_size.
+ *
+ * @param self   Array to append to.
+ * @param values Pointer to @p count contiguous values of the array's element
+ *               type (not null unless @p count is 0).
+ * @param count  Number of elements to append.
+ * @return ::lh_bool_false when the array could not grow; ::lh_bool_true otherwise.
+ */
+lh_bool_t
+lh_array_try_push_back_of(lh_array_t *self, const lh_ptr values, lh_usize_t count);
 
 /**
  * @brief Return a pointer to the element at @p index.

@@ -86,6 +86,14 @@ Rules:
   (indirect colour, the NES lesson): changing the palette recolours
   everything without re-recording. The pixel format of the target (ARGB32,
   RGB565, 8-bit indexed) is the rasterizer's business, not the core's.
+- **Numbers in commands are integers only — `lh_math_scalar_t`, never float**
+  (owner, 2026-12-03). Float is not bit-identical across platforms: on the
+  68000 with a 68881 `FLT_EVAL_METHOD` is 2 and results differ from x86 in the
+  last bit, and the Mega Drive has no FPU at all. The canvas takes
+  `lh_math_scalar_t`; the format stores coordinates and sizes as `s16` (every
+  screen fits, the list stays small on a 64 KB machine) and checks the range
+  when recording. Bytes are packed in one fixed order with
+  `lh/core/bit/endian.h`, so a list recorded on one CPU plays on another.
 - 3D fits the same machine as more primitives (camera `mat4`, mesh) plus a
   depth target; the machine does not change.
 
@@ -93,13 +101,17 @@ Rules:
 
 Every entity's recording is **one chunk with a header**. The header is the
 decision that must be right the first time, because every later speed trick
-reads it:
+reads it. Decided (owner, 2026-12-03) — 12 bytes:
 
-- the **ink rectangle** — what the chunk really covers, measured by the
-  canvas while recording (shadows included);
-- flags: **opaque** (covers its ink completely), **cacheable** (may be kept
-  as an image), **clips its children**;
-- the **format version**, and room for fields to come.
+| Field | Type | Why |
+|---|---|---|
+| size of the commands | `u16` | where the chunk ends, so the machine can skip it |
+| ink rectangle x, y, w, h | 4 × `s16` | what the chunk really covers, measured by the canvas while recording (shadows included): damage and skipping |
+| flags | `u8` | **opaque** (covers its ink completely) · **cacheable** (may be kept as an image) · **clips its children** |
+| reserved | `u8` | 0 for now; room for what comes |
+
+The **format version** is written once, at the start of the whole list, not
+in every chunk.
 
 The display list itself is short entries "translate + chunk N (+ clip)" in
 tree order. Moving an entity changes its translate and never calls its
@@ -230,18 +242,39 @@ library symbols). What the Mega Drive checks is new: the 68000 and big-endian,
 64 KB of data, and a backend that turns the display list into tiles instead
 of pixels.
 
-Measure from the first day: agree on two or three bench scenes and budgets
-before the code (a 320×224 screen of cards with shadows and text: the first
-full frame, one label changed, a list scrolled), run them as soon as the
-format, machine and rasterizer exist, and add every speed tool only with the
-numbers before and after.
+Measure from the first day. The bench scenes, on the Mega Drive's 320×224
+screen (owner, 2026-12-03):
+
+1. **A wall of cards** — 12 cards with rounded corners, a shadow, a title and
+   an icon: the first full frame.
+2. **One label changed** — a small damaged area: the repaint.
+3. **A list scrolled by 8 pixels.**
+
+Budgets:
+
+- the PC (reference rasterizer): the first frame no slower than ng's — 198 µs
+  at 480×320 on the i7-3770K;
+- the Mega Drive: a changed label within **one frame** (1/60 s), the first
+  full frame within **10 frames**.
+
+They run as soon as the format, the machine and the rasterizer exist, and
+every speed tool is added only with the numbers before and after.
 
 ## 10. Order of work
 
 1. Build lh's core for the 68000 (`LH_LIBRARY_OPTION_OS=OFF`) and run its
-   tests big-endian; note what does not fit the room.
-2. Decide the chunk header and the bench scenes with their budgets.
+   tests big-endian; note what does not fit the room. **Done 2026-12-03**:
+   22 of 24 test programs passed under QEMU. The two others found a real
+   byte-order bug (`lh_wstr_ptr_compare` / `_rcompare` returned a byte inside a
+   character — fixed) and the 68881's excess float precision (bit-exact float
+   tests; not a bug of lh — hence integers only in commands).
+2. Decide the chunk header and the bench scenes with their budgets. **Done
+   2026-12-03** (sections 4 and 9).
 3. The primitives and the command format (record / read, byte-exact tests).
+   **Done 2026-12-03**: `lh/core/draw` — scalar / point / rect bricks, the
+   command and its kinds, the chunk header, the canvas (records, measures the
+   ink), the reader (walks, skips, refuses broken bytes); tests in
+   `lh_test_draw`, the same bytes on Windows and on the 68000 under QEMU.
 4. The machine and the backend contract (a test backend that records calls).
 5. The reference rasterizer into a memory target.
 6. The Mega Drive backend: display list → tiles.
