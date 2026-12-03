@@ -130,6 +130,7 @@ Manual (no-CMake) builds set the same names directly in `config.h` or via `-D`.
 | `LH_LIBRARY_OPTION_MEMORY_ALLOCATOR_INIT_ALLOCATED` | `ON` | Zero-initialize memory returned by `lh_memory_allocator_alloc` |
 | `LH_LIBRARY_OPTION_ARRAY_INITIAL_CAPACITY` | `1` | Capacity `lh_array_t` grows to from empty on its first insertion (must be `> 0`) |
 | `LH_LIBRARY_OPTION_ARRAY_GROWTH_FACTOR` | `2` | Factor by which `lh_array_t` capacity grows when full (must be `> 1`) |
+| `LH_LIBRARY_OPTION_DRAW_CANVAS_CLIP_DEPTH` | `16` | Most clips one `lh_draw_canvas_t` keeps open at once (must be `> 0`; sizes the canvas, not the stored format) |
 | `LH_LIBRARY_OPTION_STR_CASE_MAP_USE_TABLE` | `ON` | `lh_str_ptr_to_lower`/`_to_upper` use a dense 256-entry table (faster, +~400 B) instead of a binary search |
 | `LH_LIBRARY_OPTION_WSTR_CASE_MAP_USE_TABLE` | `ON` | `lh_wstr_ptr_to_lower`/`_to_upper` use a two-level BMP table instead of a binary search |
 | `LH_LIBRARY_OPTION_ALGORITHM_COMPARE_BLOCK` | `16` | Block size of the branchless scan in `lh_memory_std_compare` / `lh_memory_find_step` (must be `> 0`) |

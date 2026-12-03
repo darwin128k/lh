@@ -83,6 +83,15 @@
 #endif /* LH_LIBRARY_OPTION_ARRAY_GROWTH_FACTOR */
 
 /**
+ * @def LH_LIBRARY_OPTION_DRAW_CANVAS_CLIP_DEPTH
+ * @brief The most clips one ::lh_draw_canvas_t keeps open at once. Fallback: 16 (CMake
+ *        default).
+ */
+#ifndef LH_LIBRARY_OPTION_DRAW_CANVAS_CLIP_DEPTH
+#    define LH_LIBRARY_OPTION_DRAW_CANVAS_CLIP_DEPTH 16
+#endif /* LH_LIBRARY_OPTION_DRAW_CANVAS_CLIP_DEPTH */
+
+/**
  * @def LH_LIBRARY_OPTION_ALGORITHM_COMPARE_BLOCK
  * @brief Block size of the branchless compare / find scan. Fallback: 16 (CMake default).
  */

@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reports a refused growth instead of failing. `lh_array_insert_of` is now the
   `try_` call plus the check. Needed by the canvas, whose recording calls are
   fallible.
+- `LH_LIBRARY_OPTION_DRAW_CANVAS_CLIP_DEPTH` (CMake, default `16`): how many
+  clips one `lh_draw_canvas_t` keeps open at once (`LH_DRAW_CANVAS_CLIP_DEPTH`
+  was a fixed 16). It sizes the canvas only; the stored list does not depend
+  on it. Checked `> 0` in `lh/config/check.h`.
 
 - **Float math is always in the library** (breaking; owner, 2026-12-03).
   The options `LH_LIBRARY_OPTION_MATH_FLOAT` and `LH_LIBRARY_OPTION_MATH_FPU`

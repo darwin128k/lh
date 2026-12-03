@@ -213,6 +213,15 @@
 #define LH_LIBRARY_OPTION_ARRAY_GROWTH_FACTOR @ValArrayGrowthFactor@
 
 /**
+ * @def LH_LIBRARY_OPTION_DRAW_CANVAS_CLIP_DEPTH
+ * @brief The most clips one ::lh_draw_canvas_t keeps open at once.
+ *
+ * @note The value must be greater than zero. It sizes the canvas, not the
+ *       stored format.
+ */
+#define LH_LIBRARY_OPTION_DRAW_CANVAS_CLIP_DEPTH @ValDrawCanvasClipDepth@
+
+/**
  * @def LH_LIBRARY_OPTION_ALGORITHM_COMPARE_BLOCK
  * @brief Byte block size the scalar path of ::lh_memory_std_compare (and the
  *        matching fast path in ::lh_memory_find_step) scans branchlessly before

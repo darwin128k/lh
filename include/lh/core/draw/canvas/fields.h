@@ -6,11 +6,17 @@
 #ifndef LH_DRAW_CANVAS_FIELDS_H
 #define LH_DRAW_CANVAS_FIELDS_H
 
+#include <lh/core/library/fallback.h>
+
 /**
  * @def LH_DRAW_CANVAS_CLIP_DEPTH
- * @brief The most clips a canvas keeps open at once.
+ * @brief The most clips a canvas keeps open at once:
+ *        ::LH_LIBRARY_OPTION_DRAW_CANVAS_CLIP_DEPTH (CMake, default 16).
+ *
+ * It sizes the canvas only; the stored list does not depend on it. `+ 0U`
+ * makes it unsigned, like the counts it is compared with.
  */
-#define LH_DRAW_CANVAS_CLIP_DEPTH 16U
+#define LH_DRAW_CANVAS_CLIP_DEPTH (LH_LIBRARY_OPTION_DRAW_CANVAS_CLIP_DEPTH + 0U)
 
 /**
  * @def lh_draw_canvas_fields
