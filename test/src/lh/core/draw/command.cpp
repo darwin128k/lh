@@ -47,9 +47,9 @@ TEST(draw_command, every_kind_has_its_size_and_none_is_not_a_command)
 
 TEST(draw_command, each_kind_is_stored_byte_for_byte)
 {
-    lh_draw_command_t command;
     const lh_math_rect_t r = rect(1, -2, 300, 4);
 
+    lh_draw_command_t command;
     lh_draw_command_init_fill_rect(&command, &r, 0x11223344U);
     EXPECT_EQ(pack(command), (bytes{0x01, 0x01, 0x00, 0xFE, 0xFF, 0x2C, 0x01, 0x04, 0x00, 0x44,
                                     0x33, 0x22, 0x11}));
@@ -63,8 +63,8 @@ TEST(draw_command, each_kind_is_stored_byte_for_byte)
 
 TEST(draw_command, unpack_reads_back_what_pack_wrote)
 {
-    lh_draw_command_t command;
     const lh_math_rect_t r = rect(-32768, 32767, 0, -1);
+    lh_draw_command_t command;
     lh_draw_command_init_fill_rect(&command, &r, 0xA0B0C0D0U);
     const bytes stored = pack(command);
 
@@ -99,9 +99,9 @@ TEST(draw_command, unpack_refuses_what_is_not_a_whole_command)
 
 TEST(draw_command, is_packable_checks_only_what_the_kind_stores)
 {
-    lh_draw_command_t command;
     const lh_math_rect_t wide = rect(0, 0, 40000, 1);
 
+    lh_draw_command_t command;
     lh_draw_command_init_fill_rect(&command, &wide, 0U);
     EXPECT_FALSE(lh_draw_command_is_packable(&command));
     lh_draw_command_init_clip(&command, &wide);

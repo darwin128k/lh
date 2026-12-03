@@ -64,6 +64,15 @@ lh_draw_color_mix_channel(lh_u8_t src, lh_u8_t dst, lh_u8_t alpha)
 }
 
 lh_u32_t
+lh_draw_color_get_distance(lh_u32_t a, lh_u32_t b)
+{
+    const lh_s32_t red = lh_draw_color_get_red(a) - lh_draw_color_get_red(b);
+    const lh_s32_t green = lh_draw_color_get_green(a) - lh_draw_color_get_green(b);
+    const lh_s32_t blue = lh_draw_color_get_blue(a) - lh_draw_color_get_blue(b);
+    return lh_cast_static(lh_u32_t, red * red + green * green + blue * blue);
+}
+
+lh_u32_t
 lh_draw_color_blend_over(lh_u32_t dst, lh_u32_t src)
 {
     const lh_u8_t alpha = lh_draw_color_get_alpha(src);

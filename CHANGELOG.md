@@ -59,6 +59,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `lh/core/draw/target/backend.h`: `lh_draw_target_backend_init` fills an
     `lh_draw_backend_t` with the target's `fill_rect`; the machine then plays
     a list into pixels, byte for byte the same on a PC and on the 68000.
+- **`lh/core/draw`: tiles for tile hardware** (step 6a of
+  `docs/design/drawing.md`, the portable part of the Mega Drive backend).
+  - `lh_draw_color_get_distance` and `lh_draw_palette_t`: up to 16 colours,
+    `find_nearest` turns `0xRRGGBBAA` into a 4-bit index; the list stays in
+    RGBA, a theme is another palette.
+  - `lh_draw_tiles_t`: 4-bit pixels in the VDP's tile layout (8x8 tiles,
+    32 bytes, left pixel in the high nibble) over an area on the tile grid;
+    `round_out`, offsets, `get_index` / `set_index`, `clear`, `fill_span`
+    (whole bytes where it can), `fill_rect`, `fill_rect_color` (an alpha
+    below `0x80` draws nothing: no blending on such hardware).
+  - `lh/core/draw/tiles/backend.h`: the tiles as a machine backend.
+  - `lh/core/draw/tiles/bands.h`: redraw the damage grown to whole tiles one
+    band (one tile row) at a time into a buffer of one row, handing each band
+    over (`lh_draw_tiles_bands_fn`) — no copy of the screen in RAM.
 
 - **Float math is always in the library** (breaking; owner, 2026-12-03).
   The options `LH_LIBRARY_OPTION_MATH_FLOAT` and `LH_LIBRARY_OPTION_MATH_FPU`

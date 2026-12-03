@@ -287,5 +287,11 @@ every speed tool is added only with the numbers before and after.
    with straight alpha, integers only) and `lh_draw_target_t` with its backend
    binding. The bench scenes of section 9 can now run on it.
 6. The Mega Drive backend: display list → tiles.
+   **6a done 2026-12-03** (portable, `lh/core/draw`): palette with nearest
+   colour, 4-bit tiles in the VDP layout, the tiles backend, drawing by bands
+   of one tile row (1.25 KB of RAM for 320 pixels, no screen copy). Decided
+   for now: the list stays RGBA, the backend maps to a 16-colour palette;
+   alpha below 0x80 is not drawn. **6b open**: VDP upload, DMA in vblank,
+   ROM startup, an emulator run that measures the real DMA budget first.
 7. Entities on top: the flat tree, onPaint, the damage journal, input.
 8. Styles and themes (section 7), when the owner returns to them.

@@ -555,6 +555,9 @@ lh_add_test_core(lh_test_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/color.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/target.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/target/backend.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/draw/palette.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/draw/tiles.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/draw/tiles/bands.cpp
 )
 
 lh_add_test_core(lh_test_random

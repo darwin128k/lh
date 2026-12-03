@@ -26,9 +26,9 @@ TEST(draw_state, starts_with_no_translate_and_no_clip)
     lh_draw_state_t state;
     lh_draw_state_init(&state);
     const lh_math_rect_t box = rect(-3, 4, 5, 6);
-    lh_math_rect_t out;
 
     EXPECT_EQ(lh_draw_state_get_clip_top(&state), nullptr);
+    lh_math_rect_t out;
     ASSERT_TRUE(lh_draw_state_try_measure(&state, &box, &out));
     EXPECT_TRUE(lh_math_rect_eq(&out, &box));
 }
@@ -39,10 +39,10 @@ TEST(draw_state, measure_moves_then_cuts)
     lh_draw_state_init(&state);
     const lh_math_rect_t area = rect(0, 0, 10, 10);
     const lh_math_rect_t wide = rect(-5, 5, 100, 2);
-    lh_math_rect_t out;
 
     lh_draw_state_translate(&state, 100, 200);
     lh_draw_state_clip(&state, &area);
+    lh_math_rect_t out;
     ASSERT_TRUE(lh_draw_state_try_measure(&state, &wide, &out));
     const lh_math_rect_t expected = rect(100, 205, 10, 2);
     EXPECT_TRUE(lh_math_rect_eq(&out, &expected));

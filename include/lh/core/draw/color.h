@@ -81,6 +81,15 @@ lh_u8_t
 lh_draw_color_mix_channel(lh_u8_t src, lh_u8_t dst, lh_u8_t alpha);
 
 /**
+ * @brief How far apart @p a and @p b look: the sum of the squared
+ *        differences of red, green and blue. Alpha is not counted.
+ *
+ * @return `0` for the same colour, at most `3 * 255 * 255`.
+ */
+lh_u32_t
+lh_draw_color_get_distance(lh_u32_t a, lh_u32_t b);
+
+/**
  * @brief @p src drawn over @p dst (source-over, straight alpha).
  *
  * Each colour channel is ::lh_draw_color_mix_channel with the alpha `a` of
