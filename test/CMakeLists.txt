@@ -266,7 +266,6 @@ set(LH_TEST_UI_SOURCES
         ${LH_TEST_SRC_PATH}/lh/ui/text/block.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/text/field.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/theme.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/window.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/window/stack.cpp
 )
 if (LH_LIBRARY_OPTION_UI)

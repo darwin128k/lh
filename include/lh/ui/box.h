@@ -157,9 +157,34 @@ lh_ui_box_try_paint_object(lh_ui_painter_t *painter, const lh_ui_object_t *objec
                            const lh_ui_rect_t *bounds, lh_bool_t focused, lh_ui_rect_t *content);
 
 /**
- * @brief Lay every child of @p object over the whole of its content: the bounds
- *        less the insets of its box (::lh_ui_box_get_object_insets), in the
- *        object's own coordinates. Collapsed children are left as they are.
+ * @brief The content of @p object's box in its own coordinates: its bounds from a
+ *        corner at 0, 0, less the border and padding of its style
+ *        (::lh_ui_box_get_content); the whole of them for an object with no style.
+ *
+ * Where a container lays its children.
+ *
+ * @param object  The object; not checked.
+ * @param content Receives the rectangle; not checked.
+ */
+void
+lh_ui_box_get_local_content(const lh_ui_object_t *object, lh_ui_rect_t *content);
+
+/**
+ * @brief Centre every child of @p object in its content
+ *        (::lh_ui_box_get_local_content), each keeping its own size; a child larger
+ *        than the content along an axis starts at the content's edge on it.
+ *        Collapsed children are left as they are.
+ *
+ * The layout slot of an overlay that shows its content in the middle -- a dialog.
+ *
+ * @param object The object; not checked.
+ */
+void
+lh_ui_box_arrange_center(lh_ui_object_t *object);
+
+/**
+ * @brief Lay every child of @p object over the whole of its content
+ *        (::lh_ui_box_get_local_content). Collapsed children are left as they are.
  *
  * The layout slot of a wrapper whose child (or children, stacked) fill it -- a drag
  * handle around a title row.

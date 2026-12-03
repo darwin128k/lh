@@ -10,13 +10,13 @@ lh_ui_window_stack_get_object_mut(lh_ui_window_stack_t *self)
     return &self->object;
 }
 
-const lh_ui_window_t *
+const lh_ui_object_t *
 lh_ui_window_stack_get_active(const lh_ui_window_stack_t *self)
 {
     return self->active;
 }
 
-lh_ui_window_t *
+lh_ui_object_t *
 lh_ui_window_stack_get_active_mut(lh_ui_window_stack_t *self)
 {
     return self->active;
@@ -29,7 +29,7 @@ lh_ui_window_stack_get_object(const lh_ui_window_stack_t *self)
 }
 
 void
-lh_ui_window_stack_set_active(lh_ui_window_stack_t *self, lh_ui_window_t *active)
+lh_ui_window_stack_set_active(lh_ui_window_stack_t *self, lh_ui_object_t *active)
 {
     self->active = active;
 }
@@ -48,17 +48,16 @@ lh_ui_window_stack_init(lh_ui_window_stack_t *self, const lh_ui_rect_t *bounds)
 }
 
 lh_bool_t
-lh_ui_window_stack_try_add(lh_ui_window_stack_t *self, lh_ui_window_t *window)
+lh_ui_window_stack_try_add(lh_ui_window_stack_t *self, lh_ui_object_t *window)
 {
-    return lh_ui_object_try_add_child(lh_ui_window_stack_get_object_mut(self),
-                                      lh_ui_window_get_object_mut(window));
+    return lh_ui_object_try_add_child(lh_ui_window_stack_get_object_mut(self), window);
 }
 
 lh_bool_t
 lh_ui_window_stack_try_activate(lh_ui_window_stack_t *self, lh_ui_scene_t *scene,
-                                lh_ui_window_t *window)
+                                lh_ui_object_t *window)
 {
-    lh_ui_object_t *object = lh_ui_window_get_object_mut(window);
+    lh_ui_object_t *object = window;
     const lh_ui_object_t *current;
     lh_bool_t found = lh_bool_false;
 
@@ -95,9 +94,8 @@ lh_ui_window_stack_try_close_active(lh_ui_window_stack_t *self, lh_ui_scene_t *s
 {
     const lh_ui_object_t *current;
     lh_ui_object_t *next_active = lh_null;
-    lh_ui_window_t *active = lh_ui_window_stack_get_active_mut(self);
-    lh_ui_object_t *active_object =
-        active == lh_null ? lh_null : lh_ui_window_get_object_mut(active);
+    lh_ui_object_t *active = lh_ui_window_stack_get_active_mut(self);
+    lh_ui_object_t *active_object = active;
 
     if (active == lh_null ||
         lh_ui_scene_get_root(scene) != lh_ui_window_stack_get_object_mut(self) ||
@@ -120,20 +118,7 @@ lh_ui_window_stack_try_close_active(lh_ui_window_stack_t *self, lh_ui_scene_t *s
     lh_ui_window_stack_set_active(self, lh_null);
     if (next_active != lh_null)
     {
-        return lh_ui_window_stack_try_activate(self, scene, (lh_ui_window_t *)next_active);
+        return lh_ui_window_stack_try_activate(self, scene, next_active);
     }
     return lh_bool_true;
-}
-
-void
-lh_ui_window_stack_close_active_callback(lh_ui_scene_t *scene, lh_ui_window_t *window,
-                                         void *context)
-{
-    lh_ui_window_stack_t *self = (lh_ui_window_stack_t *)context;
-    if (self == lh_null || scene == lh_null || window == lh_null ||
-        lh_ui_window_stack_get_active(self) != window)
-    {
-        return;
-    }
-    lh_ui_window_stack_try_close_active(self, scene);
 }

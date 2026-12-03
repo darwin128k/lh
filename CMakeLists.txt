@@ -625,7 +625,6 @@ if (LH_LIBRARY_OPTION_UI)
             ${LH_LIB_SRC_PATH}/ui/text/field.c
             ${LH_LIB_SRC_PATH}/ui/theme.c
             ${LH_LIB_SRC_PATH}/ui/theme/rule.c
-            ${LH_LIB_SRC_PATH}/ui/window.c
             ${LH_LIB_SRC_PATH}/ui/window/stack.c
     )
 endif ()

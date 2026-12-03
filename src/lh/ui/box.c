@@ -180,21 +180,60 @@ lh_ui_box_try_paint_object(lh_ui_painter_t *painter, const lh_ui_object_t *objec
 }
 
 void
-lh_ui_box_arrange_fill(lh_ui_object_t *object)
+lh_ui_box_get_local_content(const lh_ui_object_t *object, lh_ui_rect_t *content)
 {
     const lh_ui_rect_t *bounds = lh_ui_object_get_bounds(object);
     const lh_ui_style_t *style = lh_ui_object_get_style(object);
-    lh_ui_rect_t content;
 
-    /* The content of the box in the object's own coordinates: the rule a painted box
-       uses (::lh_ui_box_get_content), from a corner at 0, 0. */
-    lh_ui_rect_set(&content, 0, 0, lh_ui_rect_get_width(bounds), lh_ui_rect_get_height(bounds));
+    /* The rule a painted box uses (::lh_ui_box_get_content), from a corner at 0, 0. */
+    lh_ui_rect_set(content, 0, 0, lh_ui_rect_get_width(bounds), lh_ui_rect_get_height(bounds));
     if (!lh_null_eq(style))
     {
-        lh_ui_rect_t local = content;
+        lh_ui_rect_t local = *content;
 
-        lh_ui_box_get_content(&local, style, &content);
+        lh_ui_box_get_content(&local, style, content);
     }
+}
+
+void
+lh_ui_box_arrange_center(lh_ui_object_t *object)
+{
+    lh_ui_rect_t content;
+
+    lh_ui_box_get_local_content(object, &content);
+    for (lh_ui_object_t *child = lh_ui_object_get_first_child_mut(object); !lh_null_eq(child);
+         child = lh_ui_object_get_next_sibling_mut(child))
+    {
+        if (lh_ui_object_is_collapsed(child))
+        {
+            continue;
+        }
+        const lh_ui_rect_t *current = lh_ui_object_get_bounds(child);
+        const lh_u16_t width = lh_ui_rect_get_width(current);
+        const lh_u16_t height = lh_ui_rect_get_height(current);
+        /* A child larger than the content starts at its corner rather than before it. */
+        const lh_s32_t x =
+            lh_ui_rect_get_x(&content) + (width < lh_ui_rect_get_width(&content)
+                                              ? (lh_ui_rect_get_width(&content) - width) / 2
+                                              : 0);
+        const lh_s32_t y =
+            lh_ui_rect_get_y(&content) + (height < lh_ui_rect_get_height(&content)
+                                              ? (lh_ui_rect_get_height(&content) - height) / 2
+                                              : 0);
+        lh_ui_rect_t centred;
+
+        lh_ui_rect_set(&centred, lh_cast_static(lh_s16_t, x), lh_cast_static(lh_s16_t, y), width,
+                       height);
+        lh_ui_object_set_layout_bounds(child, &centred);
+    }
+}
+
+void
+lh_ui_box_arrange_fill(lh_ui_object_t *object)
+{
+    lh_ui_rect_t content;
+
+    lh_ui_box_get_local_content(object, &content);
     for (lh_ui_object_t *child = lh_ui_object_get_first_child_mut(object); !lh_null_eq(child);
          child = lh_ui_object_get_next_sibling_mut(child))
     {

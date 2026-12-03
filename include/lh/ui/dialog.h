@@ -1,92 +1,62 @@
 /**
  * @file dialog.h
- * @brief ::lh_ui_dialog_t — modal backdrop and centered caller-owned window.
+ * @brief ::lh_ui_dialog_t — a modal overlay that centres what it holds.
  *
- * A dialog owns no memory. It embeds its window, which callers may populate
- * with the same caller-owned controls as any other window. Opening a dialog
- * scopes focus to it and blocks pointer events from reaching the scene below.
+ * A dialog is a box (`lh/ui/box.h`) over the whole scene: its style's background
+ * is the backdrop. Its children are the caller's -- a window composed of a column,
+ * a title bar and buttons, or anything else -- and it centres them, each keeping
+ * its size (::lh_ui_box_arrange_center), so a window the user resizes stays
+ * centred. Opening a dialog raises it, saves the focus and scopes the focus to it;
+ * it takes every pointer event that reaches it, so nothing below is touched; a
+ * cancel action in it, or ::lh_ui_dialog_try_close, closes it and puts the focus
+ * back. A dialog owns no memory.
  */
 
 #ifndef LH_UI_DIALOG_H
 #define LH_UI_DIALOG_H
 
 #include <lh/ui/dialog/fields.h>
-#include <lh/ui/window.h>
+#include <lh/ui/scene.h>
 
 typedef struct lh_ui_dialog
 {
-    lh_ui_dialog_fields(lh_ui_object_t, lh_ui_window_t, lh_ui_object_t *, lh_u16_t, lh_u32_t,
-                        lh_bool_t);
+    lh_ui_dialog_fields(lh_ui_object_t, lh_ui_object_t *, lh_bool_t);
 } lh_ui_dialog_t;
 
 LH_COMPILER_EXTERN_C_BEGIN
 
-/** @brief The modal overlay object; attach it to the scene tree. */
+/** @brief The modal overlay object; attach it to the scene tree and its content to it. */
 lh_ui_object_t *
 lh_ui_dialog_get_object_mut(lh_ui_dialog_t *self);
-
-/** @brief Current solid backdrop colour in 0xRRGGBBAA form. */
-lh_u32_t
-lh_ui_dialog_get_backdrop(const lh_ui_dialog_t *self);
 
 /** @brief Whether this dialog currently owns the scene's focus scope. */
 lh_bool_t
 lh_ui_dialog_is_open(const lh_ui_dialog_t *self);
 
-/** @brief Consume pointer events that bubble out of dialog contents. */
-lh_bool_t
-lh_ui_dialog_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
-                     lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y);
-
-/** @brief The window of the dialog, to change in place. @param self Not ::lh_null. */
-lh_ui_window_t *
-lh_ui_dialog_get_window_mut(lh_ui_dialog_t *self);
-
-/** @brief The previous focus of the dialog. @param self Not ::lh_null. */
-lh_ui_object_t *
-lh_ui_dialog_get_previous_focus(const lh_ui_dialog_t *self);
-
-/** @brief Store @p previous_focus as the previous focus of the dialog. @param self Not ::lh_null.
- */
-void
-lh_ui_dialog_set_previous_focus(lh_ui_dialog_t *self, lh_ui_object_t *previous_focus);
-
-/** @brief The previous focus scope of the dialog. @param self Not ::lh_null. */
-lh_ui_object_t *
-lh_ui_dialog_get_previous_focus_scope(const lh_ui_dialog_t *self);
-
-/** @brief Store @p previous_focus_scope as the previous focus scope of the dialog. @param self Not
- * ::lh_null. */
-void
-lh_ui_dialog_set_previous_focus_scope(lh_ui_dialog_t *self, lh_ui_object_t *previous_focus_scope);
-
-/** @brief The window width of the dialog. @param self Not ::lh_null. */
-lh_u16_t
-lh_ui_dialog_get_window_width(const lh_ui_dialog_t *self);
-
-/** @brief Store @p window_width as the window width of the dialog. @param self Not ::lh_null. */
-void
-lh_ui_dialog_set_window_width(lh_ui_dialog_t *self, lh_u16_t window_width);
-
-/** @brief The window height of the dialog. @param self Not ::lh_null. */
-lh_u16_t
-lh_ui_dialog_get_window_height(const lh_ui_dialog_t *self);
-
-/** @brief Store @p window_height as the window height of the dialog. @param self Not ::lh_null. */
-void
-lh_ui_dialog_set_window_height(lh_ui_dialog_t *self, lh_u16_t window_height);
-
-/** @brief Store @p open as the open of the dialog. @param self Not ::lh_null. */
+/** @brief Store @p open as whether the dialog is open. @param self Not ::lh_null. */
 void
 lh_ui_dialog_set_open(lh_ui_dialog_t *self, lh_bool_t open);
 
-/** @brief Store @p backdrop as the backdrop of the dialog. @param self Not ::lh_null. */
-void
-lh_ui_dialog_set_backdrop(lh_ui_dialog_t *self, lh_u32_t backdrop);
+/** @brief The focus saved when the dialog opened. @param self Not ::lh_null. */
+lh_ui_object_t *
+lh_ui_dialog_get_previous_focus(const lh_ui_dialog_t *self);
 
-/** @brief Change the overlay fill colour. */
+/** @brief Store @p previous_focus as the focus to restore. @param self Not ::lh_null. */
 void
-lh_ui_dialog_change_backdrop(lh_ui_dialog_t *self, lh_u32_t rgba);
+lh_ui_dialog_set_previous_focus(lh_ui_dialog_t *self, lh_ui_object_t *previous_focus);
+
+/** @brief The focus scope saved when the dialog opened. @param self Not ::lh_null. */
+lh_ui_object_t *
+lh_ui_dialog_get_previous_focus_scope(const lh_ui_dialog_t *self);
+
+/** @brief Store @p previous_focus_scope as the scope to restore. @param self Not ::lh_null. */
+void
+lh_ui_dialog_set_previous_focus_scope(lh_ui_dialog_t *self, lh_ui_object_t *previous_focus_scope);
+
+/** @brief Class slot `pointer` of a dialog: it takes every pointer event that reaches it. */
+lh_bool_t
+lh_ui_dialog_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_object_t *target,
+                     lh_u8_t pointer_id, lh_ui_pointer_action_t action, lh_s16_t x, lh_s16_t y);
 
 /**
  * @brief Open a scene member, save focus, and move focus into the dialog.
@@ -103,21 +73,13 @@ lh_ui_dialog_try_open(lh_ui_dialog_t *self, lh_ui_scene_t *scene);
 lh_bool_t
 lh_ui_dialog_try_close(lh_ui_dialog_t *self, lh_ui_scene_t *scene);
 
-/** @brief Center the embedded window after the overlay's bounds change. */
+/**
+ * @brief Initialize a hidden, closed dialog over @p bounds, with no content yet.
+ * @param self   Not ::lh_null.
+ * @param bounds Its bounds, usually the scene's; copied.
+ */
 void
-lh_ui_dialog_arrange(lh_ui_object_t *object);
-
-/** @brief Fill the overlay bounds with its backdrop. */
-void
-lh_ui_dialog_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                   const lh_ui_rect_t *bounds, lh_bool_t focused);
-
-/** @brief Initialize a hidden dialog and center its window in the overlay bounds. */
-void
-lh_ui_dialog_init(lh_ui_dialog_t *self, const lh_ui_rect_t *bounds, lh_u16_t window_width,
-                  lh_u16_t window_height, const char *title, lh_u16_t title_length,
-                  const lh_ui_style_t *style, lh_u8_t border_width, lh_u8_t title_height,
-                  lh_u16_t gap, lh_u32_t backdrop);
+lh_ui_dialog_init(lh_ui_dialog_t *self, const lh_ui_rect_t *bounds);
 
 /**
  * @brief Class slot `cancel` of a dialog: a cancel action in the dialog's scope closes

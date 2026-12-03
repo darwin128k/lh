@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The window is no longer a type; the dialog and the window stack take any
+  object** (breaking). `lh/ui/window.h` (`lh_ui_window_*`, its frame, padding,
+  title bar, close control, drag and resize) is removed: a window is composed of
+  bricks -- a column, a drag handle around a title row, a close button, a resize
+  grip. `lh_ui_dialog_t` is a modal overlay that centres whatever the caller puts
+  in it (new `lh_ui_box_arrange_center`; its backdrop is its style's background):
+  `lh_ui_dialog_init(self, bounds)`, and `lh_ui_dialog_get_window_mut`,
+  `_get/set_backdrop`, `_change_backdrop`, `_get/set_window_width/height`,
+  `_arrange` and `_paint` are gone. `lh_ui_window_stack_t` holds objects
+  (`try_add`, `try_activate`, `get_active` take or return `lh_ui_object_t`);
+  `lh_ui_window_stack_close_active_callback` is gone -- a close button's callback
+  calls `lh_ui_window_stack_try_close_active`. New `lh_ui_box_get_local_content`.
+
 - **Layouts are boxes; a window's parts are bricks** (breaking). The UI is
   composed: a window is a column, a title bar is a drag handle around a row of a
   label and a button, a resize grip sits where the caller places it -- each part

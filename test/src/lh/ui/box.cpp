@@ -335,3 +335,31 @@ TEST(lh_ui_box, filling_lays_every_child_over_the_content)
     lh_ui_box_arrange_fill(&parent);
     expect_rect(*lh_ui_object_get_bounds(&first), 4, 2, 13, 7);
 }
+
+/* An overlay centres its children at their own sizes inside its content; one larger
+   than the content starts at the content's edge. */
+TEST(lh_ui_box, centring_keeps_each_child_size_in_the_middle_of_the_content)
+{
+    const lh_ui_rect_t bounds = rect(30, 40, 100, 60);
+    const lh_ui_rect_t small_bounds = rect(7, 7, 40, 20);
+    const lh_ui_rect_t wide_bounds = rect(0, 0, 200, 10);
+    lh_ui_object_t parent;
+    lh_ui_object_init(&parent, &bounds);
+    lh_ui_object_t small;
+    lh_ui_object_init(&small, &small_bounds);
+    lh_ui_object_t wide;
+    lh_ui_object_init(&wide, &wide_bounds);
+    ASSERT_TRUE(lh_ui_object_try_add_child(&parent, &small));
+    ASSERT_TRUE(lh_ui_object_try_add_child(&parent, &wide));
+
+    lh_ui_box_arrange_center(&parent);
+    expect_rect(*lh_ui_object_get_bounds(&small), 30, 20, 40, 20);
+    expect_rect(*lh_ui_object_get_bounds(&wide), 0, 25, 200, 10);
+
+    lh_ui_style_t style;
+    lh_ui_style_init(&style);
+    lh_ui_style_set_padding(&style, 10U, 0U, 0U, 20U);
+    lh_ui_object_set_style(&parent, &style);
+    lh_ui_box_arrange_center(&parent);
+    expect_rect(*lh_ui_object_get_bounds(&small), 40, 25, 40, 20);
+}
