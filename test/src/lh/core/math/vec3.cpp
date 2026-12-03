@@ -26,7 +26,8 @@ TEST(vec3, layout_is_three_consecutive_floats)
 {
     // Same layout as float[3] (GoldSrc's vec3_t), so game data can be read in place.
     EXPECT_EQ(sizeof(lh_math_vec3_t), 3 * sizeof(float));
-    EXPECT_EQ(offsetof(lh_math_vec3_t, xy), 0 * sizeof(float));
+    EXPECT_EQ(offsetof(lh_math_vec3_t, x), 0 * sizeof(float));
+    EXPECT_EQ(offsetof(lh_math_vec3_t, y), 1 * sizeof(float));
     EXPECT_EQ(offsetof(lh_math_vec3_t, z), 2 * sizeof(float));
 
     lh_math_vec3_t v;
@@ -35,26 +36,6 @@ TEST(vec3, layout_is_three_consecutive_floats)
     EXPECT_FLOAT_EQ(f[0], 1.0f);
     EXPECT_FLOAT_EQ(f[1], 2.0f);
     EXPECT_FLOAT_EQ(f[2], 3.0f);
-}
-
-TEST(vec3, is_a_vec2_and_a_z)
-{
-    lh_math_vec3_t v;
-    lh_math_vec3_init(lh_addr_of(v), 1.0f, 2.0f, 3.0f);
-
-    const lh_math_vec2_t *xy = lh_math_vec3_get_xy(lh_addr_of(v));
-    EXPECT_FLOAT_EQ(lh_math_vec2_get_x(xy), 1.0f);
-    EXPECT_FLOAT_EQ(lh_math_vec2_get_y(xy), 2.0f);
-
-    lh_math_vec2_set_x(lh_math_vec3_get_xy_mut(lh_addr_of(v)), 5.0f);
-    EXPECT_FLOAT_EQ(lh_math_vec3_get_x(lh_addr_of(v)), 5.0f);
-
-    lh_math_vec2_t other;
-    lh_math_vec2_init(lh_addr_of(other), -1.0f, -2.0f);
-    lh_math_vec3_set_xy(lh_addr_of(v), other);
-    EXPECT_FLOAT_EQ(lh_math_vec3_get_x(lh_addr_of(v)), -1.0f);
-    EXPECT_FLOAT_EQ(lh_math_vec3_get_y(lh_addr_of(v)), -2.0f);
-    EXPECT_FLOAT_EQ(lh_math_vec3_get_z(lh_addr_of(v)), 3.0f);
 }
 
 TEST(vec3, make_add_sub_scale_neg)

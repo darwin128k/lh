@@ -37,16 +37,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     integer one had: `lh_math_frect_get_x` / `_get_y` / `_get_width` /
     `_get_height`, their setters, `lh_math_frect_from_min_max` and
     `lh_math_frect_try_get_intersection`.
-  - The 3D vectors are built from the smaller ones: `lh_math_vec3_t` is an
-    `lh_math_vec2_t` `xy` and a `z`, `lh_math_vec4_t` an `lh_math_vec3_t`
-    `xyz` and a `w` (`lh_math_vec3_fields(xy_type, component_type)`,
-    `lh_math_vec4_fields(xyz_type, component_type)`); the layout is still
-    `float[3]` / `float[4]`. New level-1 accessors `lh_math_vec3_get_xy` /
-    `_get_xy_mut` / `_set_xy` and `lh_math_vec4_get_xyz` / `_get_xyz_mut` /
-    `_set_xyz`; the component accessors go through them, and
-    `lh_math_vec3_to_vec2` / `lh_math_vec4_to_vec3` copy that part.
-    `lh_math_vec3_initializer` / `lh_math_vec4_initializer` nest the smaller
-    initializer. The math tests read components through the getters.
 
 - **Drawing is removed** (breaking; owner, 2026-12-03). lh draws nothing and
   ships no painter, pixels or fonts; what a window shows will come from a

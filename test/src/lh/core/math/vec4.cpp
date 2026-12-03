@@ -10,32 +10,6 @@
 namespace
 {
 
-TEST(vec4, is_a_vec3_and_a_w)
-{
-    lh_math_vec4_t v;
-    lh_math_vec4_init(lh_addr_of(v), 1.0f, 2.0f, 3.0f, 4.0f);
-
-    const lh_math_vec3_t *xyz = lh_math_vec4_get_xyz(lh_addr_of(v));
-    EXPECT_FLOAT_EQ(lh_math_vec3_get_x(xyz), 1.0f);
-    EXPECT_FLOAT_EQ(lh_math_vec3_get_y(xyz), 2.0f);
-    EXPECT_FLOAT_EQ(lh_math_vec3_get_z(xyz), 3.0f);
-
-    lh_math_vec3_set_z(lh_math_vec4_get_xyz_mut(lh_addr_of(v)), 9.0f);
-    EXPECT_FLOAT_EQ(lh_math_vec4_get_z(lh_addr_of(v)), 9.0f);
-
-    lh_math_vec3_t other;
-    lh_math_vec3_init(lh_addr_of(other), -1.0f, -2.0f, -3.0f);
-    lh_math_vec4_set_xyz(lh_addr_of(v), other);
-    EXPECT_FLOAT_EQ(lh_math_vec4_get_x(lh_addr_of(v)), -1.0f);
-    EXPECT_FLOAT_EQ(lh_math_vec4_get_z(lh_addr_of(v)), -3.0f);
-    EXPECT_FLOAT_EQ(lh_math_vec4_get_w(lh_addr_of(v)), 4.0f);
-
-    const float *f = reinterpret_cast<const float *>(&v);
-    EXPECT_EQ(sizeof(lh_math_vec4_t), 4 * sizeof(float));
-    EXPECT_FLOAT_EQ(f[0], -1.0f);
-    EXPECT_FLOAT_EQ(f[3], 4.0f);
-}
-
 TEST(vec4, layout_is_four_consecutive_floats)
 {
     EXPECT_EQ(sizeof(lh_math_vec4_t), 4 * sizeof(float));
