@@ -429,8 +429,10 @@ lh_wstr_ptr_rfind_by_ignore_case(const lh_wstr_ptr str, lh_usize_t str_size, con
  * @param ignore_case  ::lh_bool_false → ::lh_memory_compare.
  *                     ::lh_bool_true → ::lh_wstr_ptr_compare_by_ignore_case.
  *
- * @return Pointer to the first differing byte in @p str (::lh_memory_compare rules),
- *         or ::lh_null if the compared prefixes match.
+ * @return Pointer to the first differing wide character in @p str — the character
+ *         that holds the first differing byte ::lh_memory_compare finds, so the
+ *         result is on a character boundary on every byte order — or ::lh_null if
+ *         the compared prefixes match.
  *
  * @see lh_memory_compare
  * @see lh_wstr_ptr_compare_by_ignore_case
@@ -453,8 +455,9 @@ lh_wstr_ptr_compare(const lh_wstr_ptr str, lh_usize_t str_size, const lh_wstr_pt
  * @param ignore_case  ::lh_bool_false → ::lh_memory_rcompare.
  *                     ::lh_bool_true → ::lh_wstr_ptr_rcompare_by_ignore_case.
  *
- * @return Pointer into @p str at the first differing byte in the suffix window,
- *         or ::lh_null if that window matches.
+ * @return Pointer into @p str at the wide character that holds the differing byte
+ *         ::lh_memory_rcompare finds in the suffix window (on a character boundary on
+ *         every byte order), or ::lh_null if that window matches.
  *
  * @see lh_memory_rcompare
  * @see lh_wstr_ptr_rcompare_by_ignore_case

@@ -173,18 +173,31 @@ const lh_wstr_ptr
 lh_wstr_ptr_compare(const lh_wstr_ptr str, lh_usize_t str_size, const lh_wstr_ptr src,
                     lh_usize_t src_size, lh_bool_t ignore_case)
 {
-    return ignore_case ? lh_wstr_ptr_compare_by_ignore_case(str, str_size, src, src_size)
-                       : lh_memory_compare(str, str_size * LH_WCHAR_T_SIZE, src,
-                                           src_size * LH_WCHAR_T_SIZE);
+    lh_return_if(ignore_case, lh_wstr_ptr_compare_by_ignore_case(str, str_size, src, src_size));
+
+    /* The byte kernel stops on the first differing byte, which is not the first byte of
+       its character when the characters differ only above it (always on a big-endian
+       CPU): the result is the character that holds it. */
+    const lh_ptr byte =
+        lh_memory_compare(str, str_size * LH_WCHAR_T_SIZE, src, src_size * LH_WCHAR_T_SIZE);
+    lh_return_if(lh_null_eq(byte), lh_null);
+
+    return lh_ptr_align_down_grid(lh_wchar_t, byte, str, LH_WCHAR_T_SIZE);
 }
 
 const lh_wstr_ptr
 lh_wstr_ptr_rcompare(const lh_wstr_ptr str, lh_usize_t str_size, const lh_wstr_ptr src,
                      lh_usize_t src_size, lh_bool_t ignore_case)
 {
-    return ignore_case ? lh_wstr_ptr_rcompare_by_ignore_case(str, str_size, src, src_size)
-                       : lh_memory_rcompare(str, str_size * LH_WCHAR_T_SIZE, src,
-                                            src_size * LH_WCHAR_T_SIZE);
+    lh_return_if(ignore_case, lh_wstr_ptr_rcompare_by_ignore_case(str, str_size, src, src_size));
+
+    /* The differing byte may lie inside its character (always on a big-endian CPU):
+       the result is the character that holds it. */
+    const lh_ptr byte =
+        lh_memory_rcompare(str, str_size * LH_WCHAR_T_SIZE, src, src_size * LH_WCHAR_T_SIZE);
+    lh_return_if(lh_null_eq(byte), lh_null);
+
+    return lh_ptr_align_down_grid(lh_wchar_t, byte, str, LH_WCHAR_T_SIZE);
 }
 
 lh_bool_t

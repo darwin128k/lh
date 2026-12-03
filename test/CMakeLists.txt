@@ -61,7 +61,9 @@ function(lh_add_test_core name)
     endif ()
     target_include_directories(${name} PRIVATE "${LH_TEST_INCLUDE_PATH}")
     target_link_libraries(${name} PRIVATE ${LH_TEST_LIBRARY_TARGET} gtest)
-    add_test(NAME ${name} COMMAND $<TARGET_FILE:${name}>)
+    # The bare target name (not $<TARGET_FILE:...>): CMake then runs the test through
+    # CMAKE_CROSSCOMPILING_EMULATOR when there is one (cmake/toolchain/m68k-linux.cmake).
+    add_test(NAME ${name} COMMAND ${name})
     set(LH_TEST_LISTED_SOURCES ${LH_TEST_LISTED_SOURCES} ${LH_TEST_UNPARSED_ARGUMENTS} PARENT_SCOPE)
 endfunction()
 

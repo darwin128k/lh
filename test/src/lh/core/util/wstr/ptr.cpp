@@ -371,6 +371,31 @@ TEST(wstr_raw_compare, first_mismatch_points_into_lhs)
     EXPECT_EQ(*p, L'x');
 }
 
+TEST(wstr_raw_compare, a_difference_in_any_byte_points_at_its_character)
+{
+    // One pair differs in the low byte, the other above it: on either byte order one
+    // of them puts the first differing byte inside the character, not at its start.
+    const lh_wchar_t lhs[] = {L'a', static_cast<lh_wchar_t>(0x0101), L'c'};
+    const lh_wchar_t low[] = {L'a', static_cast<lh_wchar_t>(0x0102), L'c'};
+    const lh_wchar_t high[] = {L'a', static_cast<lh_wchar_t>(0x0201), L'c'};
+
+    lh_wstr_cptr p = lh_wstr_ptr_compare(lhs, 3, low, 3, lh_bool_false);
+    expect_wchar_grid_aligned(lhs, p);
+    EXPECT_EQ(p, lhs + 1);
+
+    p = lh_wstr_ptr_compare(lhs, 3, high, 3, lh_bool_false);
+    expect_wchar_grid_aligned(lhs, p);
+    EXPECT_EQ(p, lhs + 1);
+
+    p = lh_wstr_ptr_rcompare(lhs, 3, low, 3, lh_bool_false);
+    expect_wchar_grid_aligned(lhs, p);
+    EXPECT_EQ(p, lhs + 1);
+
+    p = lh_wstr_ptr_rcompare(lhs, 3, high, 3, lh_bool_false);
+    expect_wchar_grid_aligned(lhs, p);
+    EXPECT_EQ(p, lhs + 1);
+}
+
 TEST(wstr_raw_rcompare, suffix_mismatch_points_into_lhs)
 {
     const lh_wchar_t lhs[] = {L'a', L'b', L'c'};

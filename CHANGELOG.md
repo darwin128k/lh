@@ -753,6 +753,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `lh_wstr_ptr_compare` and `lh_wstr_ptr_rcompare` (case-sensitive) returned
+  the first differing *byte*, which lies inside its wide character whenever the
+  characters differ above their first byte — always on a big-endian CPU, where
+  the 68000 also faults on the misaligned read. They return the character that
+  holds that byte now (`lh_ptr_align_down_grid`). Found by running the tests on
+  the 68000 under QEMU (`cmake/toolchain/m68k-linux.cmake`, added with the
+  `add_test` change that lets CTest run them through the emulator).
 - `os_window.a_long_press_comes_due_on_the_window_timer_alone` opens a real
   window, and another window opening on the desktop (a console, a parallel run
   of the test) takes its focus: the focus loss rightly cancels the press before

@@ -1,0 +1,249 @@
+# Drawing
+
+Status: design, nothing coded yet (owner and Claude, 2026-12-03). The same
+model is laid out as a diagram on the shared whiteboard "Рисование в lh",
+section "Сердце отрисовки"
+(https://claude.ai/artifact/GCmPJ1SCDW8o9EWU2e5Ynn). This file is the course
+we keep; the board is where we move things around.
+
+## 1. Why every earlier attempt cracked
+
+gl (LVGL-style), gx (a parallel rewrite), lh/ui (ng moved into lh) and the
+older entity engine all drew the same way, and all four were deleted. What
+went wrong was not the tree of objects:
+
+1. **No record of what was drawn.** Every repaint called the paint of every
+   object touching the damaged area again, straight into pixels: text was
+   measured again, shadows computed again. The damage journal existed (ng,
+   lh/ui); the recording did not.
+2. **A narrow painter.** Shadows and rounded corners had no primitive to go
+   to, so they were dropped (lh/ui removed the panel shadow, 14590997) or
+   pushed into the style.
+3. **All the looks in one shared style and one fat node.** Every new feature
+   added fields to everybody: the gl entity was 136 bytes against ng's 72, a
+   view 3440 against 64.
+4. **A tree of pointers walked every frame.**
+5. Shadows paint outside the object's rectangle, while damage and culling used
+   the rectangle (8f14712f): shadows were cut or left behind.
+
+Rejected outright — stop the design if it drifts back:
+
+- walking a tree of pointers every frame;
+- every object allocating its own memory (fragmentation, as LVGL on small
+  devices);
+- one fat base object and one fat style carrying every property;
+- a second implementation written beside the old one;
+- widgets built one by one with no drawing foundation under them.
+
+## 2. The heart: one chain
+
+```
+entities (a tree, stored flat)          — above the core: UI, a game, anything
+   │ changed
+   ▼
+onPaint(self, canvas) ──► canvas ──► display list (chunks)      — lh/core
+                                        │
+damage journal ── where to draw ──► machine ──► backend contract
+                                                   │ filled by
+                                    reference rasterizer ──► target (memory)
+                                                                  │
+                                                   present: window, LCD, PNG — lh/os
+```
+
+The only real abstraction is **the set of primitives**. The canvas, the
+format, the machine and the backend contract are four faces of that one
+list.
+
+## 3. The parts
+
+| Part | Does | Knows | Lives in |
+|---|---|---|---|
+| Primitives | `FILL_RECT`, `FILL_ROUND`, `BORDER`, `SHADOW`, `GRADIENT`, `IMAGE`, `TEXT`, `LINE`, `PATH`, `CLIP`, `TRANSLATE`, `CALL` and their parameters | — | `lh/core` |
+| Canvas | the C API a painter calls, one function per primitive: `lh_canvas_fill_round(canvas, ...)`; it writes commands, it does not draw | the format | `lh/core` |
+| Display list | the bytes of the commands, in chunks | nothing: data | memory |
+| Machine | plays the list: applies `TRANSLATE`, `CLIP`, `CALL`, skips chunks outside the area; hands every drawing primitive to the backend | order, coordinates, bounds; no pixels | `lh/core` |
+| Backend contract | a table of slots, one per drawing primitive; every optional slot says what happens without it (no shadow slot: the shadow is skipped) | — | `lh/core` |
+| Reference rasterizer | the first backend: writes pixels into a target | how to draw on memory | `lh/core` (memory only, no OS) |
+| Target | frame memory: width, height, stride, pixel format | — | memory |
+| Present | shows the target: a window, an LCD, a PNG file | the device | `lh/os` |
+
+Rules:
+
+- **A primitive is added in one place** and at once gets its canvas function,
+  its code in the format, its branch in the machine and its backend slot with
+  the text of what happens without it. No layer may be skipped — that was
+  "the canvas has a shadow, the painter does not".
+- **The display list is flat bytecode, PDF-like**: no loops, no variables, no
+  conditions. `CALL` plays another recorded chunk (one icon recorded once,
+  drawn fifty times). A smarter machine is the PostScript trap: bounds unknown
+  until run, and it can hang.
+- **Two ways in for a backend**: per primitive (the machine calls its slots —
+  the rasterizer) or the whole list (a GPU batching it, a network screen, a
+  test that compares bytes). Both read the same format.
+- **The software rasterizer is the reference.** Every other backend is
+  checked against it on the same recorded lists.
+- Colours in commands are full RGBA **or an index into a palette table**
+  (indirect colour, the NES lesson): changing the palette recolours
+  everything without re-recording. The pixel format of the target (ARGB32,
+  RGB565, 8-bit indexed) is the rasterizer's business, not the core's.
+- 3D fits the same machine as more primitives (camera `mat4`, mesh) plus a
+  depth target; the machine does not change.
+
+## 4. The chunk and the damage journal
+
+Every entity's recording is **one chunk with a header**. The header is the
+decision that must be right the first time, because every later speed trick
+reads it:
+
+- the **ink rectangle** — what the chunk really covers, measured by the
+  canvas while recording (shadows included);
+- flags: **opaque** (covers its ink completely), **cacheable** (may be kept
+  as an image), **clips its children**;
+- the **format version**, and room for fields to come.
+
+The display list itself is short entries "translate + chunk N (+ clip)" in
+tree order. Moving an entity changes its translate and never calls its
+onPaint.
+
+The **damage journal** (core, owns no memory, as ng's): a change puts the
+chunk's old ink and new ink into it; touching rectangles merge; a full
+journal, or more than about half the screen, becomes one rectangle for the
+whole frame. The machine plays the list only inside the damaged rectangles
+(clip, skip chunks whose ink misses). Whether to send regions or the whole
+frame is the present backend's choice: regions win big on an SPI LCD; a GPU,
+or a game where everything moves, sends the whole frame; with double
+buffering, regions are accumulated over two frames.
+
+Other speed tools, each in its own place, none needing a redesign:
+
+| Tool | Gives | Lives in |
+|---|---|---|
+| occlusion | an opaque chunk covering the area hides everything under it | machine (opaque flag) |
+| subtree cached as an image | a complex card is rasterized once, then only placed | backend |
+| scroll by copy | old pixels are moved, only the new strip is drawn | present / backend |
+| drawing in strips | the list is played per strip of lines: no full frame in memory | machine + backend |
+| primitive caches | glyphs and blurred shadows computed once | backend |
+| fast paths | opaque fills without blending, SIMD through `lh_memory_std_*` | rasterizer |
+| frame skip | nothing damaged, nothing done | frame loop |
+
+Each tool is added only when a measurement asks for it, with the numbers
+before and after (section 9).
+
+## 5. Entities (above the core)
+
+- **One entity type**; there is no layer type. A "layer" is a role: an entity
+  with children. A separate layer type appears only if a layer ever needs
+  something an entity must not have (its own target, clip, scroll).
+- **The tree is for composition** (a button is a box plus a label; a ready
+  label goes anywhere) and is **stored flat** in draw order: a parent, then
+  its subtree, each entity holding the count of entities after it that are
+  its own (0 = leaf). Walking it is one left-to-right pass, skipping a subtree
+  is `i += count + 1`, and it is walked only when something changes; the frame
+  plays the display list.
+- An entity is: rect of place, count of children, `paint`, `on_input`,
+  context. Text, colours, fonts are not in it: they are in its context, data
+  owned by whoever made the entity.
+- **The object is always the first parameter**, callbacks too:
+  `label_paint(const label_t *self, lh_canvas_t *canvas)`.
+- onPaint draws **in its own coordinates**: (0, 0) is its corner, it is told
+  its size. The parent places it with `TRANSLATE`.
+- **Two rectangles**: the place (set by the parent or layout; used for input
+  and layout) and the ink (measured by the canvas; used for damage and
+  culling). An entity may paint outside its place (a shadow); a parent that
+  must contain its children puts a `CLIP` around them.
+- Using a ready component, three ways: as a **child entity** (it changes or
+  reacts by itself: only its chunk is re-recorded), as a **function** called
+  inside the parent's paint (static parts: cheaper, re-recorded with the
+  parent), as a **`CALL`** of a shared chunk (many identical ones).
+- **Input does not go through the machine**: a point is looked up from the
+  top of the order down by place rectangles, and the first hit gets its
+  `on_input`. An empty slot lets input through.
+- **Threads**: onPaint of dirty entities can run in parallel (each writes its
+  own chunk); the finished list is handed over by one buffer swap (lh has
+  SPSC); the machine and rasterizer work per tile in N threads, reading the
+  list only.
+
+## 6. Memory
+
+- Entities live in one `lh_array_t`; the array takes its memory from the
+  allocator it was given (`lh_array_init_by`): malloc, a static buffer, an
+  arena. `deinit` always calls the allocator's `dealloc`, and the allocator
+  decides (for a static buffer it does nothing). Running out is
+  `lh_array_try_reserve` returning false, and the caller decides.
+- **Missing brick**: an allocator over a fixed static buffer (pool / arena).
+- The hot loop walks with pointers; **data stores `u16` indices** (they
+  survive growth, are small, serialize). An entity does not store other
+  entities' indices — an insert shifts them; indices point only at stores
+  that do not shift (looks, textures, fonts). A stable handle, if a game needs
+  one, is a table "number → slot".
+- Two stores: the entity array is small (~24 bytes an entity, ~24 KB for a
+  thousand); the megabytes are the target's pixels. Each has its own
+  allocator.
+
+## 7. Styles and themes — deferred
+
+Not decided; the owner will come back to them. Notes so far:
+
+- Styles live **beside** entities, never in them. An entity's context holds a
+  style number; paint reads the values it needs.
+- A style is a **short list of the properties it sets** plus a base style
+  number; a lookup goes own list → base → default, and only inside onPaint,
+  never per frame. No universal style struct.
+- Three levels of restyling: swap the palette (no repaint calls), switch the
+  style, replace the paint (an optional `paint` slot in the style — a skin,
+  as Qt's `QStyle` or WPF templates).
+- On a device a style is a binary `const` table of numbers; **no text and no
+  parser at run time**. A text theme, if ever, is compiled on the PC at build
+  time.
+
+## 8. Input HAL — proposal
+
+Today `lh/core/input` describes a device by a fixed kind (mouse, touch, pen,
+keyboard, controller), its axes by a fixed gamepad list, and every event is
+one large struct. The keys are right already: 17 named keys, everything else
+arrives as text.
+
+Proposal, after Linux evdev (and Android on top of the same idea):
+
+- A device describes itself by **channels**: buttons (how many), axes (which,
+  range, unit, absolute or relative), contacts (how many at once, pressure),
+  keys (USB HID usage numbers — never our own letter list), text.
+- One small event for all: device, channel, index, value, time.
+- A backend fills the device description and pushes events through the
+  contract; recognizers (click, drag, swipe — `recognizer` exists) and
+  navigation sit above.
+
+## 9. The proving ground
+
+A target with a ceiling we cannot jump over, so the mechanisms must fit it
+rather than take more memory:
+
+- **First: Sega Mega Drive** — 68000 at 7.6 MHz, 64 KB RAM, 64 KB video RAM,
+  no frame buffer (tiles and sprites only), big-endian. Code lives in the
+  cartridge ROM (up to 4 MB); data must fit in 64 KB.
+- **Game Boy Advance only if we are completely stuck on the Mega Drive** and
+  cannot find a way out (owner, 2026-12-03). Not before.
+
+lh already builds without an operating system (`LH_LIBRARY_OPTION_OS=OFF`;
+the `no-os`, `minimal`, `core` and `m0` matrix builds; `core` links no C
+library symbols). What the Mega Drive checks is new: the 68000 and big-endian,
+64 KB of data, and a backend that turns the display list into tiles instead
+of pixels.
+
+Measure from the first day: agree on two or three bench scenes and budgets
+before the code (a 320×224 screen of cards with shadows and text: the first
+full frame, one label changed, a list scrolled), run them as soon as the
+format, machine and rasterizer exist, and add every speed tool only with the
+numbers before and after.
+
+## 10. Order of work
+
+1. Build lh's core for the 68000 (`LH_LIBRARY_OPTION_OS=OFF`) and run its
+   tests big-endian; note what does not fit the room.
+2. Decide the chunk header and the bench scenes with their budgets.
+3. The primitives and the command format (record / read, byte-exact tests).
+4. The machine and the backend contract (a test backend that records calls).
+5. The reference rasterizer into a memory target.
+6. The Mega Drive backend: display list → tiles.
+7. Entities on top: the flat tree, onPaint, the damage journal, input.
+8. Styles and themes (section 7), when the owner returns to them.
