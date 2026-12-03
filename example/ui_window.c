@@ -3,17 +3,19 @@
  * @brief A window with an `lh/ui` scene drawn by the software painter.
  *
  * The pieces of lh put together and nothing else: `lh/os/window` gives the window,
- * its input and its paint call; `lh/ui` keeps the scene — a panel with labels, a
- * button that counts its presses, a checkbox, a slider driving a progress bar and
- * a text field; ::lh_ui_painter_soft_t draws it into an off-screen surface in
- * Roboto (::lh_font_roboto); the surface is presented to the window.
+ * its input, its paint call and the pixels of its client area; `lh/ui` keeps the
+ * scene — a panel with labels, a button that counts its presses, a checkbox, a
+ * slider driving a progress bar and a text field; ::lh_ui_painter_soft_t draws it
+ * into the window's pixels (::lh_os_window_get_paint_pixels) in Roboto
+ * (::lh_font_roboto), and the window's backend shows them. The demo never touches
+ * the system's surface: it draws the same way into any window.
  *
  * Only what changed is drawn again: the scene records damage in a journal, input
  * asks the window for a paint when the journal is not empty, and the paint draws
  * the damaged regions alone. The time the last paint took is shown at the bottom
  * right, in microseconds, so the cost is in front of you. The window resizes: the
- * surface is made again at the new size, the long widgets stretch, and the whole
- * scene is drawn once more.
+ * backend hands out new pixels at the new size, the long widgets stretch, and the
+ * whole scene is drawn once more.
  *
  * Keys: Tab / Shift+Tab move the focus, Enter and Space activate, arrows move a
  * slider or the caret, Escape leaves the text field. The mouse works everywhere.
@@ -26,7 +28,6 @@
 #include <lh/core/str/format/uint.h>
 #include <lh/os/app.h>
 #include <lh/os/app/backend/system.h>
-#include <lh/os/system/surface.h>
 #include <lh/os/tick.h>
 #include <lh/os/window.h>
 #include <lh/os/window/backend/system.h>
@@ -48,7 +49,8 @@
 
 struct demo
 {
-    lh_os_system_surface_handle_t surface;
+    lh_u32_t *pixels;
+    int pixels_width, pixels_height;
     lh_ui_painter_soft_t soft;
     lh_ui_painter_t painter;
     const lh_font_t *fonts[1];
@@ -309,33 +311,43 @@ build(struct demo *d)
     return lh_bool_true;
 }
 
-/* -- the surface the painter draws into ------------------------------------------- */
+/* -- the pixels the painter draws into -------------------------------------------- */
 
-/* A surface of the current size, the painter over it, and the damage journal and the
-   whole scene marked for the next paint. */
-static lh_bool_t
-make_surface(struct demo *d)
+/* The damage journal over the current size, and the whole scene marked for the next
+   paint. */
+static void
+reset_damage(struct demo *d)
 {
     lh_ui_rect_t all = rect(0, 0, d->width, d->height);
 
-    if (d->surface != LH_OS_SYSTEM_SURFACE_HANDLE_INVALID)
-    {
-        lh_os_system_surface_destroy(d->surface);
-    }
-    d->surface = lh_os_system_surface_create(d->width, d->height, 32);
-    if (d->surface == LH_OS_SYSTEM_SURFACE_HANDLE_INVALID)
-    {
-        return lh_bool_false;
-    }
-    lh_ui_painter_soft_init(&d->soft, (lh_u32_t *)lh_os_system_surface_get_pixels(d->surface),
-                            (lh_u16_t)d->width, (lh_u16_t)d->height, (lh_u16_t)d->width);
     lh_ui_damage_init(&d->damage, d->damage_rects,
                       (lh_u8_t)(sizeof d->damage_rects / sizeof d->damage_rects[0]), &all);
     d->painted_once = lh_bool_false;
+}
+
+/* The painter over the window's pixels. The backend keeps them from one paint to the
+   next; new ones (another pointer or size) hold nothing yet, so the whole scene is
+   drawn into them. */
+static void
+use_pixels(struct demo *d, const lh_pixel_buffer_t *pixels)
+{
+    lh_u32_t *at = lh_pixel_buffer_get_pixels_mut(pixels);
+    int width = lh_pixel_buffer_get_width(pixels);
+    int height = lh_pixel_buffer_get_height(pixels);
+
+    if (at == d->pixels && width == d->pixels_width && height == d->pixels_height)
+    {
+        return;
+    }
+    d->pixels = at;
+    d->pixels_width = width;
+    d->pixels_height = height;
+    lh_ui_painter_soft_init(&d->soft, at, (lh_u16_t)width, (lh_u16_t)height,
+                            (lh_u16_t)lh_pixel_buffer_get_stride(pixels));
     d->fonts[0] = &lh_font_roboto;
     lh_ui_painter_soft_set_fonts(&d->soft, d->fonts, 1U);
     lh_ui_painter_soft_bind(&d->soft, &d->painter);
-    return lh_bool_true;
+    d->painted_once = lh_bool_false;
 }
 
 /* -- window callbacks ------------------------------------------------------------ */
@@ -353,9 +365,16 @@ static lh_void
 on_paint(lh_os_window_t *window, lh_ptr context)
 {
     struct demo *d = (struct demo *)context;
-    lh_ui_rect_t viewport = rect(0, 0, d->width, d->height);
+    const lh_pixel_buffer_t *pixels = lh_os_window_get_paint_pixels(window);
+    lh_ui_rect_t viewport;
     lh_u64_t start;
 
+    if (lh_pixel_buffer_is_empty(pixels))
+    {
+        return;
+    }
+    use_pixels(d, pixels);
+    viewport = rect(0, 0, lh_pixel_buffer_get_width(pixels), lh_pixel_buffer_get_height(pixels));
     lh_ui_scene_layout(&d->scene);
     start = lh_os_tick_us();
     if (!d->painted_once)
@@ -369,7 +388,6 @@ on_paint(lh_os_window_t *window, lh_ptr context)
     }
     d->last_paint_us = (lh_u32_t)(lh_os_tick_us() - start);
     lh_ui_damage_clear(&d->damage);
-    lh_os_system_surface_present_at(d->surface, lh_os_window_get_paint_target(window), 0, 0);
 }
 
 static lh_void
@@ -498,10 +516,8 @@ on_resize(lh_os_window_t *window, int width, int height, lh_ptr context)
     d->width = width;
     d->height = height;
     layout(d);
-    if (make_surface(d))
-    {
-        lh_os_window_invalidate(window);
-    }
+    reset_damage(d);
+    lh_os_window_invalidate(window);
 }
 
 static lh_void
@@ -523,11 +539,11 @@ main(void)
     lh_memory_allocator_init(lh_runtime_allocator_get_mut(), host_alloc, host_free);
     lh_runtime_terminate_handler_init(lh_runtime_terminate_get_mut(), host_abort, lh_null);
 
-    g_demo.surface = LH_OS_SYSTEM_SURFACE_HANDLE_INVALID;
-    if (!build(&g_demo) || !make_surface(&g_demo))
+    if (!build(&g_demo))
     {
         return 1;
     }
+    reset_damage(&g_demo);
 
     lh_os_app_init(&app);
     lh_os_app_backend_system_init(&loop);
@@ -547,6 +563,5 @@ main(void)
     lh_os_app_run(&app);
     lh_os_window_deinit(&window);
     lh_os_app_deinit(&app);
-    lh_os_system_surface_destroy(g_demo.surface);
     return 0;
 }

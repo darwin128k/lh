@@ -208,6 +208,17 @@ what `window.c` called before:
 | `set_corner_radius` | `_set_corner_radius` | no: the radius is kept for the next `open` |
 | `get_client_size`, `get_position` | `_get_client_size`, `_get_position` | no: the window answers with its place |
 | `get_paint_region`, `now_us` | `_get_paint_region`, `lh_os_tick_us` | no: frame stats record the request unknown and the time `0` |
+| `begin_paint(context, window, target, l, t, r, b, pixels)` → bool | a surface as big as the client, kept on the window (`lh_os_window_set_paint_state`) | no: the paint goes on with the target alone, and `lh_os_window_get_paint_pixels` is empty |
+| `end_paint(context, window, target, l, t, r, b)` | `lh_os_system_surface_present_part` of the rectangle | no: nothing is shown that the backend does not show by itself |
+| `release_paint(context, window)` | `lh_os_system_surface_destroy` | no: nothing is kept per window |
+
+The three paint slots (2026-12-03) make the pixels the application draws into
+the same whatever shows them: the window asks its backend for the pixels of the
+client area (`lh_pixel_buffer_t`, `lh/core/pixel/buffer.h`) around the
+application's paint, and the backend shows them. The application never reaches
+for the system's surface or its device context -- so a window drawn by the
+engine inside another, a board's panel and a system window are painted by the
+same code.
 
 There is no handle in the contract. A backend keeps its own state per window
 behind one opaque pointer the window carries (`lh_os_window_get_native`,

@@ -8,6 +8,7 @@
 
 #include <lh/core/list.h>
 #include <lh/core/input/sink/cb.h>
+#include <lh/core/pixel/buffer.h>
 #include <lh/os/window/frame.h>
 #include <lh/os/window/on/close/cb.h>
 #include <lh/os/window/on/paint/cb.h>
@@ -105,6 +106,8 @@
     int paint_top;                                                                                 \
     int paint_right;                                                                               \
     int paint_bottom;                                                                              \
+    lh_pixel_buffer_t paint_pixels;                                                                \
+    lh_ptr paint_state;                                                                            \
     lh_os_window_frame_t frame;                                                                    \
     int corner;                                                                                    \
     lh_os_window_placement_t placement;                                                            \

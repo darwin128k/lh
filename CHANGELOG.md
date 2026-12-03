@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **A window hands its application the pixels to draw into, whatever its backend.**
+  New `lh/core/pixel/buffer.h` (`lh_pixel_buffer_t`): a view of rows of
+  `0xAARRGGBB` pixels, owning nothing. The window contract
+  (`lh_os_window_backend_t`) has three optional slots, `begin_paint`,
+  `end_paint` and `release_paint` (`lh_os_window_backend_get/set_*`): around the
+  application's paint the window asks the backend for the client's pixels, which
+  the application reads with the new `lh_os_window_get_paint_pixels`, and the
+  backend shows them after; when the window goes, the backend lets them go. A
+  backend without them paints as before, with the target alone. The system
+  backend keeps a surface as big as the client per window (new
+  `lh_os_window_get/set_paint_state`), made again when the size changes, and
+  presents the rectangle asked for (`lh_os_window_backend_system_begin_paint`,
+  `_end_paint`, `_release_paint`). `example/ui_window.c` no longer touches the
+  system's surface: it draws into the window's pixels, the same way it will draw
+  into a window the engine draws itself. `lh_os_window_backend_fields` takes
+  three more arguments.
+
 - **The window is no longer a type; the dialog and the window stack take any
   object** (breaking). `lh/ui/window.h` (`lh_ui_window_*`, its frame, padding,
   title bar, close control, drag and resize) is removed: a window is composed of

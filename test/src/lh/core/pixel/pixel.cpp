@@ -16,6 +16,7 @@
 
 #include <lh/core/cpu/simd.h>
 #include <lh/core/pixel/argb.h>
+#include <lh/core/pixel/buffer.h>
 #include <lh/core/pixel/rgb565.h>
 #include <lh/core/pixel/round.h>
 #include <lh/core/pixel/span.h>
@@ -724,6 +725,26 @@ TEST(pixel_span, the_covered_block_is_the_covered_row_on_every_row)
             }
         }
     }
+}
+
+/* A view of pixels: what it is given, and empty without memory, width or height. */
+TEST(pixel_buffer, a_view_keeps_what_it_is_given_and_is_empty_without_pixels)
+{
+    lh_u32_t picture[6] = {};
+    lh_pixel_buffer_t view;
+
+    lh_pixel_buffer_init(&view, picture, 2, 3, 2);
+    EXPECT_EQ(lh_pixel_buffer_get_pixels(&view), picture);
+    EXPECT_EQ(lh_pixel_buffer_get_width(&view), 2);
+    EXPECT_EQ(lh_pixel_buffer_get_height(&view), 3);
+    EXPECT_EQ(lh_pixel_buffer_get_stride(&view), 2);
+    EXPECT_FALSE(lh_pixel_buffer_is_empty(&view));
+    lh_pixel_buffer_get_pixels_mut(&view)[5] = 7U;
+    EXPECT_EQ(picture[5], 7U);
+    lh_pixel_buffer_set_height(&view, 0);
+    EXPECT_TRUE(lh_pixel_buffer_is_empty(&view));
+    lh_pixel_buffer_init(&view, nullptr, 2, 3, 2);
+    EXPECT_TRUE(lh_pixel_buffer_is_empty(&view));
 }
 
 } // namespace

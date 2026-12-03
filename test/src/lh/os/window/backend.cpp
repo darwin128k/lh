@@ -95,6 +95,22 @@ test_now_us(lh_ptr)
     return 0U;
 }
 
+lh_bool_t
+test_begin_paint(lh_ptr, lh_os_window_t *, lh_ptr, int, int, int, int, lh_pixel_buffer_t *)
+{
+    return lh_bool_false;
+}
+
+lh_void
+test_end_paint(lh_ptr, lh_os_window_t *, lh_ptr, int, int, int, int)
+{
+}
+
+lh_void
+test_release_paint(lh_ptr, lh_os_window_t *)
+{
+}
+
 TEST(os_window_backend, a_new_table_has_every_slot_empty)
 {
     lh_os_window_backend_t table;
@@ -114,6 +130,9 @@ TEST(os_window_backend, a_new_table_has_every_slot_empty)
     EXPECT_TRUE(lh_os_window_backend_get_get_position(&table) == nullptr);
     EXPECT_TRUE(lh_os_window_backend_get_get_paint_region(&table) == nullptr);
     EXPECT_TRUE(lh_os_window_backend_get_now_us(&table) == nullptr);
+    EXPECT_TRUE(lh_os_window_backend_get_begin_paint(&table) == nullptr);
+    EXPECT_TRUE(lh_os_window_backend_get_end_paint(&table) == nullptr);
+    EXPECT_TRUE(lh_os_window_backend_get_release_paint(&table) == nullptr);
     EXPECT_EQ(lh_os_window_backend_is_complete(&table), lh_bool_false);
 }
 
@@ -150,6 +169,12 @@ TEST(os_window_backend, every_slot_reads_back_what_was_stored)
     EXPECT_TRUE(lh_os_window_backend_get_get_paint_region(&table) == test_get_paint_region);
     lh_os_window_backend_set_now_us(&table, test_now_us);
     EXPECT_TRUE(lh_os_window_backend_get_now_us(&table) == test_now_us);
+    lh_os_window_backend_set_begin_paint(&table, test_begin_paint);
+    EXPECT_TRUE(lh_os_window_backend_get_begin_paint(&table) == test_begin_paint);
+    lh_os_window_backend_set_end_paint(&table, test_end_paint);
+    EXPECT_TRUE(lh_os_window_backend_get_end_paint(&table) == test_end_paint);
+    lh_os_window_backend_set_release_paint(&table, test_release_paint);
+    EXPECT_TRUE(lh_os_window_backend_get_release_paint(&table) == test_release_paint);
     EXPECT_EQ(lh_os_window_backend_is_complete(&table), lh_bool_true);
 }
 
@@ -230,6 +255,9 @@ TEST(os_window_backend, the_system_backend_fills_every_slot)
     EXPECT_TRUE(lh_os_window_backend_get_get_position(&table) != nullptr);
     EXPECT_TRUE(lh_os_window_backend_get_get_paint_region(&table) != nullptr);
     EXPECT_TRUE(lh_os_window_backend_get_now_us(&table) != nullptr);
+    EXPECT_TRUE(lh_os_window_backend_get_begin_paint(&table) != nullptr);
+    EXPECT_TRUE(lh_os_window_backend_get_end_paint(&table) != nullptr);
+    EXPECT_TRUE(lh_os_window_backend_get_release_paint(&table) != nullptr);
     EXPECT_EQ(lh_os_window_backend_is_complete(&table), lh_bool_true);
 }
 

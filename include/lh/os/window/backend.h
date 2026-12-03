@@ -24,7 +24,9 @@
 #define LH_OS_WINDOW_BACKEND_H
 
 #include <lh/core/timer/clock/fn.h>
+#include <lh/os/window/backend/begin_paint/fn.h>
 #include <lh/os/window/backend/close/fn.h>
+#include <lh/os/window/backend/end_paint/fn.h>
 #include <lh/os/window/backend/fields.h>
 #include <lh/os/window/backend/get_client_size/fn.h>
 #include <lh/os/window/backend/get_paint_region/fn.h>
@@ -34,6 +36,7 @@
 #include <lh/os/window/backend/minimize/fn.h>
 #include <lh/os/window/backend/now_us/fn.h>
 #include <lh/os/window/backend/open/fn.h>
+#include <lh/os/window/backend/release_paint/fn.h>
 #include <lh/os/window/backend/set_corner_radius/fn.h>
 #include <lh/os/window/backend/set_enabled/fn.h>
 #include <lh/os/window/backend/set_maximized/fn.h>
@@ -53,7 +56,8 @@ struct lh_os_window_backend
         lh_os_window_backend_minimize_fn, lh_os_window_backend_set_maximized_fn,
         lh_os_window_backend_set_corner_radius_fn, lh_os_window_backend_get_client_size_fn,
         lh_os_window_backend_get_position_fn, lh_os_window_backend_get_paint_region_fn,
-        lh_os_window_backend_now_us_fn);
+        lh_os_window_backend_now_us_fn, lh_os_window_backend_begin_paint_fn,
+        lh_os_window_backend_end_paint_fn, lh_os_window_backend_release_paint_fn);
 };
 /** @copybrief lh_os_window_backend */
 typedef struct lh_os_window_backend lh_os_window_backend_t;
@@ -321,6 +325,63 @@ lh_os_window_backend_get_now_us(const lh_os_window_backend_t *self);
  */
 lh_void
 lh_os_window_backend_set_now_us(lh_os_window_backend_t *self, lh_os_window_backend_now_us_fn *fn);
+
+/**
+ * @brief The `begin_paint` slot of @p self (level 1): the client's pixels for a paint.
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @return The call, or ::lh_null when the backend does not have it.
+ */
+lh_os_window_backend_begin_paint_fn *
+lh_os_window_backend_get_begin_paint(const lh_os_window_backend_t *self);
+
+/**
+ * @brief Store the `begin_paint` slot of @p self (level 1).
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @param fn   The call; ::lh_null when the backend does not have it.
+ */
+lh_void
+lh_os_window_backend_set_begin_paint(lh_os_window_backend_t *self,
+                                     lh_os_window_backend_begin_paint_fn *fn);
+
+/**
+ * @brief The `end_paint` slot of @p self (level 1): show what a paint drew.
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @return The call, or ::lh_null when the backend does not have it.
+ */
+lh_os_window_backend_end_paint_fn *
+lh_os_window_backend_get_end_paint(const lh_os_window_backend_t *self);
+
+/**
+ * @brief Store the `end_paint` slot of @p self (level 1).
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @param fn   The call; ::lh_null when the backend does not have it.
+ */
+lh_void
+lh_os_window_backend_set_end_paint(lh_os_window_backend_t *self,
+                                   lh_os_window_backend_end_paint_fn *fn);
+
+/**
+ * @brief The `release_paint` slot of @p self (level 1): let go of a window's pixels.
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @return The call, or ::lh_null when the backend does not have it.
+ */
+lh_os_window_backend_release_paint_fn *
+lh_os_window_backend_get_release_paint(const lh_os_window_backend_t *self);
+
+/**
+ * @brief Store the `release_paint` slot of @p self (level 1).
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @param fn   The call; ::lh_null when the backend does not have it.
+ */
+lh_void
+lh_os_window_backend_set_release_paint(lh_os_window_backend_t *self,
+                                       lh_os_window_backend_release_paint_fn *fn);
 
 /**
  * @brief Empty table: every slot ::lh_null.

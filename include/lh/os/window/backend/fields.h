@@ -9,7 +9,8 @@
 /**
  * @def lh_os_window_backend_fields(open_fn, close_fn, invalidate_fn, invalidate_rect_fn, now_fn,
  * set_timer_fn, set_enabled_fn, minimize_fn, set_maximized_fn, set_corner_radius_fn,
- * get_client_size_fn, get_position_fn, get_paint_region_fn, now_us_fn)
+ * get_client_size_fn, get_position_fn, get_paint_region_fn, now_us_fn, begin_paint_fn,
+ * end_paint_fn, release_paint_fn)
  * @brief The slots of the contract: one pointer per call.
  *
  * Each parameter is a function type; the members are pointers to it. The
@@ -30,11 +31,14 @@
  * @param get_position_fn ::lh_os_window_backend_get_position_fn.
  * @param get_paint_region_fn ::lh_os_window_backend_get_paint_region_fn.
  * @param now_us_fn ::lh_os_window_backend_now_us_fn.
+ * @param begin_paint_fn ::lh_os_window_backend_begin_paint_fn.
+ * @param end_paint_fn ::lh_os_window_backend_end_paint_fn.
+ * @param release_paint_fn ::lh_os_window_backend_release_paint_fn.
  */
-#define lh_os_window_backend_fields(open_fn, close_fn, invalidate_fn, invalidate_rect_fn, now_fn,  \
-                                    set_timer_fn, set_enabled_fn, minimize_fn, set_maximized_fn,   \
-                                    set_corner_radius_fn, get_client_size_fn, get_position_fn,     \
-                                    get_paint_region_fn, now_us_fn)                                \
+#define lh_os_window_backend_fields(                                                               \
+    open_fn, close_fn, invalidate_fn, invalidate_rect_fn, now_fn, set_timer_fn, set_enabled_fn,    \
+    minimize_fn, set_maximized_fn, set_corner_radius_fn, get_client_size_fn, get_position_fn,      \
+    get_paint_region_fn, now_us_fn, begin_paint_fn, end_paint_fn, release_paint_fn)                \
     open_fn *open;                                                                                 \
     close_fn *close;                                                                               \
     invalidate_fn *invalidate;                                                                     \
@@ -48,6 +52,9 @@
     get_client_size_fn *get_client_size;                                                           \
     get_position_fn *get_position;                                                                 \
     get_paint_region_fn *get_paint_region;                                                         \
-    now_us_fn *now_us
+    now_us_fn *now_us;                                                                             \
+    begin_paint_fn *begin_paint;                                                                   \
+    end_paint_fn *end_paint;                                                                       \
+    release_paint_fn *release_paint
 
 #endif /* LH_OS_WINDOW_BACKEND_FIELDS_H */

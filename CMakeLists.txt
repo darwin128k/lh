@@ -211,6 +211,7 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/math/rect.c
         ${LH_LIB_SRC_PATH}/core/font.c
         ${LH_LIB_SRC_PATH}/core/font/range.c
+        ${LH_LIB_SRC_PATH}/core/pixel/buffer.c
         ${LH_LIB_SRC_PATH}/core/pixel/mask.c
         ${LH_LIB_SRC_PATH}/core/pixel/round.c
         ${LH_LIB_SRC_PATH}/core/pixel/round/box.c

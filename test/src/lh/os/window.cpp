@@ -627,6 +627,108 @@ TEST(os_window, a_paint_holds_the_backends_target_while_it_runs)
     lh_os_window_deinit(lh_addr_of(window));
 }
 
+/* A backend that hands out pixels: a 4 by 3 picture it keeps, the order of its calls
+   around the application's paint, and the release when the window goes. */
+struct PixelBackend
+{
+    FakeBackend fake;
+    lh_u32_t picture[4U * 3U];
+    int begins;
+    int ends;
+    int releases;
+    int end_right;
+};
+
+lh_bool_t
+pixel_begin(lh_ptr context, lh_os_window_t * /*window*/, lh_ptr /*target*/, int /*left*/,
+            int /*top*/, int /*right*/, int /*bottom*/, lh_pixel_buffer_t *pixels)
+{
+    auto *backend = static_cast<PixelBackend *>(context);
+
+    backend->begins++;
+    lh_pixel_buffer_init(pixels, backend->picture, 4, 3, 4);
+    return lh_bool_true;
+}
+
+lh_void
+pixel_end(lh_ptr context, lh_os_window_t * /*window*/, lh_ptr /*target*/, int /*left*/, int /*top*/,
+          int right, int /*bottom*/)
+{
+    auto *backend = static_cast<PixelBackend *>(context);
+
+    backend->ends++;
+    backend->end_right = right;
+}
+
+lh_void
+pixel_release(lh_ptr context, lh_os_window_t * /*window*/)
+{
+    static_cast<PixelBackend *>(context)->releases++;
+}
+
+/* The application's paint draws one pixel into whatever pixels the window has. */
+lh_void
+draw_one_pixel(lh_os_window_t *window, lh_ptr context)
+{
+    const lh_pixel_buffer_t *pixels = lh_os_window_get_paint_pixels(window);
+
+    *static_cast<int *>(context) = lh_pixel_buffer_is_empty(pixels) ? -1 : 1;
+    if (!lh_pixel_buffer_is_empty(pixels))
+    {
+        lh_pixel_buffer_get_pixels_mut(pixels)[lh_pixel_buffer_get_stride(pixels) + 2] =
+            0xFF112233U;
+    }
+}
+
+/* The pixels come from the backend for the paint and only for it: begin, the
+   application's paint into them, end with the rectangle asked for; empty after; and
+   released when the window closes. */
+TEST(os_window, a_paint_draws_into_the_pixels_the_backend_hands_out)
+{
+    PixelBackend backend{};
+    lh_os_app_t app{};
+    lh_os_window_t window{};
+    int drew = 0;
+
+    fake_app(lh_addr_of(app), lh_addr_of(backend.fake));
+    lh_os_window_backend_set_begin_paint(lh_addr_of(backend.fake.table), pixel_begin);
+    lh_os_window_backend_set_end_paint(lh_addr_of(backend.fake.table), pixel_end);
+    lh_os_window_backend_set_release_paint(lh_addr_of(backend.fake.table), pixel_release);
+    lh_os_app_install_window_backend(lh_addr_of(app), lh_addr_of(backend.fake.table),
+                                     lh_addr_of(backend));
+    lh_os_window_init(lh_addr_of(window));
+    lh_os_window_set_on_paint(lh_addr_of(window), draw_one_pixel, lh_addr_of(drew));
+    ASSERT_TRUE(lh_os_window_open(lh_addr_of(app), lh_addr_of(window), "pixels", 4, 3));
+    EXPECT_TRUE(lh_pixel_buffer_is_empty(lh_os_window_get_paint_pixels(lh_addr_of(window))));
+
+    lh_os_window_on_native_paint(lh_addr_of(window), nullptr, 0, 0, 4, 3);
+    EXPECT_EQ(drew, 1);
+    EXPECT_EQ(backend.picture[4 + 2], 0xFF112233U);
+    EXPECT_EQ(backend.begins, 1);
+    EXPECT_EQ(backend.ends, 1);
+    EXPECT_EQ(backend.end_right, 4);
+    EXPECT_TRUE(lh_pixel_buffer_is_empty(lh_os_window_get_paint_pixels(lh_addr_of(window))))
+        << "outside a paint there are no pixels";
+
+    lh_os_window_close(lh_addr_of(window));
+    EXPECT_EQ(backend.releases, 1);
+    lh_os_window_deinit(lh_addr_of(window));
+    lh_os_app_deinit(lh_addr_of(app));
+}
+
+/* A backend without the pixel slots paints as before: the target alone. */
+TEST(os_window, a_backend_without_pixels_leaves_them_empty)
+{
+    lh_os_window_t window{};
+    int drew = 0;
+
+    lh_os_window_init(lh_addr_of(window));
+    lh_os_window_set_on_paint(lh_addr_of(window), draw_one_pixel, lh_addr_of(drew));
+    lh_os_window_on_native_paint(lh_addr_of(window), nullptr, 0, 0, 4, 3);
+    EXPECT_EQ(drew, -1);
+    lh_os_window_deinit(lh_addr_of(window));
+}
+
 #if LH_LIBRARY_OPTION_OS_WINDOW
 TEST(os_window, top_level_open_close_api)
 {

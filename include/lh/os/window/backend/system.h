@@ -42,6 +42,31 @@ LH_COMPILER_EXTERN_C_BEGIN
 lh_os_system_window_handle_t
 lh_os_window_backend_system_get_handle(const lh_os_window_t *window);
 
+/** @brief `now`: ::lh_os_tick_ms. */
+lh_tick_t
+lh_os_window_backend_system_now(lh_ptr context);
+
+/** @brief `get_paint_region`: ::lh_os_system_window_get_paint_region. */
+lh_bool_t
+lh_os_window_backend_system_get_paint_region(lh_ptr context, lh_ptr target, lh_u64_t *area,
+                                             lh_u32_t *count);
+
+/** @brief `now_us`: ::lh_os_tick_us. */
+lh_u64_t
+lh_os_window_backend_system_now_us(lh_ptr context);
+
+/**
+ * @brief `end_paint`: copy the rectangle asked for from the window's surface into
+ *        the paint target (::lh_os_system_surface_present_part).
+ */
+lh_void
+lh_os_window_backend_system_end_paint(lh_ptr context, lh_os_window_t *window, lh_ptr target,
+                                      int left, int top, int right, int bottom);
+
+/** @brief `release_paint`: destroy the window's surface (::lh_os_system_surface_destroy). */
+lh_void
+lh_os_window_backend_system_release_paint(lh_ptr context, lh_os_window_t *window);
+
 /** @brief `open`: ::lh_os_system_window_open with the window's frame, corner and
  *         placement, the handle stored as the window's native state. */
 lh_bool_t
@@ -60,10 +85,6 @@ lh_os_window_backend_system_invalidate(lh_ptr context, lh_os_window_t *window);
 lh_void
 lh_os_window_backend_system_invalidate_rect(lh_ptr context, lh_os_window_t *window, int left,
                                             int top, int right, int bottom);
-
-/** @brief `now`: ::lh_os_tick_ms. */
-lh_tick_t
-lh_os_window_backend_system_now(lh_ptr context);
 
 /** @brief `set_timer`: ::lh_os_system_window_set_timer. */
 lh_void
@@ -96,14 +117,18 @@ lh_bool_t
 lh_os_window_backend_system_get_position(lh_ptr context, const lh_os_window_t *window, int *x,
                                          int *y);
 
-/** @brief `get_paint_region`: ::lh_os_system_window_get_paint_region. */
+/**
+ * @brief `begin_paint`: the pixels of a surface as big as the client area, made
+ *        or made again when the client's size changed (::lh_os_system_surface_create),
+ *        kept on the window (::lh_os_window_set_paint_state) from one paint to the
+ *        next.
+ * @return False, the pixels left empty, when the client has no size or the surface
+ *         cannot be made.
+ */
 lh_bool_t
-lh_os_window_backend_system_get_paint_region(lh_ptr context, lh_ptr target, lh_u64_t *area,
-                                             lh_u32_t *count);
-
-/** @brief `now_us`: ::lh_os_tick_us. */
-lh_u64_t
-lh_os_window_backend_system_now_us(lh_ptr context);
+lh_os_window_backend_system_begin_paint(lh_ptr context, lh_os_window_t *window, lh_ptr target,
+                                        int left, int top, int right, int bottom,
+                                        lh_pixel_buffer_t *pixels);
 
 /**
  * @brief Fill @p table with every slot of the system backend.

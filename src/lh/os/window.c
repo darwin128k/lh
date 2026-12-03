@@ -388,6 +388,34 @@ lh_os_window_set_paint_target(lh_os_window_t *self, lh_ptr paint_target)
     self->paint_target = paint_target;
 }
 
+const lh_pixel_buffer_t *
+lh_os_window_get_paint_pixels(const lh_os_window_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return &self->paint_pixels;
+}
+
+lh_pixel_buffer_t *
+lh_os_window_get_paint_pixels_mut(lh_os_window_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return &self->paint_pixels;
+}
+
+lh_ptr
+lh_os_window_get_paint_state(const lh_os_window_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->paint_state;
+}
+
+lh_void
+lh_os_window_set_paint_state(lh_os_window_t *self, lh_ptr paint_state)
+{
+    lh_assert_runtime_ref(self);
+    self->paint_state = paint_state;
+}
+
 int
 lh_os_window_get_paint_left(const lh_os_window_t *self)
 {
@@ -584,6 +612,8 @@ lh_os_window_init(lh_os_window_t *self)
     lh_os_window_set_backend_context(self, lh_null);
     lh_os_window_set_native(self, lh_null);
     lh_os_window_set_paint_target(self, lh_null);
+    lh_pixel_buffer_init(lh_os_window_get_paint_pixels_mut(self), lh_null, 0, 0, 0);
+    lh_os_window_set_paint_state(self, lh_null);
     lh_os_window_set_paint_left(self, 0);
     lh_os_window_set_paint_top(self, 0);
     lh_os_window_set_paint_right(self, 0);
@@ -738,12 +768,32 @@ lh_os_window_on_native_paint(lh_os_window_t *self, lh_ptr target, int left, int 
     lh_os_window_set_paint_top(self, top);
     lh_os_window_set_paint_right(self, right);
     lh_os_window_set_paint_bottom(self, bottom);
+    /* The backend's pixels of the client area, when it has them: what the
+       application draws into, the same whatever shows them. */
+    const lh_os_window_backend_t *backend = lh_os_window_get_backend(self);
+    lh_os_window_backend_begin_paint_fn *begin_paint =
+        lh_null_eq(backend) ? lh_null : lh_os_window_backend_get_begin_paint(backend);
+    const lh_bool_t has_pixels =
+        lh_null_ne(lh_ptr_rcast(lh_void, begin_paint)) &&
+        begin_paint(lh_os_window_get_backend_context(self), self, target, left, top, right, bottom,
+                    lh_os_window_get_paint_pixels_mut(self));
     lh_os_window_on_paint_cb on_paint = lh_os_window_get_on_paint_fn(self);
 
     if (lh_null_ne(lh_ptr_rcast(lh_void, on_paint)))
     {
         on_paint(self, lh_os_window_get_on_paint_context(self));
     }
+    if (has_pixels)
+    {
+        lh_os_window_backend_end_paint_fn *end_paint = lh_os_window_backend_get_end_paint(backend);
+
+        if (lh_null_ne(lh_ptr_rcast(lh_void, end_paint)))
+        {
+            end_paint(lh_os_window_get_backend_context(self), self, target, left, top, right,
+                      bottom);
+        }
+    }
+    lh_pixel_buffer_init(lh_os_window_get_paint_pixels_mut(self), lh_null, 0, 0, 0);
     lh_os_window_set_paint_target(self, lh_null);
     lh_os_window_set_paint_left(self, 0);
     lh_os_window_set_paint_top(self, 0);
@@ -992,6 +1042,16 @@ lh_os_window_on_native_destroy(lh_os_window_t *self)
 
     lh_os_window_set_closing(self, lh_bool_false);
     lh_os_window_set_recognizer_armed(self, lh_bool_false);
+    /* Whoever closed the window, the backend lets go of its pixels while it is
+       still the window's backend. */
+    const lh_os_window_backend_t *backend = lh_os_window_get_backend(self);
+    lh_os_window_backend_release_paint_fn *release_paint =
+        lh_null_eq(backend) ? lh_null : lh_os_window_backend_get_release_paint(backend);
+
+    if (lh_null_ne(lh_ptr_rcast(lh_void, release_paint)))
+    {
+        release_paint(lh_os_window_get_backend_context(self), self);
+    }
     lh_os_window_set_native(self, lh_null);
     if (modal && lh_null_ne(parent) && lh_os_window_is_open(parent))
     {

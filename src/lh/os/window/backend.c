@@ -213,6 +213,51 @@ lh_os_window_backend_set_now_us(lh_os_window_backend_t *self, lh_os_window_backe
     self->now_us = fn;
 }
 
+lh_os_window_backend_begin_paint_fn *
+lh_os_window_backend_get_begin_paint(const lh_os_window_backend_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->begin_paint;
+}
+
+lh_void
+lh_os_window_backend_set_begin_paint(lh_os_window_backend_t *self,
+                                     lh_os_window_backend_begin_paint_fn *fn)
+{
+    lh_assert_runtime_ref(self);
+    self->begin_paint = fn;
+}
+
+lh_os_window_backend_end_paint_fn *
+lh_os_window_backend_get_end_paint(const lh_os_window_backend_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->end_paint;
+}
+
+lh_void
+lh_os_window_backend_set_end_paint(lh_os_window_backend_t *self,
+                                   lh_os_window_backend_end_paint_fn *fn)
+{
+    lh_assert_runtime_ref(self);
+    self->end_paint = fn;
+}
+
+lh_os_window_backend_release_paint_fn *
+lh_os_window_backend_get_release_paint(const lh_os_window_backend_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->release_paint;
+}
+
+lh_void
+lh_os_window_backend_set_release_paint(lh_os_window_backend_t *self,
+                                       lh_os_window_backend_release_paint_fn *fn)
+{
+    lh_assert_runtime_ref(self);
+    self->release_paint = fn;
+}
+
 lh_void
 lh_os_window_backend_init(lh_os_window_backend_t *self)
 {
@@ -230,6 +275,9 @@ lh_os_window_backend_init(lh_os_window_backend_t *self)
     lh_os_window_backend_set_get_position(self, lh_null);
     lh_os_window_backend_set_get_paint_region(self, lh_null);
     lh_os_window_backend_set_now_us(self, lh_null);
+    lh_os_window_backend_set_begin_paint(self, lh_null);
+    lh_os_window_backend_set_end_paint(self, lh_null);
+    lh_os_window_backend_set_release_paint(self, lh_null);
 }
 
 lh_bool_t

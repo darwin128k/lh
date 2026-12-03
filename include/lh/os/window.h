@@ -91,10 +91,10 @@ lh_os_window_get_parent(const lh_os_window_t *self);
  *
  * Without a sink the recognizer is neither fed nor updated: there is nobody to
  * send to. The window does not repaint for the recognizer: the sink, or
- * `on_tick`, asks for the paint (::lh_os_window_invalidate_rect). Do not call ::lh_input_recognizer_update for
- * this recognizer from `on_tick` too: the window already has. The recognizer is
- * the caller's and must outlive the window, or be cleared first. A level-1
- * setter: stored as given.
+ * `on_tick`, asks for the paint (::lh_os_window_invalidate_rect). Do not call
+ * ::lh_input_recognizer_update for this recognizer from `on_tick` too: the window already has. The
+ * recognizer is the caller's and must outlive the window, or be cleared first. A level-1 setter:
+ * stored as given.
  *
  * Example usage:
  * @code{.c}
@@ -149,6 +149,48 @@ lh_os_window_get_pressed_buttons(const lh_os_window_t *self);
  */
 lh_ptr
 lh_os_window_get_paint_target(const lh_os_window_t *self);
+
+/**
+ * @brief The pixels of the client area in the current ::lh_os_window_on_paint_fn,
+ *        empty (::lh_pixel_buffer_is_empty) outside a paint or when the backend
+ *        hands out none (level 1).
+ *
+ * What the application draws into, the same whatever the backend: a system
+ * window's surface, a window drawn inside another, a board's panel
+ * (::lh_os_window_backend_begin_paint_fn). They are kept from one paint to the
+ * next; new ones (after a resize) come with their content undefined, so an
+ * application that sees the pointer or the size change draws everything.
+ *
+ * @param self The window; checked by ::lh_assert_runtime_ref.
+ */
+const lh_pixel_buffer_t *
+lh_os_window_get_paint_pixels(const lh_os_window_t *self);
+
+/**
+ * @brief The pixels of the current paint, for the backend to fill (level 1).
+ *
+ * @param self The window; checked by ::lh_assert_runtime_ref.
+ */
+lh_pixel_buffer_t *
+lh_os_window_get_paint_pixels_mut(lh_os_window_t *self);
+
+/**
+ * @brief What the backend keeps to paint @p self -- its surface -- or ::lh_null
+ *        (level 1). The backend's own, like ::lh_os_window_get_native.
+ *
+ * @param self The window; checked by ::lh_assert_runtime_ref.
+ */
+lh_ptr
+lh_os_window_get_paint_state(const lh_os_window_t *self);
+
+/**
+ * @brief Store what the backend keeps to paint @p self (level 1).
+ *
+ * @param self        The window; checked by ::lh_assert_runtime_ref.
+ * @param paint_state The new value.
+ */
+lh_void
+lh_os_window_set_paint_state(lh_os_window_t *self, lh_ptr paint_state);
 
 /**
  * @brief The node that links @p self into its application's window list (level 1).
