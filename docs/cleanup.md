@@ -51,9 +51,9 @@ a window is drawn by the engine, a window of the application is the system's.
 go file by file. A backend of `lh_os_window_backend_t` that draws windows inside
 another (for an application of several windows on a screen with no window
 system) waits for a need. `src/lh/os/window.c` has MSVC C4114 warnings (`const`
-twice through `lh_input_event_cptr`). The input field and the text block paint
-through the box too (2026-12-03). Then the keyboard, the image view, the
-nine-slice and the canvas, one at a time; then the scene paints every object's box itself
+twice through `lh_input_event_cptr`). The input field, the text block and the
+keyboard (its keys a part with a style of their own) paint through the box too
+(2026-12-03). Then the image view, the nine-slice and the canvas, one at a time; then the scene paints every object's box itself
 and a widget draws only its content.
 
 **The plan.** Bring it to the rules a step at a time, every step checked by

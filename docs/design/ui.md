@@ -23,7 +23,7 @@ bricks, never a monolith that redoes them.
 | Box | shadow, background and border of any object from its style, and the content inside border and padding, as in CSS | `box.h` |
 | Layouts | containers that paint their box and place their children inside it | `linear/layout.h`, `grid/layout.h`, `scroll/view.h` |
 | Parts | behaviours that work on another object | `drag/handle.h` (moves), `resize/grip.h` (resizes) |
-| Widgets | the box plus their own content | `label`, `button`, `checkbox`, `slider` (track and thumb are parts with styles of their own), `progress`, `panel`, `text/field`, `text/block`, `keyboard`, `list`, `image_view`, `nine_slice`, `canvas` |
+| Widgets | the box plus their own content | `label`, `button`, `checkbox`, `slider` (track and thumb are parts with styles of their own), `progress`, `panel`, `text/field`, `text/block`, `keyboard` (its keys are a part with a style of its own), `list`, `image_view`, `nine_slice`, `canvas` |
 | Compositions | what is built of the above | `dialog.h` (modal overlay that centres its content), `window/stack.h` (overlapping windows, one active), a window (a column + a drag handle around a title row + a close button + a grip) |
 | Scene | the root, focus and navigation, pointer routing, layout pass, damage journal, painting | `scene.h`, `damage.h` |
 
@@ -48,7 +48,8 @@ buttons; a button knows the box, not the scene's painting.
 - Colours, border, padding and shadow come from the style, nowhere else. A state
   with no colours of its own (pressed, hovered) looks normal.
 - A part of a widget that looks different is a box with a style of its own
-  (the slider's track and thumb), not one more colour in the widget's style.
+  (the slider's track and thumb, the keyboard's keys), not one more colour in the
+  widget's style.
 - A window inside a window is drawn by the engine (dialog, window stack, any
   composition); a window of the application is the system's (`lh_os_window_t`).
 - One geometry for all of lh: the core's rectangle.
@@ -57,8 +58,7 @@ buttons; a button knows the box, not the scene's painting.
 
 ## Not there yet
 
-- On the box still to come: `keyboard`, `image_view`,
-  `nine_slice`, `canvas`. Then the scene paints every object's box itself, and a
+- On the box still to come: `image_view`, `nine_slice`, `canvas`. Then the scene paints every object's box itself, and a
   widget's paint draws only its content.
 - About 150 casts to 16 bits and clamps to `LH_S16_T_MIN .. MAX` left in 19 files
   from the old rectangle.

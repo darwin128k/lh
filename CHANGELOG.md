@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The keyboard is a box of keys.** The keyboard paints its own box from its
+  style (`lh_ui_box_try_paint_object`) and lays its keys in the content, inside
+  the border and the padding. Every key is a part with a style of its own, as
+  the slider's track and thumb: `lh_ui_keyboard_get_key_style` / `_set_key_style`
+  / `_change_key_style` (starts empty: no key style, no keys drawn); a key is a
+  box of that style (background, border) with its label centred in its content.
+  New bricks: `lh_ui_keyboard_get_content` (where the keys lie),
+  `lh_ui_keyboard_try_get_key_bounds` (where key *n* sits) and
+  `lh_ui_keyboard_try_find_key` (which key is under a point, from the same
+  cells, so the pointer hits exactly what is drawn). **Changed:** the keyboard's
+  own style no longer colours the keys; put that style on the keys
+  (`lh_ui_keyboard_set_key_style`) and give the keyboard a style for its box —
+  with an empty box style the picture is the same to the byte (540 frames
+  compared). `lh_ui_keyboard_fields` takes the style pointer type; its
+  `selected` field is `selected_index`, as its accessors.
+
 - **The text block paints through the box.** Its style's background, border and
   shadow come from `lh_ui_box_try_paint_object`; the lines wrap inside the border
   and the padding, and `lh_ui_text_block_measure` counts both in the height and
