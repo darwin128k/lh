@@ -5,6 +5,8 @@
 
 #include <lh/core/draw/rect.h>
 
+#include <lh/core/math/floor.h>
+
 lh_bool_t
 lh_draw_rect_is_packable(const lh_math_rect_t *self)
 {
@@ -26,4 +28,29 @@ lh_draw_rect_unpack(lh_math_rect_t *self, const lh_byte_ptr in)
     lh_draw_point_unpack(lh_math_rect_get_origin_mut(self), in);
     lh_draw_point_unpack(lh_math_rect_get_size_mut(self),
                          lh_ptr_add_by_offset(const lh_byte_t, in, LH_DRAW_POINT_PACKED_SIZE));
+}
+
+lh_void
+lh_draw_rect_round_out(const lh_math_rect_t *self, const lh_math_size_t *cell, lh_math_rect_t *out)
+{
+    if (lh_math_rect_is_empty(self))
+    {
+        lh_math_rect_init_empty(out);
+        return;
+    }
+    const lh_s64_t width = lh_math_size_get_width(cell);
+    const lh_s64_t height = lh_math_size_get_height(cell);
+    const lh_s64_t x = lh_math_rect_get_x(self);
+    const lh_s64_t y = lh_math_rect_get_y(self);
+    /* Down to the line at or before the near edge, up to the one at or after
+       the far edge: the far edge rounds up as the negated floor of its negation. */
+    const lh_s64_t left = lh_math_floor_div(x, width) * width;
+    const lh_s64_t top = lh_math_floor_div(y, height) * height;
+    const lh_s64_t right = -lh_math_floor_div(-(x + lh_math_rect_get_width(self)), width) * width;
+    const lh_s64_t bottom =
+        -lh_math_floor_div(-(y + lh_math_rect_get_height(self)), height) * height;
+    lh_math_rect_init(out, lh_cast_static(lh_math_scalar_t, left),
+                      lh_cast_static(lh_math_scalar_t, top),
+                      lh_cast_static(lh_math_scalar_t, right - left),
+                      lh_cast_static(lh_math_scalar_t, bottom - top));
 }

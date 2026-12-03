@@ -62,3 +62,30 @@ lh_draw_backend_is_complete(const lh_draw_backend_t *self)
 {
     return lh_null_ne(lh_ptr_rcast(lh_void, lh_draw_backend_get_fill_rect(self)));
 }
+
+lh_void
+lh_draw_backend_begin(const lh_draw_backend_t *self, lh_ptr context, const lh_math_rect_t *damage)
+{
+    lh_draw_backend_begin_fn *begin = lh_draw_backend_get_begin(self);
+    if (lh_null_ne(lh_ptr_rcast(lh_void, begin)))
+    {
+        begin(context, damage);
+    }
+}
+
+lh_void
+lh_draw_backend_fill_rect(const lh_draw_backend_t *self, lh_ptr context, const lh_math_rect_t *rect,
+                          lh_u32_t color)
+{
+    lh_draw_backend_get_fill_rect(self)(context, rect, color);
+}
+
+lh_void
+lh_draw_backend_end(const lh_draw_backend_t *self, lh_ptr context)
+{
+    lh_draw_backend_end_fn *end = lh_draw_backend_get_end(self);
+    if (lh_null_ne(lh_ptr_rcast(lh_void, end)))
+    {
+        end(context);
+    }
+}

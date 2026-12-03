@@ -34,3 +34,41 @@ TEST(draw_rect, is_packable_only_when_origin_and_size_are)
     lh_math_rect_init(&rect, 0, -40000, 1, 1);
     EXPECT_FALSE(lh_draw_rect_is_packable(&rect));
 }
+
+TEST(draw_rect, rounds_out_to_whole_cells)
+{
+    lh_math_size_t cell;
+    lh_math_size_init(&cell, 8, 4);
+    lh_math_rect_t rect;
+    lh_math_rect_init(&rect, 3, 5, 6, 2); /* x 3..9, y 5..7 */
+    lh_math_rect_t out;
+    lh_draw_rect_round_out(&rect, &cell, &out);
+    EXPECT_EQ(lh_math_rect_get_x(&out), 0);
+    EXPECT_EQ(lh_math_rect_get_y(&out), 4);
+    EXPECT_EQ(lh_math_rect_get_width(&out), 16);
+    EXPECT_EQ(lh_math_rect_get_height(&out), 4);
+
+    lh_math_rect_init(&rect, 8, 4, 8, 4); /* already on the grid */
+    lh_draw_rect_round_out(&rect, &cell, &out);
+    EXPECT_TRUE(lh_math_rect_eq(&out, &rect));
+
+    lh_math_rect_init(&rect, -3, -1, 2, 1); /* x -3..-1, y -1..0 */
+    lh_draw_rect_round_out(&rect, &cell, &out);
+    EXPECT_EQ(lh_math_rect_get_x(&out), -8);
+    EXPECT_EQ(lh_math_rect_get_y(&out), -4);
+    EXPECT_EQ(lh_math_rect_get_width(&out), 8);
+    EXPECT_EQ(lh_math_rect_get_height(&out), 4);
+}
+
+TEST(draw_rect, rounds_an_empty_rect_out_to_empty)
+{
+    lh_math_size_t cell;
+    lh_math_size_init(&cell, 8, 8);
+    lh_math_rect_t rect;
+    lh_math_rect_init(&rect, 5, 5, 0, 3);
+    lh_math_rect_t out;
+    lh_math_rect_init(&out, 1, 1, 1, 1);
+
+    lh_draw_rect_round_out(&rect, &cell, &out);
+    EXPECT_TRUE(lh_math_rect_is_empty(&out));
+}

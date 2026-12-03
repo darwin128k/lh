@@ -4,7 +4,7 @@
  *
  * What playing a display list needs from below, as a table of calls, one
  * slot per primitive. LH does not know who fills it: the reference
- * rasterizer into a memory target, the Mega Drive's tiles, a GPU, a test's
+ * rasterizer into a memory target, a tile device's own backend, a GPU, a test's
  * recorder, a host's own. The machine (lh/core/draw/machine.h) calls the
  * table; the backend never reads the list.
  *
@@ -81,6 +81,42 @@ lh_draw_backend_init(lh_draw_backend_t *self);
  */
 lh_bool_t
 lh_draw_backend_is_complete(const lh_draw_backend_t *self);
+
+/**
+ * @brief A frame starts on @p self: its `begin` slot is called with
+ *        @p context and @p damage; nothing happens when the slot is empty.
+ *
+ * @param self    The table; must not be null.
+ * @param context The backend's context, passed first.
+ * @param damage  The region the frame redraws, in list coordinates.
+ */
+lh_void
+lh_draw_backend_begin(const lh_draw_backend_t *self, lh_ptr context, const lh_math_rect_t *damage);
+
+/**
+ * @brief Cover @p rect with @p color on @p self: its `fill_rect` slot.
+ *
+ * The fast form: the slot is not checked. @p self must be complete
+ * (::lh_draw_backend_is_complete).
+ *
+ * @param self    The table; must not be null.
+ * @param context The backend's context, passed first.
+ * @param rect    Rectangle in list coordinates, already placed and cut.
+ * @param color   The colour as the backend takes it.
+ */
+lh_void
+lh_draw_backend_fill_rect(const lh_draw_backend_t *self, lh_ptr context, const lh_math_rect_t *rect,
+                          lh_u32_t color);
+
+/**
+ * @brief The frame is over on @p self: its `end` slot is called with
+ *        @p context; nothing happens when the slot is empty.
+ *
+ * @param self    The table; must not be null.
+ * @param context The backend's context, passed first.
+ */
+lh_void
+lh_draw_backend_end(const lh_draw_backend_t *self, lh_ptr context);
 
 LH_COMPILER_EXTERN_C_END
 

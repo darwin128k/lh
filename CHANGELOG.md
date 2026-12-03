@@ -59,20 +59,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `lh/core/draw/target/backend.h`: `lh_draw_target_backend_init` fills an
     `lh_draw_backend_t` with the target's `fill_rect`; the machine then plays
     a list into pixels, byte for byte the same on a PC and on the 68000.
-- **`lh/core/draw`: tiles for tile hardware** (step 6a of
-  `docs/design/drawing.md`, the portable part of the Mega Drive backend).
-  - `lh_draw_color_get_distance` and `lh_draw_palette_t`: up to 16 colours,
-    `find_nearest` turns `0xRRGGBBAA` into a 4-bit index; the list stays in
-    RGBA, a theme is another palette.
-  - `lh_draw_tiles_t`: 4-bit pixels in the VDP's tile layout (8x8 tiles,
-    32 bytes, left pixel in the high nibble) over an area on the tile grid;
-    `round_out`, offsets, `get_index` / `set_index`, `clear`, `fill_span`
-    (whole bytes where it can), `fill_rect`, `fill_rect_color` (an alpha
-    below `0x80` draws nothing: no blending on such hardware).
-  - `lh/core/draw/tiles/backend.h`: the tiles as a machine backend.
-  - `lh/core/draw/tiles/bands.h`: redraw the damage grown to whole tiles one
-    band (one tile row) at a time into a buffer of one row, handing each band
-    over (`lh_draw_tiles_bands_fn`) — no copy of the screen in RAM.
+- **`lh/core/draw`: colour converters and bands** (step 6a of
+  `docs/design/drawing.md`). Nothing in it knows a platform: what a device
+  takes is filled in by its backend, outside LH.
+  - `lh_draw_backend_begin` / `_fill_rect` / `_end`: call a slot of a table
+    (an empty optional slot is skipped). The machine uses them.
+  - `lh_draw_color_get_distance` (squared RGB distance) and
+    `lh_draw_color_is_mostly_opaque` (alpha from `LH_DRAW_COLOR_HALF_OPAQUE`).
+  - `lh_draw_palette_t`: a view of the caller's colours, any count;
+    `find_nearest` (lowest index wins a tie) and `try_convert`, the palette
+    as a converter (a mostly clear colour is not drawn).
+  - `lh_draw_converter_t` (`lh_draw_converter_fn`): an optional link between
+    the machine and a backend that turns every colour and passes the
+    primitive on, or drops it; `lh/core/draw/converter/backend.h` makes it a
+    backend. The list stays RGBA; a theme is another palette.
+  - `lh_draw_rect_round_out`: grow a rectangle to whole cells of a grid.
+  - `lh_draw_bands_try_play` / `_play`: redraw the damage, grown to the grid,
+    one band (one cell high) at a time, each band a whole frame of the
+    machine — a backend that keeps one band needs no copy of the screen.
+  - Removed before release: `lh_draw_tiles_*` and `lh/core/draw/tiles/*`
+    (4-bit tiles in the Mega Drive's layout) — a platform's format belongs to
+    its backend, not to LH.
 
 - **Float math is always in the library** (breaking; owner, 2026-12-03).
   The options `LH_LIBRARY_OPTION_MATH_FLOAT` and `LH_LIBRARY_OPTION_MATH_FPU`

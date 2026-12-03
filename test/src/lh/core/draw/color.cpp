@@ -40,6 +40,14 @@ TEST(draw_color, a_channel_mixes_rounded_to_nearest)
     EXPECT_EQ(lh_draw_color_mix_channel(1U, 0U, 128U), 1u);     /* 128 / 255 rounds to 1 */
 }
 
+TEST(draw_color, is_mostly_opaque_from_half_alpha)
+{
+    EXPECT_TRUE(lh_draw_color_is_mostly_opaque(0x000000FFU));
+    EXPECT_TRUE(lh_draw_color_is_mostly_opaque(0x00000080U));
+    EXPECT_FALSE(lh_draw_color_is_mostly_opaque(0x0000007FU));
+    EXPECT_FALSE(lh_draw_color_is_mostly_opaque(0xFFFFFF00U));
+}
+
 TEST(draw_color, blend_over_is_source_over_with_straight_alpha)
 {
     const lh_u32_t white = 0xFFFFFFFFU;

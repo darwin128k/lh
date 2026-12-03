@@ -287,11 +287,16 @@ every speed tool is added only with the numbers before and after.
    with straight alpha, integers only) and `lh_draw_target_t` with its backend
    binding. The bench scenes of section 9 can now run on it.
 6. The Mega Drive backend: display list → tiles.
-   **6a done 2026-12-03** (portable, `lh/core/draw`): palette with nearest
-   colour, 4-bit tiles in the VDP layout, the tiles backend, drawing by bands
-   of one tile row (1.25 KB of RAM for 320 pixels, no screen copy). Decided
-   for now: the list stays RGBA, the backend maps to a 16-colour palette;
-   alpha below 0x80 is not drawn. **6b open**: VDP upload, DMA in vblank,
-   ROM startup, an emulator run that measures the real DMA budget first.
+   **6a done 2026-12-03** (portable, `lh/core/draw`): a colour converter
+   between the machine and a backend (`lh_draw_converter_t`), the palette as
+   one converter (nearest colour; a mostly clear colour is not drawn), and
+   drawing by bands of one grid row (`lh_draw_bands_*`: for 320 pixels of
+   4-bit tiles, 1.25 KB of RAM instead of a screen copy). Decided by the
+   owner: the list stays RGBA, the palette lives in the converter, bands.
+   **Nothing of the Mega Drive lives in LH** (owner, 2026-12-03): a first cut
+   put the VDP's tile layout into `lh/core/draw`; it was taken out. The tile
+   layout, CRAM, VDP and DMA are the Mega Drive backend's, outside LH, filling
+   LH's contracts. **6b open**: that backend — ROM startup (own, no SGDK),
+   VDP upload, DMA in vblank, measured in BlastEm first.
 7. Entities on top: the flat tree, onPaint, the damage journal, input.
 8. Styles and themes (section 7), when the owner returns to them.

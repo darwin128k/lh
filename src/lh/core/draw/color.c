@@ -72,6 +72,12 @@ lh_draw_color_get_distance(lh_u32_t a, lh_u32_t b)
     return lh_cast_static(lh_u32_t, red * red + green * green + blue * blue);
 }
 
+lh_bool_t
+lh_draw_color_is_mostly_opaque(lh_u32_t color)
+{
+    return lh_math_ge(lh_draw_color_get_alpha(color), LH_DRAW_COLOR_HALF_OPAQUE);
+}
+
 lh_u32_t
 lh_draw_color_blend_over(lh_u32_t dst, lh_u32_t src)
 {

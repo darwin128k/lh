@@ -16,6 +16,7 @@
 #ifndef LH_DRAW_COLOR_H
 #define LH_DRAW_COLOR_H
 
+#include <lh/core/bool.h>
 #include <lh/core/byte/ptr.h>
 #include <lh/core/compiler/extern/c.h>
 
@@ -30,6 +31,12 @@
  * @brief The alpha that covers completely.
  */
 #define LH_DRAW_COLOR_OPAQUE 0xFFU
+
+/**
+ * @def LH_DRAW_COLOR_HALF_OPAQUE
+ * @brief The alpha from which a colour covers more than it lets through.
+ */
+#define LH_DRAW_COLOR_HALF_OPAQUE 0x80U
 
 LH_COMPILER_EXTERN_C_BEGIN
 
@@ -88,6 +95,16 @@ lh_draw_color_mix_channel(lh_u8_t src, lh_u8_t dst, lh_u8_t alpha);
  */
 lh_u32_t
 lh_draw_color_get_distance(lh_u32_t a, lh_u32_t b);
+
+/**
+ * @brief True when @p color covers at least as much as it lets through:
+ *        alpha of ::LH_DRAW_COLOR_HALF_OPAQUE or more.
+ *
+ * Where pixels cannot blend (a palette of indices, one bit of transparency),
+ * a colour that passes is drawn opaque and one that fails is not drawn.
+ */
+lh_bool_t
+lh_draw_color_is_mostly_opaque(lh_u32_t color);
 
 /**
  * @brief @p src drawn over @p dst (source-over, straight alpha).

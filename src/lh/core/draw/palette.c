@@ -1,6 +1,6 @@
 /**
  * @file palette.c
- * @brief Up to 16 colours a 4-bit pixel names by index.
+ * @brief Colours a pixel names by index.
  */
 
 #include <lh/core/draw/palette.h>
@@ -8,18 +8,18 @@
 #include <lh/core/assert/runtime.h>
 #include <lh/core/util/return.h>
 
-lh_u32_t
-lh_draw_palette_get_color(const lh_draw_palette_t *self, lh_usize_t index)
+const lh_u32_t *
+lh_draw_palette_get_colors(const lh_draw_palette_t *self)
 {
     lh_assert_runtime_ref(self);
-    return self->colors[index];
+    return self->colors;
 }
 
 lh_void
-lh_draw_palette_set_color(lh_draw_palette_t *self, lh_usize_t index, lh_u32_t color)
+lh_draw_palette_set_colors(lh_draw_palette_t *self, const lh_u32_t *colors)
 {
     lh_assert_runtime_ref(self);
-    self->colors[index] = color;
+    self->colors = colors;
 }
 
 lh_usize_t
@@ -37,19 +37,16 @@ lh_draw_palette_set_count(lh_draw_palette_t *self, lh_usize_t count)
 }
 
 lh_void
-lh_draw_palette_init(lh_draw_palette_t *self)
+lh_draw_palette_init(lh_draw_palette_t *self, const lh_u32_t *colors, lh_usize_t count)
 {
-    lh_draw_palette_set_count(self, 0U);
+    lh_draw_palette_set_colors(self, colors);
+    lh_draw_palette_set_count(self, count);
 }
 
-lh_bool_t
-lh_draw_palette_try_add(lh_draw_palette_t *self, lh_u32_t color)
+lh_u32_t
+lh_draw_palette_get_color(const lh_draw_palette_t *self, lh_usize_t index)
 {
-    const lh_usize_t count = lh_draw_palette_get_count(self);
-    lh_return_ifn(lh_math_lt(count, LH_DRAW_PALETTE_SIZE), lh_bool_false);
-    lh_draw_palette_set_color(self, count, color);
-    lh_draw_palette_set_count(self, count + 1U);
-    return lh_bool_true;
+    return lh_draw_palette_get_colors(self)[index];
 }
 
 lh_usize_t
@@ -72,8 +69,11 @@ lh_draw_palette_find_nearest(const lh_draw_palette_t *self, lh_u32_t color)
     return best;
 }
 
-lh_void
-lh_draw_palette_add(lh_draw_palette_t *self, lh_u32_t color)
+lh_bool_t
+lh_draw_palette_try_convert(lh_ptr context, lh_u32_t color, lh_u32_t *out)
 {
-    lh_runtime_check_ifn(lh_draw_palette_try_add(self, color), lh_runtime_error_code_not_accepted);
+    lh_return_ifn(lh_draw_color_is_mostly_opaque(color), lh_bool_false);
+    const lh_draw_palette_t *self = lh_cast_static(const lh_draw_palette_t *, context);
+    *out = lh_cast_static(lh_u32_t, lh_draw_palette_find_nearest(self, color));
+    return lh_bool_true;
 }

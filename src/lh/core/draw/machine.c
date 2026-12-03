@@ -90,9 +90,9 @@ lh_draw_machine_try_run_command(lh_draw_machine_t *self, const lh_draw_command_t
                                                         lh_draw_machine_get_damage(self),
                                                         lh_addr_of(visible)),
                       lh_bool_true);
-        lh_draw_backend_get_fill_rect(lh_draw_machine_get_backend(self))(
-            lh_draw_machine_get_context(self), lh_addr_of(visible),
-            lh_draw_command_get_color(command));
+        lh_draw_backend_fill_rect(lh_draw_machine_get_backend(self),
+                                  lh_draw_machine_get_context(self), lh_addr_of(visible),
+                                  lh_draw_command_get_color(command));
         return lh_bool_true;
     }
     case lh_draw_command_kind_translate:
@@ -144,11 +144,7 @@ lh_draw_machine_try_play(lh_draw_machine_t *self, const lh_byte_t *data, lh_usiz
     *lh_draw_machine_get_damage_mut(self) = *damage;
     lh_draw_state_init(lh_draw_machine_get_state_mut(self));
 
-    lh_draw_backend_begin_fn *begin = lh_draw_backend_get_begin(backend);
-    if (lh_null_ne(lh_ptr_rcast(lh_void, begin)))
-    {
-        begin(lh_draw_machine_get_context(self), damage);
-    }
+    lh_draw_backend_begin(backend, lh_draw_machine_get_context(self), damage);
 
     lh_draw_reader_t reader;
     lh_draw_reader_init(lh_addr_of(reader), data, size);
@@ -160,11 +156,7 @@ lh_draw_machine_try_play(lh_draw_machine_t *self, const lh_byte_t *data, lh_usiz
     }
     whole = lh_cast_static(lh_bool_t, whole && lh_draw_reader_is_end(lh_addr_of(reader)));
 
-    lh_draw_backend_end_fn *end = lh_draw_backend_get_end(backend);
-    if (lh_null_ne(lh_ptr_rcast(lh_void, end)))
-    {
-        end(lh_draw_machine_get_context(self));
-    }
+    lh_draw_backend_end(backend, lh_draw_machine_get_context(self));
     return whole;
 }
 

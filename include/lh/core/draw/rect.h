@@ -6,6 +6,9 @@
  * of the format (lh/core/draw/point.h): `x`, `y`, `width`, `height`, four
  * signed 16-bit little-endian coordinates. A filled rectangle, a clip and
  * the ink of a chunk (lh/core/draw/chunk/header.h) are all stored this way.
+ *
+ * ::lh_draw_rect_round_out grows a rectangle out to whole cells of a grid:
+ * what a player that draws by bands or tiles (lh/core/draw/bands.h) redraws.
  */
 
 #ifndef LH_DRAW_RECT_H
@@ -51,6 +54,19 @@ lh_draw_rect_pack(const lh_math_rect_t *self, lh_byte_ptr out);
  */
 lh_void
 lh_draw_rect_unpack(lh_math_rect_t *self, const lh_byte_ptr in);
+
+/**
+ * @brief The smallest rectangle on the grid of @p cell that covers @p self.
+ *
+ * The grid starts at `(0, 0)` and repeats every `cell` in both directions,
+ * negative coordinates too: each edge moves outward to the nearest grid line.
+ *
+ * @param self Rectangle to cover.
+ * @param cell Size of one grid cell; width and height above `0`.
+ * @param out  Receives the result; empty when @p self is empty.
+ */
+lh_void
+lh_draw_rect_round_out(const lh_math_rect_t *self, const lh_math_size_t *cell, lh_math_rect_t *out);
 
 LH_COMPILER_EXTERN_C_END
 
