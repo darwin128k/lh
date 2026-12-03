@@ -89,18 +89,20 @@ lh_ui_text_block_measure_lines(const lh_ui_text_block_t *self, lh_ui_painter_t *
                                lh_u16_t *line_height);
 
 /**
- * @brief Paint the background of the text block and its lines, wrapped to the box,
- *        in the colours of @p state and font @p font (what ::lh_ui_text_block_paint
- *        does once it has the state and the font).
+ * @brief Lay the lines of the text block in @p content, wrapped to its width, one
+ *        under the other from its top, in the foreground of @p state and font
+ *        @p font -- the content of the block, painted by ::lh_ui_text_block_paint
+ *        inside its box. Without line metrics the text goes in as one call.
  * @param object  The text block's object.
  * @param painter The painter.
- * @param bounds  Where it is, in scene pixels.
+ * @param content The rectangle the lines lie in, in scene pixels.
  * @param state   Its style state.
  * @param font    The font.
  */
 void
 lh_ui_text_block_paint_lines(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                             const lh_math_rect_t *bounds, lh_ui_style_state_t state, lh_u16_t font);
+                             const lh_math_rect_t *content, lh_ui_style_state_t state,
+                             lh_u16_t font);
 
 /** @brief Measure wrapped text against the current object width and set preferred size. */
 lh_bool_t

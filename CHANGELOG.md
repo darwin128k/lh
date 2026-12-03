@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The text block paints through the box.** Its style's background, border and
+  shadow come from `lh_ui_box_try_paint_object`; the lines wrap inside the border
+  and the padding, and `lh_ui_text_block_measure` counts both in the height and
+  the baseline (`lh_ui_box_get_insets`). `lh_ui_text_block_paint_lines` lays the
+  lines alone, in the rectangle it is given (it took the bounds and painted the
+  background before). A block with no border is the same to the byte, measured
+  height and baseline included (72 frames compared).
+
 - **The text field paints through the box.** Its style's background, border and
   shadow come from `lh_ui_box_try_paint_object`; the text and the caret lie
   inside the border and the padding, and `lh_ui_text_field_measure` counts both
