@@ -41,7 +41,7 @@ lh_ui_window_stack_get_object_const(const lh_ui_window_stack_t *self)
 }
 
 void
-lh_ui_window_stack_init(lh_ui_window_stack_t *self, const lh_ui_rect_t *bounds)
+lh_ui_window_stack_init(lh_ui_window_stack_t *self, const lh_math_rect_t *bounds)
 {
     lh_ui_object_init(lh_ui_window_stack_get_object_mut(self), bounds);
     lh_ui_window_stack_set_active(self, lh_null);

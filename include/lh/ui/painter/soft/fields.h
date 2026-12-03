@@ -22,7 +22,7 @@
  *
  * @param pixel_ptr_type  Type of `pixels` (`lh_u32_t *`).
  * @param length_type     Type of `width`, `height` and `stride` (`lh_u16_t`).
- * @param rect_type       Type of `clip` (::lh_ui_rect_t).
+ * @param rect_type       Type of `clip` (::lh_math_rect_t).
  * @param opacity_type    Type of `opacity` (`lh_u8_t`).
  * @param font_list_type  Type of `fonts` (`const lh_font_t *const *`).
  * @param image_list_type Type of `images` (`const lh_ui_image_t *`).

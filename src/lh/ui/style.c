@@ -329,6 +329,15 @@ lh_ui_style_get_colors(const lh_ui_style_t *self, lh_ui_style_state_t state, lh_
         index = LH_UI_STYLE_STATE_NORMAL;
     }
     source = lh_ui_style_find_color_override(self, LH_UI_STYLE_OVERRIDE_COLOR(index));
+    /* A state no style of the chain gives colours to looks as the normal state does,
+       as a CSS :hover with no rule of its own: a pressed or hovered widget does not
+       turn transparent. */
+    if (index != LH_UI_STYLE_STATE_NORMAL &&
+        (lh_ui_style_get_color_overrides(source) & LH_UI_STYLE_OVERRIDE_COLOR(index)) == 0)
+    {
+        index = LH_UI_STYLE_STATE_NORMAL;
+        source = lh_ui_style_find_color_override(self, LH_UI_STYLE_OVERRIDE_COLOR(index));
+    }
     if (foreground != lh_null)
     {
         *foreground = lh_ui_style_get_foreground(source)[index];

@@ -130,8 +130,8 @@ lh_ui_progress_change_vertical(lh_ui_progress_t *self, lh_bool_t vertical)
 }
 
 lh_bool_t
-lh_ui_progress_try_get_fill(const lh_ui_progress_t *self, const lh_ui_rect_t *content,
-                            lh_ui_rect_t *fill)
+lh_ui_progress_try_get_fill(const lh_ui_progress_t *self, const lh_math_rect_t *content,
+                            lh_math_rect_t *fill)
 {
     const lh_u32_t range = lh_cast_static(lh_u32_t, lh_ui_progress_get_maximum(self)) -
                            lh_ui_progress_get_minimum(self);
@@ -139,7 +139,7 @@ lh_ui_progress_try_get_fill(const lh_ui_progress_t *self, const lh_ui_rect_t *co
         lh_cast_static(lh_u32_t, lh_ui_progress_get_value(self)) - lh_ui_progress_get_minimum(self);
     const lh_bool_t vertical = lh_ui_progress_is_vertical(self);
     const lh_u32_t length =
-        vertical ? lh_ui_rect_get_height(content) : lh_ui_rect_get_width(content);
+        vertical ? lh_math_rect_get_height(content) : lh_math_rect_get_width(content);
     /* An empty range is a full bar: the value cannot be anywhere else. */
     const lh_u32_t filled = range == 0U ? length : current * length / range;
 
@@ -149,24 +149,24 @@ lh_ui_progress_try_get_fill(const lh_ui_progress_t *self, const lh_ui_rect_t *co
     }
     if (!vertical)
     {
-        lh_ui_rect_set(fill, lh_ui_rect_get_x(content), lh_ui_rect_get_y(content),
-                       lh_cast_static(lh_u16_t, filled), lh_ui_rect_get_height(content));
+        lh_math_rect_init(fill, lh_math_rect_get_x(content), lh_math_rect_get_y(content),
+                       lh_cast_static(lh_u16_t, filled), lh_math_rect_get_height(content));
         return lh_bool_true;
     }
-    const lh_s32_t y = lh_cast_static(lh_s32_t, lh_ui_rect_get_y(content)) +
-                       lh_ui_rect_get_height(content) - lh_cast_static(lh_s32_t, filled);
+    const lh_s32_t y = lh_cast_static(lh_s32_t, lh_math_rect_get_y(content)) +
+                       lh_math_rect_get_height(content) - lh_cast_static(lh_s32_t, filled);
 
     if (!lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, y))
     {
         return lh_bool_false;
     }
-    lh_ui_rect_set(fill, lh_ui_rect_get_x(content), lh_cast_static(lh_s16_t, y),
-                   lh_ui_rect_get_width(content), lh_cast_static(lh_u16_t, filled));
+    lh_math_rect_init(fill, lh_math_rect_get_x(content), lh_cast_static(lh_s16_t, y),
+                   lh_math_rect_get_width(content), lh_cast_static(lh_u16_t, filled));
     return lh_bool_true;
 }
 
 void
-lh_ui_progress_init(lh_ui_progress_t *self, const lh_ui_rect_t *bounds, const lh_ui_style_t *style)
+lh_ui_progress_init(lh_ui_progress_t *self, const lh_math_rect_t *bounds, const lh_ui_style_t *style)
 {
     lh_ui_object_init(lh_ui_progress_get_object_mut(self), bounds);
     lh_ui_object_set_class(lh_ui_progress_get_object_mut(self), &lh_ui_progress_class);
@@ -179,16 +179,16 @@ lh_ui_progress_init(lh_ui_progress_t *self, const lh_ui_rect_t *bounds, const lh
 
 void
 lh_ui_progress_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                     const lh_ui_rect_t *bounds, lh_bool_t focused)
+                     const lh_math_rect_t *bounds, lh_bool_t focused)
 {
     const lh_ui_progress_t *self = (const lh_ui_progress_t *)object;
-    lh_ui_rect_t content;
+    lh_math_rect_t content;
 
     if (!lh_ui_box_try_paint_object(painter, object, bounds, focused, &content))
     {
         return;
     }
-    lh_ui_rect_t fill;
+    lh_math_rect_t fill;
 
     if (!lh_ui_progress_try_get_fill(self, &content, &fill))
     {

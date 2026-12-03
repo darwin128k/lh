@@ -37,7 +37,7 @@ LH_COMPILER_EXTERN_C_BEGIN
  * @param inner  Receives the rectangle inside; not checked.
  */
 void
-lh_ui_box_get_inner(const lh_ui_rect_t *bounds, lh_u8_t width, lh_ui_rect_t *inner);
+lh_ui_box_get_inner(const lh_math_rect_t *bounds, lh_u8_t width, lh_math_rect_t *inner);
 
 /**
  * @brief The width of the border @p style draws: its width when its colour has
@@ -80,15 +80,14 @@ lh_ui_box_get_insets(const lh_ui_style_t *style, lh_u16_t *top, lh_u16_t *right,
  * @param rgba    Its colour, `0xRRGGBBAA`.
  */
 void
-lh_ui_box_paint_border(lh_ui_painter_t *painter, const lh_ui_rect_t *bounds, lh_u8_t width,
+lh_ui_box_paint_border(lh_ui_painter_t *painter, const lh_math_rect_t *bounds, lh_u8_t width,
                        lh_u32_t rgba);
 
 /**
  * @brief The rectangle left for the content of @p bounds once the border and the
  *        padding of @p style (::lh_ui_box_get_insets) are taken off its four sides.
  *
- * Insets wider than the box leave an empty rectangle (width or height 0); a corner
- * that would leave the 16-bit range stops at its end.
+ * Insets wider than the box leave an empty rectangle (width or height 0).
  *
  * @param bounds  The box; not checked.
  * @param style   Its style, whose border and padding are read through its
@@ -96,8 +95,8 @@ lh_ui_box_paint_border(lh_ui_painter_t *painter, const lh_ui_rect_t *bounds, lh_
  * @param content Receives the content's rectangle; not checked.
  */
 void
-lh_ui_box_get_content(const lh_ui_rect_t *bounds, const lh_ui_style_t *style,
-                      lh_ui_rect_t *content);
+lh_ui_box_get_content(const lh_math_rect_t *bounds, const lh_ui_style_t *style,
+                      lh_math_rect_t *content);
 
 /**
  * @brief Paint the box @p bounds from @p style in @p state: the shadow (when
@@ -116,7 +115,7 @@ lh_ui_box_get_content(const lh_ui_rect_t *bounds, const lh_ui_style_t *style,
  * @param shadow  Whether to paint the style's shadow.
  */
 void
-lh_ui_box_paint(lh_ui_painter_t *painter, const lh_ui_rect_t *bounds, const lh_ui_style_t *style,
+lh_ui_box_paint(lh_ui_painter_t *painter, const lh_math_rect_t *bounds, const lh_ui_style_t *style,
                 lh_ui_style_state_t state, lh_bool_t shadow);
 
 /**
@@ -154,7 +153,7 @@ lh_ui_box_get_object_insets(const lh_ui_object_t *object, lh_u16_t *top, lh_u16_
  */
 lh_bool_t
 lh_ui_box_try_paint_object(lh_ui_painter_t *painter, const lh_ui_object_t *object,
-                           const lh_ui_rect_t *bounds, lh_bool_t focused, lh_ui_rect_t *content);
+                           const lh_math_rect_t *bounds, lh_bool_t focused, lh_math_rect_t *content);
 
 /**
  * @brief The content of @p object's box in its own coordinates: its bounds from a
@@ -167,7 +166,7 @@ lh_ui_box_try_paint_object(lh_ui_painter_t *painter, const lh_ui_object_t *objec
  * @param content Receives the rectangle; not checked.
  */
 void
-lh_ui_box_get_local_content(const lh_ui_object_t *object, lh_ui_rect_t *content);
+lh_ui_box_get_local_content(const lh_ui_object_t *object, lh_math_rect_t *content);
 
 /**
  * @brief Centre every child of @p object in its content
@@ -208,7 +207,7 @@ lh_ui_box_arrange_fill(lh_ui_object_t *object);
  */
 void
 lh_ui_box_paint_object(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                       const lh_ui_rect_t *bounds, lh_bool_t focused);
+                       const lh_math_rect_t *bounds, lh_bool_t focused);
 
 LH_COMPILER_EXTERN_C_END
 

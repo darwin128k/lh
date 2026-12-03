@@ -22,7 +22,7 @@ typedef struct lh_ui_object lh_ui_object_t;
 
 struct lh_ui_object
 {
-    lh_ui_object_fields(lh_ui_rect_t, struct lh_ui_object *, const lh_ui_object_class_t *,
+    lh_ui_object_fields(lh_math_rect_t, struct lh_ui_object *, const lh_ui_object_class_t *,
                         const lh_ui_style_t *, const lh_ui_layout_constraints_t *, lh_u8_t,
                         lh_u16_t, lh_u16_t, lh_ui_damage_t *, lh_u16_t, lh_s16_t, lh_u8_t, lh_u8_t);
 };
@@ -33,7 +33,7 @@ struct lh_ui_object
 LH_COMPILER_EXTERN_C_BEGIN
 
 /** @brief Local bounds relative to the parent. @param self Not ::lh_null. */
-const lh_ui_rect_t *
+const lh_math_rect_t *
 lh_ui_object_get_bounds(const lh_ui_object_t *self);
 
 /** @brief Assigned width before layout; @param self Not ::lh_null. */
@@ -100,11 +100,11 @@ lh_ui_object_get_style(const lh_ui_object_t *self);
  * @param origin_y     Absolute row of the origin.
  */
 void
-lh_ui_object_mark_local_paint_bounds(lh_ui_damage_t *damage, const lh_ui_rect_t *local_bounds,
+lh_ui_object_mark_local_paint_bounds(lh_ui_damage_t *damage, const lh_math_rect_t *local_bounds,
                                      lh_s32_t origin_x, lh_s32_t origin_y);
 
 /** @brief The bounds of the object, to change in place. @param self Not ::lh_null. */
-lh_ui_rect_t *
+lh_math_rect_t *
 lh_ui_object_get_bounds_mut(lh_ui_object_t *self);
 
 /** @brief Store @p parent as the parent of the object. @param self Not ::lh_null. */
@@ -244,7 +244,7 @@ lh_ui_object_get_paint_outsets(const lh_ui_object_t *self, lh_u8_t *top, lh_u8_t
 
 /** @brief Get the local visual bounds expanded by the object's paint outsets. */
 void
-lh_ui_object_get_paint_bounds(const lh_ui_object_t *self, lh_ui_rect_t *bounds);
+lh_ui_object_get_paint_bounds(const lh_ui_object_t *self, lh_math_rect_t *bounds);
 
 /** @brief Whether the object is visible and not collapsed. @param self Not ::lh_null. */
 lh_bool_t
@@ -343,7 +343,7 @@ lh_ui_object_set_child_after(lh_ui_object_t *self, lh_ui_object_t *previous, lh_
  * @param bounds Copied.
  */
 void
-lh_ui_object_set_bounds_value(lh_ui_object_t *self, const lh_ui_rect_t *bounds);
+lh_ui_object_set_bounds_value(lh_ui_object_t *self, const lh_math_rect_t *bounds);
 
 /** @brief Resolve disabled, pressed, focused, hover, then normal paint state. */
 lh_ui_style_state_t
@@ -379,7 +379,7 @@ lh_ui_object_set_preferred_size(lh_ui_object_t *self, lh_u16_t width, lh_u16_t h
 
 /** @brief Set a layout-computed rectangle without changing preferred size. */
 void
-lh_ui_object_set_layout_bounds(lh_ui_object_t *self, const lh_ui_rect_t *bounds);
+lh_ui_object_set_layout_bounds(lh_ui_object_t *self, const lh_math_rect_t *bounds);
 
 /**
  * @brief Bind immutable caller-owned constraints; ::lh_null restores defaults.
@@ -466,7 +466,7 @@ lh_ui_object_set_pressed(lh_ui_object_t *self, lh_bool_t pressed);
 
 /** @brief Change the local bounds. @param self Not ::lh_null. */
 void
-lh_ui_object_set_bounds(lh_ui_object_t *self, const lh_ui_rect_t *bounds);
+lh_ui_object_set_bounds(lh_ui_object_t *self, const lh_math_rect_t *bounds);
 
 /** @brief Set visibility. @param self Not ::lh_null. */
 void
@@ -508,7 +508,7 @@ lh_ui_object_set_style_shadow_enabled(lh_ui_object_t *self, lh_bool_t enabled);
  * Bounds are copied; visible and enabled default to true, focusable to false.
  */
 void
-lh_ui_object_init(lh_ui_object_t *self, const lh_ui_rect_t *bounds);
+lh_ui_object_init(lh_ui_object_t *self, const lh_math_rect_t *bounds);
 
 /** @brief Bind a local shared style override; ::lh_null returns to the scene theme. */
 void

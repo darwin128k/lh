@@ -74,7 +74,7 @@ lh_ui_button_set_context(lh_ui_button_t *self, void *context);
  */
 void
 lh_ui_button_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                   const lh_ui_rect_t *bounds, lh_bool_t focused);
+                   const lh_math_rect_t *bounds, lh_bool_t focused);
 
 /**
  * @brief Activate the button: call its callback when the button is enabled.
@@ -96,7 +96,7 @@ lh_ui_button_set_activate(lh_ui_button_t *self, lh_ui_button_activate_cb callbac
 
 /** @brief Initialize a focusable button; bounds are copied, text and style are borrowed. */
 void
-lh_ui_button_init(lh_ui_button_t *self, const lh_ui_rect_t *bounds, const char *text,
+lh_ui_button_init(lh_ui_button_t *self, const lh_math_rect_t *bounds, const char *text,
                   lh_u16_t length, const lh_ui_style_t *style);
 
 LH_COMPILER_EXTERN_C_END

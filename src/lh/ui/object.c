@@ -10,24 +10,24 @@
 #define LH_UI_OBJECT_STATE_LOCAL_STYLE ((lh_u8_t)2u)
 
 void
-lh_ui_object_mark_local_paint_bounds(lh_ui_damage_t *damage, const lh_ui_rect_t *local_bounds,
+lh_ui_object_mark_local_paint_bounds(lh_ui_damage_t *damage, const lh_math_rect_t *local_bounds,
                                      lh_s32_t origin_x, lh_s32_t origin_y)
 {
-    lh_s32_t x = origin_x + lh_ui_rect_get_x(local_bounds);
-    lh_s32_t y = origin_y + lh_ui_rect_get_y(local_bounds);
-    lh_ui_rect_t absolute;
+    lh_s32_t x = origin_x + lh_math_rect_get_x(local_bounds);
+    lh_s32_t y = origin_y + lh_math_rect_get_y(local_bounds);
+    lh_math_rect_t absolute;
 
     if (!lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, x) ||
         !lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, y))
     {
         return;
     }
-    lh_ui_rect_set(&absolute, (lh_s16_t)x, (lh_s16_t)y, lh_ui_rect_get_width(local_bounds),
-                   lh_ui_rect_get_height(local_bounds));
+    lh_math_rect_init(&absolute, (lh_s16_t)x, (lh_s16_t)y, lh_math_rect_get_width(local_bounds),
+                   lh_math_rect_get_height(local_bounds));
     lh_ui_damage_mark(damage, &absolute);
 }
 
-const lh_ui_rect_t *
+const lh_math_rect_t *
 lh_ui_object_get_bounds(const lh_ui_object_t *self)
 {
     return &self->bounds;
@@ -111,7 +111,7 @@ lh_ui_object_get_style(const lh_ui_object_t *self)
     return self->style;
 }
 
-lh_ui_rect_t *
+lh_math_rect_t *
 lh_ui_object_get_bounds_mut(lh_ui_object_t *self)
 {
     return lh_addr_of(self->bounds);
@@ -298,17 +298,17 @@ lh_ui_object_get_tree_damage(const lh_ui_object_t *self)
 }
 
 void
-lh_ui_object_get_paint_bounds(const lh_ui_object_t *self, lh_ui_rect_t *bounds)
+lh_ui_object_get_paint_bounds(const lh_ui_object_t *self, lh_math_rect_t *bounds)
 {
-    lh_u32_t width = (lh_u32_t)lh_ui_rect_get_width(lh_ui_object_get_bounds(self)) +
+    lh_u32_t width = (lh_u32_t)lh_math_rect_get_width(lh_ui_object_get_bounds(self)) +
                      lh_ui_object_get_paint_outset_left(self) +
                      lh_ui_object_get_paint_outset_right(self);
-    lh_u32_t height = (lh_u32_t)lh_ui_rect_get_height(lh_ui_object_get_bounds(self)) +
+    lh_u32_t height = (lh_u32_t)lh_math_rect_get_height(lh_ui_object_get_bounds(self)) +
                       lh_ui_object_get_paint_outset_top(self) +
                       lh_ui_object_get_paint_outset_bottom(self);
     width = lh_math_min(width, LH_U16_T_MAX);
     height = lh_math_min(height, LH_U16_T_MAX);
-    lh_ui_rect_set(bounds, -(lh_s16_t)lh_ui_object_get_paint_outset_left(self),
+    lh_math_rect_init(bounds, -(lh_s16_t)lh_ui_object_get_paint_outset_left(self),
                    -(lh_s16_t)lh_ui_object_get_paint_outset_top(self), (lh_u16_t)width,
                    (lh_u16_t)height);
 }
@@ -420,11 +420,11 @@ lh_ui_object_is_pressed(const lh_ui_object_t *self)
 }
 
 void
-lh_ui_object_set_bounds_value(lh_ui_object_t *self, const lh_ui_rect_t *bounds)
+lh_ui_object_set_bounds_value(lh_ui_object_t *self, const lh_math_rect_t *bounds)
 {
-    lh_ui_rect_set(lh_ui_object_get_bounds_mut(self), lh_ui_rect_get_x(bounds),
-                   lh_ui_rect_get_y(bounds), lh_ui_rect_get_width(bounds),
-                   lh_ui_rect_get_height(bounds));
+    lh_math_rect_init(lh_ui_object_get_bounds_mut(self), lh_math_rect_get_x(bounds),
+                   lh_math_rect_get_y(bounds), lh_math_rect_get_width(bounds),
+                   lh_math_rect_get_height(bounds));
 }
 
 lh_ui_object_t *
@@ -480,7 +480,7 @@ lh_ui_object_invalidate(const lh_ui_object_t *self)
     lh_s32_t x = 0;
     lh_s32_t y = 0;
     const lh_ui_object_t *parent;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
 
     if (damage == lh_null)
     {
@@ -489,9 +489,9 @@ lh_ui_object_invalidate(const lh_ui_object_t *self)
     current = self;
     while (current != lh_null)
     {
-        const lh_ui_rect_t *local = lh_ui_object_get_bounds(current);
-        x += lh_ui_rect_get_x(local);
-        y += lh_ui_rect_get_y(local);
+        const lh_math_rect_t *local = lh_ui_object_get_bounds(current);
+        x += lh_math_rect_get_x(local);
+        y += lh_math_rect_get_y(local);
         parent = lh_ui_object_get_parent(current);
         if (parent == lh_null)
         {
@@ -620,12 +620,12 @@ lh_ui_object_set_preferred_size(lh_ui_object_t *self, lh_u16_t width, lh_u16_t h
 }
 
 void
-lh_ui_object_set_layout_bounds(lh_ui_object_t *self, const lh_ui_rect_t *bounds)
+lh_ui_object_set_layout_bounds(lh_ui_object_t *self, const lh_math_rect_t *bounds)
 {
-    if (lh_ui_rect_get_x(lh_ui_object_get_bounds_mut(self)) == lh_ui_rect_get_x(bounds) &&
-        lh_ui_rect_get_y(lh_ui_object_get_bounds_mut(self)) == lh_ui_rect_get_y(bounds) &&
-        lh_ui_rect_get_width(lh_ui_object_get_bounds_mut(self)) == lh_ui_rect_get_width(bounds) &&
-        lh_ui_rect_get_height(lh_ui_object_get_bounds_mut(self)) == lh_ui_rect_get_height(bounds))
+    if (lh_math_rect_get_x(lh_ui_object_get_bounds_mut(self)) == lh_math_rect_get_x(bounds) &&
+        lh_math_rect_get_y(lh_ui_object_get_bounds_mut(self)) == lh_math_rect_get_y(bounds) &&
+        lh_math_rect_get_width(lh_ui_object_get_bounds_mut(self)) == lh_math_rect_get_width(bounds) &&
+        lh_math_rect_get_height(lh_ui_object_get_bounds_mut(self)) == lh_math_rect_get_height(bounds))
     {
         return;
     }
@@ -809,11 +809,11 @@ lh_ui_object_set_pressed(lh_ui_object_t *self, lh_bool_t pressed)
 }
 
 void
-lh_ui_object_set_bounds(lh_ui_object_t *self, const lh_ui_rect_t *bounds)
+lh_ui_object_set_bounds(lh_ui_object_t *self, const lh_math_rect_t *bounds)
 {
     lh_ui_object_set_layout_bounds(self, bounds);
-    lh_ui_object_set_preferred_width(self, lh_ui_rect_get_width(bounds));
-    lh_ui_object_set_preferred_height(self, lh_ui_rect_get_height(bounds));
+    lh_ui_object_set_preferred_width(self, lh_math_rect_get_width(bounds));
+    lh_ui_object_set_preferred_height(self, lh_math_rect_get_height(bounds));
     lh_ui_object_invalidate_layout(self);
 }
 
@@ -867,7 +867,7 @@ lh_ui_object_set_style_shadow_enabled(lh_ui_object_t *self, lh_bool_t enabled)
 }
 
 void
-lh_ui_object_init(lh_ui_object_t *self, const lh_ui_rect_t *bounds)
+lh_ui_object_init(lh_ui_object_t *self, const lh_math_rect_t *bounds)
 {
     lh_ui_object_set_parent(self, lh_null);
     lh_ui_object_set_damage(self, lh_null);

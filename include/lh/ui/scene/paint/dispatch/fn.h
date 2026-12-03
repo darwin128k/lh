@@ -7,14 +7,14 @@
 struct lh_ui_object;
 struct lh_ui_painter;
 
-struct lh_ui_rect;
+struct lh_math_rect;
 
 LH_COMPILER_EXTERN_C_BEGIN
 
 typedef void(lh_ui_scene_paint_dispatch_fn)(void *context, lh_ui_object_paint_cb paint,
                                             const struct lh_ui_object *object,
                                             struct lh_ui_painter *painter,
-                                            const struct lh_ui_rect *bounds, lh_bool_t focused);
+                                            const struct lh_math_rect *bounds, lh_bool_t focused);
 
 LH_COMPILER_EXTERN_C_END
 

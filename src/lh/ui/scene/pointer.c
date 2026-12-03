@@ -187,7 +187,7 @@ lh_ui_scene_hit_test(const lh_ui_scene_t *self, lh_s16_t x, lh_s16_t y)
     const lh_ui_object_t *object = lh_ui_scene_get_root(self);
     const lh_ui_object_t *target = lh_null;
     const lh_ui_object_class_t *class;
-    lh_ui_rect_t viewport, bounds, clip;
+    lh_math_rect_t viewport, bounds, clip;
     lh_s32_t right, bottom;
     lh_bool_t eligible;
 
@@ -203,15 +203,15 @@ lh_ui_scene_hit_test(const lh_ui_scene_t *self, lh_s16_t x, lh_s16_t y)
             object = lh_ui_scene_next_after_subtree(lh_ui_scene_get_root(self), object);
             continue;
         }
-        right = (lh_s32_t)lh_ui_rect_get_x(&clip) + lh_ui_rect_get_width(&clip);
-        bottom = (lh_s32_t)lh_ui_rect_get_y(&clip) + lh_ui_rect_get_height(&clip);
+        right = (lh_s32_t)lh_math_rect_get_x(&clip) + lh_math_rect_get_width(&clip);
+        bottom = (lh_s32_t)lh_math_rect_get_y(&clip) + lh_math_rect_get_height(&clip);
         eligible = lh_ui_scene_is_eligible(self, object);
-        if (x >= lh_ui_rect_get_x(&clip) && x < right && y >= lh_ui_rect_get_y(&clip) &&
+        if (x >= lh_math_rect_get_x(&clip) && x < right && y >= lh_math_rect_get_y(&clip) &&
             y < bottom && eligible)
         {
             target = object;
         }
-        else if (x >= lh_ui_rect_get_x(&clip) && x < right && y >= lh_ui_rect_get_y(&clip) &&
+        else if (x >= lh_math_rect_get_x(&clip) && x < right && y >= lh_math_rect_get_y(&clip) &&
                  y < bottom && !lh_ui_object_is_focusable(object) &&
                  lh_ui_scene_is_enabled_chain(object))
         {

@@ -12,14 +12,14 @@
    the focus back on close. */
 TEST(lh_ui_dialog, centers_its_window_scopes_focus_and_restores_previous_focus)
 {
-    lh_ui_rect_t scene_bounds;
-    lh_ui_rect_set(&scene_bounds, 0, 0, 100, 80);
-    lh_ui_rect_t button_bounds;
-    lh_ui_rect_set(&button_bounds, 0, 0, 32, 8);
-    lh_ui_rect_t window_bounds;
-    lh_ui_rect_set(&window_bounds, 0, 0, 60, 40);
-    lh_ui_rect_t grip_bounds;
-    lh_ui_rect_set(&grip_bounds, 52, 32, 8, 8);
+    lh_math_rect_t scene_bounds;
+    lh_math_rect_init(&scene_bounds, 0, 0, 100, 80);
+    lh_math_rect_t button_bounds;
+    lh_math_rect_init(&button_bounds, 0, 0, 32, 8);
+    lh_math_rect_t window_bounds;
+    lh_math_rect_init(&window_bounds, 0, 0, 60, 40);
+    lh_math_rect_t grip_bounds;
+    lh_math_rect_init(&grip_bounds, 52, 32, 8, 8);
     lh_ui_object_t root;
     lh_ui_object_init(&root, &scene_bounds);
     lh_ui_button_t background_button;
@@ -54,8 +54,8 @@ TEST(lh_ui_dialog, centers_its_window_scopes_focus_and_restores_previous_focus)
     EXPECT_EQ(lh_ui_scene_get_focused(&scene), lh_ui_button_get_object_mut(&accept_button));
     EXPECT_FALSE(
         lh_ui_scene_try_set_focus(&scene, lh_ui_button_get_object_mut(&background_button)));
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&window)), 20);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&window)), 20);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&window)), 20);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&window)), 20);
     EXPECT_TRUE(lh_ui_scene_try_pointer_event(&scene, 0, LH_UI_POINTER_DOWN, 2, 2));
     EXPECT_TRUE(lh_ui_scene_try_pointer_event(&scene, 0, LH_UI_POINTER_UP, 2, 2));
 
@@ -64,10 +64,10 @@ TEST(lh_ui_dialog, centers_its_window_scopes_focus_and_restores_previous_focus)
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 3, LH_UI_POINTER_DOWN, 79, 59));
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 3, LH_UI_POINTER_MOVE, 89, 69));
     lh_ui_scene_layout(&scene);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&window)), 70);
-    EXPECT_EQ(lh_ui_rect_get_height(lh_ui_object_get_bounds(&window)), 50);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&window)), 15);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&window)), 15);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&window)), 70);
+    EXPECT_EQ(lh_math_rect_get_height(lh_ui_object_get_bounds(&window)), 50);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&window)), 15);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&window)), 15);
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 3, LH_UI_POINTER_UP, 89, 69));
 
     ASSERT_TRUE(lh_ui_dialog_try_close(&dialog, &scene));
@@ -79,8 +79,8 @@ TEST(lh_ui_dialog, centers_its_window_scopes_focus_and_restores_previous_focus)
 /* The backdrop is the style's background, as every box's. */
 TEST(lh_ui_dialog, the_backdrop_is_the_background_of_its_style)
 {
-    lh_ui_rect_t bounds;
-    lh_ui_rect_set(&bounds, 0, 0, 100, 80);
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 0, 0, 100, 80);
     lh_ui_dialog_t dialog;
     lh_ui_dialog_init(&dialog, &bounds);
     const lh_ui_object_class_t *klass =
@@ -93,16 +93,16 @@ TEST(lh_ui_dialog, the_backdrop_is_the_background_of_its_style)
 
 TEST(lh_ui_dialog, nested_dialogs_must_close_from_the_top_and_restore_parent_focus)
 {
-    lh_ui_rect_t scene_bounds;
-    lh_ui_rect_set(&scene_bounds, 0, 0, 100, 80);
-    lh_ui_rect_t nested_bounds;
-    lh_ui_rect_set(&nested_bounds, 0, 0, 80, 60);
-    lh_ui_rect_t button_bounds;
-    lh_ui_rect_set(&button_bounds, 0, 0, 24, 8);
-    lh_ui_rect_t parent_window_bounds;
-    lh_ui_rect_set(&parent_window_bounds, 0, 0, 80, 60);
-    lh_ui_rect_t nested_window_bounds;
-    lh_ui_rect_set(&nested_window_bounds, 0, 0, 48, 32);
+    lh_math_rect_t scene_bounds;
+    lh_math_rect_init(&scene_bounds, 0, 0, 100, 80);
+    lh_math_rect_t nested_bounds;
+    lh_math_rect_init(&nested_bounds, 0, 0, 80, 60);
+    lh_math_rect_t button_bounds;
+    lh_math_rect_init(&button_bounds, 0, 0, 24, 8);
+    lh_math_rect_t parent_window_bounds;
+    lh_math_rect_init(&parent_window_bounds, 0, 0, 80, 60);
+    lh_math_rect_t nested_window_bounds;
+    lh_math_rect_init(&nested_window_bounds, 0, 0, 48, 32);
     lh_ui_object_t root;
     lh_ui_object_init(&root, &scene_bounds);
     lh_ui_dialog_t parent;
@@ -151,12 +151,12 @@ TEST(lh_ui_dialog, nested_dialogs_must_close_from_the_top_and_restore_parent_foc
 
 TEST(lh_ui_dialog, closing_falls_back_when_saved_focus_scope_was_hidden)
 {
-    lh_ui_rect_t scene_bounds;
-    lh_ui_rect_set(&scene_bounds, 0, 0, 100, 80);
-    lh_ui_rect_t child_bounds;
-    lh_ui_rect_set(&child_bounds, 0, 0, 32, 8);
-    lh_ui_rect_t window_bounds;
-    lh_ui_rect_set(&window_bounds, 0, 0, 60, 40);
+    lh_math_rect_t scene_bounds;
+    lh_math_rect_init(&scene_bounds, 0, 0, 100, 80);
+    lh_math_rect_t child_bounds;
+    lh_math_rect_init(&child_bounds, 0, 0, 32, 8);
+    lh_math_rect_t window_bounds;
+    lh_math_rect_init(&window_bounds, 0, 0, 60, 40);
     lh_ui_object_t root;
     lh_ui_object_init(&root, &scene_bounds);
     lh_ui_object_t background_scope;
@@ -190,12 +190,12 @@ TEST(lh_ui_dialog, closing_falls_back_when_saved_focus_scope_was_hidden)
 
 TEST(lh_ui_dialog, scene_cancel_closes_dialog_and_restores_focus)
 {
-    lh_ui_rect_t bounds;
-    lh_ui_rect_set(&bounds, 0, 0, 100, 80);
-    lh_ui_rect_t button_bounds;
-    lh_ui_rect_set(&button_bounds, 0, 0, 32, 8);
-    lh_ui_rect_t window_bounds;
-    lh_ui_rect_set(&window_bounds, 0, 0, 60, 40);
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 0, 0, 100, 80);
+    lh_math_rect_t button_bounds;
+    lh_math_rect_init(&button_bounds, 0, 0, 32, 8);
+    lh_math_rect_t window_bounds;
+    lh_math_rect_init(&window_bounds, 0, 0, 60, 40);
     lh_ui_object_t root;
     lh_ui_object_init(&root, &bounds);
     lh_ui_button_t background_button;

@@ -27,18 +27,18 @@ checkbox_changed(void *context, lh_ui_checkbox_t *, lh_bool_t checked)
 struct paint_trace
 {
     std::vector<std::string> texts;
-    std::vector<lh_ui_rect_t> bounds;
+    std::vector<lh_math_rect_t> bounds;
     int fills = 0;
 };
 
 void
-checkbox_fill(void *context, const lh_ui_rect_t *, lh_u32_t)
+checkbox_fill(void *context, const lh_math_rect_t *, lh_u32_t)
 {
     ++static_cast<paint_trace *>(context)->fills;
 }
 
 void
-checkbox_text(void *context, const lh_ui_rect_t *bounds, const char *text, lh_u16_t length,
+checkbox_text(void *context, const lh_math_rect_t *bounds, const char *text, lh_u16_t length,
               lh_u16_t, lh_u32_t, lh_u8_t)
 {
     auto *trace = static_cast<paint_trace *>(context);
@@ -57,15 +57,15 @@ checkbox_measure(void *, const char *, lh_u16_t length, lh_u16_t, lh_u16_t *widt
 
 TEST(lh_ui_checkbox, semantic_accept_toggles_and_notifies_after_value_change)
 {
-    lh_ui_rect_t root_bounds, checkbox_bounds;
+    lh_math_rect_t root_bounds, checkbox_bounds;
     lh_ui_object_t root;
     lh_ui_checkbox_t checkbox;
     lh_ui_scene_t scene;
     lh_ui_input_t input{};
     change_state state{};
 
-    lh_ui_rect_set(&root_bounds, 0, 0, 80, 32);
-    lh_ui_rect_set(&checkbox_bounds, 0, 0, 64, 16);
+    lh_math_rect_init(&root_bounds, 0, 0, 80, 32);
+    lh_math_rect_init(&checkbox_bounds, 0, 0, 64, 16);
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_checkbox_init(&checkbox, &checkbox_bounds, "SOUND", 5, nullptr);
     lh_ui_checkbox_bind_changed(&checkbox, checkbox_changed, &state);
@@ -92,14 +92,14 @@ TEST(lh_ui_checkbox, semantic_accept_toggles_and_notifies_after_value_change)
 
 TEST(lh_ui_checkbox, pointer_tap_toggles_but_disabled_control_does_not)
 {
-    lh_ui_rect_t root_bounds, checkbox_bounds;
+    lh_math_rect_t root_bounds, checkbox_bounds;
     lh_ui_object_t root;
     lh_ui_checkbox_t checkbox;
     lh_ui_scene_t scene;
     change_state state{};
 
-    lh_ui_rect_set(&root_bounds, 0, 0, 80, 32);
-    lh_ui_rect_set(&checkbox_bounds, 8, 8, 64, 16);
+    lh_math_rect_init(&root_bounds, 0, 0, 80, 32);
+    lh_math_rect_init(&checkbox_bounds, 8, 8, 64, 16);
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_checkbox_init(&checkbox, &checkbox_bounds, "SOUND", 5, nullptr);
     lh_ui_checkbox_bind_changed(&checkbox, checkbox_changed, &state);
@@ -125,13 +125,13 @@ TEST(lh_ui_checkbox, paints_ascii_state_marker_and_aligned_label)
     lh_ui_painter_t painter;
     lh_ui_style_t style;
     lh_ui_checkbox_t checkbox;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     paint_trace trace;
 
     lh_ui_style_init(&style);
     lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFu, 0);
     lh_ui_style_set_text(&style, 0, LH_UI_TEXT_ALIGN_CENTER);
-    lh_ui_rect_set(&bounds, 0, 0, 128, 16);
+    lh_math_rect_init(&bounds, 0, 0, 128, 16);
     lh_ui_checkbox_init(&checkbox, &bounds, "WARM", 4, &style);
     lh_ui_painter_init(&painter, &ops, &trace);
 
@@ -140,8 +140,8 @@ TEST(lh_ui_checkbox, paints_ascii_state_marker_and_aligned_label)
     ASSERT_EQ(trace.texts.size(), 2u);
     EXPECT_EQ(trace.texts[0], "[ ] ");
     EXPECT_EQ(trace.texts[1], "WARM");
-    EXPECT_EQ(lh_ui_rect_get_x(&trace.bounds[0]), 32);
-    EXPECT_EQ(lh_ui_rect_get_x(&trace.bounds[1]), 64);
+    EXPECT_EQ(lh_math_rect_get_x(&trace.bounds[0]), 32);
+    EXPECT_EQ(lh_math_rect_get_x(&trace.bounds[1]), 64);
     EXPECT_EQ(trace.fills, 0);
 
     trace.texts.clear();
@@ -161,7 +161,7 @@ TEST(lh_ui_checkbox, paints_the_border_its_style_sets)
     lh_ui_painter_soft_t soft{};
     lh_ui_painter_t painter{};
     lh_ui_style_t style;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_checkbox_t widget;
 
     lh_ui_painter_soft_init(&soft, pixels.data(), 10U, 8U, 10U);
@@ -169,7 +169,7 @@ TEST(lh_ui_checkbox, paints_the_border_its_style_sets)
     lh_ui_style_init(&style);
     lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFU, 0x102030FFU);
     lh_ui_style_set_border(&style, 1U, 0xA0B0C0FFU);
-    lh_ui_rect_set(&bounds, 0, 0, 10U, 8U);
+    lh_math_rect_init(&bounds, 0, 0, 10U, 8U);
     lh_ui_checkbox_init(&widget, &bounds, "", 0U, &style);
     lh_ui_checkbox_paint(lh_ui_checkbox_get_object_mut(&widget), &painter, &bounds, lh_bool_false);
     EXPECT_EQ(pixels[0], 0xFFA0B0C0U);

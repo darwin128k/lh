@@ -77,11 +77,11 @@ lh_ui_button_set_context(lh_ui_button_t *self, void *context)
 
 void
 lh_ui_button_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                   const lh_ui_rect_t *bounds, lh_bool_t focused)
+                   const lh_math_rect_t *bounds, lh_bool_t focused)
 {
     const lh_ui_button_t *self = (const lh_ui_button_t *)object;
     const lh_ui_style_t *style = lh_ui_object_get_style(object);
-    lh_ui_rect_t content;
+    lh_math_rect_t content;
     lh_u32_t foreground;
 
     if (!lh_ui_box_try_paint_object(painter, object, bounds, focused, &content))
@@ -125,7 +125,7 @@ lh_ui_button_set_activate(lh_ui_button_t *self, lh_ui_button_activate_cb callbac
 }
 
 void
-lh_ui_button_init(lh_ui_button_t *self, const lh_ui_rect_t *bounds, const char *text,
+lh_ui_button_init(lh_ui_button_t *self, const lh_math_rect_t *bounds, const char *text,
                   lh_u16_t length, const lh_ui_style_t *style)
 {
     lh_ui_object_init(lh_ui_button_get_object_mut(self), bounds);

@@ -186,7 +186,7 @@ lh_ui_scroll_view_is_dragging(const lh_ui_scroll_view_t *self, lh_u8_t pointer_i
  * @param gap    Space between the children, in pixels.
  */
 void
-lh_ui_scroll_view_init(lh_ui_scroll_view_t *self, const lh_ui_rect_t *bounds, lh_u16_t gap);
+lh_ui_scroll_view_init(lh_ui_scroll_view_t *self, const lh_math_rect_t *bounds, lh_u16_t gap);
 
 /**
  * @brief Shift the children of @p self by the scroll offset along its axis, so they

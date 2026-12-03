@@ -11,7 +11,7 @@
 #ifndef LH_UI_SCENE_PAINT_CLIP_H
 #define LH_UI_SCENE_PAINT_CLIP_H
 
-#include <lh/ui/rect.h>
+#include <lh/core/math/rect.h>
 #include <lh/ui/scene/paint/clip/fields.h>
 
 /**
@@ -30,13 +30,13 @@ typedef struct lh_ui_scene_paint_clip lh_ui_scene_paint_clip_t;
 LH_COMPILER_EXTERN_C_BEGIN
 
 /** @brief The part of the scene the ancestor lets through. @param self Not ::lh_null. */
-const lh_ui_rect_t *
+const lh_math_rect_t *
 lh_ui_scene_paint_clip_get_clip(const lh_ui_scene_paint_clip_t *self);
 
 /** @brief Store @p clip as the part of the scene the ancestor lets through. @param self Not
  * ::lh_null. */
 void
-lh_ui_scene_paint_clip_set_clip(lh_ui_scene_paint_clip_t *self, lh_ui_rect_t clip);
+lh_ui_scene_paint_clip_set_clip(lh_ui_scene_paint_clip_t *self, lh_math_rect_t clip);
 
 /** @brief The absolute column of the ancestor's origin. @param self Not ::lh_null. */
 lh_s16_t

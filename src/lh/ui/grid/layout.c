@@ -175,7 +175,7 @@ static const lh_ui_object_class_t lh_ui_grid_layout_class = {lh_ui_box_paint_obj
                                                              lh_null};
 
 void
-lh_ui_grid_layout_init(lh_ui_grid_layout_t *self, const lh_ui_rect_t *bounds, lh_u8_t columns)
+lh_ui_grid_layout_init(lh_ui_grid_layout_t *self, const lh_math_rect_t *bounds, lh_u8_t columns)
 {
     lh_ui_object_init(lh_ui_grid_layout_get_object_mut(self), bounds);
     lh_ui_object_set_class(lh_ui_grid_layout_get_object_mut(self), &lh_ui_grid_layout_class);
@@ -314,7 +314,7 @@ lh_ui_grid_layout_arrange(lh_ui_object_t *object)
 {
     lh_ui_grid_layout_t *self = (lh_ui_grid_layout_t *)object;
     const lh_ui_object_t *child;
-    const lh_ui_rect_t *parent_bounds = lh_ui_object_get_bounds(object);
+    const lh_math_rect_t *parent_bounds = lh_ui_object_get_bounds(object);
     lh_u32_t child_count = 0, row_height = 0, default_row_height;
     lh_u8_t columns = lh_ui_grid_layout_get_column_count(self) == 0
                           ? 1
@@ -351,7 +351,7 @@ lh_ui_grid_layout_arrange(lh_ui_object_t *object)
         return;
     }
 
-    lh_u32_t content_width = lh_ui_rect_get_width(parent_bounds);
+    lh_u32_t content_width = lh_math_rect_get_width(parent_bounds);
     content_width = content_width > (lh_u32_t)inset_left + inset_right
                         ? content_width - inset_left - inset_right
                         : 0;
@@ -392,7 +392,7 @@ lh_ui_grid_layout_arrange(lh_ui_object_t *object)
     lh_u32_t cell_x = inset_left;
     lh_u32_t cell_y = inset_top;
 
-    lh_ui_rect_t output;
+    lh_math_rect_t output;
     lh_u32_t span;
     lh_u32_t cell_width;
     lh_u32_t width;
@@ -489,7 +489,7 @@ lh_ui_grid_layout_arrange(lh_ui_object_t *object)
         y = cell_y + vertical_inset;
         x = lh_math_min(x, lh_cast_static(lh_u32_t, LH_S16_T_MAX));
         y = lh_math_min(y, lh_cast_static(lh_u32_t, LH_S16_T_MAX));
-        lh_ui_rect_set(&output, (lh_s16_t)x, (lh_s16_t)y, (lh_u16_t)width, (lh_u16_t)height);
+        lh_math_rect_init(&output, (lh_s16_t)x, (lh_s16_t)y, (lh_u16_t)width, (lh_u16_t)height);
         lh_ui_object_set_layout_bounds((lh_ui_object_t *)child, &output);
 
         column += span;

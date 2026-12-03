@@ -95,18 +95,18 @@ void
 lh_ui_drag_handle_move_target(lh_ui_drag_handle_t *self, lh_s32_t dx, lh_s32_t dy)
 {
     lh_ui_object_t *target = lh_ui_drag_handle_get_target_mut(self);
-    const lh_ui_rect_t *current = lh_ui_object_get_bounds(target);
-    const lh_s32_t x = lh_math_clamp(lh_ui_rect_get_x(current) + dx, LH_S16_T_MIN, LH_S16_T_MAX);
-    const lh_s32_t y = lh_math_clamp(lh_ui_rect_get_y(current) + dy, LH_S16_T_MIN, LH_S16_T_MAX);
-    lh_ui_rect_t moved;
+    const lh_math_rect_t *current = lh_ui_object_get_bounds(target);
+    const lh_s32_t x = lh_math_clamp(lh_math_rect_get_x(current) + dx, LH_S16_T_MIN, LH_S16_T_MAX);
+    const lh_s32_t y = lh_math_clamp(lh_math_rect_get_y(current) + dy, LH_S16_T_MIN, LH_S16_T_MAX);
+    lh_math_rect_t moved;
 
-    lh_ui_rect_set(&moved, lh_cast_static(lh_s16_t, x), lh_cast_static(lh_s16_t, y),
-                   lh_ui_rect_get_width(current), lh_ui_rect_get_height(current));
+    lh_math_rect_init(&moved, lh_cast_static(lh_s16_t, x), lh_cast_static(lh_s16_t, y),
+                   lh_math_rect_get_width(current), lh_math_rect_get_height(current));
     lh_ui_object_set_layout_bounds(target, &moved);
 }
 
 void
-lh_ui_drag_handle_init(lh_ui_drag_handle_t *self, const lh_ui_rect_t *bounds,
+lh_ui_drag_handle_init(lh_ui_drag_handle_t *self, const lh_math_rect_t *bounds,
                        lh_ui_object_t *target)
 {
     lh_ui_object_init(lh_ui_drag_handle_get_object_mut(self), bounds);

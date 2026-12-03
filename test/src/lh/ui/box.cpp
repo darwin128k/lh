@@ -35,30 +35,30 @@ struct canvas
     }
 };
 
-lh_ui_rect_t
+lh_math_rect_t
 rect(int x, int y, int w, int h)
 {
-    lh_ui_rect_t out;
-    lh_ui_rect_set(&out, static_cast<lh_s16_t>(x), static_cast<lh_s16_t>(y),
-                   static_cast<lh_u16_t>(w), static_cast<lh_u16_t>(h));
+    lh_math_rect_t out;
+    lh_math_rect_init(&out, static_cast<lh_s16_t>(x), static_cast<lh_s16_t>(y),
+                      static_cast<lh_u16_t>(w), static_cast<lh_u16_t>(h));
     return out;
 }
 
 void
-expect_rect(const lh_ui_rect_t &r, int x, int y, int w, int h)
+expect_rect(const lh_math_rect_t &r, int x, int y, int w, int h)
 {
-    EXPECT_EQ(lh_ui_rect_get_x(&r), x);
-    EXPECT_EQ(lh_ui_rect_get_y(&r), y);
-    EXPECT_EQ(lh_ui_rect_get_width(&r), w);
-    EXPECT_EQ(lh_ui_rect_get_height(&r), h);
+    EXPECT_EQ(lh_math_rect_get_x(&r), x);
+    EXPECT_EQ(lh_math_rect_get_y(&r), y);
+    EXPECT_EQ(lh_math_rect_get_width(&r), w);
+    EXPECT_EQ(lh_math_rect_get_height(&r), h);
 }
 
 } // namespace
 
 TEST(lh_ui_box, the_inner_rectangle_is_the_box_less_its_border)
 {
-    const lh_ui_rect_t box = rect(10, 20, 30, 8);
-    lh_ui_rect_t inner;
+    const lh_math_rect_t box = rect(10, 20, 30, 8);
+    lh_math_rect_t inner;
 
     lh_ui_box_get_inner(&box, 0U, &inner);
     expect_rect(inner, 10, 20, 30, 8);
@@ -99,12 +99,12 @@ TEST(lh_ui_box, the_insets_are_the_visible_border_and_the_padding)
 
 TEST(lh_ui_box, the_content_is_the_box_less_the_border_and_the_padding)
 {
-    const lh_ui_rect_t box = rect(10, 20, 30, 8);
+    const lh_math_rect_t box = rect(10, 20, 30, 8);
 
     lh_ui_style_t style;
     lh_ui_style_init(&style);
     lh_ui_style_set_padding(&style, 1U, 2U, 3U, 4U);
-    lh_ui_rect_t content;
+    lh_math_rect_t content;
     lh_ui_box_get_content(&box, &style, &content);
     expect_rect(content, 14, 21, 24, 4);
     /* Padding wider than the box leaves it empty. */
@@ -120,12 +120,12 @@ TEST(lh_ui_box, the_content_is_the_box_less_the_border_and_the_padding)
     lh_ui_box_get_content(&box, &style, &content);
     expect_rect(content, 14, 21, 24, 4);
     lh_ui_style_set_border(&style, 0U, 0U);
-    /* A corner past the 16-bit range stops at its end. */
-    const lh_ui_rect_t far = rect(32760, 32760, 100, 100);
+    /* Coordinates are the core's scalar: a corner past 16 bits is where it is. */
+    const lh_math_rect_t far = rect(32760, 32760, 100, 100);
 
     lh_ui_style_set_padding(&style, 10U, 0U, 0U, 10U);
     lh_ui_box_get_content(&far, &style, &content);
-    expect_rect(content, 32767, 32767, 90, 90);
+    expect_rect(content, 32770, 32770, 90, 90);
 }
 
 /* A translucent border is laid once on every pixel of it -- the four edges do not
@@ -133,7 +133,7 @@ TEST(lh_ui_box, the_content_is_the_box_less_the_border_and_the_padding)
 TEST(lh_ui_box, the_border_lays_each_of_its_pixels_once)
 {
     canvas c(12U, 10U);
-    const lh_ui_rect_t box = rect(1, 1, 10, 8);
+    const lh_math_rect_t box = rect(1, 1, 10, 8);
 
     lh_ui_box_paint_border(&c.painter, &box, 2U, 0xFFFFFF80U);
     const lh_u32_t once = c.at(1, 1);
@@ -154,7 +154,7 @@ TEST(lh_ui_box, the_border_lays_each_of_its_pixels_once)
 TEST(lh_ui_box, a_border_of_no_width_paints_nothing)
 {
     canvas c(4U, 4U);
-    const lh_ui_rect_t box = rect(0, 0, 4, 4);
+    const lh_math_rect_t box = rect(0, 0, 4, 4);
 
     lh_ui_box_paint_border(&c.painter, &box, 0U, 0xFFFFFFFFU);
     for (const lh_u32_t pixel : c.pixels)
@@ -168,7 +168,7 @@ TEST(lh_ui_box, a_border_of_no_width_paints_nothing)
    nothing. */
 TEST(lh_ui_box, the_background_fills_the_box_or_the_inside_of_its_border)
 {
-    const lh_ui_rect_t box = rect(0, 0, 6, 6);
+    const lh_math_rect_t box = rect(0, 0, 6, 6);
 
     lh_ui_style_t style;
     lh_ui_style_init(&style);
@@ -214,7 +214,7 @@ TEST(lh_ui_box, the_background_fills_the_box_or_the_inside_of_its_border)
 
 TEST(lh_ui_box, the_shadow_is_painted_only_when_asked)
 {
-    const lh_ui_rect_t box = rect(0, 0, 4, 4);
+    const lh_math_rect_t box = rect(0, 0, 4, 4);
 
     lh_ui_style_t style;
     lh_ui_style_init(&style);
@@ -233,8 +233,8 @@ TEST(lh_ui_box, the_shadow_is_painted_only_when_asked)
    back. An object with no style paints nothing and leaves the rectangle alone. */
 TEST(lh_ui_box, an_object_paints_its_box_from_its_own_style_and_state)
 {
-    const lh_ui_rect_t box = rect(0, 0, 6, 6);
-    lh_ui_rect_t content = rect(9, 9, 9, 9);
+    const lh_math_rect_t box = rect(0, 0, 6, 6);
+    lh_math_rect_t content = rect(9, 9, 9, 9);
 
     lh_ui_object_t object;
     lh_ui_object_init(&object, &box);
@@ -267,7 +267,7 @@ TEST(lh_ui_box, an_object_paints_its_box_from_its_own_style_and_state)
 /* A container's insets: its style's border and padding, nothing without a style. */
 TEST(lh_ui_box, an_object_insets_its_content_by_its_style_or_not_at_all)
 {
-    const lh_ui_rect_t bounds = rect(0, 0, 10, 10);
+    const lh_math_rect_t bounds = rect(0, 0, 10, 10);
     lh_u16_t top = 9U;
     lh_u16_t right = 9U;
     lh_u16_t bottom = 9U;
@@ -292,7 +292,7 @@ TEST(lh_ui_box, an_object_insets_its_content_by_its_style_or_not_at_all)
 /* The paint slot of a container: its box from its style, nothing without one. */
 TEST(lh_ui_box, the_paint_slot_paints_the_box_alone)
 {
-    const lh_ui_rect_t bounds = rect(0, 0, 4, 4);
+    const lh_math_rect_t bounds = rect(0, 0, 4, 4);
     canvas c(4U, 4U);
 
     lh_ui_object_t object;
@@ -311,8 +311,8 @@ TEST(lh_ui_box, the_paint_slot_paints_the_box_alone)
    padding, in its own coordinates; a collapsed child is left alone. */
 TEST(lh_ui_box, filling_lays_every_child_over_the_content)
 {
-    const lh_ui_rect_t bounds = rect(30, 40, 20, 10);
-    const lh_ui_rect_t small = rect(0, 0, 1, 1);
+    const lh_math_rect_t bounds = rect(30, 40, 20, 10);
+    const lh_math_rect_t small = rect(0, 0, 1, 1);
     lh_ui_object_t parent;
     lh_ui_object_init(&parent, &bounds);
     lh_ui_object_t first;
@@ -340,9 +340,9 @@ TEST(lh_ui_box, filling_lays_every_child_over_the_content)
    than the content starts at the content's edge. */
 TEST(lh_ui_box, centring_keeps_each_child_size_in_the_middle_of_the_content)
 {
-    const lh_ui_rect_t bounds = rect(30, 40, 100, 60);
-    const lh_ui_rect_t small_bounds = rect(7, 7, 40, 20);
-    const lh_ui_rect_t wide_bounds = rect(0, 0, 200, 10);
+    const lh_math_rect_t bounds = rect(30, 40, 100, 60);
+    const lh_math_rect_t small_bounds = rect(7, 7, 40, 20);
+    const lh_math_rect_t wide_bounds = rect(0, 0, 200, 10);
     lh_ui_object_t parent;
     lh_ui_object_init(&parent, &bounds);
     lh_ui_object_t small;

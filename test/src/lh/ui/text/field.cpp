@@ -6,10 +6,10 @@
 TEST(lh_ui_text_field, exposes_accessors_for_its_borrowed_buffer_state)
 {
     lh_ui_text_field_t field;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     char initial_buffer[8];
     char replacement_buffer[6] = "hello";
-    lh_ui_rect_set(&bounds, 0, 0, 80, 16);
+    lh_math_rect_init(&bounds, 0, 0, 80, 16);
     ASSERT_TRUE(lh_ui_text_field_try_init(&field, &bounds, initial_buffer, sizeof(initial_buffer),
                                           nullptr));
 
@@ -39,12 +39,12 @@ struct lh_ui_text_field_paint_probe
 };
 
 static void
-lh_test_ui_text_field_fill(void *, const lh_ui_rect_t *, lh_u32_t)
+lh_test_ui_text_field_fill(void *, const lh_math_rect_t *, lh_u32_t)
 {
 }
 
 static void
-lh_test_ui_text_field_draw(void *context, const lh_ui_rect_t *bounds, const char *text,
+lh_test_ui_text_field_draw(void *context, const lh_math_rect_t *bounds, const char *text,
                            lh_u16_t length, lh_u16_t, lh_u32_t, lh_u8_t)
 {
     auto *probe = static_cast<lh_ui_text_field_paint_probe *>(context);
@@ -53,7 +53,7 @@ lh_test_ui_text_field_draw(void *context, const lh_ui_rect_t *bounds, const char
         return;
     }
     lh_u8_t index = probe->draws++;
-    probe->x[index] = lh_ui_rect_get_x(bounds);
+    probe->x[index] = lh_math_rect_get_x(bounds);
     probe->length[index] = length;
     for (lh_u16_t i = 0; i < length && i < sizeof(probe->text[index]) - 1; ++i)
     {
@@ -81,9 +81,9 @@ lh_test_ui_text_field_measure(void *, const char *text, lh_u16_t length, lh_u16_
 TEST(lh_ui_text_field, edits_utf8_at_scalar_boundaries_without_allocating)
 {
     lh_ui_text_field_t field;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     char buffer[8];
-    lh_ui_rect_set(&bounds, 0, 0, 80, 16);
+    lh_math_rect_init(&bounds, 0, 0, 80, 16);
     ASSERT_TRUE(lh_ui_text_field_try_init(&field, &bounds, buffer, sizeof(buffer), nullptr));
 
     ASSERT_TRUE(lh_ui_text_field_try_insert(&field, 'A'));
@@ -133,9 +133,9 @@ TEST(lh_ui_text_field, edits_utf8_at_scalar_boundaries_without_allocating)
 TEST(lh_ui_text_field, rejects_invalid_utf8_and_non_boundary_cursor_positions)
 {
     lh_ui_text_field_t field;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     char buffer[12];
-    lh_ui_rect_set(&bounds, 0, 0, 80, 16);
+    lh_math_rect_init(&bounds, 0, 0, 80, 16);
     ASSERT_TRUE(lh_ui_text_field_try_init(&field, &bounds, buffer, sizeof(buffer), nullptr));
     ASSERT_TRUE(lh_ui_text_field_try_set_text(&field, "ok", 2));
 
@@ -157,11 +157,11 @@ TEST(lh_ui_text_field, consumes_horizontal_navigation_before_scene_focus_travers
 {
     lh_ui_text_field_t field;
     lh_ui_object_t root, sibling;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_scene_t scene;
     lh_ui_input_t input;
     char buffer[8];
-    lh_ui_rect_set(&bounds, 0, 0, 80, 16);
+    lh_math_rect_init(&bounds, 0, 0, 80, 16);
     lh_ui_object_init(&root, &bounds);
     ASSERT_TRUE(lh_ui_text_field_try_init(&field, &bounds, buffer, sizeof(buffer), nullptr));
     lh_ui_object_init(&sibling, &bounds);
@@ -185,10 +185,10 @@ TEST(lh_ui_text_field, consumes_horizontal_navigation_before_scene_focus_travers
 TEST(lh_ui_text_field, receives_text_and_edit_actions_through_the_focused_scene)
 {
     lh_ui_text_field_t field;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_scene_t scene;
     char buffer[8];
-    lh_ui_rect_set(&bounds, 0, 0, 80, 16);
+    lh_math_rect_init(&bounds, 0, 0, 80, 16);
     ASSERT_TRUE(lh_ui_text_field_try_init(&field, &bounds, buffer, sizeof(buffer), nullptr));
     lh_ui_scene_init(&scene, lh_ui_text_field_get_object_mut(&field));
     ASSERT_TRUE(lh_ui_scene_try_set_focus(&scene, lh_ui_text_field_get_object_mut(&field)));
@@ -206,13 +206,13 @@ TEST(lh_ui_text_field, receives_text_and_edit_actions_through_the_focused_scene)
 TEST(lh_ui_text_field, scrolls_the_visible_utf8_suffix_to_keep_the_caret_in_bounds)
 {
     lh_ui_text_field_t field;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_style_t style;
     lh_ui_painter_t painter;
     lh_ui_painter_ops_t ops{};
     lh_ui_text_field_paint_probe probe{};
     char buffer[16];
-    lh_ui_rect_set(&bounds, 10, 10, 32, 8);
+    lh_math_rect_init(&bounds, 10, 10, 32, 8);
     lh_ui_style_init(&style);
     lh_ui_style_set_text(&style, 0, LH_UI_TEXT_ALIGN_LEFT);
     lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFu, 0x000000FFu);

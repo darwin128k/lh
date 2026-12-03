@@ -65,7 +65,7 @@ lh_ui_text_block_get_object_const(const lh_ui_text_block_t *self);
 
 /** @brief Initialize a detached, word-wrapped text block. */
 void
-lh_ui_text_block_init(lh_ui_text_block_t *self, const lh_ui_rect_t *bounds, const char *utf8,
+lh_ui_text_block_init(lh_ui_text_block_t *self, const lh_math_rect_t *bounds, const char *utf8,
                       lh_u16_t length, const lh_ui_style_t *style);
 
 /** @brief Replace borrowed UTF-8 text and invalidate the object's bounds. */
@@ -100,7 +100,7 @@ lh_ui_text_block_measure_lines(const lh_ui_text_block_t *self, lh_ui_painter_t *
  */
 void
 lh_ui_text_block_paint_lines(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                             const lh_ui_rect_t *bounds, lh_ui_style_state_t state, lh_u16_t font);
+                             const lh_math_rect_t *bounds, lh_ui_style_state_t state, lh_u16_t font);
 
 /** @brief Measure wrapped text against the current object width and set preferred size. */
 lh_bool_t
@@ -109,7 +109,7 @@ lh_ui_text_block_measure(lh_ui_text_block_t *self, lh_ui_painter_t *painter);
 /** @brief Paint style background and text lines through the generic painter. */
 void
 lh_ui_text_block_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                       const lh_ui_rect_t *bounds, lh_bool_t focused);
+                       const lh_math_rect_t *bounds, lh_bool_t focused);
 
 LH_COMPILER_EXTERN_C_END
 

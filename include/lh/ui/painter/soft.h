@@ -46,7 +46,7 @@
 struct lh_ui_painter_soft
 {
     /** Members: ::lh_ui_painter_soft_fields. */
-    lh_ui_painter_soft_fields(lh_u32_t *, lh_u16_t, lh_ui_rect_t, lh_u8_t, const lh_font_t *const *,
+    lh_ui_painter_soft_fields(lh_u32_t *, lh_u16_t, lh_math_rect_t, lh_u8_t, const lh_font_t *const *,
                               const lh_ui_image_t *, lh_u16_t);
 };
 
@@ -103,7 +103,7 @@ lh_ui_painter_soft_set_stride(lh_ui_painter_soft_t *self, lh_u16_t stride);
 /**
  * @brief Where drawing may land now, inside the target. @param self Not checked.
  */
-const lh_ui_rect_t *
+const lh_math_rect_t *
 lh_ui_painter_soft_get_clip(const lh_ui_painter_soft_t *self);
 
 /**
@@ -111,7 +111,7 @@ lh_ui_painter_soft_get_clip(const lh_ui_painter_soft_t *self);
  *        ::lh_ui_painter_soft_on_set_clip). @param self Not checked. @param clip Copied.
  */
 lh_void
-lh_ui_painter_soft_set_clip(lh_ui_painter_soft_t *self, const lh_ui_rect_t *clip);
+lh_ui_painter_soft_set_clip(lh_ui_painter_soft_t *self, const lh_math_rect_t *clip);
 
 /** @brief The opacity, 0..255, everything drawn now is multiplied by. @param self Not checked. */
 lh_u8_t
@@ -206,7 +206,7 @@ lh_ui_painter_soft_set_images(lh_ui_painter_soft_t *self, const lh_ui_image_t *i
  * @param out  Receives it; not checked.
  */
 lh_void
-lh_ui_painter_soft_get_target(const lh_ui_painter_soft_t *self, lh_ui_rect_t *out);
+lh_ui_painter_soft_get_target(const lh_ui_painter_soft_t *self, lh_math_rect_t *out);
 
 /**
  * @brief The font at index @p font, or ::lh_null when the table has none there.
@@ -288,7 +288,7 @@ lh_ui_painter_soft_init(lh_ui_painter_soft_t *self, lh_u32_t *pixels, lh_u16_t w
  * @param alpha Its alpha, 0..255, already scaled by the opacity.
  */
 lh_void
-lh_ui_painter_soft_fill_area(lh_ui_painter_soft_t *self, const lh_ui_rect_t *area, lh_u32_t rgb,
+lh_ui_painter_soft_fill_area(lh_ui_painter_soft_t *self, const lh_math_rect_t *area, lh_u32_t rgb,
                              lh_u32_t alpha);
 
 /**
@@ -307,7 +307,7 @@ lh_ui_painter_soft_fill_area(lh_ui_painter_soft_t *self, const lh_ui_rect_t *are
  */
 lh_void
 lh_ui_painter_soft_draw_mask(lh_ui_painter_soft_t *self, const lh_pixel_mask_t *mask, lh_s32_t x,
-                             lh_s32_t y, const lh_ui_rect_t *area, lh_u32_t rgb, lh_u32_t alpha);
+                             lh_s32_t y, const lh_math_rect_t *area, lh_u32_t rgb, lh_u32_t alpha);
 
 /**
  * @brief Slot `set_clip`: the clip becomes @p clip inside the target — the whole
@@ -317,7 +317,7 @@ lh_ui_painter_soft_draw_mask(lh_ui_painter_soft_t *self, const lh_pixel_mask_t *
  * @param clip    The new clip; copied.
  */
 lh_void
-lh_ui_painter_soft_on_set_clip(lh_void_ptr context, const lh_ui_rect_t *clip);
+lh_ui_painter_soft_on_set_clip(lh_void_ptr context, const lh_math_rect_t *clip);
 
 /**
  * @brief Sample @p count pixels of one source row by the nearest pixel and turn them
@@ -401,7 +401,7 @@ lh_ui_painter_soft_on_get_glyph_metrics(lh_void_ptr context, lh_u16_t font, lh_u
  * @param image   Index in the image table.
  */
 lh_void
-lh_ui_painter_soft_on_draw_image(lh_void_ptr context, const lh_ui_rect_t *bounds, lh_u16_t image);
+lh_ui_painter_soft_on_draw_image(lh_void_ptr context, const lh_math_rect_t *bounds, lh_u16_t image);
 
 /**
  * @brief Draw one line, @p length bytes of @p utf8 in @p font, its pen starting at
@@ -422,7 +422,7 @@ lh_ui_painter_soft_on_draw_image(lh_void_ptr context, const lh_ui_rect_t *bounds
 lh_void
 lh_ui_painter_soft_draw_run(lh_ui_painter_soft_t *self, const lh_font_t *font, const char *utf8,
                             lh_u16_t length, lh_s32_t x, lh_s32_t baseline,
-                            const lh_ui_rect_t *area, lh_u32_t rgb, lh_u32_t alpha);
+                            const lh_math_rect_t *area, lh_u32_t rgb, lh_u32_t alpha);
 
 /**
  * @brief Slot `fill_rect`: lay @p rgba over @p bounds inside the clip.
@@ -432,7 +432,7 @@ lh_ui_painter_soft_draw_run(lh_ui_painter_soft_t *self, const lh_font_t *font, c
  * @param rgba    `0xRRGGBBAA`; its alpha is multiplied by the opacity.
  */
 lh_void
-lh_ui_painter_soft_on_fill_rect(lh_void_ptr context, const lh_ui_rect_t *bounds, lh_u32_t rgba);
+lh_ui_painter_soft_on_fill_rect(lh_void_ptr context, const lh_math_rect_t *bounds, lh_u32_t rgba);
 
 /**
  * @brief Slot `draw_text`: draw @p utf8 in font @p font inside @p bounds and the
@@ -451,7 +451,7 @@ lh_ui_painter_soft_on_fill_rect(lh_void_ptr context, const lh_ui_rect_t *bounds,
  * @param align   ::LH_UI_TEXT_ALIGN_LEFT, `_CENTER` or `_RIGHT`; anything else is left.
  */
 lh_void
-lh_ui_painter_soft_on_draw_text(lh_void_ptr context, const lh_ui_rect_t *bounds, const char *utf8,
+lh_ui_painter_soft_on_draw_text(lh_void_ptr context, const lh_math_rect_t *bounds, const char *utf8,
                                 lh_u16_t length, lh_u16_t font, lh_u32_t rgba, lh_u8_t align);
 
 LH_COMPILER_EXTERN_C_END

@@ -4,14 +4,14 @@
 
 #include <lh/core/util/addr.h>
 
-const lh_ui_rect_t *
+const lh_math_rect_t *
 lh_ui_scene_paint_clip_get_clip(const lh_ui_scene_paint_clip_t *self)
 {
     return lh_addr_of(self->clip);
 }
 
 void
-lh_ui_scene_paint_clip_set_clip(lh_ui_scene_paint_clip_t *self, lh_ui_rect_t clip)
+lh_ui_scene_paint_clip_set_clip(lh_ui_scene_paint_clip_t *self, lh_math_rect_t clip)
 {
     self->clip = clip;
 }

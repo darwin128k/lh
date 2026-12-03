@@ -119,7 +119,7 @@ lh_ui_resize_grip_set_resizing(lh_ui_resize_grip_t *self, lh_bool_t resizing);
  */
 void
 lh_ui_resize_grip_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                        const lh_ui_rect_t *bounds, lh_bool_t focused);
+                        const lh_math_rect_t *bounds, lh_bool_t focused);
 
 /**
  * @brief Set the smallest size a resize gives the target; each is kept at least 1.
@@ -170,7 +170,7 @@ lh_ui_resize_grip_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_ob
  * @param target The object to resize, or ::lh_null for none yet.
  */
 void
-lh_ui_resize_grip_init(lh_ui_resize_grip_t *self, const lh_ui_rect_t *bounds,
+lh_ui_resize_grip_init(lh_ui_resize_grip_t *self, const lh_math_rect_t *bounds,
                        lh_ui_object_t *target);
 
 LH_COMPILER_EXTERN_C_END

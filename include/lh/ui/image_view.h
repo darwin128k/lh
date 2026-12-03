@@ -49,7 +49,7 @@ lh_ui_image_view_try_measure(const lh_ui_image_view_t *self, lh_ui_painter_t *pa
                              lh_u16_t *width, lh_u16_t *height);
 
 void
-lh_ui_image_view_init(lh_ui_image_view_t *self, const lh_ui_rect_t *bounds, lh_u16_t image);
+lh_ui_image_view_init(lh_ui_image_view_t *self, const lh_math_rect_t *bounds, lh_u16_t image);
 
 void
 lh_ui_image_view_change_image(lh_ui_image_view_t *self, lh_u16_t image);
@@ -64,7 +64,7 @@ lh_ui_image_view_change_image(lh_ui_image_view_t *self, lh_u16_t image);
  */
 void
 lh_ui_image_view_paint_stretch(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                               const lh_ui_rect_t *bounds, lh_bool_t focused);
+                               const lh_math_rect_t *bounds, lh_bool_t focused);
 
 /**
  * @brief Class slot `paint` of a containing image view: the image is scaled to fit
@@ -76,7 +76,7 @@ lh_ui_image_view_paint_stretch(const lh_ui_object_t *object, lh_ui_painter_t *pa
  */
 void
 lh_ui_image_view_paint_contain(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                               const lh_ui_rect_t *bounds, lh_bool_t focused);
+                               const lh_math_rect_t *bounds, lh_bool_t focused);
 
 /**
  * @brief Measure the resource and set the preferred size used by layout.
@@ -100,7 +100,7 @@ lh_ui_image_view_measure(lh_ui_image_view_t *self, lh_ui_painter_t *painter);
  */
 void
 lh_ui_image_view_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                       const lh_ui_rect_t *bounds, lh_bool_t focused);
+                       const lh_math_rect_t *bounds, lh_bool_t focused);
 
 LH_COMPILER_EXTERN_C_END
 

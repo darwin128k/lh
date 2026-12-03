@@ -431,19 +431,19 @@ lh_ui_scene_contains(const lh_ui_scene_t *self, const lh_ui_object_t *object)
 
 lh_bool_t
 lh_ui_scene_try_get_absolute_bounds(const lh_ui_scene_t *self, const lh_ui_object_t *object,
-                                    lh_ui_rect_t *bounds)
+                                    lh_math_rect_t *bounds)
 {
     const lh_ui_object_t *current = object;
     const lh_ui_object_t *parent;
-    const lh_ui_rect_t *local;
+    const lh_math_rect_t *local;
     lh_s32_t x = 0;
     lh_s32_t y = 0;
 
     while (current != lh_null)
     {
         local = lh_ui_object_get_bounds(current);
-        x += lh_ui_rect_get_x(local);
-        y += lh_ui_rect_get_y(local);
+        x += lh_math_rect_get_x(local);
+        y += lh_math_rect_get_y(local);
         if (current == lh_ui_scene_get_root(self))
         {
             if (!lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, x) ||
@@ -451,9 +451,9 @@ lh_ui_scene_try_get_absolute_bounds(const lh_ui_scene_t *self, const lh_ui_objec
             {
                 return lh_bool_false;
             }
-            lh_ui_rect_set(bounds, (lh_s16_t)x, (lh_s16_t)y,
-                           lh_ui_rect_get_width(lh_ui_object_get_bounds(object)),
-                           lh_ui_rect_get_height(lh_ui_object_get_bounds(object)));
+            lh_math_rect_init(bounds, (lh_s16_t)x, (lh_s16_t)y,
+                           lh_math_rect_get_width(lh_ui_object_get_bounds(object)),
+                           lh_math_rect_get_height(lh_ui_object_get_bounds(object)));
             return lh_bool_true;
         }
         parent = lh_ui_object_get_parent(current);
@@ -470,31 +470,31 @@ lh_ui_scene_try_get_absolute_bounds(const lh_ui_scene_t *self, const lh_ui_objec
 
 lh_bool_t
 lh_ui_scene_try_get_visual_clip(const lh_ui_scene_t *self, const lh_ui_object_t *object,
-                                const lh_ui_rect_t *viewport, const lh_ui_rect_t *local_visual,
-                                lh_ui_rect_t *bounds, lh_ui_rect_t *clip)
+                                const lh_math_rect_t *viewport, const lh_math_rect_t *local_visual,
+                                lh_math_rect_t *bounds, lh_math_rect_t *clip)
 {
     const lh_ui_object_t *current = object;
     const lh_ui_object_t *parent;
-    const lh_ui_rect_t *local;
-    lh_ui_rect_t ancestor;
+    const lh_math_rect_t *local;
+    lh_math_rect_t ancestor;
     lh_s32_t x = 0, y = 0, relative_x = 0, relative_y = 0;
 
     /* Each ancestor is intersected in the object's local coordinate space. */
     local = lh_ui_object_get_bounds(object);
     if (local_visual == lh_null)
     {
-        lh_ui_rect_set(clip, 0, 0, lh_ui_rect_get_width(local), lh_ui_rect_get_height(local));
+        lh_math_rect_init(clip, 0, 0, lh_math_rect_get_width(local), lh_math_rect_get_height(local));
     }
     else
     {
-        lh_ui_rect_set(clip, lh_ui_rect_get_x(local_visual), lh_ui_rect_get_y(local_visual),
-                       lh_ui_rect_get_width(local_visual), lh_ui_rect_get_height(local_visual));
-        relative_x = lh_ui_rect_get_x(local_visual);
-        relative_y = lh_ui_rect_get_y(local_visual);
+        lh_math_rect_init(clip, lh_math_rect_get_x(local_visual), lh_math_rect_get_y(local_visual),
+                       lh_math_rect_get_width(local_visual), lh_math_rect_get_height(local_visual));
+        relative_x = lh_math_rect_get_x(local_visual);
+        relative_y = lh_math_rect_get_y(local_visual);
     }
-    x = lh_ui_rect_get_x(local);
-    y = lh_ui_rect_get_y(local);
-    if (lh_ui_rect_is_empty(clip))
+    x = lh_math_rect_get_x(local);
+    y = lh_math_rect_get_y(local);
+    if (lh_math_rect_is_empty(clip))
     {
         return lh_bool_false;
     }
@@ -507,8 +507,8 @@ lh_ui_scene_try_get_visual_clip(const lh_ui_scene_t *self, const lh_ui_object_t 
         }
         lh_s16_t offset_x = lh_ui_object_get_children_offset_x(parent);
         lh_s16_t offset_y = lh_ui_object_get_children_offset_y(parent);
-        relative_x -= (lh_s32_t)lh_ui_rect_get_x(local) + offset_x;
-        relative_y -= (lh_s32_t)lh_ui_rect_get_y(local) + offset_y;
+        relative_x -= (lh_s32_t)lh_math_rect_get_x(local) + offset_x;
+        relative_y -= (lh_s32_t)lh_math_rect_get_y(local) + offset_y;
         if (!lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, relative_x) ||
             !lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, relative_y))
         {
@@ -517,14 +517,14 @@ lh_ui_scene_try_get_visual_clip(const lh_ui_scene_t *self, const lh_ui_object_t 
 
         current = parent;
         local = lh_ui_object_get_bounds(current);
-        lh_ui_rect_set(&ancestor, (lh_s16_t)relative_x, (lh_s16_t)relative_y,
-                       lh_ui_rect_get_width(local), lh_ui_rect_get_height(local));
-        if (!lh_ui_rect_intersect(clip, clip, &ancestor))
+        lh_math_rect_init(&ancestor, (lh_s16_t)relative_x, (lh_s16_t)relative_y,
+                       lh_math_rect_get_width(local), lh_math_rect_get_height(local));
+        if (!lh_math_rect_try_get_intersection(clip, &ancestor, clip))
         {
             return lh_bool_false;
         }
-        x += (lh_s32_t)lh_ui_rect_get_x(local) + offset_x;
-        y += (lh_s32_t)lh_ui_rect_get_y(local) + offset_y;
+        x += (lh_s32_t)lh_math_rect_get_x(local) + offset_x;
+        y += (lh_s32_t)lh_math_rect_get_y(local) + offset_y;
     }
 
     if (!lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, x) ||
@@ -532,20 +532,20 @@ lh_ui_scene_try_get_visual_clip(const lh_ui_scene_t *self, const lh_ui_object_t 
     {
         return lh_bool_false;
     }
-    lh_ui_rect_set(bounds, (lh_s16_t)x, (lh_s16_t)y,
-                   lh_ui_rect_get_width(lh_ui_object_get_bounds(object)),
-                   lh_ui_rect_get_height(lh_ui_object_get_bounds(object)));
+    lh_math_rect_init(bounds, (lh_s16_t)x, (lh_s16_t)y,
+                   lh_math_rect_get_width(lh_ui_object_get_bounds(object)),
+                   lh_math_rect_get_height(lh_ui_object_get_bounds(object)));
 
-    x += lh_ui_rect_get_x(clip);
-    y += lh_ui_rect_get_y(clip);
+    x += lh_math_rect_get_x(clip);
+    y += lh_math_rect_get_y(clip);
     if (!lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, x) ||
         !lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, y))
     {
         return lh_bool_false;
     }
-    lh_ui_rect_set(&ancestor, (lh_s16_t)x, (lh_s16_t)y, lh_ui_rect_get_width(clip),
-                   lh_ui_rect_get_height(clip));
-    return lh_ui_rect_intersect(clip, &ancestor, viewport);
+    lh_math_rect_init(&ancestor, (lh_s16_t)x, (lh_s16_t)y, lh_math_rect_get_width(clip),
+                   lh_math_rect_get_height(clip));
+    return lh_math_rect_try_get_intersection(&ancestor, viewport, clip);
 }
 
 /* A paint walk caches the clips of its last few ancestors; deeper branches use the
@@ -559,7 +559,7 @@ lh_ui_scene_try_get_visual_clip(const lh_ui_scene_t *self, const lh_ui_object_t 
 void
 lh_ui_scene_invoke_paint(const lh_ui_scene_t *scene, lh_ui_object_paint_cb paint,
                          const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                         const lh_ui_rect_t *bounds, lh_bool_t focused)
+                         const lh_math_rect_t *bounds, lh_bool_t focused)
 {
     if (paint == lh_null)
     {
@@ -643,7 +643,7 @@ lh_ui_scene_is_eligible(const lh_ui_scene_t *self, const lh_ui_object_t *object)
 
 lh_bool_t
 lh_ui_scene_try_get_clip(const lh_ui_scene_t *self, const lh_ui_object_t *object,
-                         const lh_ui_rect_t *viewport, lh_ui_rect_t *bounds, lh_ui_rect_t *clip)
+                         const lh_math_rect_t *viewport, lh_math_rect_t *bounds, lh_math_rect_t *clip)
 {
     return lh_ui_scene_try_get_visual_clip(self, object, viewport, lh_null, bounds, clip);
 }
@@ -774,18 +774,18 @@ lh_ui_scene_try_traverse_focus(lh_ui_scene_t *self, lh_bool_t forward)
 
 void
 lh_ui_scene_paint_region(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
-                         const lh_ui_rect_t *viewport, const lh_ui_rect_t *region)
+                         const lh_math_rect_t *viewport, const lh_math_rect_t *region)
 {
     const lh_ui_object_t *root = lh_ui_scene_get_root(self);
     const lh_ui_object_t *object = root;
     lh_ui_scene_paint_clip_t parents[LH_UI_SCENE_PAINT_CLIP_DEPTH];
     lh_usize_t depth = 0;
-    lh_ui_rect_t clipped_region;
+    lh_math_rect_t clipped_region;
 
     lh_ui_painter_set_opacity(painter, 255);
     if (viewport != region)
     {
-        if (!lh_ui_rect_intersect(&clipped_region, viewport, region))
+        if (!lh_math_rect_try_get_intersection(viewport, region, &clipped_region))
         {
             lh_ui_painter_set_opacity(painter, 255);
             return;
@@ -798,7 +798,7 @@ lh_ui_scene_paint_region(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
         const lh_ui_object_t *next = lh_null;
         if (lh_ui_object_is_visible(object))
         {
-            lh_ui_rect_t bounds, clip, child_clip, local_visual;
+            lh_math_rect_t bounds, clip, child_clip, local_visual;
             lh_bool_t fast_clip = lh_bool_false;
             lh_bool_t visible = lh_bool_false;
             lh_bool_t paint_visible = lh_bool_false;
@@ -813,10 +813,10 @@ lh_ui_scene_paint_region(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
             if (depth == 0 || (depth <= LH_UI_SCENE_PAINT_CLIP_DEPTH &&
                                lh_ui_scene_paint_clip_is_valid(lh_addr_of(parents[depth - 1]))))
             {
-                const lh_ui_rect_t *local = lh_ui_object_get_bounds(object);
-                const lh_ui_rect_t *parent_clip = region;
-                lh_s16_t x = lh_ui_rect_get_x(local);
-                lh_s16_t y = lh_ui_rect_get_y(local);
+                const lh_math_rect_t *local = lh_ui_object_get_bounds(object);
+                const lh_math_rect_t *parent_clip = region;
+                lh_s16_t x = lh_math_rect_get_x(local);
+                lh_s16_t y = lh_math_rect_get_y(local);
 
                 /* Adding two small coordinates fits in 16 bits. The absolute
                    origins then stay in an interval where their differences fit too. */
@@ -829,9 +829,9 @@ lh_ui_scene_paint_region(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
                         parent_clip =
                             lh_ui_scene_paint_clip_get_clip(lh_addr_of(parents[depth - 1]));
                     }
-                    lh_ui_rect_set(&bounds, (lh_s16_t)x, (lh_s16_t)y, lh_ui_rect_get_width(local),
-                                   lh_ui_rect_get_height(local));
-                    visible = lh_ui_rect_intersect(&child_clip, &bounds, parent_clip);
+                    lh_math_rect_init(&bounds, (lh_s16_t)x, (lh_s16_t)y, lh_math_rect_get_width(local),
+                                   lh_math_rect_get_height(local));
+                    visible = lh_math_rect_try_get_intersection(&bounds, parent_clip, &child_clip);
                     if ((outset_top | outset_right | outset_bottom | outset_left) == 0)
                     {
                         paint_visible = visible;
@@ -842,17 +842,17 @@ lh_ui_scene_paint_region(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
                     }
                     else
                     {
-                        lh_s32_t visual_x = (lh_s32_t)x + lh_ui_rect_get_x(&local_visual);
-                        lh_s32_t visual_y = (lh_s32_t)y + lh_ui_rect_get_y(&local_visual);
+                        lh_s32_t visual_x = (lh_s32_t)x + lh_math_rect_get_x(&local_visual);
+                        lh_s32_t visual_y = (lh_s32_t)y + lh_math_rect_get_y(&local_visual);
                         if (lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX,
                                                               visual_x) &&
                             lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, visual_y))
                         {
-                            lh_ui_rect_t visual;
-                            lh_ui_rect_set(&visual, (lh_s16_t)visual_x, (lh_s16_t)visual_y,
-                                           lh_ui_rect_get_width(&local_visual),
-                                           lh_ui_rect_get_height(&local_visual));
-                            paint_visible = lh_ui_rect_intersect(&clip, &visual, parent_clip);
+                            lh_math_rect_t visual;
+                            lh_math_rect_init(&visual, (lh_s16_t)visual_x, (lh_s16_t)visual_y,
+                                           lh_math_rect_get_width(&local_visual),
+                                           lh_math_rect_get_height(&local_visual));
+                            paint_visible = lh_math_rect_try_get_intersection(&visual, parent_clip, &clip);
                         }
                     }
                     fast_clip = lh_bool_true;
@@ -907,8 +907,8 @@ lh_ui_scene_paint_region(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
                         if (fast_clip && LH_UI_SCENE_PAINT_CLIP_ORIGIN_FITS(x) &&
                             LH_UI_SCENE_PAINT_CLIP_ORIGIN_FITS(y))
                         {
-                            x += lh_ui_rect_get_x(&bounds);
-                            y += lh_ui_rect_get_y(&bounds);
+                            x += lh_math_rect_get_x(&bounds);
+                            y += lh_math_rect_get_y(&bounds);
                             if (LH_UI_SCENE_PAINT_CLIP_ORIGIN_FITS(x) &&
                                 LH_UI_SCENE_PAINT_CLIP_ORIGIN_FITS(y))
                             {
@@ -994,14 +994,14 @@ lh_ui_scene_try_focus_previous(lh_ui_scene_t *self)
 }
 
 void
-lh_ui_scene_paint(const lh_ui_scene_t *self, lh_ui_painter_t *painter, const lh_ui_rect_t *viewport)
+lh_ui_scene_paint(const lh_ui_scene_t *self, lh_ui_painter_t *painter, const lh_math_rect_t *viewport)
 {
     lh_ui_scene_paint_region(self, painter, viewport, viewport);
 }
 
 void
 lh_ui_scene_paint_damage(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
-                         const lh_ui_rect_t *viewport, const lh_ui_damage_t *damage)
+                         const lh_math_rect_t *viewport, const lh_ui_damage_t *damage)
 {
     /* Keep a complete tree replay per region: a painter may quantize pixel
        clips to coarser output cells, making cross-region reordering visible. */
@@ -1018,7 +1018,7 @@ lh_ui_scene_try_focus_direction(lh_ui_scene_t *self, lh_ui_scene_direction_t dir
     const lh_ui_object_t *focused = lh_ui_scene_get_focused(self);
     const lh_ui_object_t *candidate;
     const lh_ui_object_t *root = lh_ui_scene_get_root(self);
-    lh_ui_rect_t viewport, source_bounds, candidate_bounds, candidate_clip;
+    lh_math_rect_t viewport, source_bounds, candidate_bounds, candidate_clip;
     lh_s32_t source_x, source_y, candidate_x, candidate_y, delta_x, delta_y;
     lh_u32_t primary, secondary, score, best_score = 0xFFFFFFFFu;
     const lh_ui_object_t *best = lh_null;
@@ -1045,10 +1045,10 @@ lh_ui_scene_try_focus_direction(lh_ui_scene_t *self, lh_ui_scene_direction_t dir
         return lh_bool_false;
     }
 
-    source_x = (lh_s32_t)lh_ui_rect_get_x(&source_bounds) +
-               (lh_s32_t)lh_ui_rect_get_width(&source_bounds) / 2;
-    source_y = (lh_s32_t)lh_ui_rect_get_y(&source_bounds) +
-               (lh_s32_t)lh_ui_rect_get_height(&source_bounds) / 2;
+    source_x = (lh_s32_t)lh_math_rect_get_x(&source_bounds) +
+               (lh_s32_t)lh_math_rect_get_width(&source_bounds) / 2;
+    source_y = (lh_s32_t)lh_math_rect_get_y(&source_bounds) +
+               (lh_s32_t)lh_math_rect_get_height(&source_bounds) / 2;
     for (candidate = root; candidate != lh_null;
          candidate = lh_ui_scene_next_depth_first(root, candidate))
     {
@@ -1063,10 +1063,10 @@ lh_ui_scene_try_focus_direction(lh_ui_scene_t *self, lh_ui_scene_direction_t dir
         {
             continue;
         }
-        candidate_x = (lh_s32_t)lh_ui_rect_get_x(&candidate_bounds) +
-                      (lh_s32_t)lh_ui_rect_get_width(&candidate_bounds) / 2;
-        candidate_y = (lh_s32_t)lh_ui_rect_get_y(&candidate_bounds) +
-                      (lh_s32_t)lh_ui_rect_get_height(&candidate_bounds) / 2;
+        candidate_x = (lh_s32_t)lh_math_rect_get_x(&candidate_bounds) +
+                      (lh_s32_t)lh_math_rect_get_width(&candidate_bounds) / 2;
+        candidate_y = (lh_s32_t)lh_math_rect_get_y(&candidate_bounds) +
+                      (lh_s32_t)lh_math_rect_get_height(&candidate_bounds) / 2;
         delta_x = candidate_x - source_x;
         delta_y = candidate_y - source_y;
         if (direction == LH_UI_SCENE_DIRECTION_RIGHT && delta_x <= 0)

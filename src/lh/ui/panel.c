@@ -45,7 +45,7 @@ lh_ui_panel_set_color_count(lh_ui_panel_t *self, lh_u8_t color_count)
 }
 
 void
-lh_ui_panel_get_face(const lh_ui_panel_t *self, const lh_ui_rect_t *bounds, lh_ui_rect_t *face)
+lh_ui_panel_get_face(const lh_ui_panel_t *self, const lh_math_rect_t *bounds, lh_math_rect_t *face)
 {
     const lh_ui_style_t *style = lh_ui_object_get_style(lh_ui_panel_get_object(self));
 
@@ -53,7 +53,7 @@ lh_ui_panel_get_face(const lh_ui_panel_t *self, const lh_ui_rect_t *bounds, lh_u
 }
 
 void
-lh_ui_panel_init(lh_ui_panel_t *self, const lh_ui_rect_t *bounds)
+lh_ui_panel_init(lh_ui_panel_t *self, const lh_math_rect_t *bounds)
 {
     lh_ui_object_init(lh_ui_panel_get_object_mut(self), bounds);
     lh_ui_object_set_class(lh_ui_panel_get_object_mut(self), &lh_ui_panel_class);
@@ -72,10 +72,10 @@ lh_ui_panel_set_background(lh_ui_panel_t *self, const lh_u32_t *palette, lh_u8_t
 
 void
 lh_ui_panel_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                  const lh_ui_rect_t *bounds, lh_bool_t focused)
+                  const lh_math_rect_t *bounds, lh_bool_t focused)
 {
     const lh_ui_panel_t *self = (const lh_ui_panel_t *)object;
-    lh_ui_rect_t content;
+    lh_math_rect_t content;
 
     /* A panel with no style has no box: only its gradient is laid. */
     (void)lh_ui_box_try_paint_object(painter, object, bounds, focused, &content);
@@ -83,7 +83,7 @@ lh_ui_panel_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
     {
         return;
     }
-    lh_ui_rect_t face;
+    lh_math_rect_t face;
 
     lh_ui_panel_get_face(self, bounds, &face);
     lh_ui_painter_fill_gradient(painter, &face, lh_ui_panel_get_palette(self),

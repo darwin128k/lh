@@ -13,7 +13,7 @@
  *        holds anything.
  */
 #define lh_ui_scene_paint_clip_fields()                                                            \
-    lh_ui_rect_t clip;                                                                             \
+    lh_math_rect_t clip;                                                                             \
     lh_s16_t origin_x;                                                                             \
     lh_s16_t origin_y;                                                                             \
     lh_u8_t opacity;                                                                               \

@@ -212,3 +212,29 @@ TEST(lh_ui_style, rejects_cycles_and_includes_ancestor_changes_in_effective_revi
     EXPECT_EQ(lh_ui_style_get_parent(&button), nullptr);
     EXPECT_EQ(lh_ui_style_get_parent(&accent), &button);
 }
+
+/* A state with no colours anywhere in the chain looks as the normal state does; one
+   given colours, here or in a parent, keeps its own. */
+TEST(lh_ui_style, a_state_without_colours_takes_the_normal_ones)
+{
+    lh_ui_style_t parent;
+    lh_ui_style_t style;
+    lh_u32_t foreground = 0u;
+    lh_u32_t background = 0u;
+
+    lh_ui_style_init(&parent);
+    lh_ui_style_init(&style);
+    lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0x111111FFu, 0x222222FFu);
+    lh_ui_style_get_colors(&style, LH_UI_STYLE_STATE_PRESSED, &foreground, &background);
+    EXPECT_EQ(foreground, 0x111111FFu);
+    EXPECT_EQ(background, 0x222222FFu);
+
+    lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_PRESSED, 0x333333FFu, 0x444444FFu);
+    lh_ui_style_get_colors(&style, LH_UI_STYLE_STATE_PRESSED, &foreground, &background);
+    EXPECT_EQ(background, 0x444444FFu);
+
+    lh_ui_style_set_colors(&parent, LH_UI_STYLE_STATE_HOVERED, 0x555555FFu, 0x666666FFu);
+    ASSERT_TRUE(lh_ui_style_try_set_parent(&style, &parent));
+    lh_ui_style_get_colors(&style, LH_UI_STYLE_STATE_HOVERED, &foreground, &background);
+    EXPECT_EQ(background, 0x666666FFu);
+}

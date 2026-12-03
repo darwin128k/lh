@@ -149,8 +149,8 @@ lh_ui_slider_set_vertical(lh_ui_slider_t *self, lh_bool_t vertical);
  * @param content Receives the rectangle; not checked.
  */
 void
-lh_ui_slider_get_content(const lh_ui_slider_t *self, const lh_ui_rect_t *bounds,
-                         lh_ui_rect_t *content);
+lh_ui_slider_get_content(const lh_ui_slider_t *self, const lh_math_rect_t *bounds,
+                         lh_math_rect_t *content);
 
 /**
  * @brief The thumb's size along the axis for parts lying in @p content
@@ -159,7 +159,7 @@ lh_ui_slider_get_content(const lh_ui_slider_t *self, const lh_ui_rect_t *bounds,
  * @param content The parts' rectangle (::lh_ui_slider_get_content); not checked.
  */
 lh_u16_t
-lh_ui_slider_get_thumb_size(const lh_ui_slider_t *self, const lh_ui_rect_t *content);
+lh_ui_slider_get_thumb_size(const lh_ui_slider_t *self, const lh_math_rect_t *content);
 
 /**
  * @brief How far along @p travel the value puts the thumb: `travel` scaled by
@@ -199,7 +199,7 @@ void
 lh_ui_slider_change_thumb_style(lh_ui_slider_t *self, const lh_ui_style_t *style);
 
 void
-lh_ui_slider_init(lh_ui_slider_t *self, const lh_ui_rect_t *bounds, const lh_ui_style_t *style);
+lh_ui_slider_init(lh_ui_slider_t *self, const lh_math_rect_t *bounds, const lh_ui_style_t *style);
 
 /**
  * @brief How far the thumb travels along the axis in @p content: its length less
@@ -208,7 +208,7 @@ lh_ui_slider_init(lh_ui_slider_t *self, const lh_ui_rect_t *bounds, const lh_ui_
  * @param content The parts' rectangle (::lh_ui_slider_get_content); not checked.
  */
 lh_u32_t
-lh_ui_slider_get_travel(const lh_ui_slider_t *self, const lh_ui_rect_t *content);
+lh_ui_slider_get_travel(const lh_ui_slider_t *self, const lh_math_rect_t *content);
 
 void
 lh_ui_slider_set_range(lh_ui_slider_t *self, lh_u16_t minimum, lh_u16_t maximum);
@@ -237,8 +237,8 @@ lh_ui_slider_try_step(lh_ui_object_t *object, lh_u8_t direction);
  * @param thumb   Receives the thumb; not checked.
  */
 void
-lh_ui_slider_get_parts(const lh_ui_slider_t *self, const lh_ui_rect_t *content, lh_ui_rect_t *track,
-                       lh_ui_rect_t *fill, lh_ui_rect_t *thumb);
+lh_ui_slider_get_parts(const lh_ui_slider_t *self, const lh_math_rect_t *content, lh_math_rect_t *track,
+                       lh_math_rect_t *fill, lh_math_rect_t *thumb);
 
 /**
  * @brief Set the value from the pointer position along the track (the thumb centred
@@ -265,7 +265,7 @@ lh_ui_slider_move_focus(lh_ui_object_t *scope, const lh_ui_object_t *focused, lh
 
 void
 lh_ui_slider_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                   const lh_ui_rect_t *bounds, lh_bool_t focused);
+                   const lh_math_rect_t *bounds, lh_bool_t focused);
 
 /**
  * @brief Class slot `pointer` of a slider: a press starts a drag and sets the value

@@ -255,7 +255,6 @@ set(LH_TEST_UI_SOURCES
         ${LH_TEST_SRC_PATH}/lh/ui/painter/soft.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/panel.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/progress.cpp
-        ${LH_TEST_SRC_PATH}/lh/ui/rect.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/resize/grip.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/scene.cpp
         ${LH_TEST_SRC_PATH}/lh/ui/scene_paint.cpp

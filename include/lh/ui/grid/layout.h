@@ -128,7 +128,7 @@ lh_ui_grid_layout_get_columns(const lh_ui_grid_layout_t *self);
 
 /** @brief Initialize a detached grid with a fixed column count. */
 void
-lh_ui_grid_layout_init(lh_ui_grid_layout_t *self, const lh_ui_rect_t *bounds, lh_u8_t columns);
+lh_ui_grid_layout_init(lh_ui_grid_layout_t *self, const lh_math_rect_t *bounds, lh_u8_t columns);
 
 /**
  * @brief Set the number of columns; zero is ignored.

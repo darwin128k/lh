@@ -67,7 +67,7 @@ lh_ui_label_measure(lh_ui_label_t *self, lh_ui_painter_t *painter);
  */
 void
 lh_ui_label_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                  const lh_ui_rect_t *bounds, lh_bool_t focused);
+                  const lh_math_rect_t *bounds, lh_bool_t focused);
 
 /**
  * @brief Initialize a visible label; bounds are copied, text/style are borrowed.
@@ -78,7 +78,7 @@ lh_ui_label_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
  * @param style Caller-owned style; may be ::lh_null (label paints nothing).
  */
 void
-lh_ui_label_init(lh_ui_label_t *self, const lh_ui_rect_t *bounds, const char *utf8, lh_u16_t length,
+lh_ui_label_init(lh_ui_label_t *self, const lh_math_rect_t *bounds, const char *utf8, lh_u16_t length,
                  const lh_ui_style_t *style);
 
 /**

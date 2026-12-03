@@ -69,14 +69,14 @@ lh_ui_painter_soft_set_stride(lh_ui_painter_soft_t *self, lh_u16_t stride)
     self->stride = stride;
 }
 
-const lh_ui_rect_t *
+const lh_math_rect_t *
 lh_ui_painter_soft_get_clip(const lh_ui_painter_soft_t *self)
 {
     return lh_addr_of(self->clip);
 }
 
 lh_void
-lh_ui_painter_soft_set_clip(lh_ui_painter_soft_t *self, const lh_ui_rect_t *clip)
+lh_ui_painter_soft_set_clip(lh_ui_painter_soft_t *self, const lh_math_rect_t *clip)
 {
     self->clip = lh_ptr_deref(clip);
 }
@@ -190,9 +190,9 @@ lh_ui_painter_soft_set_images(lh_ui_painter_soft_t *self, const lh_ui_image_t *i
 }
 
 lh_void
-lh_ui_painter_soft_get_target(const lh_ui_painter_soft_t *self, lh_ui_rect_t *out)
+lh_ui_painter_soft_get_target(const lh_ui_painter_soft_t *self, lh_math_rect_t *out)
 {
-    lh_ui_rect_set(out, 0, 0, lh_ui_painter_soft_get_width(self),
+    lh_math_rect_init(out, 0, 0, lh_ui_painter_soft_get_width(self),
                    lh_ui_painter_soft_get_height(self));
 }
 
@@ -254,7 +254,7 @@ lh_void
 lh_ui_painter_soft_init(lh_ui_painter_soft_t *self, lh_u32_t *pixels, lh_u16_t width,
                         lh_u16_t height, lh_u16_t stride)
 {
-    lh_ui_rect_t target;
+    lh_math_rect_t target;
 
     lh_ui_painter_soft_set_pixels(self, pixels);
     lh_ui_painter_soft_set_width(self, width);
@@ -268,28 +268,28 @@ lh_ui_painter_soft_init(lh_ui_painter_soft_t *self, lh_u32_t *pixels, lh_u16_t w
 }
 
 lh_void
-lh_ui_painter_soft_fill_area(lh_ui_painter_soft_t *self, const lh_ui_rect_t *area, lh_u32_t rgb,
+lh_ui_painter_soft_fill_area(lh_ui_painter_soft_t *self, const lh_math_rect_t *area, lh_u32_t rgb,
                              lh_u32_t alpha)
 {
-    const lh_s32_t x = lh_ui_rect_get_x(area);
-    const lh_s32_t top = lh_ui_rect_get_y(area);
-    const lh_s32_t bottom = top + lh_ui_rect_get_height(area);
+    const lh_s32_t x = lh_math_rect_get_x(area);
+    const lh_s32_t top = lh_math_rect_get_y(area);
+    const lh_s32_t bottom = top + lh_math_rect_get_height(area);
 
     for (lh_s32_t y = top; y < bottom; ++y)
     {
         lh_pixel_span_blend_argb(lh_addr_of(lh_ui_painter_soft_get_row_mut(self, y)[x]),
-                                 lh_ui_rect_get_width(area), rgb, alpha);
+                                 lh_math_rect_get_width(area), rgb, alpha);
     }
 }
 
 lh_void
 lh_ui_painter_soft_draw_mask(lh_ui_painter_soft_t *self, const lh_pixel_mask_t *mask, lh_s32_t x,
-                             lh_s32_t y, const lh_ui_rect_t *area, lh_u32_t rgb, lh_u32_t alpha)
+                             lh_s32_t y, const lh_math_rect_t *area, lh_u32_t rgb, lh_u32_t alpha)
 {
-    const lh_s32_t area_left = lh_ui_rect_get_x(area);
-    const lh_s32_t area_top = lh_ui_rect_get_y(area);
-    const lh_s32_t area_right = area_left + lh_ui_rect_get_width(area);
-    const lh_s32_t area_bottom = area_top + lh_ui_rect_get_height(area);
+    const lh_s32_t area_left = lh_math_rect_get_x(area);
+    const lh_s32_t area_top = lh_math_rect_get_y(area);
+    const lh_s32_t area_right = area_left + lh_math_rect_get_width(area);
+    const lh_s32_t area_bottom = area_top + lh_math_rect_get_height(area);
     const lh_s32_t left = lh_math_max(x, area_left);
     const lh_s32_t right = lh_math_min(x + lh_pixel_mask_get_width(mask), area_right);
     const lh_s32_t top = lh_math_max(y, area_top);
@@ -328,10 +328,10 @@ lh_ui_painter_soft_draw_mask(lh_ui_painter_soft_t *self, const lh_pixel_mask_t *
 }
 
 lh_void
-lh_ui_painter_soft_on_set_clip(lh_void_ptr context, const lh_ui_rect_t *clip)
+lh_ui_painter_soft_on_set_clip(lh_void_ptr context, const lh_math_rect_t *clip)
 {
     lh_ui_painter_soft_t *self = lh_ptr_cast(lh_ui_painter_soft_t, context);
-    lh_ui_rect_t target;
+    lh_math_rect_t target;
 
     lh_ui_painter_soft_get_target(self, lh_addr_of(target));
     if (lh_null_eq(clip))
@@ -339,11 +339,11 @@ lh_ui_painter_soft_on_set_clip(lh_void_ptr context, const lh_ui_rect_t *clip)
         lh_ui_painter_soft_set_clip(self, lh_addr_of(target));
         return;
     }
-    lh_ui_rect_t area;
+    lh_math_rect_t area;
 
-    if (!lh_ui_rect_intersect(lh_addr_of(area), clip, lh_addr_of(target)))
+    if (!lh_math_rect_try_get_intersection(clip, lh_addr_of(target), lh_addr_of(area)))
     {
-        lh_ui_rect_set(lh_addr_of(area), 0, 0, 0U, 0U);
+        lh_math_rect_init(lh_addr_of(area), 0, 0, 0U, 0U);
     }
     lh_ui_painter_soft_set_clip(self, lh_addr_of(area));
 }
@@ -442,32 +442,32 @@ lh_ui_painter_soft_on_get_glyph_metrics(lh_void_ptr context, lh_u16_t font, lh_u
 }
 
 lh_void
-lh_ui_painter_soft_on_draw_image(lh_void_ptr context, const lh_ui_rect_t *bounds, lh_u16_t image)
+lh_ui_painter_soft_on_draw_image(lh_void_ptr context, const lh_math_rect_t *bounds, lh_u16_t image)
 {
     lh_ui_painter_soft_t *self = lh_ptr_cast(lh_ui_painter_soft_t, context);
     const lh_ui_image_t *picture = lh_ui_painter_soft_get_image(self, image);
-    lh_ui_rect_t area;
+    lh_math_rect_t area;
 
     if (lh_null_eq(picture) || lh_null_eq(lh_ui_image_get_pixels(picture)) ||
         lh_ui_image_get_width(picture) == 0U || lh_ui_image_get_height(picture) == 0U ||
-        lh_ui_rect_is_empty(bounds) ||
-        !lh_ui_rect_intersect(lh_addr_of(area), bounds, lh_ui_painter_soft_get_clip(self)))
+        lh_math_rect_is_empty(bounds) ||
+        !lh_math_rect_try_get_intersection(bounds, lh_ui_painter_soft_get_clip(self), lh_addr_of(area)))
     {
         return;
     }
     const lh_u32_t source_width = lh_ui_image_get_width(picture);
     const lh_u32_t source_height = lh_ui_image_get_height(picture);
-    const lh_u32_t box_width = lh_ui_rect_get_width(bounds);
-    const lh_u32_t box_height = lh_ui_rect_get_height(bounds);
-    const lh_s32_t left = lh_ui_rect_get_x(&area);
-    const lh_s32_t right = left + lh_ui_rect_get_width(&area);
-    const lh_s32_t top = lh_ui_rect_get_y(&area);
-    const lh_s32_t bottom = top + lh_ui_rect_get_height(&area);
+    const lh_u32_t box_width = lh_math_rect_get_width(bounds);
+    const lh_u32_t box_height = lh_math_rect_get_height(bounds);
+    const lh_s32_t left = lh_math_rect_get_x(&area);
+    const lh_s32_t right = left + lh_math_rect_get_width(&area);
+    const lh_s32_t top = lh_math_rect_get_y(&area);
+    const lh_s32_t bottom = top + lh_math_rect_get_height(&area);
 
     /* Nearest pixel without a division per pixel: the source column advances by
        source_width / box_width in 16.16 fixed point, from where the clip starts. */
     const lh_u32_t step = (source_width << 16) / box_width;
-    const lh_u32_t first = lh_cast_static(lh_u32_t, left - lh_ui_rect_get_x(bounds)) * step;
+    const lh_u32_t first = lh_cast_static(lh_u32_t, left - lh_math_rect_get_x(bounds)) * step;
 
     /* An opaque image at full opacity is stores alone: each row is sampled straight
        into the target, with no run of colours on the stack and no look at each
@@ -479,7 +479,7 @@ lh_ui_painter_soft_on_draw_image(lh_void_ptr context, const lh_ui_rect_t *bounds
     for (lh_s32_t y = top; y < bottom; ++y)
     {
         const lh_u32_t source_y =
-            lh_cast_static(lh_u32_t, y - lh_ui_rect_get_y(bounds)) * source_height / box_height;
+            lh_cast_static(lh_u32_t, y - lh_math_rect_get_y(bounds)) * source_height / box_height;
         const lh_u32_t *source =
             lh_addr_of(lh_ui_image_get_pixels(picture)[source_y * source_width]);
         lh_u32_t *pixels = lh_ui_painter_soft_get_row_mut(self, y);
@@ -511,7 +511,7 @@ lh_ui_painter_soft_on_draw_image(lh_void_ptr context, const lh_ui_rect_t *bounds
 lh_void
 lh_ui_painter_soft_draw_run(lh_ui_painter_soft_t *self, const lh_font_t *font, const char *utf8,
                             lh_u16_t length, lh_s32_t x, lh_s32_t baseline,
-                            const lh_ui_rect_t *area, lh_u32_t rgb, lh_u32_t alpha)
+                            const lh_math_rect_t *area, lh_u32_t rgb, lh_u32_t alpha)
 {
     lh_s32_t pen = x;
     lh_usize_t offset = 0U;
@@ -540,14 +540,14 @@ lh_ui_painter_soft_draw_run(lh_ui_painter_soft_t *self, const lh_font_t *font, c
 }
 
 lh_void
-lh_ui_painter_soft_on_fill_rect(lh_void_ptr context, const lh_ui_rect_t *bounds, lh_u32_t rgba)
+lh_ui_painter_soft_on_fill_rect(lh_void_ptr context, const lh_math_rect_t *bounds, lh_u32_t rgba)
 {
     lh_ui_painter_soft_t *self = lh_ptr_cast(lh_ui_painter_soft_t, context);
     const lh_u32_t alpha = lh_ui_painter_soft_scale_alpha(self, lh_bit_and(rgba, 0xFFU));
-    lh_ui_rect_t area;
+    lh_math_rect_t area;
 
     if (alpha == 0U ||
-        !lh_ui_rect_intersect(lh_addr_of(area), bounds, lh_ui_painter_soft_get_clip(self)))
+        !lh_math_rect_try_get_intersection(bounds, lh_ui_painter_soft_get_clip(self), lh_addr_of(area)))
     {
         return;
     }
@@ -555,16 +555,16 @@ lh_ui_painter_soft_on_fill_rect(lh_void_ptr context, const lh_ui_rect_t *bounds,
 }
 
 lh_void
-lh_ui_painter_soft_on_draw_text(lh_void_ptr context, const lh_ui_rect_t *bounds, const char *utf8,
+lh_ui_painter_soft_on_draw_text(lh_void_ptr context, const lh_math_rect_t *bounds, const char *utf8,
                                 lh_u16_t length, lh_u16_t font, lh_u32_t rgba, lh_u8_t align)
 {
     lh_ui_painter_soft_t *self = lh_ptr_cast(lh_ui_painter_soft_t, context);
     const lh_font_t *face = lh_ui_painter_soft_get_font(self, font);
     const lh_u32_t alpha = lh_ui_painter_soft_scale_alpha(self, lh_bit_and(rgba, 0xFFU));
-    lh_ui_rect_t area;
+    lh_math_rect_t area;
 
     if (lh_null_eq(face) || lh_null_eq(utf8) || length == 0U || alpha == 0U ||
-        !lh_ui_rect_intersect(lh_addr_of(area), bounds, lh_ui_painter_soft_get_clip(self)))
+        !lh_math_rect_try_get_intersection(bounds, lh_ui_painter_soft_get_clip(self), lh_addr_of(area)))
     {
         return;
     }
@@ -575,9 +575,9 @@ lh_ui_painter_soft_on_draw_text(lh_void_ptr context, const lh_ui_rect_t *bounds,
     {
         lines += utf8[i] == lh_char_map_lf ? 1 : 0;
     }
-    const lh_s32_t room = lh_ui_rect_get_width(bounds);
+    const lh_s32_t room = lh_math_rect_get_width(bounds);
     const lh_s32_t top =
-        lh_ui_rect_get_y(bounds) + (lh_ui_rect_get_height(bounds) - lines * line_height) / 2;
+        lh_math_rect_get_y(bounds) + (lh_math_rect_get_height(bounds) - lines * line_height) / 2;
     lh_u16_t start = 0U;
 
     for (lh_s32_t line = 0; line < lines; ++line)
@@ -589,7 +589,7 @@ lh_ui_painter_soft_on_draw_text(lh_void_ptr context, const lh_ui_rect_t *bounds,
             ++end;
         }
         const lh_u16_t count = lh_cast_static(lh_u16_t, end - start);
-        lh_s32_t x = lh_ui_rect_get_x(bounds);
+        lh_s32_t x = lh_math_rect_get_x(bounds);
 
         /* Only a centred or right-aligned line needs its width first. */
         if (align == LH_UI_TEXT_ALIGN_CENTER || align == LH_UI_TEXT_ALIGN_RIGHT)

@@ -14,12 +14,12 @@
 namespace
 {
 
-lh_ui_rect_t
+lh_math_rect_t
 rect(int x, int y, int width, int height)
 {
-    lh_ui_rect_t out;
+    lh_math_rect_t out;
 
-    lh_ui_rect_set(&out, static_cast<lh_s16_t>(x), static_cast<lh_s16_t>(y),
+    lh_math_rect_init(&out, static_cast<lh_s16_t>(x), static_cast<lh_s16_t>(y),
                    static_cast<lh_u16_t>(width), static_cast<lh_u16_t>(height));
     return out;
 }
@@ -31,9 +31,9 @@ rect(int x, int y, int width, int height)
    the resize. */
 TEST(lh_ui_resize_grip, a_drag_resizes_the_target_down_to_its_minimum)
 {
-    const lh_ui_rect_t screen = rect(0, 0, 200, 200);
-    const lh_ui_rect_t window_bounds = rect(10, 10, 80, 48);
-    const lh_ui_rect_t grip_bounds = rect(72, 40, 8, 8);
+    const lh_math_rect_t screen = rect(0, 0, 200, 200);
+    const lh_math_rect_t window_bounds = rect(10, 10, 80, 48);
+    const lh_math_rect_t grip_bounds = rect(72, 40, 8, 8);
     lh_ui_object_t root;
     lh_ui_object_init(&root, &screen);
     lh_ui_object_t window;
@@ -50,18 +50,18 @@ TEST(lh_ui_resize_grip, a_drag_resizes_the_target_down_to_its_minimum)
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 2, LH_UI_POINTER_DOWN, 86, 54));
     EXPECT_TRUE(lh_ui_resize_grip_is_resizing(&grip));
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 2, LH_UI_POINTER_MOVE, 98, 68));
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&window)), 92);
-    EXPECT_EQ(lh_ui_rect_get_height(lh_ui_object_get_bounds(&window)), 62);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&window)), 92);
+    EXPECT_EQ(lh_math_rect_get_height(lh_ui_object_get_bounds(&window)), 62);
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 2, LH_UI_POINTER_MOVE, 0, 0));
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&window)), 40);
-    EXPECT_EQ(lh_ui_rect_get_height(lh_ui_object_get_bounds(&window)), 24);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&window)), 40);
+    EXPECT_EQ(lh_math_rect_get_height(lh_ui_object_get_bounds(&window)), 24);
     ASSERT_TRUE(lh_ui_scene_try_pointer_event(&scene, 2, LH_UI_POINTER_UP, 0, 0));
     EXPECT_FALSE(lh_ui_resize_grip_is_resizing(&grip));
 }
 
 TEST(lh_ui_resize_grip, the_minimum_is_at_least_one_pixel)
 {
-    const lh_ui_rect_t bounds = rect(0, 0, 8, 8);
+    const lh_math_rect_t bounds = rect(0, 0, 8, 8);
     lh_ui_resize_grip_t grip;
     lh_ui_resize_grip_init(&grip, &bounds, nullptr);
 
@@ -83,7 +83,7 @@ TEST(lh_ui_resize_grip, paints_three_dots_in_its_corner)
     lh_ui_style_t style;
     lh_ui_style_init(&style);
     lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFU, 0x202020FFU);
-    const lh_ui_rect_t bounds = rect(0, 0, 8, 8);
+    const lh_math_rect_t bounds = rect(0, 0, 8, 8);
     lh_ui_resize_grip_t grip;
     lh_ui_resize_grip_init(&grip, &bounds, nullptr);
     lh_ui_object_change_style(lh_ui_resize_grip_get_object_mut(&grip), &style);

@@ -50,14 +50,14 @@ lh_ui_painter_metrics_adapter_set_source(lh_ui_painter_metrics_adapter_t *self,
  * @param context The adapter. @param clip The clip.
  */
 void
-lh_ui_painter_metrics_adapter_on_set_clip(void *context, const lh_ui_rect_t *clip);
+lh_ui_painter_metrics_adapter_on_set_clip(void *context, const lh_math_rect_t *clip);
 
 /**
  * @brief Slot `fill_rect`: passed to the source painter.
  * @param context The adapter. @param bounds The rectangle. @param rgba The colour.
  */
 void
-lh_ui_painter_metrics_adapter_on_fill_rect(void *context, const lh_ui_rect_t *bounds,
+lh_ui_painter_metrics_adapter_on_fill_rect(void *context, const lh_math_rect_t *bounds,
                                            lh_u32_t rgba);
 
 /**
@@ -67,7 +67,7 @@ lh_ui_painter_metrics_adapter_on_fill_rect(void *context, const lh_ui_rect_t *bo
  * @param align The alignment.
  */
 void
-lh_ui_painter_metrics_adapter_on_draw_text(void *context, const lh_ui_rect_t *bounds,
+lh_ui_painter_metrics_adapter_on_draw_text(void *context, const lh_math_rect_t *bounds,
                                            const char *utf8, lh_u16_t length, lh_u16_t font,
                                            lh_u32_t rgba, lh_u8_t align);
 
@@ -89,7 +89,7 @@ lh_ui_painter_metrics_adapter_on_measure_text(void *context, const char *utf8, l
  * @param context The adapter. @param bounds The box. @param image The image.
  */
 void
-lh_ui_painter_metrics_adapter_on_draw_image(void *context, const lh_ui_rect_t *bounds,
+lh_ui_painter_metrics_adapter_on_draw_image(void *context, const lh_math_rect_t *bounds,
                                             lh_u16_t image);
 
 /**

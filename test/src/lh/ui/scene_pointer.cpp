@@ -42,13 +42,13 @@ TEST(lh_ui_scene, pointer_capture_targets_topmost_object_and_activates_on_releas
     lh_ui_object_t root;
     lh_ui_button_t first, second;
     lh_ui_scene_t scene;
-    lh_ui_rect_t root_bounds, first_bounds, second_bounds;
+    lh_math_rect_t root_bounds, first_bounds, second_bounds;
     int first_count = 0;
     int second_count = 0;
 
-    lh_ui_rect_set(&root_bounds, 0, 0, 64, 48);
-    lh_ui_rect_set(&first_bounds, 10, 10, 30, 20);
-    lh_ui_rect_set(&second_bounds, 20, 10, 30, 20);
+    lh_math_rect_init(&root_bounds, 0, 0, 64, 48);
+    lh_math_rect_init(&first_bounds, 10, 10, 30, 20);
+    lh_math_rect_init(&second_bounds, 20, 10, 30, 20);
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_button_init(&first, &first_bounds, "ONE", 3, nullptr);
     lh_ui_button_init(&second, &second_bounds, "TWO", 3, nullptr);
@@ -74,11 +74,11 @@ TEST(lh_ui_scene, pointer_release_outside_or_cancel_does_not_activate)
     lh_ui_object_t root;
     lh_ui_button_t button;
     lh_ui_scene_t scene;
-    lh_ui_rect_t root_bounds, button_bounds;
+    lh_math_rect_t root_bounds, button_bounds;
     int count = 0;
 
-    lh_ui_rect_set(&root_bounds, 0, 0, 64, 48);
-    lh_ui_rect_set(&button_bounds, 10, 10, 20, 10);
+    lh_math_rect_init(&root_bounds, 0, 0, 64, 48);
+    lh_math_rect_init(&button_bounds, 10, 10, 20, 10);
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_button_init(&button, &button_bounds, "OK", 2, nullptr);
     lh_ui_button_set_activate(&button, pointer_activate, &count);
@@ -101,9 +101,9 @@ TEST(lh_ui_scene, multiple_pointers_keep_a_shared_target_pressed_until_the_last_
     lh_ui_object_t root;
     lh_ui_button_t button;
     lh_ui_scene_t scene;
-    lh_ui_rect_t root_bounds, button_bounds;
-    lh_ui_rect_set(&root_bounds, 0, 0, 64, 32);
-    lh_ui_rect_set(&button_bounds, 4, 4, 24, 16);
+    lh_math_rect_t root_bounds, button_bounds;
+    lh_math_rect_init(&root_bounds, 0, 0, 64, 32);
+    lh_math_rect_init(&button_bounds, 4, 4, 24, 16);
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_button_init(&button, &button_bounds, "OK", 2, nullptr);
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_button_get_object_mut(&button)));
@@ -123,9 +123,9 @@ TEST(lh_ui_scene, pointer_press_visual_tracks_leave_and_return)
     lh_ui_object_t root;
     lh_ui_button_t button;
     lh_ui_scene_t scene;
-    lh_ui_rect_t root_bounds, button_bounds;
-    lh_ui_rect_set(&root_bounds, 0, 0, 64, 32);
-    lh_ui_rect_set(&button_bounds, 4, 4, 24, 16);
+    lh_math_rect_t root_bounds, button_bounds;
+    lh_math_rect_init(&root_bounds, 0, 0, 64, 32);
+    lh_math_rect_init(&button_bounds, 4, 4, 24, 16);
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_button_init(&button, &button_bounds, "OK", 2, nullptr);
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_button_get_object_mut(&button)));
@@ -145,9 +145,9 @@ TEST(lh_ui_scene, ancestor_drag_capture_clears_the_child_pressed_state)
     lh_ui_object_t root;
     lh_ui_button_t button;
     lh_ui_scene_t scene;
-    lh_ui_rect_t root_bounds, button_bounds;
-    lh_ui_rect_set(&root_bounds, 0, 0, 64, 32);
-    lh_ui_rect_set(&button_bounds, 4, 4, 24, 16);
+    lh_math_rect_t root_bounds, button_bounds;
+    lh_math_rect_init(&root_bounds, 0, 0, 64, 32);
+    lh_math_rect_init(&button_bounds, 4, 4, 24, 16);
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_object_set_class(&root, &capture_move_class);
     lh_ui_button_init(&button, &button_bounds, "OK", 2, nullptr);
@@ -166,9 +166,9 @@ TEST(lh_ui_scene, disabled_pointer_target_cancels_ancestor_interceptors)
     lh_ui_object_t root;
     lh_ui_button_t button;
     lh_ui_scene_t scene;
-    lh_ui_rect_t root_bounds, button_bounds;
-    lh_ui_rect_set(&root_bounds, 0, 0, 64, 48);
-    lh_ui_rect_set(&button_bounds, 8, 8, 24, 16);
+    lh_math_rect_t root_bounds, button_bounds;
+    lh_math_rect_init(&root_bounds, 0, 0, 64, 48);
+    lh_math_rect_init(&button_bounds, 8, 8, 24, 16);
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_object_set_class(&root, &interceptor_class);
     lh_ui_button_init(&button, &button_bounds, "OK", 2, nullptr);
@@ -192,12 +192,12 @@ TEST(lh_ui_scene, tracks_two_pointer_captures_independently)
     lh_ui_object_t root;
     lh_ui_button_t first, second;
     lh_ui_scene_t scene;
-    lh_ui_rect_t root_bounds, first_bounds, second_bounds;
+    lh_math_rect_t root_bounds, first_bounds, second_bounds;
     int first_count = 0;
     int second_count = 0;
-    lh_ui_rect_set(&root_bounds, 0, 0, 64, 32);
-    lh_ui_rect_set(&first_bounds, 4, 4, 20, 16);
-    lh_ui_rect_set(&second_bounds, 36, 4, 20, 16);
+    lh_math_rect_init(&root_bounds, 0, 0, 64, 32);
+    lh_math_rect_init(&first_bounds, 4, 4, 20, 16);
+    lh_math_rect_init(&second_bounds, 36, 4, 20, 16);
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_button_init(&first, &first_bounds, "ONE", 3, nullptr);
     lh_ui_button_init(&second, &second_bounds, "TWO", 3, nullptr);
@@ -225,10 +225,10 @@ TEST(lh_ui_scene, pointer_move_updates_hover_target_and_clears_the_previous_obje
     lh_ui_object_t root;
     lh_ui_button_t button;
     lh_ui_scene_t scene;
-    lh_ui_rect_t root_bounds, button_bounds;
+    lh_math_rect_t root_bounds, button_bounds;
 
-    lh_ui_rect_set(&root_bounds, 0, 0, 64, 32);
-    lh_ui_rect_set(&button_bounds, 8, 8, 20, 12);
+    lh_math_rect_init(&root_bounds, 0, 0, 64, 32);
+    lh_math_rect_init(&button_bounds, 8, 8, 20, 12);
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_button_init(&button, &button_bounds, "HOVER", 5, nullptr);
     ASSERT_TRUE(lh_ui_object_try_add_child(&root, lh_ui_button_get_object_mut(&button)));
@@ -253,10 +253,10 @@ TEST(lh_ui_scene, removing_a_subtree_cancels_pointer_and_clears_scene_references
     lh_ui_object_t root;
     lh_ui_button_t button;
     lh_ui_scene_t scene;
-    lh_ui_rect_t root_bounds, button_bounds;
+    lh_math_rect_t root_bounds, button_bounds;
 
-    lh_ui_rect_set(&root_bounds, 0, 0, 64, 48);
-    lh_ui_rect_set(&button_bounds, 8, 8, 24, 16);
+    lh_math_rect_init(&root_bounds, 0, 0, 64, 48);
+    lh_math_rect_init(&button_bounds, 8, 8, 24, 16);
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_object_set_class(&root, &interceptor_class);
     lh_ui_button_init(&button, &button_bounds, "OK", 2, nullptr);

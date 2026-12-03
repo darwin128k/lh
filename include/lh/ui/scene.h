@@ -300,7 +300,7 @@ lh_ui_scene_contains(const lh_ui_scene_t *self, const lh_ui_object_t *object);
  */
 lh_bool_t
 lh_ui_scene_try_get_absolute_bounds(const lh_ui_scene_t *self, const lh_ui_object_t *object,
-                                    lh_ui_rect_t *bounds);
+                                    lh_math_rect_t *bounds);
 
 /**
  * @brief Whether every scroll scope from @p object up to the root can scroll it into
@@ -325,8 +325,8 @@ lh_ui_scene_is_revealable(const lh_ui_scene_t *self, const lh_ui_object_t *objec
  */
 lh_bool_t
 lh_ui_scene_try_get_visual_clip(const lh_ui_scene_t *self, const lh_ui_object_t *object,
-                                const lh_ui_rect_t *viewport, const lh_ui_rect_t *local_visual,
-                                lh_ui_rect_t *bounds, lh_ui_rect_t *clip);
+                                const lh_math_rect_t *viewport, const lh_math_rect_t *local_visual,
+                                lh_math_rect_t *bounds, lh_math_rect_t *clip);
 
 /**
  * @brief Call @p paint for @p object, through the scene's paint dispatcher when one is
@@ -342,7 +342,7 @@ lh_ui_scene_try_get_visual_clip(const lh_ui_scene_t *self, const lh_ui_object_t 
 void
 lh_ui_scene_invoke_paint(const lh_ui_scene_t *scene, lh_ui_object_paint_cb paint,
                          const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                         const lh_ui_rect_t *bounds, lh_bool_t focused);
+                         const lh_math_rect_t *bounds, lh_bool_t focused);
 
 /**
  * @brief The opacity of @p object and every ancestor multiplied together
@@ -397,7 +397,7 @@ lh_ui_scene_is_eligible(const lh_ui_scene_t *self, const lh_ui_object_t *object)
  */
 lh_bool_t
 lh_ui_scene_try_get_clip(const lh_ui_scene_t *self, const lh_ui_object_t *object,
-                         const lh_ui_rect_t *viewport, lh_ui_rect_t *bounds, lh_ui_rect_t *clip);
+                         const lh_math_rect_t *viewport, lh_math_rect_t *bounds, lh_math_rect_t *clip);
 
 /** @brief Bind a caller-owned theme and resolve it for the current tree.
  * After changing object classes, tree membership, or theme rules, call
@@ -445,7 +445,7 @@ lh_ui_scene_try_traverse_focus(lh_ui_scene_t *self, lh_bool_t forward);
  */
 void
 lh_ui_scene_paint_region(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
-                         const lh_ui_rect_t *viewport, const lh_ui_rect_t *region);
+                         const lh_math_rect_t *viewport, const lh_math_rect_t *region);
 
 /**
  * @brief Detach a child while clearing scene references into its subtree.
@@ -488,7 +488,7 @@ lh_ui_scene_try_focus_previous(lh_ui_scene_t *self);
  */
 void
 lh_ui_scene_paint(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
-                  const lh_ui_rect_t *viewport);
+                  const lh_math_rect_t *viewport);
 
 /** @brief Repaint objects intersecting retained damage, preserving tree draw
  * order.
@@ -502,7 +502,7 @@ lh_ui_scene_paint(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
  */
 void
 lh_ui_scene_paint_damage(const lh_ui_scene_t *self, lh_ui_painter_t *painter,
-                         const lh_ui_rect_t *viewport, const lh_ui_damage_t *damage);
+                         const lh_math_rect_t *viewport, const lh_ui_damage_t *damage);
 
 /** @brief Move focus to the nearest eligible visible or scroll-revealable
  * object. */

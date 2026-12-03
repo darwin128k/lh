@@ -69,7 +69,7 @@ struct demo
 
     lh_ui_scene_t scene;
     lh_ui_damage_t damage;
-    lh_ui_rect_t damage_rects[16];
+    lh_math_rect_t damage_rects[16];
     lh_bool_t painted_once;
 
     unsigned presses;
@@ -167,11 +167,11 @@ on_slider(void *context, struct lh_ui_slider *slider, lh_u16_t value)
 
 /* -- building the scene ---------------------------------------------------------- */
 
-static lh_ui_rect_t
+static lh_math_rect_t
 rect(int x, int y, int width, int height)
 {
-    lh_ui_rect_t out;
-    lh_ui_rect_set(&out, (lh_s16_t)x, (lh_s16_t)y, (lh_u16_t)width, (lh_u16_t)height);
+    lh_math_rect_t out;
+    lh_math_rect_init(&out, (lh_s16_t)x, (lh_s16_t)y, (lh_u16_t)width, (lh_u16_t)height);
     return out;
 }
 
@@ -199,7 +199,7 @@ static void
 layout(struct demo *d)
 {
     const int right = d->width - 24;
-    lh_ui_rect_t r;
+    lh_math_rect_t r;
 
     r = rect(0, 0, d->width, d->height);
     lh_ui_object_set_bounds(lh_ui_panel_get_object_mut(&d->panel), &r);
@@ -218,7 +218,7 @@ layout(struct demo *d)
 static lh_bool_t
 build(struct demo *d)
 {
-    lh_ui_rect_t r;
+    lh_math_rect_t r;
     static const char title[] = "lh/ui — программный отрисовщик";
     static const char hint[] = "Tab — фокус, Enter — нажать, стрелки — ползунок";
 
@@ -318,7 +318,7 @@ build(struct demo *d)
 static void
 reset_damage(struct demo *d)
 {
-    lh_ui_rect_t all = rect(0, 0, d->width, d->height);
+    lh_math_rect_t all = rect(0, 0, d->width, d->height);
 
     lh_ui_damage_init(&d->damage, d->damage_rects,
                       (lh_u8_t)(sizeof d->damage_rects / sizeof d->damage_rects[0]), &all);
@@ -366,7 +366,7 @@ on_paint(lh_os_window_t *window, lh_ptr context)
 {
     struct demo *d = (struct demo *)context;
     const lh_pixel_buffer_t *pixels = lh_os_window_get_paint_pixels(window);
-    lh_ui_rect_t viewport;
+    lh_math_rect_t viewport;
     lh_u64_t start;
 
     if (lh_pixel_buffer_is_empty(pixels))

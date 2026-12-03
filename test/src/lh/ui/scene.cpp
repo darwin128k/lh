@@ -60,10 +60,10 @@ static const lh_ui_object_class_t lh_test_ui_scene_layout_mutating_class = {
 
 TEST(lh_ui_scene, skips_clean_layout_and_restarts_after_layout_inputs_change)
 {
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_object_t root, child;
     lh_ui_scene_t scene;
-    lh_ui_rect_set(&bounds, 0, 0, 64, 48);
+    lh_math_rect_init(&bounds, 0, 0, 64, 48);
     lh_ui_object_init(&root, &bounds);
     lh_ui_object_init(&child, &bounds);
     lh_ui_object_set_class(&root, &lh_test_ui_scene_layout_class);
@@ -92,10 +92,10 @@ TEST(lh_ui_scene, skips_clean_layout_and_restarts_after_layout_inputs_change)
 
 TEST(lh_ui_scene, preserves_layout_invalidation_raised_by_layout_callback)
 {
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_object_t root, child;
     lh_ui_scene_t scene;
-    lh_ui_rect_set(&bounds, 0, 0, 64, 48);
+    lh_math_rect_init(&bounds, 0, 0, 64, 48);
     lh_ui_object_init(&root, &bounds);
     lh_ui_object_init(&child, &bounds);
     lh_ui_object_set_class(&root, &lh_test_ui_scene_layout_mutating_class);
@@ -118,9 +118,9 @@ TEST(lh_ui_scene, preserves_layout_invalidation_raised_by_layout_callback)
 TEST(lh_ui_scene, starts_at_root_without_focus)
 {
     lh_ui_object_t root;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_scene_t scene;
-    lh_ui_rect_set(&bounds, 0, 0, 64, 48);
+    lh_math_rect_init(&bounds, 0, 0, 64, 48);
     lh_ui_object_init(&root, &bounds);
     lh_ui_scene_init(&scene, &root);
 
@@ -132,12 +132,12 @@ TEST(lh_ui_scene, starts_at_root_without_focus)
 
 TEST(lh_ui_scene, sends_text_codepoints_only_to_the_focused_handler)
 {
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_test_ui_text_input_probe_t first{}, second{};
     lh_ui_object_t root;
     lh_ui_scene_t scene;
     lh_ui_input_t input;
-    lh_ui_rect_set(&bounds, 0, 0, 64, 48);
+    lh_math_rect_init(&bounds, 0, 0, 64, 48);
     lh_ui_object_init(&root, &bounds);
     lh_ui_object_init(&first.object, &bounds);
     lh_ui_object_init(&second.object, &bounds);
@@ -168,9 +168,9 @@ TEST(lh_ui_scene, sends_text_codepoints_only_to_the_focused_handler)
 TEST(lh_ui_scene, traverses_focusable_objects_in_tree_order_and_wraps)
 {
     lh_ui_object_t root, first, group, nested_first, nested_second, last;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_scene_t scene;
-    lh_ui_rect_set(&bounds, 0, 0, 64, 48);
+    lh_math_rect_init(&bounds, 0, 0, 64, 48);
     lh_ui_object_init(&root, &bounds);
     lh_ui_object_init(&first, &bounds);
     lh_ui_object_init(&group, &bounds);
@@ -204,19 +204,19 @@ TEST(lh_ui_scene, traverses_focusable_objects_in_tree_order_and_wraps)
 
 TEST(lh_ui_scene, spatial_navigation_chooses_nearest_visible_object_in_each_direction)
 {
-    lh_ui_rect_t root_bounds, source_bounds, right_bounds, down_bounds, left_bounds;
-    lh_ui_rect_t disabled_bounds, hidden_bounds;
+    lh_math_rect_t root_bounds, source_bounds, right_bounds, down_bounds, left_bounds;
+    lh_math_rect_t disabled_bounds, hidden_bounds;
     lh_ui_object_t root, source, right, down, left, disabled, hidden;
     lh_ui_scene_t scene;
     lh_ui_input_t input;
 
-    lh_ui_rect_set(&root_bounds, 0, 0, 100, 100);
-    lh_ui_rect_set(&source_bounds, 40, 40, 10, 10);
-    lh_ui_rect_set(&right_bounds, 70, 42, 10, 10);
-    lh_ui_rect_set(&down_bounds, 42, 70, 10, 10);
-    lh_ui_rect_set(&left_bounds, 10, 40, 10, 10);
-    lh_ui_rect_set(&disabled_bounds, 52, 40, 10, 10);
-    lh_ui_rect_set(&hidden_bounds, 54, 40, 10, 10);
+    lh_math_rect_init(&root_bounds, 0, 0, 100, 100);
+    lh_math_rect_init(&source_bounds, 40, 40, 10, 10);
+    lh_math_rect_init(&right_bounds, 70, 42, 10, 10);
+    lh_math_rect_init(&down_bounds, 42, 70, 10, 10);
+    lh_math_rect_init(&left_bounds, 10, 40, 10, 10);
+    lh_math_rect_init(&disabled_bounds, 52, 40, 10, 10);
+    lh_math_rect_init(&hidden_bounds, 54, 40, 10, 10);
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_object_init(&source, &source_bounds);
     lh_ui_object_init(&right, &right_bounds);
@@ -261,9 +261,9 @@ TEST(lh_ui_scene, spatial_navigation_chooses_nearest_visible_object_in_each_dire
 TEST(lh_ui_scene, skips_objects_hidden_or_disabled_by_ancestors)
 {
     lh_ui_object_t root, hidden_group, hidden_child, disabled_group, disabled_child, visible;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_scene_t scene;
-    lh_ui_rect_set(&bounds, 0, 0, 64, 48);
+    lh_math_rect_init(&bounds, 0, 0, 64, 48);
     lh_ui_object_init(&root, &bounds);
     lh_ui_object_init(&hidden_group, &bounds);
     lh_ui_object_init(&hidden_child, &bounds);
@@ -291,10 +291,10 @@ TEST(lh_ui_scene, skips_objects_hidden_or_disabled_by_ancestors)
 TEST(lh_ui_scene, collapsed_subtree_loses_focus_and_is_skipped_by_navigation)
 {
     lh_ui_object_t root, group, child, visible;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_scene_t scene;
     lh_ui_input_t input;
-    lh_ui_rect_set(&bounds, 0, 0, 64, 48);
+    lh_math_rect_init(&bounds, 0, 0, 64, 48);
     lh_ui_object_init(&root, &bounds);
     lh_ui_object_init(&group, &bounds);
     lh_ui_object_init(&child, &bounds);
@@ -319,9 +319,9 @@ TEST(lh_ui_scene, collapsed_subtree_loses_focus_and_is_skipped_by_navigation)
 TEST(lh_ui_scene, rejects_focus_outside_the_tree_or_on_disabled_object)
 {
     lh_ui_object_t root, child, outsider;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_scene_t scene;
-    lh_ui_rect_set(&bounds, 0, 0, 64, 48);
+    lh_math_rect_init(&bounds, 0, 0, 64, 48);
     lh_ui_object_init(&root, &bounds);
     lh_ui_object_init(&child, &bounds);
     lh_ui_object_init(&outsider, &bounds);
@@ -340,9 +340,9 @@ TEST(lh_ui_scene, returns_cancel_action_for_application_policy)
 {
     lh_ui_object_t root;
     lh_ui_scene_t scene;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_input_t input;
-    lh_ui_rect_set(&bounds, 0, 0, 10, 10);
+    lh_math_rect_init(&bounds, 0, 0, 10, 10);
     lh_ui_object_init(&root, &bounds);
     lh_ui_scene_init(&scene, &root);
     lh_ui_input_init(&input);
@@ -354,10 +354,10 @@ TEST(lh_ui_scene, returns_cancel_action_for_application_policy)
 TEST(lh_ui_scene, repeats_held_direction_after_delay_at_fixed_interval)
 {
     lh_ui_object_t root, first, second, third;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_scene_t scene;
     lh_ui_input_t input;
-    lh_ui_rect_set(&bounds, 0, 0, 10, 10);
+    lh_math_rect_init(&bounds, 0, 0, 10, 10);
     lh_ui_object_init(&root, &bounds);
     lh_ui_object_init(&first, &bounds);
     lh_ui_object_init(&second, &bounds);
@@ -402,9 +402,9 @@ TEST(lh_ui_scene, repeats_held_direction_after_delay_at_fixed_interval)
 TEST(lh_ui_scene, focus_scope_restricts_navigation_and_clears_outside_focus)
 {
     lh_ui_object_t root, first_group, second_group, first, second, unrelated, outside;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_scene_t scene;
-    lh_ui_rect_set(&bounds, 0, 0, 10, 10);
+    lh_math_rect_init(&bounds, 0, 0, 10, 10);
     lh_ui_object_init(&root, &bounds);
     lh_ui_object_init(&first_group, &bounds);
     lh_ui_object_init(&second_group, &bounds);
@@ -437,9 +437,9 @@ TEST(lh_ui_scene, focus_scope_restricts_navigation_and_clears_outside_focus)
 TEST(lh_ui_scene, rejects_hidden_or_disabled_focus_scopes)
 {
     lh_ui_object_t root, first_scope, second_scope;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_scene_t scene;
-    lh_ui_rect_set(&bounds, 0, 0, 32, 24);
+    lh_math_rect_init(&bounds, 0, 0, 32, 24);
     lh_ui_object_init(&root, &bounds);
     lh_ui_object_init(&first_scope, &bounds);
     lh_ui_object_init(&second_scope, &bounds);
@@ -459,10 +459,10 @@ TEST(lh_ui_scene, rejects_hidden_or_disabled_focus_scopes)
 TEST(lh_ui_scene, update_releases_a_scope_that_becomes_unavailable)
 {
     lh_ui_object_t root, scope, scoped_child, outside;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_scene_t scene;
     lh_ui_input_t input;
-    lh_ui_rect_set(&bounds, 0, 0, 32, 24);
+    lh_math_rect_init(&bounds, 0, 0, 32, 24);
     lh_ui_object_init(&root, &bounds);
     lh_ui_object_init(&scope, &bounds);
     lh_ui_object_init(&scoped_child, &bounds);

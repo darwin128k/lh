@@ -17,13 +17,13 @@ matches_class(const lh_ui_object_t *object, const void *context)
 
 TEST(lh_ui_theme, resolves_first_match_fallback_and_local_overrides)
 {
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_object_t root, first, second;
     lh_ui_scene_t scene;
     lh_ui_style_t first_style, second_style, fallback_style, local_style;
     lh_ui_theme_rule_t rules[3];
     lh_ui_theme_t theme;
-    lh_ui_rect_set(&bounds, 0, 0, 64, 48);
+    lh_math_rect_init(&bounds, 0, 0, 64, 48);
     lh_ui_object_init(&root, &bounds);
     lh_ui_object_init(&first, &bounds);
     lh_ui_object_init(&second, &bounds);

@@ -42,9 +42,9 @@ const lh_u32_t k_palette[2] = {0x102030FFU, 0x405060FFU};
 TEST(lh_ui_panel, a_panel_with_no_style_lays_its_gradient_over_its_bounds)
 {
     canvas c(8U, 8U);
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
 
-    lh_ui_rect_set(&bounds, 0, 0, 8U, 8U);
+    lh_math_rect_init(&bounds, 0, 0, 8U, 8U);
     lh_ui_panel_t panel;
     lh_ui_panel_init(&panel, &bounds);
     lh_ui_panel_set_background(&panel, k_palette, 2U);
@@ -62,8 +62,8 @@ TEST(lh_ui_panel, the_gradient_lies_inside_the_border_of_its_box)
     lh_ui_style_init(&style);
     lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFU, 0x777777FFU);
     lh_ui_style_set_border(&style, 1U, 0xA0B0C0FFU);
-    lh_ui_rect_t bounds;
-    lh_ui_rect_set(&bounds, 0, 0, 8U, 8U);
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 0, 0, 8U, 8U);
     lh_ui_panel_t panel;
     lh_ui_panel_init(&panel, &bounds);
     lh_ui_object_change_style(lh_ui_panel_get_object_mut(&panel), &style);
@@ -75,10 +75,10 @@ TEST(lh_ui_panel, the_gradient_lies_inside_the_border_of_its_box)
         EXPECT_EQ(c.at(3, 3), 0xFF777777U);
     }
     lh_ui_panel_set_background(&panel, k_palette, 2U);
-    lh_ui_rect_t face;
+    lh_math_rect_t face;
     lh_ui_panel_get_face(&panel, &bounds, &face);
-    EXPECT_EQ(lh_ui_rect_get_x(&face), 1);
-    EXPECT_EQ(lh_ui_rect_get_width(&face), 6);
+    EXPECT_EQ(lh_math_rect_get_x(&face), 1);
+    EXPECT_EQ(lh_math_rect_get_width(&face), 6);
     {
         canvas c(8U, 8U);
 
@@ -98,8 +98,8 @@ TEST(lh_ui_panel, casts_the_shadow_of_its_style)
 
     lh_ui_style_init(&style);
     lh_ui_style_set_shadow(&style, 2, 2, 0xFFFFFFFFU);
-    lh_ui_rect_t bounds;
-    lh_ui_rect_set(&bounds, 0, 0, 6U, 6U);
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 0, 0, 6U, 6U);
     lh_ui_panel_t panel;
     lh_ui_panel_init(&panel, &bounds);
     lh_ui_object_change_style(lh_ui_panel_get_object_mut(&panel), &style);

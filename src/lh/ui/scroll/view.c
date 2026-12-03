@@ -207,7 +207,7 @@ lh_ui_scroll_view_is_dragging(const lh_ui_scroll_view_t *self, lh_u8_t pointer_i
 }
 
 void
-lh_ui_scroll_view_init(lh_ui_scroll_view_t *self, const lh_ui_rect_t *bounds, lh_u16_t gap)
+lh_ui_scroll_view_init(lh_ui_scroll_view_t *self, const lh_math_rect_t *bounds, lh_u16_t gap)
 {
     lh_ui_linear_layout_init(lh_ui_scroll_view_get_layout_mut(self), bounds, LH_UI_LAYOUT_COLUMN,
                              gap);
@@ -245,8 +245,8 @@ lh_ui_scroll_view_get_max_offset(const lh_ui_scroll_view_t *self)
     lh_ui_scroll_view_get_insets(self, &top, &right, &bottom, &left);
     lh_s32_t maximum = (lh_s32_t)lh_ui_scroll_view_get_content_extent(self) +
                        (horizontal ? right : bottom) -
-                       (horizontal ? lh_ui_rect_get_width(lh_ui_object_get_bounds(object))
-                                   : lh_ui_rect_get_height(lh_ui_object_get_bounds(object)));
+                       (horizontal ? lh_math_rect_get_width(lh_ui_object_get_bounds(object))
+                                   : lh_math_rect_get_height(lh_ui_object_get_bounds(object)));
     if (maximum < 0)
     {
         return 0;
@@ -287,7 +287,7 @@ lh_ui_scroll_view_apply(lh_ui_scroll_view_t *self)
 {
     lh_ui_object_t *object = lh_ui_scroll_view_get_object_mut(self);
     const lh_ui_object_t *child;
-    const lh_ui_rect_t *bounds;
+    const lh_math_rect_t *bounds;
     lh_s32_t content_end = 0;
     lh_bool_t horizontal = (lh_bool_t)(lh_ui_scroll_view_get_direction(self) == LH_UI_LAYOUT_ROW);
     lh_bool_t has_child = lh_bool_false;
@@ -304,8 +304,8 @@ lh_ui_scroll_view_apply(lh_ui_scroll_view_t *self)
             continue;
         }
         bounds = lh_ui_object_get_bounds(child);
-        child_end = horizontal ? (lh_s32_t)lh_ui_rect_get_x(bounds) + lh_ui_rect_get_width(bounds)
-                               : (lh_s32_t)lh_ui_rect_get_y(bounds) + lh_ui_rect_get_height(bounds);
+        child_end = horizontal ? (lh_s32_t)lh_math_rect_get_x(bounds) + lh_math_rect_get_width(bounds)
+                               : (lh_s32_t)lh_math_rect_get_y(bounds) + lh_math_rect_get_height(bounds);
         if (!has_child || child_end > content_end)
         {
             content_end = child_end;
@@ -360,9 +360,9 @@ lh_ui_scroll_view_scroll_by(lh_ui_scroll_view_t *self, lh_s16_t delta)
 void
 lh_ui_scroll_view_ensure_visible(lh_ui_scroll_view_t *self, const lh_ui_object_t *child)
 {
-    const lh_ui_rect_t *child_bounds = lh_ui_object_get_bounds(child);
+    const lh_math_rect_t *child_bounds = lh_ui_object_get_bounds(child);
     const lh_ui_object_t *current = child;
-    const lh_ui_rect_t *view_bounds =
+    const lh_math_rect_t *view_bounds =
         lh_ui_object_get_bounds(lh_ui_scroll_view_get_object_const(self));
     lh_bool_t horizontal = (lh_bool_t)(lh_ui_scroll_view_get_direction(self) == LH_UI_LAYOUT_ROW);
     lh_u16_t top;
@@ -373,7 +373,7 @@ lh_ui_scroll_view_ensure_visible(lh_ui_scroll_view_t *self, const lh_ui_object_t
     lh_ui_scroll_view_get_insets(self, &top, &right, &bottom, &left);
     lh_s32_t leading = horizontal ? left : top;
     lh_s32_t trailing =
-        (horizontal ? lh_ui_rect_get_width(view_bounds) : lh_ui_rect_get_height(view_bounds)) -
+        (horizontal ? lh_math_rect_get_width(view_bounds) : lh_math_rect_get_height(view_bounds)) -
         (horizontal ? right : bottom);
     lh_s32_t child_x = 0;
     lh_s32_t child_y = 0;
@@ -391,8 +391,8 @@ lh_ui_scroll_view_ensure_visible(lh_ui_scroll_view_t *self, const lh_ui_object_t
             return;
         }
         child_bounds = lh_ui_object_get_bounds(current);
-        child_x += lh_ui_rect_get_x(child_bounds);
-        child_y += lh_ui_rect_get_y(child_bounds);
+        child_x += lh_math_rect_get_x(child_bounds);
+        child_y += lh_math_rect_get_y(child_bounds);
         parent = lh_ui_object_get_parent(current);
         if (parent == lh_null)
         {
@@ -411,8 +411,8 @@ lh_ui_scroll_view_ensure_visible(lh_ui_scroll_view_t *self, const lh_ui_object_t
     }
     child_bounds = lh_ui_object_get_bounds(child);
     lh_s32_t child_leading = horizontal ? child_x : child_y;
-    lh_s32_t child_trailing = child_leading + (horizontal ? lh_ui_rect_get_width(child_bounds)
-                                                          : lh_ui_rect_get_height(child_bounds));
+    lh_s32_t child_trailing = child_leading + (horizontal ? lh_math_rect_get_width(child_bounds)
+                                                          : lh_math_rect_get_height(child_bounds));
     child_leading -= lh_ui_scroll_view_get_offset(self);
     child_trailing -= lh_ui_scroll_view_get_offset(self);
 

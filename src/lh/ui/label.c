@@ -47,12 +47,12 @@ lh_ui_label_set_text(lh_ui_label_t *self, const char *text)
 
 void
 lh_ui_label_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                  const lh_ui_rect_t *bounds, lh_bool_t focused)
+                  const lh_math_rect_t *bounds, lh_bool_t focused)
 {
     const lh_ui_label_t *self = (const lh_ui_label_t *)object;
     const lh_ui_style_t *style = lh_ui_object_get_style(object);
     lh_ui_style_state_t state = lh_ui_object_get_style_state(object, focused);
-    lh_ui_rect_t content;
+    lh_math_rect_t content;
     lh_u32_t foreground;
 
     if (!lh_ui_box_try_paint_object(painter, object, bounds, focused, &content))
@@ -113,7 +113,7 @@ lh_ui_label_measure(lh_ui_label_t *self, lh_ui_painter_t *painter)
 }
 
 void
-lh_ui_label_init(lh_ui_label_t *self, const lh_ui_rect_t *bounds, const char *utf8, lh_u16_t length,
+lh_ui_label_init(lh_ui_label_t *self, const lh_math_rect_t *bounds, const char *utf8, lh_u16_t length,
                  const lh_ui_style_t *style)
 {
     lh_ui_object_init(lh_ui_label_get_object_mut(self), bounds);

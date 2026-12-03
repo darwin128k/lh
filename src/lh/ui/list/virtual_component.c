@@ -133,7 +133,7 @@ lh_bool_t
 lh_ui_list_virtual_assign(lh_ui_list_t *self, lh_u8_t slot, lh_u16_t item_index,
                           lh_u16_t padding_top, lh_u32_t stride)
 {
-    const lh_ui_rect_t *old_bounds;
+    const lh_math_rect_t *old_bounds;
 
     if (item_index >= lh_ui_list_virtual_get_item_count(lh_ui_list_get_virtual_source(self)) ||
         padding_top > LH_S16_T_MAX ||
@@ -164,11 +164,11 @@ lh_ui_list_virtual_assign(lh_ui_list_t *self, lh_u8_t slot, lh_u16_t item_index,
 
     old_bounds = lh_ui_object_get_bounds(
         lh_ui_list_virtual_get_rows(lh_ui_list_get_virtual_source(self))[slot]);
-    lh_u16_t width = lh_ui_rect_get_width(old_bounds);
-    lh_u16_t height = lh_ui_rect_get_height(old_bounds);
+    lh_u16_t width = lh_math_rect_get_width(old_bounds);
+    lh_u16_t height = lh_math_rect_get_height(old_bounds);
     lh_u16_t y = (lh_u16_t)(padding_top + item_index * stride);
-    lh_ui_rect_t bounds;
-    lh_ui_rect_set(&bounds, lh_ui_rect_get_x(old_bounds), (lh_s16_t)y, width,
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, lh_math_rect_get_x(old_bounds), (lh_s16_t)y, width,
                    lh_ui_list_virtual_get_row_height(lh_ui_list_get_virtual_source(self)) != 0
                        ? lh_ui_list_virtual_get_row_height(lh_ui_list_get_virtual_source(self))
                        : height);
@@ -292,7 +292,7 @@ lh_ui_list_virtual_reveal(lh_ui_list_t *self, lh_u16_t item_index)
     lh_u32_t stride =
         (lh_u32_t)lh_ui_list_virtual_get_row_height(lh_ui_list_get_virtual_source(self)) +
         lh_ui_scroll_view_get_gap(lh_ui_list_get_view_mut(self));
-    const lh_ui_rect_t *view_bounds =
+    const lh_math_rect_t *view_bounds =
         lh_ui_object_get_bounds(lh_ui_scroll_view_get_object_const(lh_ui_list_get_view(self)));
 
     if (item_index >= lh_ui_list_virtual_get_item_count(lh_ui_list_get_virtual_source(self)) ||
@@ -314,7 +314,7 @@ lh_ui_list_virtual_reveal(lh_ui_list_t *self, lh_u16_t item_index)
     lh_s32_t row_top = (lh_s32_t)top + (lh_s32_t)item_index * (lh_s32_t)stride;
     lh_u16_t offset = lh_ui_scroll_view_get_offset(lh_ui_list_get_view(self));
     lh_s32_t leading = (lh_s32_t)offset + top;
-    lh_s32_t trailing = (lh_s32_t)offset + lh_ui_rect_get_height(view_bounds) - bottom;
+    lh_s32_t trailing = (lh_s32_t)offset + lh_math_rect_get_height(view_bounds) - bottom;
     lh_s32_t target = offset;
     if (row_top < leading)
     {
@@ -324,7 +324,7 @@ lh_ui_list_virtual_reveal(lh_ui_list_t *self, lh_u16_t item_index)
              trailing)
     {
         target = row_top + lh_ui_list_virtual_get_row_height(lh_ui_list_get_virtual_source(self)) -
-                 lh_ui_rect_get_height(view_bounds) + bottom;
+                 lh_math_rect_get_height(view_bounds) + bottom;
     }
     if (target < 0)
     {
@@ -393,7 +393,7 @@ lh_ui_list_try_set_virtual_source(lh_ui_list_t *self, lh_ui_list_virtual_t *sour
                                   lh_ui_list_bind_cb bind, void *context)
 {
     const lh_ui_object_t *child;
-    const lh_ui_rect_t *bounds;
+    const lh_math_rect_t *bounds;
     lh_u16_t child_count = 0;
 
     if (source == lh_null || rows == lh_null || indices == lh_null || row_capacity == 0 ||
@@ -408,7 +408,7 @@ lh_ui_list_try_set_virtual_source(lh_ui_list_t *self, lh_ui_list_virtual_t *sour
         return lh_bool_false;
     }
     bounds = lh_ui_object_get_bounds(lh_ui_list_get_object_const(self));
-    lh_u32_t required_rows = (lh_u32_t)((lh_ui_rect_get_height(bounds) + stride - 1u) / stride +
+    lh_u32_t required_rows = (lh_u32_t)((lh_math_rect_get_height(bounds) + stride - 1u) / stride +
                                         LH_UI_SCENE_POINTER_CAPACITY + 2u);
     if (row_capacity < required_rows)
     {

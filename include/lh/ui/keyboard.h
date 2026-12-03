@@ -86,7 +86,7 @@ lh_ui_keyboard_get_object_const(const lh_ui_keyboard_t *self);
 
 /** @brief Initialize over caller-owned keys; count/columns must be nonzero and a key selectable. */
 lh_bool_t
-lh_ui_keyboard_try_init(lh_ui_keyboard_t *self, const lh_ui_rect_t *bounds,
+lh_ui_keyboard_try_init(lh_ui_keyboard_t *self, const lh_math_rect_t *bounds,
                         const lh_ui_keyboard_key_t *keys, lh_u8_t count, lh_u8_t columns,
                         const lh_ui_style_t *style, lh_ui_keyboard_activate_cb activate,
                         void *context);
@@ -102,7 +102,7 @@ lh_ui_keyboard_activate(lh_ui_keyboard_t *self);
 /** @brief Paint the key grid using normal and focused style colors. */
 void
 lh_ui_keyboard_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                     const lh_ui_rect_t *bounds, lh_bool_t focused);
+                     const lh_math_rect_t *bounds, lh_bool_t focused);
 
 /** @brief Object-class activation adapter. */
 void

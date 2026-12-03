@@ -1,16 +1,17 @@
 /** @file gradient.c @brief Paint vertical colour bands through rectangle fills. */
 
 #include <lh/ui/painter.h>
+#include <lh/core/numeric/fixed/limits.h>
 
 void
-lh_ui_painter_fill_gradient(lh_ui_painter_t *self, const lh_ui_rect_t *bounds,
+lh_ui_painter_fill_gradient(lh_ui_painter_t *self, const lh_math_rect_t *bounds,
                             const lh_u32_t *palette, lh_u8_t color_count)
 {
-    lh_u16_t height = lh_ui_rect_get_height(bounds);
-    lh_u16_t width = lh_ui_rect_get_width(bounds);
-    lh_s16_t x = lh_ui_rect_get_x(bounds);
-    lh_s32_t y = lh_ui_rect_get_y(bounds);
-    lh_ui_rect_t band;
+    lh_u16_t height = lh_math_rect_get_height(bounds);
+    lh_u16_t width = lh_math_rect_get_width(bounds);
+    lh_s16_t x = lh_math_rect_get_x(bounds);
+    lh_s32_t y = lh_math_rect_get_y(bounds);
+    lh_math_rect_t band;
     lh_u32_t pending_color = 0;
     lh_s32_t pending_y = 0;
     lh_u16_t pending_height = 0;
@@ -49,7 +50,7 @@ lh_ui_painter_fill_gradient(lh_ui_painter_t *self, const lh_ui_rect_t *bounds,
             {
                 if (has_pending)
                 {
-                    lh_ui_rect_set(&band, x, (lh_s16_t)pending_y, width, pending_height);
+                    lh_math_rect_init(&band, x, (lh_s16_t)pending_y, width, pending_height);
                     lh_ui_painter_fill_rect(self, &band, pending_color);
                 }
                 pending_color = palette[i];
@@ -62,7 +63,7 @@ lh_ui_painter_fill_gradient(lh_ui_painter_t *self, const lh_ui_rect_t *bounds,
     }
     if (has_pending)
     {
-        lh_ui_rect_set(&band, x, (lh_s16_t)pending_y, width, pending_height);
+        lh_math_rect_init(&band, x, (lh_s16_t)pending_y, width, pending_height);
         lh_ui_painter_fill_rect(self, &band, pending_color);
     }
 }

@@ -1,6 +1,7 @@
 /** @file adapter.c @brief Forward drawing and measure through glyph metrics. */
 
 #include <lh/ui/painter/metrics/adapter.h>
+#include <lh/core/null.h>
 
 #include <lh/core/util/addr.h>
 
@@ -37,21 +38,21 @@ lh_ui_painter_metrics_adapter_set_source(lh_ui_painter_metrics_adapter_t *self,
 }
 
 void
-lh_ui_painter_metrics_adapter_on_set_clip(void *context, const lh_ui_rect_t *clip)
+lh_ui_painter_metrics_adapter_on_set_clip(void *context, const lh_math_rect_t *clip)
 {
     lh_ui_painter_metrics_adapter_t *self = (lh_ui_painter_metrics_adapter_t *)context;
     lh_ui_painter_set_clip(lh_ui_painter_metrics_adapter_get_source(self), clip);
 }
 
 void
-lh_ui_painter_metrics_adapter_on_fill_rect(void *context, const lh_ui_rect_t *bounds, lh_u32_t rgba)
+lh_ui_painter_metrics_adapter_on_fill_rect(void *context, const lh_math_rect_t *bounds, lh_u32_t rgba)
 {
     lh_ui_painter_metrics_adapter_t *self = (lh_ui_painter_metrics_adapter_t *)context;
     lh_ui_painter_fill_rect(lh_ui_painter_metrics_adapter_get_source(self), bounds, rgba);
 }
 
 void
-lh_ui_painter_metrics_adapter_on_draw_text(void *context, const lh_ui_rect_t *bounds,
+lh_ui_painter_metrics_adapter_on_draw_text(void *context, const lh_math_rect_t *bounds,
                                            const char *utf8, lh_u16_t length, lh_u16_t font,
                                            lh_u32_t rgba, lh_u8_t align)
 {
@@ -85,7 +86,7 @@ lh_ui_painter_metrics_adapter_on_measure_text(void *context, const char *utf8, l
 }
 
 void
-lh_ui_painter_metrics_adapter_on_draw_image(void *context, const lh_ui_rect_t *bounds,
+lh_ui_painter_metrics_adapter_on_draw_image(void *context, const lh_math_rect_t *bounds,
                                             lh_u16_t image)
 {
     lh_ui_painter_metrics_adapter_t *self = (lh_ui_painter_metrics_adapter_t *)context;

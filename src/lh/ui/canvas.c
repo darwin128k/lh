@@ -46,7 +46,7 @@ lh_ui_canvas_set_context(lh_ui_canvas_t *self, void *context)
 }
 
 void
-lh_ui_canvas_init(lh_ui_canvas_t *self, const lh_ui_rect_t *bounds, lh_ui_canvas_draw_cb draw,
+lh_ui_canvas_init(lh_ui_canvas_t *self, const lh_math_rect_t *bounds, lh_ui_canvas_draw_cb draw,
                   void *context)
 {
     lh_ui_object_init(lh_ui_canvas_get_object_mut(self), bounds);
@@ -69,7 +69,7 @@ lh_ui_canvas_change_draw(lh_ui_canvas_t *self, lh_ui_canvas_draw_cb draw, void *
 
 void
 lh_ui_canvas_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                   const lh_ui_rect_t *bounds, lh_bool_t focused)
+                   const lh_math_rect_t *bounds, lh_bool_t focused)
 {
     const lh_ui_canvas_t *self = (const lh_ui_canvas_t *)object;
     lh_ui_canvas_draw_cb draw = lh_ui_canvas_get_draw(self);

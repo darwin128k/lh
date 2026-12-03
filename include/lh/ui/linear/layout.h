@@ -84,7 +84,7 @@ lh_ui_linear_layout_get_object(const lh_ui_linear_layout_t *self);
 
 /** @brief Initialize a detached row or column with a fixed inter-child gap. */
 void
-lh_ui_linear_layout_init(lh_ui_linear_layout_t *self, const lh_ui_rect_t *bounds,
+lh_ui_linear_layout_init(lh_ui_linear_layout_t *self, const lh_math_rect_t *bounds,
                          lh_ui_layout_direction_t direction, lh_u16_t gap);
 
 /** @brief Set the main axis; invalid values are ignored. */

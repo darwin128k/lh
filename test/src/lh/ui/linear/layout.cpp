@@ -7,9 +7,9 @@
 
 TEST(lh_ui_linear_layout, field_accessors_round_trip)
 {
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
 
-    lh_ui_rect_set(&bounds, 0, 0, 20, 10);
+    lh_math_rect_init(&bounds, 0, 0, 20, 10);
     lh_ui_linear_layout_t layout;
     lh_ui_linear_layout_init(&layout, &bounds, LH_UI_LAYOUT_ROW, 2);
     lh_ui_linear_layout_set_direction(&layout, LH_UI_LAYOUT_COLUMN);
@@ -25,13 +25,13 @@ TEST(lh_ui_linear_layout, field_accessors_round_trip)
 
 TEST(lh_ui_linear_layout, arranges_and_reflows_children)
 {
-    lh_ui_rect_t root_bounds;
+    lh_math_rect_t root_bounds;
 
-    lh_ui_rect_set(&root_bounds, 0, 0, 100, 30);
-    lh_ui_rect_t first_bounds;
-    lh_ui_rect_set(&first_bounds, 0, 0, 10, 4);
-    lh_ui_rect_t second_bounds;
-    lh_ui_rect_set(&second_bounds, 0, 0, 20, 6);
+    lh_math_rect_init(&root_bounds, 0, 0, 100, 30);
+    lh_math_rect_t first_bounds;
+    lh_math_rect_init(&first_bounds, 0, 0, 10, 4);
+    lh_math_rect_t second_bounds;
+    lh_math_rect_init(&second_bounds, 0, 0, 20, 6);
     lh_ui_linear_layout_t root;
     lh_ui_linear_layout_init(&root, &root_bounds, LH_UI_LAYOUT_ROW, 3);
     lh_ui_style_t padding_style;
@@ -50,35 +50,35 @@ TEST(lh_ui_linear_layout, arranges_and_reflows_children)
 
     lh_ui_scene_layout(&scene);
 
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&first)), 5);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&first)), 12);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&second)), 11);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&second)), 18);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&second)), 20);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&first)), 5);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&first)), 12);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&second)), 11);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&second)), 18);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&second)), 20);
 
     lh_ui_linear_layout_change_alignment(&root, LH_UI_LAYOUT_ALIGN_END);
     lh_ui_scene_layout(&scene);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&first)), 23);
-    EXPECT_EQ(lh_ui_rect_get_height(lh_ui_object_get_bounds(&first)), 4);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&second)), 21);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&first)), 23);
+    EXPECT_EQ(lh_math_rect_get_height(lh_ui_object_get_bounds(&first)), 4);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&second)), 21);
 
     lh_ui_linear_layout_change_direction(&root, LH_UI_LAYOUT_COLUMN);
     lh_ui_scene_layout(&scene);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&second)), 9);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&first)), 86);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&first)), 10);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&second)), 9);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&first)), 86);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&first)), 10);
 }
 
 TEST(lh_ui_linear_layout, scene_pass_lays_out_nested_containers_parent_first)
 {
-    lh_ui_rect_t root_bounds;
-    lh_ui_rect_set(&root_bounds, 0, 0, 100, 30);
-    lh_ui_rect_t inner_bounds;
-    lh_ui_rect_set(&inner_bounds, 0, 0, 40, 20);
-    lh_ui_rect_t first_bounds;
-    lh_ui_rect_set(&first_bounds, 0, 0, 8, 5);
-    lh_ui_rect_t second_bounds;
-    lh_ui_rect_set(&second_bounds, 0, 0, 8, 3);
+    lh_math_rect_t root_bounds;
+    lh_math_rect_init(&root_bounds, 0, 0, 100, 30);
+    lh_math_rect_t inner_bounds;
+    lh_math_rect_init(&inner_bounds, 0, 0, 40, 20);
+    lh_math_rect_t first_bounds;
+    lh_math_rect_init(&first_bounds, 0, 0, 8, 5);
+    lh_math_rect_t second_bounds;
+    lh_math_rect_init(&second_bounds, 0, 0, 8, 3);
     lh_ui_linear_layout_t root;
     lh_ui_linear_layout_init(&root, &root_bounds, LH_UI_LAYOUT_ROW, 4);
     lh_ui_linear_layout_t inner;
@@ -96,19 +96,19 @@ TEST(lh_ui_linear_layout, scene_pass_lays_out_nested_containers_parent_first)
 
     lh_ui_scene_layout(&scene);
 
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(lh_ui_linear_layout_get_object_mut(&inner))),
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(lh_ui_linear_layout_get_object_mut(&inner))),
               0);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&second)), 7);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&second)), 7);
 }
 
 TEST(lh_ui_linear_layout, distributes_free_space_by_grow_weight_and_is_repeatable)
 {
-    lh_ui_rect_t root_bounds;
-    lh_ui_rect_set(&root_bounds, 0, 0, 100, 30);
-    lh_ui_rect_t first_bounds;
-    lh_ui_rect_set(&first_bounds, 0, 0, 20, 4);
-    lh_ui_rect_t second_bounds;
-    lh_ui_rect_set(&second_bounds, 0, 0, 20, 6);
+    lh_math_rect_t root_bounds;
+    lh_math_rect_init(&root_bounds, 0, 0, 100, 30);
+    lh_math_rect_t first_bounds;
+    lh_math_rect_init(&first_bounds, 0, 0, 20, 4);
+    lh_math_rect_t second_bounds;
+    lh_math_rect_init(&second_bounds, 0, 0, 20, 6);
     lh_ui_linear_layout_t root;
     lh_ui_linear_layout_init(&root, &root_bounds, LH_UI_LAYOUT_ROW, 4);
     lh_ui_style_t padding_style;
@@ -128,27 +128,27 @@ TEST(lh_ui_linear_layout, distributes_free_space_by_grow_weight_and_is_repeatabl
     lh_ui_scene_init(&scene, lh_ui_linear_layout_get_object_mut(&root));
 
     lh_ui_scene_layout(&scene);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&first)), 35);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&second)), 51);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&second)), 44);
-    EXPECT_EQ(lh_ui_rect_get_height(lh_ui_object_get_bounds(&first)), 25);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&first)), 35);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&second)), 51);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&second)), 44);
+    EXPECT_EQ(lh_math_rect_get_height(lh_ui_object_get_bounds(&first)), 25);
     EXPECT_EQ(lh_ui_object_get_preferred_width(&first), 20);
     EXPECT_EQ(lh_ui_object_get_preferred_height(&first), 4);
 
     lh_ui_scene_layout(&scene);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&first)), 35);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&second)), 51);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&first)), 35);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&second)), 51);
 }
 
 TEST(lh_ui_linear_layout, aligns_children_along_horizontal_and_vertical_main_axes)
 {
-    lh_ui_rect_t root_bounds;
+    lh_math_rect_t root_bounds;
 
-    lh_ui_rect_set(&root_bounds, 0, 0, 100, 40);
-    lh_ui_rect_t first_bounds;
-    lh_ui_rect_set(&first_bounds, 0, 0, 10, 6);
-    lh_ui_rect_t second_bounds;
-    lh_ui_rect_set(&second_bounds, 0, 0, 20, 8);
+    lh_math_rect_init(&root_bounds, 0, 0, 100, 40);
+    lh_math_rect_t first_bounds;
+    lh_math_rect_init(&first_bounds, 0, 0, 10, 6);
+    lh_math_rect_t second_bounds;
+    lh_math_rect_init(&second_bounds, 0, 0, 20, 8);
     lh_ui_linear_layout_t root;
     lh_ui_linear_layout_init(&root, &root_bounds, LH_UI_LAYOUT_ROW, 4);
     lh_ui_style_t padding_style;
@@ -166,31 +166,31 @@ TEST(lh_ui_linear_layout, aligns_children_along_horizontal_and_vertical_main_axe
 
     lh_ui_linear_layout_change_main_alignment(&root, LH_UI_LAYOUT_ALIGN_CENTER);
     lh_ui_scene_layout(&scene);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&first)), 33);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&second)), 47);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&first)), 33);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&second)), 47);
 
     lh_ui_linear_layout_change_main_alignment(&root, LH_UI_LAYOUT_ALIGN_END);
     lh_ui_scene_layout(&scene);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&first)), 61);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&second)), 75);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&first)), 61);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&second)), 75);
 
     lh_ui_linear_layout_change_direction(&root, LH_UI_LAYOUT_COLUMN);
     lh_ui_scene_layout(&scene);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&first)), 18);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&second)), 28);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&first)), 18);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&second)), 28);
 }
 
 TEST(lh_ui_linear_layout, aligns_reported_text_baselines_and_bottom_aligns_other_objects)
 {
-    lh_ui_rect_t root_bounds;
+    lh_math_rect_t root_bounds;
 
-    lh_ui_rect_set(&root_bounds, 0, 0, 80, 24);
-    lh_ui_rect_t first_bounds;
-    lh_ui_rect_set(&first_bounds, 0, 0, 10, 12);
-    lh_ui_rect_t second_bounds;
-    lh_ui_rect_set(&second_bounds, 0, 0, 12, 18);
-    lh_ui_rect_t plain_bounds;
-    lh_ui_rect_set(&plain_bounds, 0, 0, 8, 7);
+    lh_math_rect_init(&root_bounds, 0, 0, 80, 24);
+    lh_math_rect_t first_bounds;
+    lh_math_rect_init(&first_bounds, 0, 0, 10, 12);
+    lh_math_rect_t second_bounds;
+    lh_math_rect_init(&second_bounds, 0, 0, 12, 18);
+    lh_math_rect_t plain_bounds;
+    lh_math_rect_init(&plain_bounds, 0, 0, 8, 7);
     lh_ui_linear_layout_t root;
     lh_ui_linear_layout_init(&root, &root_bounds, LH_UI_LAYOUT_ROW, 2);
     lh_ui_style_t padding_style;
@@ -214,29 +214,29 @@ TEST(lh_ui_linear_layout, aligns_reported_text_baselines_and_bottom_aligns_other
 
     lh_ui_scene_layout(&scene);
 
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&first)), 6);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&second)), 2);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&plain)), 5);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&first)) + lh_ui_object_get_baseline(&first),
-              lh_ui_rect_get_y(lh_ui_object_get_bounds(&second)) +
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&first)), 6);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&second)), 2);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&plain)), 5);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&first)) + lh_ui_object_get_baseline(&first),
+              lh_math_rect_get_y(lh_ui_object_get_bounds(&second)) +
                   lh_ui_object_get_baseline(&second));
 
     lh_ui_object_change_baseline(&first, 9);
     lh_ui_scene_layout(&scene);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&first)), 3);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&first)), 3);
 }
 
 TEST(lh_ui_linear_layout, collapsed_child_does_not_take_space_or_change_preferred_size)
 {
-    lh_ui_rect_t root_bounds;
+    lh_math_rect_t root_bounds;
 
-    lh_ui_rect_set(&root_bounds, 0, 0, 100, 20);
-    lh_ui_rect_t first_bounds;
-    lh_ui_rect_set(&first_bounds, 0, 0, 10, 4);
-    lh_ui_rect_t collapsed_bounds;
-    lh_ui_rect_set(&collapsed_bounds, 0, 0, 20, 4);
-    lh_ui_rect_t last_bounds;
-    lh_ui_rect_set(&last_bounds, 0, 0, 30, 4);
+    lh_math_rect_init(&root_bounds, 0, 0, 100, 20);
+    lh_math_rect_t first_bounds;
+    lh_math_rect_init(&first_bounds, 0, 0, 10, 4);
+    lh_math_rect_t collapsed_bounds;
+    lh_math_rect_init(&collapsed_bounds, 0, 0, 20, 4);
+    lh_math_rect_t last_bounds;
+    lh_math_rect_init(&last_bounds, 0, 0, 30, 4);
     lh_ui_linear_layout_t root;
     lh_ui_linear_layout_init(&root, &root_bounds, LH_UI_LAYOUT_ROW, 2);
     lh_ui_object_t first;
@@ -253,23 +253,23 @@ TEST(lh_ui_linear_layout, collapsed_child_does_not_take_space_or_change_preferre
 
     lh_ui_object_set_collapsed(&collapsed, lh_bool_true);
     lh_ui_scene_layout(&scene);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&last)), 12);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&last)), 12);
     EXPECT_EQ(lh_ui_object_get_preferred_width(&collapsed), 20);
 
     lh_ui_object_set_collapsed(&collapsed, lh_bool_false);
     lh_ui_scene_layout(&scene);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&last)), 34);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&last)), 34);
 }
 
 TEST(lh_ui_linear_layout, clamps_sizes_and_shrinks_children_to_their_minimums)
 {
-    lh_ui_rect_t root_bounds;
+    lh_math_rect_t root_bounds;
 
-    lh_ui_rect_set(&root_bounds, 0, 0, 50, 30);
-    lh_ui_rect_t first_bounds;
-    lh_ui_rect_set(&first_bounds, 0, 0, 30, 4);
-    lh_ui_rect_t second_bounds;
-    lh_ui_rect_set(&second_bounds, 0, 0, 30, 4);
+    lh_math_rect_init(&root_bounds, 0, 0, 50, 30);
+    lh_math_rect_t first_bounds;
+    lh_math_rect_init(&first_bounds, 0, 0, 30, 4);
+    lh_math_rect_t second_bounds;
+    lh_math_rect_init(&second_bounds, 0, 0, 30, 4);
     lh_ui_linear_layout_t root;
     lh_ui_linear_layout_init(&root, &root_bounds, LH_UI_LAYOUT_ROW, 0);
     lh_ui_layout_constraints_t first_constraints;
@@ -289,25 +289,25 @@ TEST(lh_ui_linear_layout, clamps_sizes_and_shrinks_children_to_their_minimums)
 
     lh_ui_scene_layout(&scene);
 
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&first)), 25);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&second)), 25);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&second)), 25);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&first)), 25);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&second)), 25);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&second)), 25);
     EXPECT_EQ(lh_ui_object_get_preferred_width(&first), 30);
 
-    lh_ui_rect_set(&root_bounds, 0, 0, 15, 30);
+    lh_math_rect_init(&root_bounds, 0, 0, 15, 30);
     lh_ui_object_set_bounds(lh_ui_linear_layout_get_object_mut(&root), &root_bounds);
     lh_ui_scene_layout(&scene);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&first)), 10);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&second)), 10);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&first)), 10);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&second)), 10);
 }
 
 TEST(lh_ui_linear_layout, clamps_cross_axis_stretch_and_grow_to_maximums)
 {
-    lh_ui_rect_t root_bounds;
+    lh_math_rect_t root_bounds;
 
-    lh_ui_rect_set(&root_bounds, 0, 0, 100, 30);
-    lh_ui_rect_t child_bounds;
-    lh_ui_rect_set(&child_bounds, 0, 0, 20, 4);
+    lh_math_rect_init(&root_bounds, 0, 0, 100, 30);
+    lh_math_rect_t child_bounds;
+    lh_math_rect_init(&child_bounds, 0, 0, 20, 4);
     lh_ui_linear_layout_t root;
     lh_ui_linear_layout_init(&root, &root_bounds, LH_UI_LAYOUT_ROW, 0);
     lh_ui_linear_layout_change_alignment(&root, LH_UI_LAYOUT_ALIGN_STRETCH);
@@ -323,19 +323,19 @@ TEST(lh_ui_linear_layout, clamps_cross_axis_stretch_and_grow_to_maximums)
 
     lh_ui_scene_layout(&scene);
 
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&child)), 50);
-    EXPECT_EQ(lh_ui_rect_get_height(lh_ui_object_get_bounds(&child)), 8);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&child)), 50);
+    EXPECT_EQ(lh_math_rect_get_height(lh_ui_object_get_bounds(&child)), 8);
 }
 
 TEST(lh_ui_linear_layout, redistributes_shrink_from_a_child_that_hits_its_minimum)
 {
-    lh_ui_rect_t root_bounds;
+    lh_math_rect_t root_bounds;
 
-    lh_ui_rect_set(&root_bounds, 0, 0, 22, 10);
-    lh_ui_rect_t first_bounds;
-    lh_ui_rect_set(&first_bounds, 0, 0, 30, 4);
-    lh_ui_rect_t second_bounds;
-    lh_ui_rect_set(&second_bounds, 0, 0, 2, 4);
+    lh_math_rect_init(&root_bounds, 0, 0, 22, 10);
+    lh_math_rect_t first_bounds;
+    lh_math_rect_init(&first_bounds, 0, 0, 30, 4);
+    lh_math_rect_t second_bounds;
+    lh_math_rect_init(&second_bounds, 0, 0, 2, 4);
     lh_ui_linear_layout_t root;
     lh_ui_linear_layout_init(&root, &root_bounds, LH_UI_LAYOUT_ROW, 0);
     lh_ui_layout_constraints_t first_constraints;
@@ -355,20 +355,20 @@ TEST(lh_ui_linear_layout, redistributes_shrink_from_a_child_that_hits_its_minimu
 
     lh_ui_scene_layout(&scene);
 
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&first)), 21);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&second)), 1);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&second)), 21);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&first)), 21);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&second)), 1);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&second)), 21);
 }
 
 TEST(lh_ui_linear_layout, redistributes_growth_from_a_child_that_hits_its_maximum)
 {
-    lh_ui_rect_t root_bounds;
+    lh_math_rect_t root_bounds;
 
-    lh_ui_rect_set(&root_bounds, 0, 0, 100, 10);
-    lh_ui_rect_t first_bounds;
-    lh_ui_rect_set(&first_bounds, 0, 0, 20, 4);
-    lh_ui_rect_t second_bounds;
-    lh_ui_rect_set(&second_bounds, 0, 0, 20, 4);
+    lh_math_rect_init(&root_bounds, 0, 0, 100, 10);
+    lh_math_rect_t first_bounds;
+    lh_math_rect_init(&first_bounds, 0, 0, 20, 4);
+    lh_math_rect_t second_bounds;
+    lh_math_rect_init(&second_bounds, 0, 0, 20, 4);
     lh_ui_linear_layout_t root;
     lh_ui_linear_layout_init(&root, &root_bounds, LH_UI_LAYOUT_ROW, 0);
     lh_ui_layout_constraints_t first_constraints;
@@ -390,20 +390,20 @@ TEST(lh_ui_linear_layout, redistributes_growth_from_a_child_that_hits_its_maximu
 
     lh_ui_scene_layout(&scene);
 
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&first)), 25);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&second)), 75);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&second)), 25);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&first)), 25);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&second)), 75);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&second)), 25);
 }
 
 TEST(lh_ui_linear_layout, applies_minimums_and_shrink_on_a_vertical_main_axis)
 {
-    lh_ui_rect_t root_bounds;
+    lh_math_rect_t root_bounds;
 
-    lh_ui_rect_set(&root_bounds, 0, 0, 20, 20);
-    lh_ui_rect_t first_bounds;
-    lh_ui_rect_set(&first_bounds, 0, 0, 4, 15);
-    lh_ui_rect_t second_bounds;
-    lh_ui_rect_set(&second_bounds, 0, 0, 4, 15);
+    lh_math_rect_init(&root_bounds, 0, 0, 20, 20);
+    lh_math_rect_t first_bounds;
+    lh_math_rect_init(&first_bounds, 0, 0, 4, 15);
+    lh_math_rect_t second_bounds;
+    lh_math_rect_init(&second_bounds, 0, 0, 4, 15);
     lh_ui_linear_layout_t root;
     lh_ui_linear_layout_init(&root, &root_bounds, LH_UI_LAYOUT_COLUMN, 0);
     lh_ui_layout_constraints_t constraints;
@@ -421,18 +421,18 @@ TEST(lh_ui_linear_layout, applies_minimums_and_shrink_on_a_vertical_main_axis)
 
     lh_ui_scene_layout(&scene);
 
-    EXPECT_EQ(lh_ui_rect_get_height(lh_ui_object_get_bounds(&first)), 10);
-    EXPECT_EQ(lh_ui_rect_get_height(lh_ui_object_get_bounds(&second)), 10);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&second)), 10);
+    EXPECT_EQ(lh_math_rect_get_height(lh_ui_object_get_bounds(&first)), 10);
+    EXPECT_EQ(lh_math_rect_get_height(lh_ui_object_get_bounds(&second)), 10);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&second)), 10);
 }
 
 TEST(lh_ui_linear_layout, wide_child_and_gap_do_not_wrap_the_main_axis_step)
 {
-    lh_ui_rect_t root_bounds;
+    lh_math_rect_t root_bounds;
 
-    lh_ui_rect_set(&root_bounds, 0, 0, 65535, 10);
-    lh_ui_rect_t child_bounds;
-    lh_ui_rect_set(&child_bounds, 0, 0, 40000, 4);
+    lh_math_rect_init(&root_bounds, 0, 0, 65535, 10);
+    lh_math_rect_t child_bounds;
+    lh_math_rect_init(&child_bounds, 0, 0, 40000, 4);
     lh_ui_linear_layout_t root;
     lh_ui_linear_layout_init(&root, &root_bounds, LH_UI_LAYOUT_ROW, 40000);
     lh_ui_object_t first;
@@ -448,18 +448,18 @@ TEST(lh_ui_linear_layout, wide_child_and_gap_do_not_wrap_the_main_axis_step)
 
     // Scene coordinates are signed 16-bit, so the second position saturates
     // instead of wrapping when the child size and gap exceed that range.
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&second)), 32767);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&second)), 32767);
 }
 
 /* A layout is a box: the scene paints its style's background, and its children lie
    inside the border and the padding of that style. */
 TEST(lh_ui_linear_layout, is_a_box_and_places_its_children_inside_it)
 {
-    lh_ui_rect_t root_bounds;
+    lh_math_rect_t root_bounds;
 
-    lh_ui_rect_set(&root_bounds, 0, 0, 40, 20);
-    lh_ui_rect_t child_bounds;
-    lh_ui_rect_set(&child_bounds, 0, 0, 10, 4);
+    lh_math_rect_init(&root_bounds, 0, 0, 40, 20);
+    lh_math_rect_t child_bounds;
+    lh_math_rect_init(&child_bounds, 0, 0, 10, 4);
     lh_ui_linear_layout_t root;
     lh_ui_linear_layout_init(&root, &root_bounds, LH_UI_LAYOUT_COLUMN, 0);
     lh_ui_style_t style;
@@ -472,8 +472,8 @@ TEST(lh_ui_linear_layout, is_a_box_and_places_its_children_inside_it)
     lh_ui_object_init(&child, &child_bounds);
     ASSERT_TRUE(lh_ui_object_try_add_child(lh_ui_linear_layout_get_object_mut(&root), &child));
     lh_ui_linear_layout_apply(&root);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&child)), 5);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&child)), 3);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&child)), 5);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&child)), 3);
 
     const lh_ui_object_class_t *klass =
         lh_ui_object_get_class(lh_ui_linear_layout_get_object_mut(&root));

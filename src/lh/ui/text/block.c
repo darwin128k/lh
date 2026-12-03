@@ -168,16 +168,16 @@ lh_ui_text_block_get_object_const(const lh_ui_text_block_t *self)
 
 void
 lh_ui_text_block_paint_lines(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                             const lh_ui_rect_t *bounds, lh_ui_style_state_t state, lh_u16_t font)
+                             const lh_math_rect_t *bounds, lh_ui_style_state_t state, lh_u16_t font)
 {
     const lh_ui_text_block_t *self = (const lh_ui_text_block_t *)object;
     const lh_ui_style_t *style = lh_ui_object_get_style(object);
-    lh_ui_rect_t content, line_bounds;
+    lh_math_rect_t content, line_bounds;
     lh_u8_t top, right, bottom, left;
     lh_u16_t line_height, line_start, line_length, unused_width;
     lh_u32_t offset;
     lh_s32_t y;
-    lh_s32_t x = (lh_s32_t)lh_ui_rect_get_x(bounds);
+    lh_s32_t x = (lh_s32_t)lh_math_rect_get_x(bounds);
     lh_s32_t content_y;
     lh_u32_t foreground, background;
 
@@ -192,15 +192,15 @@ lh_ui_text_block_paint_lines(const lh_ui_object_t *object, lh_ui_painter_t *pain
         lh_ui_painter_fill_rect(painter, bounds, background);
     }
     x += left;
-    content_y = (lh_s32_t)lh_ui_rect_get_y(bounds) + top;
+    content_y = (lh_s32_t)lh_math_rect_get_y(bounds) + top;
     x = lh_math_clamp(x, LH_S16_T_MIN, LH_S16_T_MAX);
     content_y = lh_math_clamp(content_y, LH_S16_T_MIN, LH_S16_T_MAX);
-    lh_ui_rect_set(&content, (lh_s16_t)x, (lh_s16_t)content_y,
-                   lh_ui_rect_get_width(bounds) > (lh_u16_t)(left + right)
-                       ? (lh_u16_t)(lh_ui_rect_get_width(bounds) - left - right)
+    lh_math_rect_init(&content, (lh_s16_t)x, (lh_s16_t)content_y,
+                   lh_math_rect_get_width(bounds) > (lh_u16_t)(left + right)
+                       ? (lh_u16_t)(lh_math_rect_get_width(bounds) - left - right)
                        : 0,
-                   lh_ui_rect_get_height(bounds) > (lh_u16_t)(top + bottom)
-                       ? (lh_u16_t)(lh_ui_rect_get_height(bounds) - top - bottom)
+                   lh_math_rect_get_height(bounds) > (lh_u16_t)(top + bottom)
+                       ? (lh_u16_t)(lh_math_rect_get_height(bounds) - top - bottom)
                        : 0);
     if (!lh_ui_painter_try_measure_text(painter, lh_ui_text_block_get_text(self), 0, font,
                                         &unused_width, &line_height))
@@ -210,16 +210,16 @@ lh_ui_text_block_paint_lines(const lh_ui_object_t *object, lh_ui_painter_t *pain
                                 lh_ui_style_resolve_align(style));
         return;
     }
-    y = lh_ui_rect_get_y(&content);
+    y = lh_math_rect_get_y(&content);
     offset = 0;
     while (lh_ui_text_block_next_line(lh_ui_text_block_get_text(self),
                                       lh_ui_text_block_get_length(self), &offset, painter, font,
-                                      lh_ui_rect_get_width(&content), &line_start, &line_length))
+                                      lh_math_rect_get_width(&content), &line_start, &line_length))
     {
         if (lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, y))
         {
-            lh_ui_rect_set(&line_bounds, lh_ui_rect_get_x(&content), (lh_s16_t)y,
-                           lh_ui_rect_get_width(&content), line_height);
+            lh_math_rect_init(&line_bounds, lh_math_rect_get_x(&content), (lh_s16_t)y,
+                           lh_math_rect_get_width(&content), line_height);
             lh_ui_painter_draw_text(painter, &line_bounds,
                                     lh_ui_text_block_get_text(self) + line_start, line_length, font,
                                     foreground, lh_ui_style_resolve_align(style));
@@ -237,7 +237,7 @@ lh_ui_text_block_paint_lines(const lh_ui_object_t *object, lh_ui_painter_t *pain
 }
 
 void
-lh_ui_text_block_init(lh_ui_text_block_t *self, const lh_ui_rect_t *bounds, const char *utf8,
+lh_ui_text_block_init(lh_ui_text_block_t *self, const lh_math_rect_t *bounds, const char *utf8,
                       lh_u16_t length, const lh_ui_style_t *style)
 {
     lh_ui_object_init(lh_ui_text_block_get_object_mut(self), bounds);
@@ -263,7 +263,7 @@ lh_bool_t
 lh_ui_text_block_measure(lh_ui_text_block_t *self, lh_ui_painter_t *painter)
 {
     const lh_ui_style_t *style = lh_ui_object_get_style(lh_ui_text_block_get_object_mut(self));
-    const lh_ui_rect_t *bounds = lh_ui_object_get_bounds(lh_ui_text_block_get_object_mut(self));
+    const lh_math_rect_t *bounds = lh_ui_object_get_bounds(lh_ui_text_block_get_object_mut(self));
     lh_u8_t top, right, bottom, left;
     lh_u16_t line_count, line_height, content_width, ascent, descent, line_gap;
     lh_u32_t height, baseline;
@@ -273,8 +273,8 @@ lh_ui_text_block_measure(lh_ui_text_block_t *self, lh_ui_painter_t *painter)
         return lh_bool_false;
     }
     lh_ui_style_get_padding(style, &top, &right, &bottom, &left);
-    content_width = lh_ui_rect_get_width(bounds) > (lh_u16_t)(left + right)
-                        ? (lh_u16_t)(lh_ui_rect_get_width(bounds) - left - right)
+    content_width = lh_math_rect_get_width(bounds) > (lh_u16_t)(left + right)
+                        ? (lh_u16_t)(lh_math_rect_get_width(bounds) - left - right)
                         : 0;
     if (!lh_ui_text_block_measure_lines(self, painter, lh_ui_style_resolve_font(style),
                                         content_width, &line_count, &line_height))
@@ -287,7 +287,7 @@ lh_ui_text_block_measure(lh_ui_text_block_t *self, lh_ui_painter_t *painter)
         return lh_bool_false;
     }
     lh_ui_object_set_preferred_size(lh_ui_text_block_get_object_mut(self),
-                                    lh_ui_rect_get_width(bounds), (lh_u16_t)height);
+                                    lh_math_rect_get_width(bounds), (lh_u16_t)height);
     if (lh_ui_painter_try_get_font_metrics(painter, lh_ui_style_resolve_font(style), &ascent,
                                            &descent, &line_gap))
     {
@@ -308,7 +308,7 @@ lh_ui_text_block_measure(lh_ui_text_block_t *self, lh_ui_painter_t *painter)
 
 void
 lh_ui_text_block_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                       const lh_ui_rect_t *bounds, lh_bool_t focused)
+                       const lh_math_rect_t *bounds, lh_bool_t focused)
 {
     const lh_ui_style_t *style = lh_ui_object_get_style(object);
     if (style == lh_null)

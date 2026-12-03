@@ -54,7 +54,7 @@ lh_ui_painter_get_capabilities(const lh_ui_painter_t *self);
 
 /** @brief Set the current clip rectangle. @param self Not ::lh_null. */
 void
-lh_ui_painter_set_clip(lh_ui_painter_t *self, const lh_ui_rect_t *clip);
+lh_ui_painter_set_clip(lh_ui_painter_t *self, const lh_math_rect_t *clip);
 
 /**
  * @brief Set the composite opacity for subsequent drawing, where 255 is opaque.
@@ -65,7 +65,7 @@ lh_ui_painter_set_opacity(lh_ui_painter_t *self, lh_u8_t opacity);
 
 /** @brief Fill a rectangle with packed 0xRRGGBBAA colour. @param self Not ::lh_null. */
 void
-lh_ui_painter_fill_rect(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_u32_t rgba);
+lh_ui_painter_fill_rect(lh_ui_painter_t *self, const lh_math_rect_t *bounds, lh_u32_t rgba);
 
 /**
  * @brief Draw UTF-8 text using backend font @p font.
@@ -78,7 +78,7 @@ lh_ui_painter_fill_rect(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_u3
  * @param self Not ::lh_null.
  */
 void
-lh_ui_painter_draw_text(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, const char *utf8,
+lh_ui_painter_draw_text(lh_ui_painter_t *self, const lh_math_rect_t *bounds, const char *utf8,
                         lh_u16_t length, lh_u16_t font, lh_u32_t rgba, lh_ui_text_align_t align);
 
 /**
@@ -115,7 +115,7 @@ lh_ui_painter_try_get_glyph_metrics(lh_ui_painter_t *self, lh_u16_t font, lh_u32
 
 /** @brief Draw backend image resource @p image into the rectangle. @param self Not ::lh_null. */
 void
-lh_ui_painter_draw_image(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_u16_t image);
+lh_ui_painter_draw_image(lh_ui_painter_t *self, const lh_math_rect_t *bounds, lh_u16_t image);
 
 /**
  * @brief Query an image resource's intrinsic size in painter pixels.
@@ -127,7 +127,7 @@ lh_ui_painter_try_get_image_size(lh_ui_painter_t *self, lh_u16_t image, lh_u16_t
 
 /** @brief Fill a translated copy of @p bounds as a flat shadow. */
 void
-lh_ui_painter_draw_shadow(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_s8_t offset_x,
+lh_ui_painter_draw_shadow(lh_ui_painter_t *self, const lh_math_rect_t *bounds, lh_s8_t offset_x,
                           lh_s8_t offset_y, lh_u32_t rgba);
 
 /**
@@ -140,7 +140,7 @@ lh_ui_painter_draw_shadow(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_
  * On NES use tile-aligned bounds, tile-sized bands and mapped colours.
  */
 void
-lh_ui_painter_fill_gradient(lh_ui_painter_t *self, const lh_ui_rect_t *bounds,
+lh_ui_painter_fill_gradient(lh_ui_painter_t *self, const lh_math_rect_t *bounds,
                             const lh_u32_t *palette, lh_u8_t color_count);
 
 /**

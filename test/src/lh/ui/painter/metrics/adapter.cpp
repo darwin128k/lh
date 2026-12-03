@@ -18,18 +18,18 @@ struct metrics_painter_state
 };
 
 void
-set_clip(void *, const lh_ui_rect_t *)
+set_clip(void *, const lh_math_rect_t *)
 {
 }
 
 void
-fill_rect(void *context, const lh_ui_rect_t *, lh_u32_t rgba)
+fill_rect(void *context, const lh_math_rect_t *, lh_u32_t rgba)
 {
     static_cast<metrics_painter_state *>(context)->fill_color = rgba;
 }
 
 void
-draw_text(void *context, const lh_ui_rect_t *bounds, const char *text, lh_u16_t length, lh_u16_t,
+draw_text(void *context, const lh_math_rect_t *bounds, const char *text, lh_u16_t length, lh_u16_t,
           lh_u32_t, lh_u8_t)
 {
     auto *state = static_cast<metrics_painter_state *>(context);
@@ -37,7 +37,7 @@ draw_text(void *context, const lh_ui_rect_t *bounds, const char *text, lh_u16_t 
     {
         state->drawn_lines[state->draw_count] = text;
         state->drawn_lengths[state->draw_count] = length;
-        state->drawn_x[state->draw_count] = lh_ui_rect_get_x(bounds);
+        state->drawn_x[state->draw_count] = lh_math_rect_get_x(bounds);
     }
     ++state->draw_count;
 }
@@ -90,7 +90,7 @@ TEST(lh_ui_painter_metrics_adapter, adds_glyph_measurement_and_keeps_source_capa
     lh_ui_painter_metrics_adapter_t adapter;
     lh_ui_style_t style;
     lh_ui_text_block_t block;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
 
     lh_ui_painter_init(&source, &source_ops, &state);
     lh_ui_painter_metrics_adapter_init(&adapter, &source);
@@ -116,7 +116,7 @@ TEST(lh_ui_painter_metrics_adapter, adds_glyph_measurement_and_keeps_source_capa
     EXPECT_EQ(width, 77);
     EXPECT_EQ(height, 88);
 
-    lh_ui_rect_set(&bounds, 0, 0, 20, 32);
+    lh_math_rect_init(&bounds, 0, 0, 20, 32);
     lh_ui_style_init(&style);
     lh_ui_style_set_text(&style, 6, LH_UI_TEXT_ALIGN_LEFT);
     lh_ui_text_block_init(&block, &bounds, "ONE TWO", 7, &style);
@@ -128,8 +128,8 @@ TEST(lh_ui_painter_metrics_adapter, adds_glyph_measurement_and_keeps_source_capa
     EXPECT_EQ(std::string(state.drawn_lines[0], state.drawn_lengths[0]), "ONE");
     EXPECT_EQ(std::string(state.drawn_lines[1], state.drawn_lengths[1]), "TWO");
 
-    lh_ui_rect_t fill_bounds;
-    lh_ui_rect_set(&fill_bounds, 0, 0, 1, 1);
+    lh_math_rect_t fill_bounds;
+    lh_math_rect_init(&fill_bounds, 0, 0, 1, 1);
     lh_ui_painter_fill_rect(painter, &fill_bounds, 0x123456FFu);
     EXPECT_EQ(state.fill_color, 0x123456FFu);
 }
@@ -170,13 +170,13 @@ TEST(lh_ui_painter_metrics_adapter, measures_labels_and_places_text_field_caret_
     lh_ui_style_t style;
     lh_ui_label_t label;
     lh_ui_text_field_t field;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     char buffer[8];
 
     lh_ui_painter_init(&source, &source_ops, &state);
     lh_ui_painter_metrics_adapter_init(&adapter, &source);
     lh_ui_painter_t *painter = lh_ui_painter_metrics_adapter_get_painter_mut(&adapter);
-    lh_ui_rect_set(&bounds, 10, 20, 40, 12);
+    lh_math_rect_init(&bounds, 10, 20, 40, 12);
     lh_ui_style_init(&style);
     lh_ui_style_set_text(&style, 6, LH_UI_TEXT_ALIGN_LEFT);
 

@@ -28,10 +28,10 @@ close_active(void *context, lh_ui_button_t *)
 /* Windows are any objects -- here columns holding a button each. */
 TEST(lh_ui_window_stack, activation_raises_window_and_scopes_focus_until_close)
 {
-    lh_ui_rect_t bounds;
-    lh_ui_rect_set(&bounds, 0, 0, 80, 60);
-    lh_ui_rect_t button_bounds;
-    lh_ui_rect_set(&button_bounds, 0, 0, 20, 8);
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 0, 0, 80, 60);
+    lh_math_rect_t button_bounds;
+    lh_math_rect_init(&button_bounds, 0, 0, 20, 8);
     lh_ui_window_stack_t stack;
     lh_ui_window_stack_init(&stack, &bounds);
     lh_ui_linear_layout_t first;
@@ -80,14 +80,14 @@ TEST(lh_ui_window_stack, activation_raises_window_and_scopes_focus_until_close)
    it removes the active window and activates the one under it. */
 TEST(lh_ui_window_stack, a_close_button_removes_the_active_window_and_restores_the_previous)
 {
-    lh_ui_rect_t stack_bounds;
-    lh_ui_rect_set(&stack_bounds, 0, 0, 160, 96);
-    lh_ui_rect_t first_bounds;
-    lh_ui_rect_set(&first_bounds, 0, 0, 72, 48);
-    lh_ui_rect_t second_bounds;
-    lh_ui_rect_set(&second_bounds, 40, 20, 80, 48);
-    lh_ui_rect_t close_bounds;
-    lh_ui_rect_set(&close_bounds, 0, 0, 8, 8);
+    lh_math_rect_t stack_bounds;
+    lh_math_rect_init(&stack_bounds, 0, 0, 160, 96);
+    lh_math_rect_t first_bounds;
+    lh_math_rect_init(&first_bounds, 0, 0, 72, 48);
+    lh_math_rect_t second_bounds;
+    lh_math_rect_init(&second_bounds, 40, 20, 80, 48);
+    lh_math_rect_t close_bounds;
+    lh_math_rect_init(&close_bounds, 0, 0, 8, 8);
     lh_ui_window_stack_t stack;
     lh_ui_window_stack_init(&stack, &stack_bounds);
     lh_ui_linear_layout_t first;

@@ -76,11 +76,11 @@ struct target
     }
 };
 
-lh_ui_rect_t
+lh_math_rect_t
 rect(int x, int y, int width, int height)
 {
-    lh_ui_rect_t out;
-    lh_ui_rect_set(&out, static_cast<lh_s16_t>(x), static_cast<lh_s16_t>(y),
+    lh_math_rect_t out;
+    lh_math_rect_init(&out, static_cast<lh_s16_t>(x), static_cast<lh_s16_t>(y),
                    static_cast<lh_u16_t>(width), static_cast<lh_u16_t>(height));
     return out;
 }
@@ -93,7 +93,7 @@ static void
 BM_ui_painter_soft_fill_opaque(benchmark::State &state)
 {
     target t(static_cast<lh_u16_t>(state.range(0)), static_cast<lh_u16_t>(state.range(1)));
-    const lh_ui_rect_t all =
+    const lh_math_rect_t all =
         rect(0, 0, static_cast<int>(state.range(0)), static_cast<int>(state.range(1)));
 
     for (auto _ : state)
@@ -110,7 +110,7 @@ static void
 BM_ui_painter_soft_fill_translucent(benchmark::State &state)
 {
     target t(static_cast<lh_u16_t>(state.range(0)), static_cast<lh_u16_t>(state.range(1)));
-    const lh_ui_rect_t all =
+    const lh_math_rect_t all =
         rect(0, 0, static_cast<int>(state.range(0)), static_cast<int>(state.range(1)));
 
     for (auto _ : state)
@@ -130,7 +130,7 @@ static void
 BM_ui_painter_soft_fill_translucent_varied(benchmark::State &state)
 {
     target t(static_cast<lh_u16_t>(state.range(0)), static_cast<lh_u16_t>(state.range(1)));
-    const lh_ui_rect_t all =
+    const lh_math_rect_t all =
         rect(0, 0, static_cast<int>(state.range(0)), static_cast<int>(state.range(1)));
     std::vector<lh_u32_t> background(t.pixels.size());
 
@@ -155,7 +155,7 @@ static void
 BM_ui_painter_soft_text_line(benchmark::State &state)
 {
     target t(480U, 320U);
-    const lh_ui_rect_t box = rect(10, 10, 460, 20);
+    const lh_math_rect_t box = rect(10, 10, 460, 20);
 
     for (auto _ : state)
     {
@@ -172,7 +172,7 @@ static void
 BM_ui_painter_soft_text_line_translucent(benchmark::State &state)
 {
     target t(480U, 320U);
-    const lh_ui_rect_t box = rect(10, 10, 460, 20);
+    const lh_math_rect_t box = rect(10, 10, 460, 20);
 
     for (auto _ : state)
     {
@@ -197,7 +197,7 @@ BM_ui_painter_soft_text_screen(benchmark::State &state)
         text.insert(text.end(), k_line, k_line + sizeof(k_line) - 1U);
         text.push_back('\n');
     }
-    const lh_ui_rect_t box = rect(0, 0, 480, 320);
+    const lh_math_rect_t box = rect(0, 0, 480, 320);
 
     for (auto _ : state)
     {
@@ -224,7 +224,7 @@ BM_ui_painter_soft_image_scaled(benchmark::State &state)
     }
     lh_ui_image_init(&image, 64U, 64U, source.data());
     lh_ui_painter_soft_set_images(&t.soft, &image, 1U);
-    const lh_ui_rect_t box = rect(10, 10, 256, 256);
+    const lh_math_rect_t box = rect(10, 10, 256, 256);
 
     for (auto _ : state)
     {
@@ -252,7 +252,7 @@ BM_ui_painter_soft_image_opaque(benchmark::State &state)
     lh_ui_image_init(&image, 64U, 64U, source.data());
     lh_ui_image_detect_opaque(&image);
     lh_ui_painter_soft_set_images(&t.soft, &image, 1U);
-    const lh_ui_rect_t box = rect(10, 10, 256, 256);
+    const lh_math_rect_t box = rect(10, 10, 256, 256);
 
     for (auto _ : state)
     {
@@ -280,7 +280,7 @@ BM_ui_painter_soft_image_translucent(benchmark::State &state)
     }
     lh_ui_image_init(&image, 64U, 64U, source.data());
     lh_ui_painter_soft_set_images(&t.soft, &image, 1U);
-    const lh_ui_rect_t box = rect(10, 10, 256, 256);
+    const lh_math_rect_t box = rect(10, 10, 256, 256);
 
     for (auto _ : state)
     {
@@ -303,7 +303,7 @@ BM_ui_painter_soft_scene_first_paint(benchmark::State &state)
     lh_ui_label_t labels[12];
     lh_ui_button_t buttons[8];
     lh_ui_scene_t scene;
-    lh_ui_rect_t bounds = rect(0, 0, 480, 320);
+    lh_math_rect_t bounds = rect(0, 0, 480, 320);
 
     lh_ui_style_init(&panel_style);
     lh_ui_style_set_colors(&panel_style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFU, 0x202830FFU);
@@ -319,14 +319,14 @@ BM_ui_painter_soft_scene_first_paint(benchmark::State &state)
     lh_ui_object_change_style(lh_ui_panel_get_object_mut(&panel), &panel_style);
     for (int i = 0; i < 12; ++i)
     {
-        lh_ui_rect_t at = rect(10, 10 + i * 24, 240, 20);
+        lh_math_rect_t at = rect(10, 10 + i * 24, 240, 20);
         lh_ui_label_init(&labels[i], &at, k_line, 28U, &label_style);
         lh_ui_object_try_add_child(lh_ui_panel_get_object_mut(&panel),
                                    lh_ui_label_get_object_mut(&labels[i]));
     }
     for (int i = 0; i < 8; ++i)
     {
-        lh_ui_rect_t at = rect(270 + (i % 2) * 104, 10 + (i / 2) * 40, 96, 30);
+        lh_math_rect_t at = rect(270 + (i % 2) * 104, 10 + (i / 2) * 40, 96, 30);
         lh_ui_button_init(&buttons[i], &at, "Button", 6U, &button_style);
         lh_ui_object_try_add_child(lh_ui_panel_get_object_mut(&panel),
                                    lh_ui_button_get_object_mut(&buttons[i]));

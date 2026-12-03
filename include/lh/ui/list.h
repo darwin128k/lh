@@ -192,7 +192,7 @@ lh_ui_list_pointer_object(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_ob
 
 /** @brief Initialize a vertical list with a gap between its rows. */
 void
-lh_ui_list_init(lh_ui_list_t *self, const lh_ui_rect_t *bounds, lh_u16_t gap);
+lh_ui_list_init(lh_ui_list_t *self, const lh_math_rect_t *bounds, lh_u16_t gap);
 
 /**
  * @brief Use a caller-owned pool of attached rows for a fixed-height item model.

@@ -1,6 +1,7 @@
 /** @file painter.c @brief Calls into the active UI painter backend. */
 
 #include <lh/ui/painter.h>
+#include <lh/core/null.h>
 #include <lh/core/util/interval.h>
 
 const lh_ui_painter_ops_t *
@@ -80,7 +81,7 @@ lh_ui_painter_get_capabilities(const lh_ui_painter_t *self)
 }
 
 void
-lh_ui_painter_set_clip(lh_ui_painter_t *self, const lh_ui_rect_t *clip)
+lh_ui_painter_set_clip(lh_ui_painter_t *self, const lh_math_rect_t *clip)
 {
     const lh_ui_painter_ops_t *ops = lh_ui_painter_get_ops(self);
     lh_ui_painter_clip_cb callback = lh_ui_painter_ops_get_set_clip(ops);
@@ -102,7 +103,7 @@ lh_ui_painter_set_opacity(lh_ui_painter_t *self, lh_u8_t opacity)
 }
 
 void
-lh_ui_painter_fill_rect(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_u32_t rgba)
+lh_ui_painter_fill_rect(lh_ui_painter_t *self, const lh_math_rect_t *bounds, lh_u32_t rgba)
 {
     const lh_ui_painter_ops_t *ops = lh_ui_painter_get_ops(self);
     lh_ui_painter_fill_rect_cb callback = lh_ui_painter_ops_get_fill_rect(ops);
@@ -113,7 +114,7 @@ lh_ui_painter_fill_rect(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_u3
 }
 
 void
-lh_ui_painter_draw_text(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, const char *utf8,
+lh_ui_painter_draw_text(lh_ui_painter_t *self, const lh_math_rect_t *bounds, const char *utf8,
                         lh_u16_t length, lh_u16_t font, lh_u32_t rgba, lh_ui_text_align_t align)
 {
     const lh_ui_painter_ops_t *ops = lh_ui_painter_get_ops(self);
@@ -191,7 +192,7 @@ lh_ui_painter_try_get_glyph_metrics(lh_ui_painter_t *self, lh_u16_t font, lh_u32
 }
 
 void
-lh_ui_painter_draw_image(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_u16_t image)
+lh_ui_painter_draw_image(lh_ui_painter_t *self, const lh_math_rect_t *bounds, lh_u16_t image)
 {
     const lh_ui_painter_ops_t *ops = lh_ui_painter_get_ops(self);
     lh_ui_painter_image_cb callback = lh_ui_painter_ops_get_draw_image(ops);
@@ -223,12 +224,12 @@ lh_ui_painter_try_get_image_size(lh_ui_painter_t *self, lh_u16_t image, lh_u16_t
 }
 
 void
-lh_ui_painter_draw_shadow(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_s8_t offset_x,
+lh_ui_painter_draw_shadow(lh_ui_painter_t *self, const lh_math_rect_t *bounds, lh_s8_t offset_x,
                           lh_s8_t offset_y, lh_u32_t rgba)
 {
-    lh_s16_t x = lh_ui_rect_get_x(bounds);
-    lh_s16_t y = lh_ui_rect_get_y(bounds);
-    lh_ui_rect_t shadow;
+    lh_s16_t x = lh_math_rect_get_x(bounds);
+    lh_s16_t y = lh_math_rect_get_y(bounds);
+    lh_math_rect_t shadow;
 
     if ((rgba & 0xFFu) == 0 || (offset_x == 0 && offset_y == 0))
     {
@@ -241,6 +242,6 @@ lh_ui_painter_draw_shadow(lh_ui_painter_t *self, const lh_ui_rect_t *bounds, lh_
     }
     x = (lh_s16_t)(x + offset_x);
     y = (lh_s16_t)(y + offset_y);
-    lh_ui_rect_set(&shadow, x, y, lh_ui_rect_get_width(bounds), lh_ui_rect_get_height(bounds));
+    lh_math_rect_init(&shadow, x, y, lh_math_rect_get_width(bounds), lh_math_rect_get_height(bounds));
     lh_ui_painter_fill_rect(self, &shadow, rgba);
 }

@@ -7,10 +7,10 @@
 
 struct painter_state
 {
-    lh_ui_rect_t clip;
-    lh_ui_rect_t filled;
-    lh_ui_rect_t first_filled;
-    lh_ui_rect_t fill_bounds[8];
+    lh_math_rect_t clip;
+    lh_math_rect_t filled;
+    lh_math_rect_t first_filled;
+    lh_math_rect_t fill_bounds[8];
     lh_u32_t fill_colors[8];
     lh_u32_t first_fill_rgba;
     lh_u32_t fill_rgba;
@@ -25,38 +25,38 @@ struct painter_state
 };
 
 static void
-set_clip(void *context, const lh_ui_rect_t *clip)
+set_clip(void *context, const lh_math_rect_t *clip)
 {
     auto *state = static_cast<painter_state *>(context);
-    lh_ui_rect_set(&state->clip, lh_ui_rect_get_x(clip), lh_ui_rect_get_y(clip),
-                   lh_ui_rect_get_width(clip), lh_ui_rect_get_height(clip));
+    lh_math_rect_init(&state->clip, lh_math_rect_get_x(clip), lh_math_rect_get_y(clip),
+                   lh_math_rect_get_width(clip), lh_math_rect_get_height(clip));
 }
 
 static void
-fill_rect(void *context, const lh_ui_rect_t *bounds, lh_u32_t rgba)
+fill_rect(void *context, const lh_math_rect_t *bounds, lh_u32_t rgba)
 {
     auto *state = static_cast<painter_state *>(context);
     if (state->fills < 8)
     {
-        lh_ui_rect_set(&state->fill_bounds[state->fills], lh_ui_rect_get_x(bounds),
-                       lh_ui_rect_get_y(bounds), lh_ui_rect_get_width(bounds),
-                       lh_ui_rect_get_height(bounds));
+        lh_math_rect_init(&state->fill_bounds[state->fills], lh_math_rect_get_x(bounds),
+                       lh_math_rect_get_y(bounds), lh_math_rect_get_width(bounds),
+                       lh_math_rect_get_height(bounds));
         state->fill_colors[state->fills] = rgba;
     }
     if (state->fills == 0)
     {
-        lh_ui_rect_set(&state->first_filled, lh_ui_rect_get_x(bounds), lh_ui_rect_get_y(bounds),
-                       lh_ui_rect_get_width(bounds), lh_ui_rect_get_height(bounds));
+        lh_math_rect_init(&state->first_filled, lh_math_rect_get_x(bounds), lh_math_rect_get_y(bounds),
+                       lh_math_rect_get_width(bounds), lh_math_rect_get_height(bounds));
         state->first_fill_rgba = rgba;
     }
-    lh_ui_rect_set(&state->filled, lh_ui_rect_get_x(bounds), lh_ui_rect_get_y(bounds),
-                   lh_ui_rect_get_width(bounds), lh_ui_rect_get_height(bounds));
+    lh_math_rect_init(&state->filled, lh_math_rect_get_x(bounds), lh_math_rect_get_y(bounds),
+                   lh_math_rect_get_width(bounds), lh_math_rect_get_height(bounds));
     state->fill_rgba = rgba;
     ++state->fills;
 }
 
 static void
-draw_text(void *context, const lh_ui_rect_t *, const char *, lh_u16_t length, lh_u16_t font,
+draw_text(void *context, const lh_math_rect_t *, const char *, lh_u16_t length, lh_u16_t font,
           lh_u32_t rgba, lh_u8_t align)
 {
     auto *state = static_cast<painter_state *>(context);
@@ -68,7 +68,7 @@ draw_text(void *context, const lh_ui_rect_t *, const char *, lh_u16_t length, lh
 }
 
 static void
-draw_image(void *context, const lh_ui_rect_t *, lh_u16_t image)
+draw_image(void *context, const lh_math_rect_t *, lh_u16_t image)
 {
     auto *state = static_cast<painter_state *>(context);
     state->image = image;
@@ -195,22 +195,22 @@ TEST(lh_ui_painter, forwards_primitives_and_clip_to_backend)
     const lh_ui_painter_ops_t ops = {set_clip, fill_rect, draw_text, measure_text, draw_image};
     painter_state state{};
     lh_ui_painter_t painter;
-    lh_ui_rect_t clip, bounds;
+    lh_math_rect_t clip, bounds;
     const char text[] = "OK";
     lh_ui_painter_init(&painter, &ops, &state);
     EXPECT_EQ(lh_ui_painter_get_ops(&painter), &ops);
     EXPECT_EQ(lh_ui_painter_get_context(&painter), &state);
-    lh_ui_rect_set(&clip, 4, 5, 20, 12);
-    lh_ui_rect_set(&bounds, 7, 8, 3, 2);
+    lh_math_rect_init(&clip, 4, 5, 20, 12);
+    lh_math_rect_init(&bounds, 7, 8, 3, 2);
 
     lh_ui_painter_set_clip(&painter, &clip);
     lh_ui_painter_fill_rect(&painter, &bounds, 0x336699FFu);
     lh_ui_painter_draw_text(&painter, &bounds, text, 2, 3, 0x112233FFu, LH_UI_TEXT_ALIGN_CENTER);
     lh_ui_painter_draw_image(&painter, &bounds, 7);
 
-    EXPECT_EQ(lh_ui_rect_get_x(&state.clip), 4);
-    EXPECT_EQ(lh_ui_rect_get_y(&state.clip), 5);
-    EXPECT_EQ(lh_ui_rect_get_x(&state.filled), 7);
+    EXPECT_EQ(lh_math_rect_get_x(&state.clip), 4);
+    EXPECT_EQ(lh_math_rect_get_y(&state.clip), 5);
+    EXPECT_EQ(lh_math_rect_get_x(&state.filled), 7);
     EXPECT_EQ(state.fill_rgba, 0x336699FFu);
     EXPECT_EQ(state.fills, 1);
     EXPECT_EQ(state.text_length, 2);
@@ -232,16 +232,16 @@ TEST(lh_ui_painter, draws_a_clipped_coordinate_safe_flat_shadow)
     const lh_ui_painter_ops_t ops = {set_clip, fill_rect, draw_text, measure_text, draw_image};
     painter_state state{};
     lh_ui_painter_t painter;
-    lh_ui_rect_t bounds;
-    lh_ui_rect_set(&bounds, 10, 20, 5, 6);
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 10, 20, 5, 6);
     lh_ui_painter_init(&painter, &ops, &state);
 
     lh_ui_painter_draw_shadow(&painter, &bounds, -3, 4, 0x10203080u);
     EXPECT_EQ(state.fills, 1);
-    EXPECT_EQ(lh_ui_rect_get_x(&state.filled), 7);
-    EXPECT_EQ(lh_ui_rect_get_y(&state.filled), 24);
-    EXPECT_EQ(lh_ui_rect_get_width(&state.filled), 5);
-    EXPECT_EQ(lh_ui_rect_get_height(&state.filled), 6);
+    EXPECT_EQ(lh_math_rect_get_x(&state.filled), 7);
+    EXPECT_EQ(lh_math_rect_get_y(&state.filled), 24);
+    EXPECT_EQ(lh_math_rect_get_width(&state.filled), 5);
+    EXPECT_EQ(lh_math_rect_get_height(&state.filled), 6);
     EXPECT_EQ(state.fill_rgba, 0x10203080u);
 
     lh_ui_painter_draw_shadow(&painter, &bounds, 1, 1, 0x00000000u);
@@ -250,14 +250,14 @@ TEST(lh_ui_painter, draws_a_clipped_coordinate_safe_flat_shadow)
 
 TEST(lh_ui_button, hover_style_is_used_for_painting)
 {
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_button_t button;
     lh_ui_style_t style;
     lh_ui_painter_t painter;
     const lh_ui_painter_ops_t ops = {set_clip, fill_rect, draw_text, measure_text, draw_image};
     painter_state state{};
 
-    lh_ui_rect_set(&bounds, 0, 0, 40, 16);
+    lh_math_rect_init(&bounds, 0, 0, 40, 16);
     lh_ui_style_init(&style);
     lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFu, 0x111111FFu);
     lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_HOVERED, 0xFFFFFFFFu, 0x2255AAFFu);
@@ -272,13 +272,13 @@ TEST(lh_ui_button, hover_style_is_used_for_painting)
 
 TEST(lh_ui_button, paints_a_border_around_an_inset_opaque_face)
 {
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_button_t button;
     lh_ui_style_t style;
     lh_ui_painter_t painter;
     const lh_ui_painter_ops_t ops = {set_clip, fill_rect, draw_text, measure_text, draw_image};
     painter_state state{};
-    lh_ui_rect_set(&bounds, 10, 12, 40, 16);
+    lh_math_rect_init(&bounds, 10, 12, 40, 16);
     lh_ui_style_init(&style);
     lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFu, 0x112233FFu);
     lh_ui_style_set_border(&style, 2, 0xAABBCCFFu);
@@ -289,26 +289,26 @@ TEST(lh_ui_button, paints_a_border_around_an_inset_opaque_face)
 
     EXPECT_EQ(state.fills, 5);
     EXPECT_EQ(state.first_fill_rgba, 0xAABBCCFFu);
-    EXPECT_EQ(lh_ui_rect_get_x(&state.first_filled), 10);
-    EXPECT_EQ(lh_ui_rect_get_y(&state.first_filled), 12);
-    EXPECT_EQ(lh_ui_rect_get_width(&state.first_filled), 40);
-    EXPECT_EQ(lh_ui_rect_get_height(&state.first_filled), 2);
+    EXPECT_EQ(lh_math_rect_get_x(&state.first_filled), 10);
+    EXPECT_EQ(lh_math_rect_get_y(&state.first_filled), 12);
+    EXPECT_EQ(lh_math_rect_get_width(&state.first_filled), 40);
+    EXPECT_EQ(lh_math_rect_get_height(&state.first_filled), 2);
     EXPECT_EQ(state.fill_rgba, 0x112233FFu);
-    EXPECT_EQ(lh_ui_rect_get_x(&state.filled), 12);
-    EXPECT_EQ(lh_ui_rect_get_y(&state.filled), 14);
-    EXPECT_EQ(lh_ui_rect_get_width(&state.filled), 36);
-    EXPECT_EQ(lh_ui_rect_get_height(&state.filled), 12);
+    EXPECT_EQ(lh_math_rect_get_x(&state.filled), 12);
+    EXPECT_EQ(lh_math_rect_get_y(&state.filled), 14);
+    EXPECT_EQ(lh_math_rect_get_width(&state.filled), 36);
+    EXPECT_EQ(lh_math_rect_get_height(&state.filled), 12);
 }
 
 TEST(lh_ui_button, paints_border_strips_when_the_background_is_transparent)
 {
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_ui_button_t button;
     lh_ui_style_t style;
     lh_ui_painter_t painter;
     const lh_ui_painter_ops_t ops = {set_clip, fill_rect, draw_text, measure_text, draw_image};
     painter_state state{};
-    lh_ui_rect_set(&bounds, 10, 12, 40, 16);
+    lh_math_rect_init(&bounds, 10, 12, 40, 16);
     lh_ui_style_init(&style);
     lh_ui_style_set_border(&style, 2, 0xAABBCCFFu);
     lh_ui_button_init(&button, &bounds, "X", 1, &style);
@@ -318,13 +318,13 @@ TEST(lh_ui_button, paints_border_strips_when_the_background_is_transparent)
 
     EXPECT_EQ(state.fills, 4);
     EXPECT_EQ(state.first_fill_rgba, 0xAABBCCFFu);
-    EXPECT_EQ(lh_ui_rect_get_width(&state.first_filled), 40);
-    EXPECT_EQ(lh_ui_rect_get_height(&state.first_filled), 2);
+    EXPECT_EQ(lh_math_rect_get_width(&state.first_filled), 40);
+    EXPECT_EQ(lh_math_rect_get_height(&state.first_filled), 2);
     EXPECT_EQ(state.fill_rgba, 0xAABBCCFFu);
-    EXPECT_EQ(lh_ui_rect_get_x(&state.filled), 48);
-    EXPECT_EQ(lh_ui_rect_get_y(&state.filled), 14);
-    EXPECT_EQ(lh_ui_rect_get_width(&state.filled), 2);
-    EXPECT_EQ(lh_ui_rect_get_height(&state.filled), 12);
+    EXPECT_EQ(lh_math_rect_get_x(&state.filled), 48);
+    EXPECT_EQ(lh_math_rect_get_y(&state.filled), 14);
+    EXPECT_EQ(lh_math_rect_get_width(&state.filled), 2);
+    EXPECT_EQ(lh_math_rect_get_height(&state.filled), 12);
 }
 
 TEST(lh_ui_painter, coalesces_adjacent_gradient_bands_with_the_same_color)
@@ -332,23 +332,23 @@ TEST(lh_ui_painter, coalesces_adjacent_gradient_bands_with_the_same_color)
     const lh_ui_painter_ops_t ops = {nullptr, fill_rect, nullptr, nullptr, nullptr};
     const lh_u32_t palette[] = {0x112233FFu, 0x112233FFu, 0x445566FFu, 0x445566FFu, 0x112233FFu};
     lh_ui_painter_t painter;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     painter_state state{};
-    lh_ui_rect_set(&bounds, 3, 5, 20, 10);
+    lh_math_rect_init(&bounds, 3, 5, 20, 10);
     lh_ui_painter_init(&painter, &ops, &state);
 
     lh_ui_painter_fill_gradient(&painter, &bounds, palette, 5);
 
     ASSERT_EQ(state.fills, 3);
-    EXPECT_EQ(lh_ui_rect_get_x(&state.first_filled), 3);
-    EXPECT_EQ(lh_ui_rect_get_y(&state.first_filled), 5);
-    EXPECT_EQ(lh_ui_rect_get_height(&state.first_filled), 4);
+    EXPECT_EQ(lh_math_rect_get_x(&state.first_filled), 3);
+    EXPECT_EQ(lh_math_rect_get_y(&state.first_filled), 5);
+    EXPECT_EQ(lh_math_rect_get_height(&state.first_filled), 4);
     EXPECT_EQ(state.first_fill_rgba, 0x112233FFu);
-    EXPECT_EQ(lh_ui_rect_get_y(&state.fill_bounds[1]), 9);
-    EXPECT_EQ(lh_ui_rect_get_height(&state.fill_bounds[1]), 4);
+    EXPECT_EQ(lh_math_rect_get_y(&state.fill_bounds[1]), 9);
+    EXPECT_EQ(lh_math_rect_get_height(&state.fill_bounds[1]), 4);
     EXPECT_EQ(state.fill_colors[1], 0x445566FFu);
-    EXPECT_EQ(lh_ui_rect_get_y(&state.filled), 13);
-    EXPECT_EQ(lh_ui_rect_get_height(&state.filled), 2);
+    EXPECT_EQ(lh_math_rect_get_y(&state.filled), 13);
+    EXPECT_EQ(lh_math_rect_get_height(&state.filled), 2);
     EXPECT_EQ(state.fill_rgba, 0x112233FFu);
 }
 
@@ -356,8 +356,8 @@ TEST(lh_ui_painter, treats_missing_backend_slots_as_unsupported_operations)
 {
     const lh_ui_painter_ops_t ops = {nullptr, nullptr, nullptr, nullptr, nullptr};
     lh_ui_painter_t painter;
-    lh_ui_rect_t bounds;
-    lh_ui_rect_set(&bounds, 0, 0, 8, 8);
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 0, 0, 8, 8);
     lh_ui_painter_init(&painter, &ops, nullptr);
 
     EXPECT_NO_THROW(lh_ui_painter_set_clip(&painter, &bounds));

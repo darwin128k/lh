@@ -42,11 +42,18 @@ paints through it as well, its track and thumb boxes of their own styles, and so
 does the progress bar, and the panel, whose second shadow of its own is gone.
 The window is gone as a type (2026-12-03): it is composed of bricks (layouts
 that paint their box, `lh/ui/drag/handle.h`, `lh/ui/resize/grip.h`, a button for
-closing), and the dialog and the window stack take any object. Next, the
-engine-drawn window becomes a backend of `lh_os_window_backend_t`, so an
-application opens it as it opens a system window. `lh_ui_rect_t` duplicates
-`lh_math_rect_t` (origin + size) of the core and is to go. Then the keyboard, the text block and the input field, one at a time; then the scene
-paints every object's box itself and a widget draws only its content.
+closing), and the dialog and the window stack take any object: a window inside
+a window is drawn by the engine, a window of the application is the system's.
+`lh_ui_rect_t` is gone
+(2026-12-03): lh/ui uses `lh_math_rect_t` (origin + size, `int`). Left from its
+16-bit days: about 150 casts to `lh_s16_t` / `lh_u16_t` and clamps to
+`LH_S16_T_MIN .. MAX` in 19 files of lh/ui, harmless but no longer needed; they
+go file by file. A backend of `lh_os_window_backend_t` that draws windows inside
+another (for an application of several windows on a screen with no window
+system) waits for a need. `src/lh/os/window.c` has MSVC C4114 warnings (`const`
+twice through `lh_input_event_cptr`). Then the keyboard, the text block and
+the input field, one at a time; then the scene paints every object's box itself
+and a widget draws only its content.
 
 **The plan.** Bring it to the rules a step at a time, every step checked by
 `lh_test_ui`, `example/ui_window.c` and the painter bench

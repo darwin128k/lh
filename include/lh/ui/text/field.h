@@ -102,7 +102,7 @@ lh_ui_text_field_get_object_const(const lh_ui_text_field_t *self);
  * @return ::lh_bool_false if the buffer or capacity is invalid.
  */
 lh_bool_t
-lh_ui_text_field_try_init(lh_ui_text_field_t *self, const lh_ui_rect_t *bounds, char *buffer,
+lh_ui_text_field_try_init(lh_ui_text_field_t *self, const lh_math_rect_t *bounds, char *buffer,
                           lh_u16_t capacity, const lh_ui_style_t *style);
 
 /** @brief Replace the value with printable UTF-8 that fits in the caller buffer. */
@@ -167,7 +167,7 @@ lh_ui_text_field_receive_action(lh_ui_object_t *object, lh_u8_t action);
 /** @brief Paint the value and a caret while focused. */
 void
 lh_ui_text_field_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                       const lh_ui_rect_t *bounds, lh_bool_t focused);
+                       const lh_math_rect_t *bounds, lh_bool_t focused);
 
 /** @brief Insert one printable Unicode scalar; controls and invalid scalars are rejected. */
 lh_bool_t

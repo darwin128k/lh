@@ -36,45 +36,9 @@ typedef struct lh_math_rect lh_math_rect_t;
 
 /* -- init / from ----------------------------------------------------------- */
 
-LH_COMPILER_EXTERN_C_BEGIN
-
-/**
- * @brief Build a `::lh_math_rect_t` from exclusive extent corners.
- *
- * @p max is exclusive (`origin + size`). Empty size yields an empty rectangle.
- */
-lh_void
-lh_math_rect_from_extent(const lh_math_point_t *min, const lh_math_point_t *max,
-                         lh_math_rect_t *out);
-
-/**
- * @brief Build a `::lh_math_rect_t` from min/max scalars (Win32-style:
- *        left, top, right, bottom — right/bottom are exclusive).
- */
-lh_void
-lh_math_rect_from_min_max(lh_math_scalar_t x_min, lh_math_scalar_t y_min, lh_math_scalar_t x_max,
-                          lh_math_scalar_t y_max, lh_math_rect_t *out);
-
-/**
- * @brief Fill @p self from origin coordinates and extents.
- */
-lh_void
-lh_math_rect_init(lh_math_rect_t *self, lh_math_scalar_t x, lh_math_scalar_t y,
-                  lh_math_scalar_t width, lh_math_scalar_t height);
-
-/**
- * @brief Fill @p self from @p origin and @p size.
- */
-lh_void
-lh_math_rect_init_origin_size(lh_math_rect_t *self, lh_math_point_t origin, lh_math_size_t size);
-
-/**
- * @brief Fill @p self with the empty rectangle sentinel `(0, 0)` size.
- */
-lh_void
-lh_math_rect_init_empty(lh_math_rect_t *self);
-
 /* -- Accessors ------------------------------------------------------------- */
+
+LH_COMPILER_EXTERN_C_BEGIN
 
 /**
  * @brief Pointer to the top-left corner of @p self.
@@ -99,6 +63,38 @@ lh_math_rect_get_size_mut(lh_math_rect_t *self);
  */
 const lh_math_size_t *
 lh_math_rect_get_size(const lh_math_rect_t *self);
+
+/** @brief The left edge of @p self: the x of its origin. @param self Not ::lh_null. */
+lh_math_scalar_t
+lh_math_rect_get_x(const lh_math_rect_t *self);
+
+/** @brief The top edge of @p self: the y of its origin. @param self Not ::lh_null. */
+lh_math_scalar_t
+lh_math_rect_get_y(const lh_math_rect_t *self);
+
+/** @brief The width of @p self: the width of its size. @param self Not ::lh_null. */
+lh_math_scalar_t
+lh_math_rect_get_width(const lh_math_rect_t *self);
+
+/** @brief The height of @p self: the height of its size. @param self Not ::lh_null. */
+lh_math_scalar_t
+lh_math_rect_get_height(const lh_math_rect_t *self);
+
+/** @brief Move the left edge of @p self to @p x, its size unchanged. @param self Not ::lh_null. */
+lh_void
+lh_math_rect_set_x(lh_math_rect_t *self, lh_math_scalar_t x);
+
+/** @brief Move the top edge of @p self to @p y, its size unchanged. @param self Not ::lh_null. */
+lh_void
+lh_math_rect_set_y(lh_math_rect_t *self, lh_math_scalar_t y);
+
+/** @brief Make @p self @p width wide, its origin unchanged. @param self Not ::lh_null. */
+lh_void
+lh_math_rect_set_width(lh_math_rect_t *self, lh_math_scalar_t width);
+
+/** @brief Make @p self @p height high, its origin unchanged. @param self Not ::lh_null. */
+lh_void
+lh_math_rect_set_height(lh_math_rect_t *self, lh_math_scalar_t height);
 
 /**
  * @brief Replace the origin of @p self with @p origin.
@@ -130,6 +126,34 @@ lh_math_rect_origin_min(const lh_math_rect_t *a, const lh_math_rect_t *b, lh_mat
 lh_void
 lh_math_rect_origin_max(const lh_math_rect_t *a, const lh_math_rect_t *b, lh_math_point_t *out);
 
+/* -- Queries --------------------------------------------------------------- */
+
+/**
+ * @brief Test whether @p self is empty (::lh_math_size_is_empty on its size).
+ */
+lh_bool_t
+lh_math_rect_is_empty(const lh_math_rect_t *self);
+
+/**
+ * @brief Element-wise equality.
+ */
+lh_bool_t
+lh_math_rect_eq(const lh_math_rect_t *a, const lh_math_rect_t *b);
+
+/**
+ * @brief True if @p self is not lexicographically earlier than @p minimum.
+ *
+ * Order: origin (::lh_math_point_is_at_least), then size (::lh_math_size_is_at_least).
+ */
+lh_bool_t
+lh_math_rect_is_at_least(const lh_math_rect_t *self, const lh_math_rect_t *minimum);
+
+/**
+ * @brief Fill @p self from @p origin and @p size.
+ */
+lh_void
+lh_math_rect_init_origin_size(lh_math_rect_t *self, lh_math_point_t origin, lh_math_size_t size);
+
 /**
  * @brief Element-wise minimum of the exclusive far corners of @p a and @p b.
  */
@@ -142,14 +166,6 @@ lh_math_rect_far_min(const lh_math_rect_t *a, const lh_math_rect_t *b, lh_math_p
 lh_void
 lh_math_rect_far_max(const lh_math_rect_t *a, const lh_math_rect_t *b, lh_math_point_t *out);
 
-/* -- Queries --------------------------------------------------------------- */
-
-/**
- * @brief Test whether @p self is empty (::lh_math_size_is_empty on its size).
- */
-lh_bool_t
-lh_math_rect_is_empty(const lh_math_rect_t *self);
-
 /**
  * @brief Test whether @p self covers @p point (inclusive at top/left,
  *        exclusive at bottom/right).
@@ -158,30 +174,10 @@ lh_bool_t
 lh_math_rect_contains_point(const lh_math_rect_t *self, lh_math_point_t point);
 
 /**
- * @brief Test whether two rectangles share any non-empty area.
- */
-lh_bool_t
-lh_math_rect_intersects(const lh_math_rect_t *a, const lh_math_rect_t *b);
-
-/**
- * @brief Element-wise equality.
- */
-lh_bool_t
-lh_math_rect_eq(const lh_math_rect_t *a, const lh_math_rect_t *b);
-
-/**
  * @brief True if @p self and @p other have the same origin and size.
  */
 lh_bool_t
 lh_math_rect_equals(const lh_math_rect_t *self, const lh_math_rect_t *other);
-
-/**
- * @brief True if @p self is not lexicographically earlier than @p minimum.
- *
- * Order: origin (::lh_math_point_is_at_least), then size (::lh_math_size_is_at_least).
- */
-lh_bool_t
-lh_math_rect_is_at_least(const lh_math_rect_t *self, const lh_math_rect_t *minimum);
 
 /**
  * @brief True if @p self is strictly lexicographically earlier than @p other.
@@ -192,12 +188,57 @@ lh_bool_t
 lh_math_rect_is_less(const lh_math_rect_t *self, const lh_math_rect_t *other);
 
 /**
+ * @brief Fill @p self from origin coordinates and extents.
+ */
+lh_void
+lh_math_rect_init(lh_math_rect_t *self, lh_math_scalar_t x, lh_math_scalar_t y,
+                  lh_math_scalar_t width, lh_math_scalar_t height);
+
+/**
  * @brief True if @p self is strictly lexicographically later than @p other.
  *
  * Same field order as ::lh_math_rect_is_at_least.
  */
 lh_bool_t
 lh_math_rect_is_greater(const lh_math_rect_t *self, const lh_math_rect_t *other);
+
+/**
+ * @brief Translate @p self by `(@p dx, @p dy)`.
+ */
+lh_void
+lh_math_rect_offset(const lh_math_rect_t *self, lh_math_scalar_t dx, lh_math_scalar_t dy,
+                    lh_math_rect_t *out);
+
+/**
+ * @brief Inset @p self by `(@p dx, @p dy)` on each side (positive shrinks,
+ *        negative grows).
+ */
+lh_void
+lh_math_rect_inset(const lh_math_rect_t *self, lh_math_scalar_t dx, lh_math_scalar_t dy,
+                   lh_math_rect_t *out);
+
+/**
+ * @brief Fill @p self with the empty rectangle sentinel `(0, 0)` size.
+ */
+lh_void
+lh_math_rect_init_empty(lh_math_rect_t *self);
+
+/**
+ * @brief Build a `::lh_math_rect_t` from exclusive extent corners.
+ *
+ * @p max is exclusive (`origin + size`). Empty size yields an empty rectangle.
+ */
+lh_void
+lh_math_rect_from_extent(const lh_math_point_t *min, const lh_math_point_t *max,
+                         lh_math_rect_t *out);
+
+/**
+ * @brief Build a `::lh_math_rect_t` from min/max scalars (Win32-style:
+ *        left, top, right, bottom — right/bottom are exclusive).
+ */
+lh_void
+lh_math_rect_from_min_max(lh_math_scalar_t x_min, lh_math_scalar_t y_min, lh_math_scalar_t x_max,
+                          lh_math_scalar_t y_max, lh_math_rect_t *out);
 
 /* -- Set ops --------------------------------------------------------------- */
 
@@ -216,19 +257,20 @@ lh_void
 lh_math_rect_union(const lh_math_rect_t *a, const lh_math_rect_t *b, lh_math_rect_t *out);
 
 /**
- * @brief Translate @p self by `(@p dx, @p dy)`.
+ * @brief Test whether two rectangles share any non-empty area.
  */
-lh_void
-lh_math_rect_offset(const lh_math_rect_t *self, lh_math_scalar_t dx, lh_math_scalar_t dy,
-                    lh_math_rect_t *out);
+lh_bool_t
+lh_math_rect_intersects(const lh_math_rect_t *a, const lh_math_rect_t *b);
 
 /**
- * @brief Inset @p self by `(@p dx, @p dy)` on each side (positive shrinks,
- *        negative grows).
+ * @brief The intersection of @p a and @p b into @p out (::lh_math_rect_intersection),
+ *        and whether it holds anything.
+ * @return ::lh_bool_false when they do not overlap (@p out is then empty);
+ *         ::lh_bool_true otherwise.
  */
-lh_void
-lh_math_rect_inset(const lh_math_rect_t *self, lh_math_scalar_t dx, lh_math_scalar_t dy,
-                   lh_math_rect_t *out);
+lh_bool_t
+lh_math_rect_try_get_intersection(const lh_math_rect_t *a, const lh_math_rect_t *b,
+                                  lh_math_rect_t *out);
 
 LH_COMPILER_EXTERN_C_END
 

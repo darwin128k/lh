@@ -61,12 +61,12 @@ lh_ui_panel_set_color_count(lh_ui_panel_t *self, lh_u8_t color_count);
  * @param face   Receives the rectangle; not checked.
  */
 void
-lh_ui_panel_get_face(const lh_ui_panel_t *self, const lh_ui_rect_t *bounds, lh_ui_rect_t *face);
+lh_ui_panel_get_face(const lh_ui_panel_t *self, const lh_math_rect_t *bounds, lh_math_rect_t *face);
 
 /** @brief Initialize a panel with no palette and copy its local bounds; its box casts
  *         its style's shadow. */
 void
-lh_ui_panel_init(lh_ui_panel_t *self, const lh_ui_rect_t *bounds);
+lh_ui_panel_init(lh_ui_panel_t *self, const lh_math_rect_t *bounds);
 
 /**
  * @brief Set the vertical colour bands and invalidate the panel.
@@ -84,7 +84,7 @@ lh_ui_panel_set_background(lh_ui_panel_t *self, const lh_u32_t *palette, lh_u8_t
  */
 void
 lh_ui_panel_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                  const lh_ui_rect_t *bounds, lh_bool_t focused);
+                  const lh_math_rect_t *bounds, lh_bool_t focused);
 
 LH_COMPILER_EXTERN_C_END
 

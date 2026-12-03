@@ -9,12 +9,12 @@ namespace
 {
 struct fill_entry
 {
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_u32_t color;
 };
 
 void
-capture_fill(void *context, const lh_ui_rect_t *bounds, lh_u32_t color)
+capture_fill(void *context, const lh_math_rect_t *bounds, lh_u32_t color)
 {
     static_cast<std::vector<fill_entry> *>(context)->push_back({*bounds, color});
 }
@@ -46,8 +46,8 @@ TEST(lh_ui_slider, paints_track_fill_and_thumb_from_range)
     lh_ui_style_init(&thumb_style);
     lh_ui_style_set_colors(&track_style, LH_UI_STYLE_STATE_NORMAL, 0xFFFFFFFFu, 0x202020FFu);
     lh_ui_style_set_colors(&thumb_style, LH_UI_STYLE_STATE_NORMAL, 0u, 0xFFFFFFFFu);
-    lh_ui_rect_t bounds;
-    lh_ui_rect_set(&bounds, 10, 20, 100, 16);
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 10, 20, 100, 16);
     lh_ui_slider_t slider;
     lh_ui_slider_init(&slider, &bounds, &style);
     lh_ui_slider_set_track_style(&slider, &track_style);
@@ -59,13 +59,13 @@ TEST(lh_ui_slider, paints_track_fill_and_thumb_from_range)
     lh_ui_slider_paint(lh_ui_slider_get_object_mut(&slider), &painter, &bounds, lh_bool_false);
     ASSERT_EQ(fills.size(), 3u);
     EXPECT_EQ(fills[0].color, 0x202020FFu);
-    EXPECT_EQ(lh_ui_rect_get_x(&fills[0].bounds), 14);
-    EXPECT_EQ(lh_ui_rect_get_width(&fills[0].bounds), 92);
+    EXPECT_EQ(lh_math_rect_get_x(&fills[0].bounds), 14);
+    EXPECT_EQ(lh_math_rect_get_width(&fills[0].bounds), 92);
     EXPECT_EQ(fills[1].color, 0xFFFFFFFFu);
-    EXPECT_EQ(lh_ui_rect_get_width(&fills[1].bounds), 46);
+    EXPECT_EQ(lh_math_rect_get_width(&fills[1].bounds), 46);
     EXPECT_EQ(fills[2].color, 0xFFFFFFFFu);
-    EXPECT_EQ(lh_ui_rect_get_x(&fills[2].bounds), 56);
-    EXPECT_EQ(lh_ui_rect_get_width(&fills[2].bounds), 8);
+    EXPECT_EQ(lh_math_rect_get_x(&fills[2].bounds), 56);
+    EXPECT_EQ(lh_math_rect_get_width(&fills[2].bounds), 8);
 }
 
 /* The slider is a box first: its own background under the parts, and the parts in
@@ -82,8 +82,8 @@ TEST(lh_ui_slider, paints_its_box_then_the_parts_inside_it)
     lh_ui_style_set_colors(&style, LH_UI_STYLE_STATE_NORMAL, 0u, 0x101010FFu);
     lh_ui_style_set_padding(&style, 0, 10, 0, 10);
     lh_ui_style_set_colors(&track_style, LH_UI_STYLE_STATE_NORMAL, 0u, 0x202020FFu);
-    lh_ui_rect_t bounds;
-    lh_ui_rect_set(&bounds, 10, 20, 100, 16);
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 10, 20, 100, 16);
     lh_ui_slider_t slider;
     lh_ui_slider_init(&slider, &bounds, &style);
     lh_ui_painter_t painter;
@@ -100,17 +100,17 @@ TEST(lh_ui_slider, paints_its_box_then_the_parts_inside_it)
     ASSERT_EQ(fills.size(), 2u);
     EXPECT_EQ(fills[1].color, 0x202020FFu);
     /* 80 pixels of content from x 20, the thumb's half (4) in from either end. */
-    EXPECT_EQ(lh_ui_rect_get_x(&fills[1].bounds), 24);
-    EXPECT_EQ(lh_ui_rect_get_width(&fills[1].bounds), 72);
+    EXPECT_EQ(lh_math_rect_get_x(&fills[1].bounds), 24);
+    EXPECT_EQ(lh_math_rect_get_width(&fills[1].bounds), 72);
 }
 
 /* The pointer is measured in the content, as the parts are painted there: with 10
    pixels of padding at either end, the ends of the travel are 10 pixels in. */
 TEST(lh_ui_slider, the_pointer_follows_the_thumb_inside_the_padding)
 {
-    lh_ui_rect_t root_bounds, slider_bounds;
-    lh_ui_rect_set(&root_bounds, 0, 0, 160, 80);
-    lh_ui_rect_set(&slider_bounds, 10, 20, 100, 16);
+    lh_math_rect_t root_bounds, slider_bounds;
+    lh_math_rect_init(&root_bounds, 0, 0, 160, 80);
+    lh_math_rect_init(&slider_bounds, 10, 20, 100, 16);
     lh_ui_object_t root;
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_style_t style;
@@ -134,10 +134,10 @@ TEST(lh_ui_slider, the_pointer_follows_the_thumb_inside_the_padding)
 
 TEST(lh_ui_slider, directional_input_adjusts_value_and_keeps_focus)
 {
-    lh_ui_rect_t bounds, root_bounds, next_bounds;
-    lh_ui_rect_set(&root_bounds, 0, 0, 200, 80);
-    lh_ui_rect_set(&bounds, 0, 0, 100, 16);
-    lh_ui_rect_set(&next_bounds, 120, 0, 10, 10);
+    lh_math_rect_t bounds, root_bounds, next_bounds;
+    lh_math_rect_init(&root_bounds, 0, 0, 200, 80);
+    lh_math_rect_init(&bounds, 0, 0, 100, 16);
+    lh_math_rect_init(&next_bounds, 120, 0, 10, 10);
     lh_ui_object_t root, next;
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_object_init(&next, &next_bounds);
@@ -190,9 +190,9 @@ TEST(lh_ui_slider, directional_input_adjusts_value_and_keeps_focus)
 
 TEST(lh_ui_slider, pointer_capture_updates_value_and_notifies_only_on_change)
 {
-    lh_ui_rect_t root_bounds, slider_bounds;
-    lh_ui_rect_set(&root_bounds, 0, 0, 160, 80);
-    lh_ui_rect_set(&slider_bounds, 10, 20, 100, 16);
+    lh_math_rect_t root_bounds, slider_bounds;
+    lh_math_rect_init(&root_bounds, 0, 0, 160, 80);
+    lh_math_rect_init(&slider_bounds, 10, 20, 100, 16);
     lh_ui_object_t root;
     lh_ui_object_init(&root, &root_bounds);
     lh_ui_slider_t slider;
@@ -216,8 +216,8 @@ TEST(lh_ui_slider, pointer_capture_updates_value_and_notifies_only_on_change)
 
 TEST(lh_ui_slider, range_clamps_value_and_preserves_full_u16_domain)
 {
-    lh_ui_rect_t bounds;
-    lh_ui_rect_set(&bounds, 0, 0, 32, 8);
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 0, 0, 32, 8);
     lh_ui_slider_t slider;
     lh_ui_slider_init(&slider, &bounds, nullptr);
     lh_ui_slider_set_range(&slider, 100, 50);

@@ -89,9 +89,9 @@ lh_ui_linear_layout_place_children_simple(const lh_ui_linear_layout_place_state_
         }
         x = lh_math_min(x, LH_S16_T_MAX);
         y = lh_math_min(y, LH_S16_T_MAX);
-        lh_ui_rect_t bounds;
+        lh_math_rect_t bounds;
 
-        lh_ui_rect_set(&bounds, (lh_s16_t)x, (lh_s16_t)y, width, height);
+        lh_math_rect_init(&bounds, (lh_s16_t)x, (lh_s16_t)y, width, height);
         lh_ui_object_set_layout_bounds((lh_ui_object_t *)child, &bounds);
         const lh_u32_t step =
             (lh_u32_t)(lh_ui_linear_layout_place_state_get_direction(state) == LH_UI_LAYOUT_ROW
@@ -321,7 +321,7 @@ lh_ui_linear_layout_place_children_complex(const lh_ui_linear_layout_place_state
     lh_bool_t horizontal = lh_ui_linear_layout_place_state_is_horizontal(state);
 
     child = lh_ui_object_get_first_child(object);
-    lh_ui_rect_t output;
+    lh_math_rect_t output;
     lh_u8_t shrink;
     lh_bool_t frozen;
     lh_s32_t x;
@@ -484,7 +484,7 @@ lh_ui_linear_layout_place_children_complex(const lh_ui_linear_layout_place_state
         }
         x = lh_math_min(x, LH_S16_T_MAX);
         y = lh_math_min(y, LH_S16_T_MAX);
-        lh_ui_rect_set(&output, (lh_s16_t)x, (lh_s16_t)y, width, height);
+        lh_math_rect_init(&output, (lh_s16_t)x, (lh_s16_t)y, width, height);
         lh_ui_object_set_layout_bounds((lh_ui_object_t *)child, &output);
 
         step = (lh_u32_t)(direction == LH_UI_LAYOUT_ROW ? width : height) + gap;
@@ -496,7 +496,7 @@ lh_ui_linear_layout_place_children_complex(const lh_ui_linear_layout_place_state
 }
 
 void
-lh_ui_linear_layout_init(lh_ui_linear_layout_t *self, const lh_ui_rect_t *bounds,
+lh_ui_linear_layout_init(lh_ui_linear_layout_t *self, const lh_math_rect_t *bounds,
                          lh_ui_layout_direction_t direction, lh_u16_t gap)
 {
     lh_ui_object_init(lh_ui_linear_layout_get_object_mut(self), bounds);
@@ -586,7 +586,7 @@ lh_ui_linear_layout_arrange(lh_ui_object_t *object)
 {
     lh_ui_linear_layout_t *self = (lh_ui_linear_layout_t *)object;
     const lh_ui_object_t *child;
-    const lh_ui_rect_t *parent_bounds = lh_ui_object_get_bounds(object);
+    const lh_math_rect_t *parent_bounds = lh_ui_object_get_bounds(object);
     const lh_ui_layout_constraints_t *constraints;
 
     lh_ui_layout_direction_t direction = lh_ui_linear_layout_get_direction(self);
@@ -604,9 +604,9 @@ lh_ui_linear_layout_arrange(lh_ui_object_t *object)
     lh_u32_t cursor = direction == LH_UI_LAYOUT_ROW ? padding_left : padding_top;
     cursor = lh_math_min(cursor, lh_cast_static(lh_u32_t, LH_S16_T_MAX));
     lh_s32_t content_width =
-        (lh_s32_t)lh_ui_rect_get_width(parent_bounds) - padding_left - padding_right;
+        (lh_s32_t)lh_math_rect_get_width(parent_bounds) - padding_left - padding_right;
     lh_s32_t content_height =
-        (lh_s32_t)lh_ui_rect_get_height(parent_bounds) - padding_top - padding_bottom;
+        (lh_s32_t)lh_math_rect_get_height(parent_bounds) - padding_top - padding_bottom;
     if (content_width < 0)
     {
         content_width = 0;

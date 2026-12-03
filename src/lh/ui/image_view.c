@@ -57,7 +57,7 @@ lh_ui_image_view_set_fit(lh_ui_image_view_t *self, lh_ui_image_fit_t fit)
 
 void
 lh_ui_image_view_paint_stretch(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                               const lh_ui_rect_t *bounds, lh_bool_t focused)
+                               const lh_math_rect_t *bounds, lh_bool_t focused)
 {
     (void)focused;
     lh_ui_painter_draw_image(painter, bounds,
@@ -66,21 +66,21 @@ lh_ui_image_view_paint_stretch(const lh_ui_object_t *object, lh_ui_painter_t *pa
 
 void
 lh_ui_image_view_paint_contain(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                               const lh_ui_rect_t *bounds, lh_bool_t focused)
+                               const lh_math_rect_t *bounds, lh_bool_t focused)
 {
     const lh_ui_image_view_t *self = (const lh_ui_image_view_t *)object;
-    lh_ui_rect_t draw_bounds;
+    lh_math_rect_t draw_bounds;
     lh_u16_t source_width, source_height;
-    lh_ui_rect_set(&draw_bounds, lh_ui_rect_get_x(bounds), lh_ui_rect_get_y(bounds),
-                   lh_ui_rect_get_width(bounds), lh_ui_rect_get_height(bounds));
+    lh_math_rect_init(&draw_bounds, lh_math_rect_get_x(bounds), lh_math_rect_get_y(bounds),
+                   lh_math_rect_get_width(bounds), lh_math_rect_get_height(bounds));
 
     (void)focused;
-    if (lh_ui_rect_get_width(bounds) != 0 && lh_ui_rect_get_height(bounds) != 0 &&
+    if (lh_math_rect_get_width(bounds) != 0 && lh_math_rect_get_height(bounds) != 0 &&
         lh_ui_painter_try_get_image_size(painter, lh_ui_image_view_get_image(self), &source_width,
                                          &source_height))
     {
-        lh_u16_t view_width = lh_ui_rect_get_width(bounds);
-        lh_u16_t view_height = lh_ui_rect_get_height(bounds);
+        lh_u16_t view_width = lh_math_rect_get_width(bounds);
+        lh_u16_t view_height = lh_math_rect_get_height(bounds);
         lh_u16_t draw_width, draw_height;
 
         if ((lh_u32_t)view_width * source_height <= (lh_u32_t)view_height * source_width)
@@ -101,9 +101,9 @@ lh_ui_image_view_paint_contain(const lh_ui_object_t *object, lh_ui_painter_t *pa
                 draw_width = 1;
             }
         }
-        lh_ui_rect_set(&draw_bounds,
-                       (lh_s16_t)(lh_ui_rect_get_x(bounds) + (view_width - draw_width) / 2),
-                       (lh_s16_t)(lh_ui_rect_get_y(bounds) + (view_height - draw_height) / 2),
+        lh_math_rect_init(&draw_bounds,
+                       (lh_s16_t)(lh_math_rect_get_x(bounds) + (view_width - draw_width) / 2),
+                       (lh_s16_t)(lh_math_rect_get_y(bounds) + (view_height - draw_height) / 2),
                        draw_width, draw_height);
     }
     lh_ui_painter_draw_image(painter, &draw_bounds, lh_ui_image_view_get_image(self));
@@ -135,7 +135,7 @@ lh_ui_image_view_try_measure(const lh_ui_image_view_t *self, lh_ui_painter_t *pa
 }
 
 void
-lh_ui_image_view_init(lh_ui_image_view_t *self, const lh_ui_rect_t *bounds, lh_u16_t image)
+lh_ui_image_view_init(lh_ui_image_view_t *self, const lh_math_rect_t *bounds, lh_u16_t image)
 {
     lh_ui_object_init(lh_ui_image_view_get_object_mut(self), bounds);
     lh_ui_object_set_class(lh_ui_image_view_get_object_mut(self), &lh_ui_image_view_stretch_class);
@@ -156,7 +156,7 @@ lh_ui_image_view_change_image(lh_ui_image_view_t *self, lh_u16_t image)
 
 void
 lh_ui_image_view_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                       const lh_ui_rect_t *bounds, lh_bool_t focused)
+                       const lh_math_rect_t *bounds, lh_bool_t focused)
 {
     const lh_ui_image_view_t *self = (const lh_ui_image_view_t *)object;
     if (lh_ui_image_view_get_fit(self) == LH_UI_IMAGE_FIT_CONTAIN)

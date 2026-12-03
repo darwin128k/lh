@@ -190,7 +190,14 @@ lh_ui_style_init(lh_ui_style_t *self);
 void
 lh_ui_style_touch(lh_ui_style_t *self);
 
-/** @brief Read foreground and background together with one inheritance lookup.
+/**
+ * @brief Read the foreground and the background of @p state, through the parents.
+ *
+ * A state that neither the style nor any parent gives colours to
+ * (::lh_ui_style_set_colors) takes the normal state's, as CSS does for a `:hover` or
+ * `:active` with no rule: a pressed or hovered widget keeps its normal look rather
+ * than turning transparent.
+ *
  * @param self Not ::lh_null. Either output pointer may be ::lh_null.
  */
 void

@@ -49,11 +49,11 @@ struct canvas
     }
 };
 
-lh_ui_rect_t
+lh_math_rect_t
 rect(lh_s16_t x, lh_s16_t y, lh_u16_t width, lh_u16_t height)
 {
-    lh_ui_rect_t out;
-    lh_ui_rect_set(&out, x, y, width, height);
+    lh_math_rect_t out;
+    lh_math_rect_init(&out, x, y, width, height);
     return out;
 }
 
@@ -62,11 +62,11 @@ rect(lh_s16_t x, lh_s16_t y, lh_u16_t width, lh_u16_t height)
 TEST(ui_painter_soft, init_clips_to_the_whole_target_with_full_opacity_and_no_resources)
 {
     canvas c(8U, 4U);
-    const lh_ui_rect_t *clip = lh_ui_painter_soft_get_clip(&c.soft);
+    const lh_math_rect_t *clip = lh_ui_painter_soft_get_clip(&c.soft);
 
-    EXPECT_EQ(lh_ui_rect_get_x(clip), 0);
-    EXPECT_EQ(lh_ui_rect_get_width(clip), 8U);
-    EXPECT_EQ(lh_ui_rect_get_height(clip), 4U);
+    EXPECT_EQ(lh_math_rect_get_x(clip), 0);
+    EXPECT_EQ(lh_math_rect_get_width(clip), 8U);
+    EXPECT_EQ(lh_math_rect_get_height(clip), 4U);
     EXPECT_EQ(lh_ui_painter_soft_get_opacity(&c.soft), 255U);
     EXPECT_EQ(lh_ui_painter_soft_get_font(&c.soft, 0U), nullptr);
     EXPECT_EQ(lh_ui_painter_soft_get_image(&c.soft, 0U), nullptr);
@@ -78,8 +78,8 @@ TEST(ui_painter_soft, init_clips_to_the_whole_target_with_full_opacity_and_no_re
 TEST(ui_painter_soft, fill_rect_lays_the_colour_inside_the_clip_only)
 {
     canvas c(4U, 4U);
-    lh_ui_rect_t clip = rect(1, 1, 2U, 2U);
-    lh_ui_rect_t all = rect(-5, -5, 20U, 20U);
+    lh_math_rect_t clip = rect(1, 1, 2U, 2U);
+    lh_math_rect_t all = rect(-5, -5, 20U, 20U);
 
     lh_ui_painter_set_clip(&c.painter, &clip);
     lh_ui_painter_fill_rect(&c.painter, &all, k_red_rgba);
@@ -92,8 +92,8 @@ TEST(ui_painter_soft, fill_rect_lays_the_colour_inside_the_clip_only)
 TEST(ui_painter_soft, a_clip_outside_the_target_draws_nothing)
 {
     canvas c(4U, 4U);
-    lh_ui_rect_t outside = rect(10, 10, 2U, 2U);
-    lh_ui_rect_t all = rect(0, 0, 4U, 4U);
+    lh_math_rect_t outside = rect(10, 10, 2U, 2U);
+    lh_math_rect_t all = rect(0, 0, 4U, 4U);
 
     lh_ui_painter_set_clip(&c.painter, &outside);
     lh_ui_painter_fill_rect(&c.painter, &all, k_red_rgba);
@@ -109,7 +109,7 @@ TEST(ui_painter_soft, a_clip_outside_the_target_draws_nothing)
 TEST(ui_painter_soft, opacity_scales_the_alpha_and_zero_draws_nothing)
 {
     canvas c(2U, 1U);
-    lh_ui_rect_t all = rect(0, 0, 2U, 1U);
+    lh_math_rect_t all = rect(0, 0, 2U, 1U);
 
     c.pixels[0] = 0xFF000000U;
     c.pixels[1] = 0xFF000000U;
@@ -126,7 +126,7 @@ TEST(ui_painter_soft, draw_text_lays_glyphs_on_the_baseline_aligned_in_the_box)
 {
     tiny_font f;
     canvas c(8U, 4U);
-    lh_ui_rect_t box = rect(0, 0, 8U, 4U);
+    lh_math_rect_t box = rect(0, 0, 8U, 4U);
 
     lh_ui_painter_soft_set_fonts(&c.soft, f.table, 1U);
     lh_ui_painter_draw_text(&c.painter, &box, "A", 1U, 0U, k_red_rgba, LH_UI_TEXT_ALIGN_LEFT);
@@ -149,7 +149,7 @@ TEST(ui_painter_soft, draw_text_skips_what_it_cannot_draw)
 {
     tiny_font f;
     canvas c(8U, 4U);
-    lh_ui_rect_t box = rect(0, 0, 8U, 4U);
+    lh_math_rect_t box = rect(0, 0, 8U, 4U);
     const char text[] = {'?', static_cast<char>(0xC0), 'A'};
 
     lh_ui_painter_soft_set_fonts(&c.soft, f.table, 1U);
@@ -206,7 +206,7 @@ TEST(ui_painter_soft, draw_image_scales_to_the_box_by_the_nearest_pixel)
     const lh_u32_t source[2] = {0xFF0000FFU, 0x0000FF80U};
     lh_ui_image_t image;
     canvas c(4U, 2U);
-    lh_ui_rect_t box = rect(0, 0, 4U, 2U);
+    lh_math_rect_t box = rect(0, 0, 4U, 2U);
     lh_u16_t width = 0U, height = 0U;
 
     lh_ui_image_init(&image, 2U, 1U, source);
@@ -239,7 +239,7 @@ TEST(ui_painter_soft, an_opaque_image_is_the_same_words_as_the_general_path)
         lh_ui_image_t general;
         canvas a(9U, 7U);
         canvas b(9U, 7U);
-        const lh_ui_rect_t box = rect(-1, 1, 8U, 5U);
+        const lh_math_rect_t box = rect(-1, 1, 8U, 5U);
 
         lh_ui_image_init(&direct, 3U, 2U, source);
         lh_ui_image_init(&general, 3U, 2U, source);

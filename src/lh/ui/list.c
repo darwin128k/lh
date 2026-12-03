@@ -342,7 +342,7 @@ lh_ui_list_get_selected(const lh_ui_list_t *self, const lh_ui_scene_t *scene)
 }
 
 void
-lh_ui_list_init(lh_ui_list_t *self, const lh_ui_rect_t *bounds, lh_u16_t gap)
+lh_ui_list_init(lh_ui_list_t *self, const lh_math_rect_t *bounds, lh_u16_t gap)
 {
     lh_ui_scroll_view_init(lh_ui_list_get_view_mut(self), bounds, gap);
     lh_ui_list_set_virtual_source(self, lh_null);

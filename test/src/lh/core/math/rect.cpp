@@ -144,4 +144,41 @@ TEST(math_rect_initializer, fills_origin_then_size)
     EXPECT_EQ(rect.size.height, 480);
 }
 
+TEST(math_rect, the_edges_and_the_extent_read_and_write_through_origin_and_size)
+{
+    lh_math_rect_t rect;
+
+    lh_math_rect_init(lh_addr_of(rect), 1, 2, 3, 4);
+    EXPECT_EQ(lh_math_rect_get_x(lh_addr_of(rect)), 1);
+    EXPECT_EQ(lh_math_rect_get_y(lh_addr_of(rect)), 2);
+    EXPECT_EQ(lh_math_rect_get_width(lh_addr_of(rect)), 3);
+    EXPECT_EQ(lh_math_rect_get_height(lh_addr_of(rect)), 4);
+    lh_math_rect_set_x(lh_addr_of(rect), -5);
+    lh_math_rect_set_y(lh_addr_of(rect), 6);
+    lh_math_rect_set_width(lh_addr_of(rect), 70000);
+    lh_math_rect_set_height(lh_addr_of(rect), 8);
+    EXPECT_EQ(lh_math_point_get_x(lh_math_rect_get_origin(lh_addr_of(rect))), -5);
+    EXPECT_EQ(lh_math_point_get_y(lh_math_rect_get_origin(lh_addr_of(rect))), 6);
+    EXPECT_EQ(lh_math_size_get_width(lh_math_rect_get_size(lh_addr_of(rect))), 70000);
+    EXPECT_EQ(lh_math_size_get_height(lh_math_rect_get_size(lh_addr_of(rect))), 8);
+}
+
+TEST(math_rect, trying_an_intersection_says_whether_it_holds_anything)
+{
+    lh_math_rect_t a;
+    lh_math_rect_init(lh_addr_of(a), 0, 0, 10, 10);
+    lh_math_rect_t b;
+    lh_math_rect_init(lh_addr_of(b), 5, 5, 10, 10);
+    lh_math_rect_t apart;
+    lh_math_rect_init(lh_addr_of(apart), 20, 0, 5, 5);
+    lh_math_rect_t out;
+
+    EXPECT_TRUE(lh_math_rect_try_get_intersection(lh_addr_of(a), lh_addr_of(b), lh_addr_of(out)));
+    EXPECT_EQ(lh_math_rect_get_x(lh_addr_of(out)), 5);
+    EXPECT_EQ(lh_math_rect_get_width(lh_addr_of(out)), 5);
+    EXPECT_FALSE(
+        lh_math_rect_try_get_intersection(lh_addr_of(a), lh_addr_of(apart), lh_addr_of(out)));
+    EXPECT_TRUE(lh_math_rect_is_empty(lh_addr_of(out)));
+}
+
 } // namespace

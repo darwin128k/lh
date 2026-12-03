@@ -79,7 +79,7 @@ lh_ui_dialog_try_close(lh_ui_dialog_t *self, lh_ui_scene_t *scene);
  * @param bounds Its bounds, usually the scene's; copied.
  */
 void
-lh_ui_dialog_init(lh_ui_dialog_t *self, const lh_ui_rect_t *bounds);
+lh_ui_dialog_init(lh_ui_dialog_t *self, const lh_math_rect_t *bounds);
 
 /**
  * @brief Class slot `cancel` of a dialog: a cancel action in the dialog's scope closes

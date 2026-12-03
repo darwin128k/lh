@@ -5,14 +5,14 @@
 
 TEST(lh_ui_grid_layout, distributes_remainder_and_arranges_row_major_cells)
 {
-    lh_ui_rect_t bounds;
-    lh_ui_rect_set(&bounds, 0, 0, 101, 40);
-    lh_ui_rect_t first_bounds;
-    lh_ui_rect_set(&first_bounds, 0, 0, 7, 5);
-    lh_ui_rect_t second_bounds;
-    lh_ui_rect_set(&second_bounds, 0, 0, 7, 5);
-    lh_ui_rect_t third_bounds;
-    lh_ui_rect_set(&third_bounds, 0, 0, 7, 5);
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 0, 0, 101, 40);
+    lh_math_rect_t first_bounds;
+    lh_math_rect_init(&first_bounds, 0, 0, 7, 5);
+    lh_math_rect_t second_bounds;
+    lh_math_rect_init(&second_bounds, 0, 0, 7, 5);
+    lh_math_rect_t third_bounds;
+    lh_math_rect_init(&third_bounds, 0, 0, 7, 5);
     lh_ui_grid_layout_t grid;
     lh_ui_grid_layout_init(&grid, &bounds, 3);
     lh_ui_grid_layout_set_gap(&grid, 2, 3);
@@ -35,19 +35,19 @@ TEST(lh_ui_grid_layout, distributes_remainder_and_arranges_row_major_cells)
 
     lh_ui_grid_layout_apply(&grid);
 
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&first)), 2);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&first)), 1);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&second)), 36);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&third)), 69);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&first)), 7);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&first)), 2);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&first)), 1);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&second)), 36);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&third)), 69);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&first)), 7);
 }
 
 TEST(lh_ui_grid_layout, aligns_and_stretches_children_with_constraints)
 {
-    lh_ui_rect_t bounds;
-    lh_ui_rect_set(&bounds, 0, 0, 40, 30);
-    lh_ui_rect_t child_bounds;
-    lh_ui_rect_set(&child_bounds, 0, 0, 6, 4);
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 0, 0, 40, 30);
+    lh_math_rect_t child_bounds;
+    lh_math_rect_init(&child_bounds, 0, 0, 6, 4);
     lh_ui_grid_layout_t grid;
     lh_ui_grid_layout_init(&grid, &bounds, 2);
     lh_ui_grid_layout_set_gap(&grid, 4, 0);
@@ -65,19 +65,19 @@ TEST(lh_ui_grid_layout, aligns_and_stretches_children_with_constraints)
 
     lh_ui_grid_layout_apply(&grid);
 
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&child)), 0);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&child)), 2);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&child)), 15);
-    EXPECT_EQ(lh_ui_rect_get_height(lh_ui_object_get_bounds(&child)), 4);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&child)), 0);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&child)), 2);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&child)), 15);
+    EXPECT_EQ(lh_math_rect_get_height(lh_ui_object_get_bounds(&child)), 4);
 }
 
 TEST(lh_ui_grid_layout, distributes_flexible_column_width_around_fixed_tracks)
 {
     const lh_u16_t widths[] = {20, 0, 40};
-    lh_ui_rect_t bounds;
-    lh_ui_rect_set(&bounds, 0, 0, 101, 20);
-    lh_ui_rect_t child_bounds;
-    lh_ui_rect_set(&child_bounds, 0, 0, 1, 4);
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 0, 0, 101, 20);
+    lh_math_rect_t child_bounds;
+    lh_math_rect_init(&child_bounds, 0, 0, 1, 4);
     lh_ui_grid_layout_t grid;
     lh_ui_grid_layout_init(&grid, &bounds, 3);
     lh_ui_grid_layout_set_gap(&grid, 2, 0);
@@ -97,12 +97,12 @@ TEST(lh_ui_grid_layout, distributes_flexible_column_width_around_fixed_tracks)
 
     lh_ui_grid_layout_apply(&grid);
 
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&first)), 0);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&first)), 20);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&second)), 22);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&second)), 37);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&third)), 61);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&third)), 40);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&first)), 0);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&first)), 20);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&second)), 22);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&second)), 37);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&third)), 61);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&third)), 40);
 }
 
 TEST(lh_ui_grid_layout, rejects_mismatched_column_widths_and_clears_on_column_change)
@@ -111,8 +111,8 @@ TEST(lh_ui_grid_layout, rejects_mismatched_column_widths_and_clears_on_column_ch
     const lh_u8_t invalid_spans[] = {3};
     const lh_u8_t spans[] = {1, 2};
     const lh_u16_t row_heights[] = {9};
-    lh_ui_rect_t bounds;
-    lh_ui_rect_set(&bounds, 0, 0, 40, 20);
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 0, 0, 40, 20);
     lh_ui_grid_layout_t grid;
     lh_ui_grid_layout_init(&grid, &bounds, 2);
 
@@ -136,10 +136,10 @@ TEST(lh_ui_grid_layout, rejects_mismatched_column_widths_and_clears_on_column_ch
 TEST(lh_ui_grid_layout, spans_columns_and_wraps_a_span_that_does_not_fit)
 {
     const lh_u8_t spans[] = {2, 2, 1};
-    lh_ui_rect_t bounds;
-    lh_ui_rect_set(&bounds, 0, 0, 34, 20);
-    lh_ui_rect_t child_bounds;
-    lh_ui_rect_set(&child_bounds, 0, 0, 1, 5);
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 0, 0, 34, 20);
+    lh_math_rect_t child_bounds;
+    lh_math_rect_init(&child_bounds, 0, 0, 1, 5);
     lh_ui_grid_layout_t grid;
     lh_ui_grid_layout_init(&grid, &bounds, 3);
     lh_ui_grid_layout_set_gap(&grid, 2, 3);
@@ -159,24 +159,24 @@ TEST(lh_ui_grid_layout, spans_columns_and_wraps_a_span_that_does_not_fit)
 
     lh_ui_grid_layout_apply(&grid);
 
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&first)), 0);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&first)), 0);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&first)), 22);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&second)), 0);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&second)), 8);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&second)), 22);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&third)), 24);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&third)), 8);
-    EXPECT_EQ(lh_ui_rect_get_width(lh_ui_object_get_bounds(&third)), 10);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&first)), 0);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&first)), 0);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&first)), 22);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&second)), 0);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&second)), 8);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&second)), 22);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&third)), 24);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&third)), 8);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_object_get_bounds(&third)), 10);
 }
 
 TEST(lh_ui_grid_layout, uses_fixed_heights_for_individual_rows)
 {
     const lh_u16_t row_heights[] = {8, 12};
-    lh_ui_rect_t bounds;
-    lh_ui_rect_set(&bounds, 0, 0, 40, 30);
-    lh_ui_rect_t child_bounds;
-    lh_ui_rect_set(&child_bounds, 0, 0, 4, 4);
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 0, 0, 40, 30);
+    lh_math_rect_t child_bounds;
+    lh_math_rect_init(&child_bounds, 0, 0, 4, 4);
     lh_ui_grid_layout_t grid;
     lh_ui_grid_layout_init(&grid, &bounds, 2);
     lh_ui_grid_layout_set_gap(&grid, 0, 3);
@@ -196,20 +196,20 @@ TEST(lh_ui_grid_layout, uses_fixed_heights_for_individual_rows)
 
     lh_ui_grid_layout_apply(&grid);
 
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&first)), 0);
-    EXPECT_EQ(lh_ui_rect_get_height(lh_ui_object_get_bounds(&first)), 8);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&second)), 0);
-    EXPECT_EQ(lh_ui_rect_get_height(lh_ui_object_get_bounds(&second)), 8);
-    EXPECT_EQ(lh_ui_rect_get_y(lh_ui_object_get_bounds(&third)), 11);
-    EXPECT_EQ(lh_ui_rect_get_height(lh_ui_object_get_bounds(&third)), 12);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&first)), 0);
+    EXPECT_EQ(lh_math_rect_get_height(lh_ui_object_get_bounds(&first)), 8);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&second)), 0);
+    EXPECT_EQ(lh_math_rect_get_height(lh_ui_object_get_bounds(&second)), 8);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_object_get_bounds(&third)), 11);
+    EXPECT_EQ(lh_math_rect_get_height(lh_ui_object_get_bounds(&third)), 12);
 }
 
 TEST(lh_ui_grid_layout, collapsed_children_do_not_consume_cells)
 {
-    lh_ui_rect_t bounds;
-    lh_ui_rect_set(&bounds, 0, 0, 30, 20);
-    lh_ui_rect_t child_bounds;
-    lh_ui_rect_set(&child_bounds, 0, 0, 5, 5);
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 0, 0, 30, 20);
+    lh_math_rect_t child_bounds;
+    lh_math_rect_init(&child_bounds, 0, 0, 5, 5);
     lh_ui_grid_layout_t grid;
     lh_ui_grid_layout_init(&grid, &bounds, 2);
     lh_ui_object_t first;
@@ -225,8 +225,8 @@ TEST(lh_ui_grid_layout, collapsed_children_do_not_consume_cells)
 
     lh_ui_grid_layout_apply(&grid);
 
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&first)), 0);
-    EXPECT_EQ(lh_ui_rect_get_x(lh_ui_object_get_bounds(&last)), 15);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&first)), 0);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_object_get_bounds(&last)), 15);
 }
 
 TEST(lh_ui_grid_layout, level_one_accessors_round_trip_layout_storage)
@@ -235,8 +235,8 @@ TEST(lh_ui_grid_layout, level_one_accessors_round_trip_layout_storage)
     const lh_u8_t spans[] = {2, 1};
     const lh_u16_t heights[] = {9, 11};
 
-    lh_ui_rect_t bounds;
-    lh_ui_rect_set(&bounds, 0, 0, 64, 32);
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 0, 0, 64, 32);
     lh_ui_grid_layout_t grid;
     lh_ui_grid_layout_init(&grid, &bounds, 2);
     lh_ui_grid_layout_set_column_count(&grid, 3);

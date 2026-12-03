@@ -147,13 +147,13 @@ lh_ui_resize_grip_set_resizing(lh_ui_resize_grip_t *self, lh_bool_t resizing)
 
 void
 lh_ui_resize_grip_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                        const lh_ui_rect_t *bounds, lh_bool_t focused)
+                        const lh_math_rect_t *bounds, lh_bool_t focused)
 {
-    lh_ui_rect_t content;
+    lh_math_rect_t content;
 
     if (!lh_ui_box_try_paint_object(painter, object, bounds, focused, &content) ||
-        lh_ui_rect_get_width(&content) < LH_UI_RESIZE_GRIP_DOTS ||
-        lh_ui_rect_get_height(&content) < LH_UI_RESIZE_GRIP_DOTS)
+        lh_math_rect_get_width(&content) < LH_UI_RESIZE_GRIP_DOTS ||
+        lh_math_rect_get_height(&content) < LH_UI_RESIZE_GRIP_DOTS)
     {
         return;
     }
@@ -161,22 +161,22 @@ lh_ui_resize_grip_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
 
     lh_ui_style_get_colors(lh_ui_object_get_style(object),
                            lh_ui_object_get_style_state(object, focused), &foreground, lh_null);
-    const lh_s32_t right = lh_ui_rect_get_x(&content) + lh_ui_rect_get_width(&content);
-    const lh_s32_t bottom = lh_ui_rect_get_y(&content) + lh_ui_rect_get_height(&content);
+    const lh_s32_t right = lh_math_rect_get_x(&content) + lh_math_rect_get_width(&content);
+    const lh_s32_t bottom = lh_math_rect_get_y(&content) + lh_math_rect_get_height(&content);
 
     /* Three dots on the diagonal: 7, 5 and 3 pixels in from the corner. */
     for (lh_s32_t step = 0; step < 3; ++step)
     {
         const lh_s32_t x = right - 7 + step * 2;
         const lh_s32_t y = bottom - 3 - step * 2;
-        lh_ui_rect_t dot;
+        lh_math_rect_t dot;
 
         if (!lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, x) ||
             !lh_interval_closed_contains_value(LH_S16_T_MIN, LH_S16_T_MAX, y))
         {
             continue;
         }
-        lh_ui_rect_set(&dot, lh_cast_static(lh_s16_t, x), lh_cast_static(lh_s16_t, y), 2U, 2U);
+        lh_math_rect_init(&dot, lh_cast_static(lh_s16_t, x), lh_cast_static(lh_s16_t, y), 2U, 2U);
         lh_ui_painter_fill_rect(painter, &dot, foreground);
     }
 }
@@ -225,9 +225,9 @@ lh_ui_resize_grip_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_ob
         lh_ui_resize_grip_set_pointer_x(self, x);
         lh_ui_resize_grip_set_pointer_y(self, y);
         lh_ui_resize_grip_set_start_width(self,
-                                          lh_ui_rect_get_width(lh_ui_object_get_bounds(resized)));
+                                          lh_math_rect_get_width(lh_ui_object_get_bounds(resized)));
         lh_ui_resize_grip_set_start_height(self,
-                                           lh_ui_rect_get_height(lh_ui_object_get_bounds(resized)));
+                                           lh_math_rect_get_height(lh_ui_object_get_bounds(resized)));
         return lh_bool_true;
     }
     if (!lh_ui_resize_grip_is_resizing(self) ||
@@ -237,13 +237,13 @@ lh_ui_resize_grip_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_ob
     }
     if (action == LH_UI_POINTER_MOVE)
     {
-        const lh_ui_rect_t *current = lh_ui_object_get_bounds(resized);
+        const lh_math_rect_t *current = lh_ui_object_get_bounds(resized);
         lh_u16_t width;
         lh_u16_t height;
-        lh_ui_rect_t next;
+        lh_math_rect_t next;
 
         lh_ui_resize_grip_get_size_for(self, x, y, &width, &height);
-        lh_ui_rect_set(&next, lh_ui_rect_get_x(current), lh_ui_rect_get_y(current), width, height);
+        lh_math_rect_init(&next, lh_math_rect_get_x(current), lh_math_rect_get_y(current), width, height);
         lh_ui_object_set_bounds(resized, &next);
         lh_ui_scene_layout(scene);
         return lh_bool_true;
@@ -257,7 +257,7 @@ lh_ui_resize_grip_pointer(lh_ui_scene_t *scene, lh_ui_object_t *object, lh_ui_ob
 }
 
 void
-lh_ui_resize_grip_init(lh_ui_resize_grip_t *self, const lh_ui_rect_t *bounds,
+lh_ui_resize_grip_init(lh_ui_resize_grip_t *self, const lh_math_rect_t *bounds,
                        lh_ui_object_t *target)
 {
     lh_ui_object_init(lh_ui_resize_grip_get_object_mut(self), bounds);

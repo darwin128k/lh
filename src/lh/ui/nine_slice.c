@@ -114,7 +114,7 @@ lh_ui_nine_slice_get_insets(const lh_ui_nine_slice_t *self, lh_u8_t *top, lh_u8_
 }
 
 void
-lh_ui_nine_slice_init(lh_ui_nine_slice_t *self, const lh_ui_rect_t *bounds, const lh_u16_t *images,
+lh_ui_nine_slice_init(lh_ui_nine_slice_t *self, const lh_math_rect_t *bounds, const lh_u16_t *images,
                       lh_u8_t top, lh_u8_t right, lh_u8_t bottom, lh_u8_t left)
 {
     lh_ui_object_init(lh_ui_nine_slice_get_object_mut(self), bounds);
@@ -161,11 +161,11 @@ lh_ui_nine_slice_set_insets(lh_ui_nine_slice_t *self, lh_u8_t top, lh_u8_t right
 
 void
 lh_ui_nine_slice_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                       const lh_ui_rect_t *bounds, lh_bool_t focused)
+                       const lh_math_rect_t *bounds, lh_bool_t focused)
 {
     const lh_ui_nine_slice_t *self = (const lh_ui_nine_slice_t *)object;
-    lh_u16_t width = lh_ui_rect_get_width(bounds);
-    lh_u16_t height = lh_ui_rect_get_height(bounds);
+    lh_u16_t width = lh_math_rect_get_width(bounds);
+    lh_u16_t height = lh_math_rect_get_height(bounds);
     lh_u8_t inset_top, inset_right, inset_bottom, inset_left;
     lh_u16_t columns[3], rows[3];
     lh_s32_t x[3], y[3];
@@ -182,10 +182,10 @@ lh_ui_nine_slice_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
     rows[0] = inset_top > height ? height : inset_top;
     rows[2] = inset_bottom > height - rows[0] ? height - rows[0] : inset_bottom;
     rows[1] = height - rows[0] - rows[2];
-    x[0] = lh_ui_rect_get_x(bounds);
+    x[0] = lh_math_rect_get_x(bounds);
     x[1] = x[0] + columns[0];
     x[2] = x[1] + columns[1];
-    y[0] = lh_ui_rect_get_y(bounds);
+    y[0] = lh_math_rect_get_y(bounds);
     y[1] = y[0] + rows[0];
     y[2] = y[1] + rows[1];
 
@@ -199,13 +199,13 @@ lh_ui_nine_slice_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
         {
             lh_u8_t part = (lh_u8_t)(row * 3u + column);
             lh_u16_t image = lh_ui_nine_slice_get_image(self, (lh_ui_nine_slice_part_t)part);
-            lh_ui_rect_t patch;
+            lh_math_rect_t patch;
             if (columns[column] == 0 || image == LH_UI_NINE_SLICE_NO_IMAGE ||
                 x[column] > LH_S16_T_MAX)
             {
                 continue;
             }
-            lh_ui_rect_set(&patch, (lh_s16_t)x[column], (lh_s16_t)y[row], columns[column],
+            lh_math_rect_init(&patch, (lh_s16_t)x[column], (lh_s16_t)y[row], columns[column],
                            rows[row]);
             lh_ui_painter_draw_image(painter, &patch, image);
         }

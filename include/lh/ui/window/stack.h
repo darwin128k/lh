@@ -49,7 +49,7 @@ lh_ui_window_stack_get_object_const(const lh_ui_window_stack_t *self);
 
 /** @brief Initialize an empty stack with the supplied scene bounds. */
 void
-lh_ui_window_stack_init(lh_ui_window_stack_t *self, const lh_ui_rect_t *bounds);
+lh_ui_window_stack_init(lh_ui_window_stack_t *self, const lh_math_rect_t *bounds);
 
 /** @brief Add a detached window (any object) as the last child. */
 lh_bool_t

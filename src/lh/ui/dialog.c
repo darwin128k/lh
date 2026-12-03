@@ -140,7 +140,7 @@ lh_ui_dialog_try_close(lh_ui_dialog_t *self, lh_ui_scene_t *scene)
 }
 
 void
-lh_ui_dialog_init(lh_ui_dialog_t *self, const lh_ui_rect_t *bounds)
+lh_ui_dialog_init(lh_ui_dialog_t *self, const lh_math_rect_t *bounds)
 {
     lh_ui_object_init(lh_ui_dialog_get_object_mut(self), bounds);
     lh_ui_object_set_class(lh_ui_dialog_get_object_mut(self), &lh_ui_dialog_class);

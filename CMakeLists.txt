@@ -612,7 +612,6 @@ if (LH_LIBRARY_OPTION_UI)
             ${LH_LIB_SRC_PATH}/ui/painter/soft.c
             ${LH_LIB_SRC_PATH}/ui/panel.c
             ${LH_LIB_SRC_PATH}/ui/progress.c
-            ${LH_LIB_SRC_PATH}/ui/rect.c
             ${LH_LIB_SRC_PATH}/ui/resize/grip.c
             ${LH_LIB_SRC_PATH}/ui/scene.c
             ${LH_LIB_SRC_PATH}/ui/scene/layout.c

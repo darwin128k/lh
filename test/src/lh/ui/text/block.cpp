@@ -12,7 +12,7 @@ struct text_block_test_state
 };
 
 static void
-draw_text(void *context, const lh_ui_rect_t *bounds, const char *text, lh_u16_t length, lh_u16_t,
+draw_text(void *context, const lh_math_rect_t *bounds, const char *text, lh_u16_t length, lh_u16_t,
           lh_u32_t, lh_u8_t)
 {
     auto *state = static_cast<text_block_test_state *>(context);
@@ -20,7 +20,7 @@ draw_text(void *context, const lh_ui_rect_t *bounds, const char *text, lh_u16_t 
     {
         state->lines[state->draws] = text;
         state->lengths[state->draws] = length;
-        state->ys[state->draws] = lh_ui_rect_get_y(bounds);
+        state->ys[state->draws] = lh_math_rect_get_y(bounds);
     }
     ++state->draws;
 }
@@ -57,11 +57,11 @@ TEST(lh_ui_text_block, wraps_words_and_explicit_breaks_from_the_content_top)
     lh_ui_painter_t painter;
     lh_ui_style_t style;
     lh_ui_text_block_t block;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     text_block_test_state state{};
     const char text[] = "ONE TWO\nGO";
 
-    lh_ui_rect_set(&bounds, 4, 10, 30, 32);
+    lh_math_rect_init(&bounds, 4, 10, 30, 32);
     lh_ui_style_init(&style);
     lh_ui_style_set_text(&style, 6, LH_UI_TEXT_ALIGN_LEFT);
     lh_ui_text_block_init(&block, &bounds, text, sizeof(text) - 1, &style);
@@ -86,10 +86,10 @@ TEST(lh_ui_text_block, measures_height_using_the_current_content_width)
     lh_ui_painter_t painter;
     lh_ui_style_t style;
     lh_ui_text_block_t block;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     text_block_test_state state{};
 
-    lh_ui_rect_set(&bounds, 0, 0, 20, 8);
+    lh_math_rect_init(&bounds, 0, 0, 20, 8);
     lh_ui_style_init(&style);
     lh_ui_style_set_text(&style, 6, LH_UI_TEXT_ALIGN_LEFT);
     lh_ui_text_block_init(&block, &bounds, "ONE TWO", 7, &style);
@@ -107,10 +107,10 @@ TEST(lh_ui_text_block, empty_text_has_no_content_height)
     lh_ui_painter_t painter;
     lh_ui_style_t style;
     lh_ui_text_block_t block;
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     text_block_test_state state{};
 
-    lh_ui_rect_set(&bounds, 0, 0, 20, 8);
+    lh_math_rect_init(&bounds, 0, 0, 20, 8);
     lh_ui_style_init(&style);
     lh_ui_style_set_text(&style, 6, LH_UI_TEXT_ALIGN_LEFT);
     lh_ui_text_block_init(&block, &bounds, nullptr, 0, &style);

@@ -107,7 +107,7 @@ lh_ui_keyboard_get_object_const(const lh_ui_keyboard_t *self)
 }
 
 lh_bool_t
-lh_ui_keyboard_try_init(lh_ui_keyboard_t *self, const lh_ui_rect_t *bounds,
+lh_ui_keyboard_try_init(lh_ui_keyboard_t *self, const lh_math_rect_t *bounds,
                         const lh_ui_keyboard_key_t *keys, lh_u8_t count, lh_u8_t columns,
                         const lh_ui_style_t *style, lh_ui_keyboard_activate_cb activate,
                         void *context)
@@ -185,7 +185,7 @@ lh_ui_keyboard_activate(lh_ui_keyboard_t *self)
 
 void
 lh_ui_keyboard_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                     const lh_ui_rect_t *bounds, lh_bool_t focused)
+                     const lh_math_rect_t *bounds, lh_bool_t focused)
 {
     const lh_ui_keyboard_t *self = (const lh_ui_keyboard_t *)object;
     const lh_ui_keyboard_key_t *keys = lh_ui_keyboard_get_keys(self);
@@ -193,8 +193,8 @@ lh_ui_keyboard_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
     lh_u8_t columns = lh_ui_keyboard_get_columns(self);
     lh_u8_t selected_index = lh_ui_keyboard_get_selected_index(self);
     const lh_ui_style_t *style = lh_ui_object_get_style(object);
-    lh_u16_t width = lh_ui_rect_get_width(bounds);
-    lh_u16_t height = lh_ui_rect_get_height(bounds);
+    lh_u16_t width = lh_math_rect_get_width(bounds);
+    lh_u16_t height = lh_math_rect_get_height(bounds);
     lh_u16_t rows = (lh_u16_t)((key_count + columns - 1u) / columns);
     lh_u8_t padding_top, padding_right, padding_bottom, padding_left;
     if (style == lh_null || width == 0 || height == 0)
@@ -210,9 +210,9 @@ lh_ui_keyboard_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
         lh_u16_t right = (lh_u32_t)width * (column + 1u) / columns;
         lh_u16_t top = (lh_u32_t)height * row / rows;
         lh_u16_t bottom = (lh_u32_t)height * (row + 1u) / rows;
-        lh_s32_t x = (lh_s32_t)lh_ui_rect_get_x(bounds) + left;
-        lh_s32_t y = (lh_s32_t)lh_ui_rect_get_y(bounds) + top;
-        lh_ui_rect_t cell, text;
+        lh_s32_t x = (lh_s32_t)lh_math_rect_get_x(bounds) + left;
+        lh_s32_t y = (lh_s32_t)lh_math_rect_get_y(bounds) + top;
+        lh_math_rect_t cell, text;
         lh_u32_t foreground, background;
         lh_ui_style_state_t state;
         lh_bool_t selected = (lh_bool_t)(focused && index == selected_index);
@@ -223,7 +223,7 @@ lh_ui_keyboard_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
         {
             continue;
         }
-        lh_ui_rect_set(&cell, (lh_s16_t)x, (lh_s16_t)y, right - left, bottom - top);
+        lh_math_rect_init(&cell, (lh_s16_t)x, (lh_s16_t)y, right - left, bottom - top);
         state = lh_ui_object_get_style_state(object, selected);
         lh_ui_style_get_colors(style, state, &foreground, &background);
         if ((background & 0xFFu) != 0)
@@ -237,7 +237,7 @@ lh_ui_keyboard_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
         {
             continue;
         }
-        lh_ui_rect_set(&text, (lh_s16_t)x, (lh_s16_t)y,
+        lh_math_rect_init(&text, (lh_s16_t)x, (lh_s16_t)y,
                        right - left > (lh_u16_t)(padding_left + padding_right)
                            ? right - left - padding_left - padding_right
                            : 0,
@@ -331,7 +331,7 @@ lh_ui_keyboard_pointer(lh_ui_scene_t *scene, lh_ui_object_t *handler, lh_ui_obje
     const lh_ui_keyboard_key_t *keys = lh_ui_keyboard_get_keys(self);
     lh_u8_t columns = lh_ui_keyboard_get_columns(self);
     lh_u8_t key_count = lh_ui_keyboard_get_key_count(self);
-    lh_ui_rect_t bounds;
+    lh_math_rect_t bounds;
     lh_u16_t width, height, rows, index;
     lh_s32_t relative_x, relative_y;
     lh_u8_t column = 0, row = 0;
@@ -346,15 +346,15 @@ lh_ui_keyboard_pointer(lh_ui_scene_t *scene, lh_ui_object_t *handler, lh_ui_obje
     {
         return lh_bool_true;
     }
-    width = lh_ui_rect_get_width(&bounds);
-    height = lh_ui_rect_get_height(&bounds);
+    width = lh_math_rect_get_width(&bounds);
+    height = lh_math_rect_get_height(&bounds);
     rows = (lh_u16_t)((key_count + columns - 1u) / columns);
     if (width == 0 || height == 0)
     {
         return lh_bool_true;
     }
-    relative_x = (lh_s32_t)x - lh_ui_rect_get_x(&bounds);
-    relative_y = (lh_s32_t)y - lh_ui_rect_get_y(&bounds);
+    relative_x = (lh_s32_t)x - lh_math_rect_get_x(&bounds);
+    relative_y = (lh_s32_t)y - lh_math_rect_get_y(&bounds);
     if (relative_x < 0 || relative_y < 0 || relative_x >= width || relative_y >= height)
     {
         return lh_bool_true;

@@ -92,7 +92,7 @@ lh_ui_nine_slice_get_insets(const lh_ui_nine_slice_t *self, lh_u8_t *top, lh_u8_
 
 /** @brief Initialize with copied image IDs; a null array makes every slot empty. */
 void
-lh_ui_nine_slice_init(lh_ui_nine_slice_t *self, const lh_ui_rect_t *bounds, const lh_u16_t *images,
+lh_ui_nine_slice_init(lh_ui_nine_slice_t *self, const lh_math_rect_t *bounds, const lh_u16_t *images,
                       lh_u8_t top, lh_u8_t right, lh_u8_t bottom, lh_u8_t left);
 
 /** @brief Replace one slot; invalid slot indices are ignored. */
@@ -107,7 +107,7 @@ lh_ui_nine_slice_set_insets(lh_ui_nine_slice_t *self, lh_u8_t top, lh_u8_t right
 /** @brief Paint non-empty slots in row-major order, clamping insets to the bounds. */
 void
 lh_ui_nine_slice_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                       const lh_ui_rect_t *bounds, lh_bool_t focused);
+                       const lh_math_rect_t *bounds, lh_bool_t focused);
 
 LH_COMPILER_EXTERN_C_END
 

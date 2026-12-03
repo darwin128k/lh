@@ -82,16 +82,16 @@ lh_ui_progress_change_vertical(lh_ui_progress_t *self, lh_bool_t vertical);
  *         ::lh_bool_true otherwise.
  */
 lh_bool_t
-lh_ui_progress_try_get_fill(const lh_ui_progress_t *self, const lh_ui_rect_t *content,
-                            lh_ui_rect_t *fill);
+lh_ui_progress_try_get_fill(const lh_ui_progress_t *self, const lh_math_rect_t *content,
+                            lh_math_rect_t *fill);
 
 void
-lh_ui_progress_init(lh_ui_progress_t *self, const lh_ui_rect_t *bounds, const lh_ui_style_t *style);
+lh_ui_progress_init(lh_ui_progress_t *self, const lh_math_rect_t *bounds, const lh_ui_style_t *style);
 
 /** @brief Paint background and the range-scaled filled area. */
 void
 lh_ui_progress_paint(const lh_ui_object_t *object, lh_ui_painter_t *painter,
-                     const lh_ui_rect_t *bounds, lh_bool_t focused);
+                     const lh_math_rect_t *bounds, lh_bool_t focused);
 
 LH_COMPILER_EXTERN_C_END
 

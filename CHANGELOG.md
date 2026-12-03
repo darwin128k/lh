@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **lh/ui measures with the core's rectangle** (breaking). `lh_ui_rect_t` (four
+  16-bit fields, its own intersection and union) is removed; lh/ui uses
+  `lh_math_rect_t` -- an origin (`lh_math_point_t`) and a size (`lh_math_size_t`)
+  in `lh_math_scalar_t`, the platform's `int` -- everywhere a rectangle was:
+  objects, styles, the painter contract, the scene, the damage journal. One
+  geometry for all of lh. New in `lh/core/math/rect.h`: `lh_math_rect_get_x`,
+  `_get_y`, `_get_width`, `_get_height` and their `set_` forms (through the origin
+  and the size), and `lh_math_rect_try_get_intersection`, which says whether the
+  intersection holds anything. A box's content no longer stops at the ends of the
+  16-bit range.
+- **A style state with no colours looks normal.** `lh_ui_style_get_colors` gives a
+  state that neither the style nor a parent sets the normal state's colours, as
+  CSS does for a `:hover` or `:active` with no rule: a pressed or hovered widget --
+  a text field clicked into, a button held down -- no longer turns transparent.
+
 - **A window hands its application the pixels to draw into, whatever its backend.**
   New `lh/core/pixel/buffer.h` (`lh_pixel_buffer_t`): a view of rows of
   `0xAARRGGBB` pixels, owning nothing. The window contract

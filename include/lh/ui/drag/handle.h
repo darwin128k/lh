@@ -90,7 +90,7 @@ lh_ui_drag_handle_move_target(lh_ui_drag_handle_t *self, lh_s32_t dx, lh_s32_t d
  * @param target The object to move, or ::lh_null for none yet.
  */
 void
-lh_ui_drag_handle_init(lh_ui_drag_handle_t *self, const lh_ui_rect_t *bounds,
+lh_ui_drag_handle_init(lh_ui_drag_handle_t *self, const lh_math_rect_t *bounds,
                        lh_ui_object_t *target);
 
 /**
