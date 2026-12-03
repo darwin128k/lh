@@ -45,8 +45,22 @@ TEST(math_fsize_initializer, fills_width_then_height)
 {
     const lh_math_fsize_t value = lh_math_fsize_initializer(0.5f, 2.0f);
 
-    EXPECT_FLOAT_EQ(value.width, 0.5f);
-    EXPECT_FLOAT_EQ(value.height, 2.0f);
+    EXPECT_FLOAT_EQ(lh_math_fsize_get_width(lh_addr_of(value)), 0.5f);
+    EXPECT_FLOAT_EQ(lh_math_fsize_get_height(lh_addr_of(value)), 2.0f);
+}
+
+TEST(math_fsize, is_the_fpoint_with_width_as_x_and_height_as_y)
+{
+    lh_math_fsize_t size;
+    lh_math_fsize_init(lh_addr_of(size), 0.5f, 2.0f);
+
+    EXPECT_FLOAT_EQ(lh_math_fpoint_get_x(lh_addr_of(size)), 0.5f);
+    EXPECT_FLOAT_EQ(lh_math_fpoint_get_y(lh_addr_of(size)), 2.0f);
+
+    lh_math_size_t narrow;
+    lh_math_fsize_to_size(size, lh_addr_of(narrow));
+    EXPECT_EQ(lh_math_size_get_width(lh_addr_of(narrow)), 0);
+    EXPECT_EQ(lh_math_size_get_height(lh_addr_of(narrow)), 2);
 }
 
 } /* namespace */

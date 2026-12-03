@@ -24,8 +24,6 @@
 #endif
 #include <lh/core/void.h>
 
-struct lh_math_size;
-
 /**
  * @struct lh_math_point
  * @brief A 2D point: `x` is horizontal, `y` is vertical.
@@ -178,9 +176,13 @@ lh_math_point_offset(const lh_math_point_t *self, lh_math_scalar_t dx, lh_math_s
 
 /**
  * @brief Exclusive far corner: @p self offset by @p size (`x + width`, `y + height`).
+ *
+ * @p size is an ::lh_math_size_t, which is this point type (`x` is the width,
+ * `y` the height); it is spelled as a point here because size.h is built on
+ * this header.
  */
 lh_void
-lh_math_point_offset_size(const lh_math_point_t *self, const struct lh_math_size *size,
+lh_math_point_offset_size(const lh_math_point_t *self, const lh_math_point_t *size,
                           lh_math_point_t *out);
 
 LH_COMPILER_EXTERN_C_END

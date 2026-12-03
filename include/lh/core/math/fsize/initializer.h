@@ -6,14 +6,14 @@
 #ifndef LH_MATH_FSIZE_INITIALIZER_H
 #define LH_MATH_FSIZE_INITIALIZER_H
 
-#include <lh/core/initializer.h>
+#include <lh/core/math/fpoint/initializer.h>
 
 /**
  * @def lh_math_fsize_initializer(width, height)
  * @brief Produces a brace-enclosed initializer for ::lh_math_fsize_t.
  *
- * Expands to ::lh_initializer with the arguments in the field order of
- * ::lh_math_size_fields.
+ * A size is the point type, so this is ::lh_math_fpoint_initializer: @p width
+ * goes to `x`, @p height to `y`.
  *
  * @param width  Value for @c width.
  * @param height Value for @c height.
@@ -26,6 +26,6 @@
  * @see lh_initializer
  * @see lh_math_fsize_t
  */
-#define lh_math_fsize_initializer(width, height) lh_initializer(width, height)
+#define lh_math_fsize_initializer(width, height) lh_math_fpoint_initializer(width, height)
 
 #endif /* LH_MATH_FSIZE_INITIALIZER_H */

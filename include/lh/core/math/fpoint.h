@@ -20,8 +20,6 @@
 #include <lh/core/math/point.h>
 #include <lh/core/math/fscalar.h>
 
-struct lh_math_fsize;
-
 /**
  * @struct lh_math_fpoint
  * @brief A 2D point of ::lh_math_fscalar_t components.
@@ -160,9 +158,13 @@ lh_math_fpoint_offset(const lh_math_fpoint_t *self, lh_math_fscalar_t dx, lh_mat
 
 /**
  * @brief Exclusive far corner: @p self offset by @p size (`x + width`, `y + height`).
+ *
+ * @p size is an ::lh_math_fsize_t, which is this point type (`x` is the width,
+ * `y` the height); it is spelled as a point here because fsize.h is built on
+ * this header.
  */
 lh_void
-lh_math_fpoint_offset_size(const lh_math_fpoint_t *self, const struct lh_math_fsize *size,
+lh_math_fpoint_offset_size(const lh_math_fpoint_t *self, const lh_math_fpoint_t *size,
                            lh_math_fpoint_t *out);
 
 LH_COMPILER_EXTERN_C_END

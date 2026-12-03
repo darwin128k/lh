@@ -112,10 +112,10 @@ TEST(math_frect_initializer, fills_origin_then_size)
     const lh_math_frect_t rect =
         lh_math_frect_initializer(lh_initializer(1.0f, 2.0f), lh_initializer(3.0f, 4.0f));
 
-    EXPECT_FLOAT_EQ(rect.origin.x, 1.0f);
-    EXPECT_FLOAT_EQ(rect.origin.y, 2.0f);
-    EXPECT_FLOAT_EQ(rect.size.width, 3.0f);
-    EXPECT_FLOAT_EQ(rect.size.height, 4.0f);
+    EXPECT_FLOAT_EQ(lh_math_fpoint_get_x(lh_math_frect_get_origin(lh_addr_of(rect))), 1.0f);
+    EXPECT_FLOAT_EQ(lh_math_fpoint_get_y(lh_math_frect_get_origin(lh_addr_of(rect))), 2.0f);
+    EXPECT_FLOAT_EQ(lh_math_fsize_get_width(lh_math_frect_get_size(lh_addr_of(rect))), 3.0f);
+    EXPECT_FLOAT_EQ(lh_math_fsize_get_height(lh_math_frect_get_size(lh_addr_of(rect))), 4.0f);
 }
 
 } /* namespace */

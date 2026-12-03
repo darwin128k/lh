@@ -68,8 +68,24 @@ TEST(math_size_initializer, fills_width_then_height)
 {
     const lh_math_size_t value = lh_math_size_initializer(640, 480);
 
-    EXPECT_EQ(value.width, 640);
-    EXPECT_EQ(value.height, 480);
+    EXPECT_EQ(lh_math_size_get_width(lh_addr_of(value)), 640);
+    EXPECT_EQ(lh_math_size_get_height(lh_addr_of(value)), 480);
+}
+
+TEST(math_size, is_the_point_with_width_as_x_and_height_as_y)
+{
+    lh_math_size_t size;
+    lh_math_size_init(lh_addr_of(size), 640, 480);
+
+    EXPECT_EQ(lh_math_point_get_x(lh_addr_of(size)), 640);
+    EXPECT_EQ(lh_math_point_get_y(lh_addr_of(size)), 480);
+
+    lh_math_point_t corner;
+    lh_math_point_init(lh_addr_of(corner), 10, 20);
+    const lh_math_point_t far =
+        lh_test::out(lh_math_point_offset_size, lh_addr_of(corner), lh_addr_of(size));
+    EXPECT_EQ(lh_math_point_get_x(lh_addr_of(far)), 650);
+    EXPECT_EQ(lh_math_point_get_y(lh_addr_of(far)), 500);
 }
 
 } // namespace

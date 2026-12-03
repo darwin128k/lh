@@ -138,10 +138,10 @@ TEST(math_rect_initializer, fills_origin_then_size)
 {
     const lh_math_rect_t rect = lh_math_rect_initializer(lh_initializer(10, 20), lh_initializer(640, 480));
 
-    EXPECT_EQ(rect.origin.x, 10);
-    EXPECT_EQ(rect.origin.y, 20);
-    EXPECT_EQ(rect.size.width, 640);
-    EXPECT_EQ(rect.size.height, 480);
+    EXPECT_EQ(lh_math_point_get_x(lh_math_rect_get_origin(lh_addr_of(rect))), 10);
+    EXPECT_EQ(lh_math_point_get_y(lh_math_rect_get_origin(lh_addr_of(rect))), 20);
+    EXPECT_EQ(lh_math_size_get_width(lh_math_rect_get_size(lh_addr_of(rect))), 640);
+    EXPECT_EQ(lh_math_size_get_height(lh_math_rect_get_size(lh_addr_of(rect))), 480);
 }
 
 TEST(math_rect, the_edges_and_the_extent_read_and_write_through_origin_and_size)
