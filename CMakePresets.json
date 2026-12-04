@@ -45,7 +45,7 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "LH_LIBRARY_OPTION_ATOMIC": "CRITICAL",
-        "LH_LIBRARY_OPTION_REAL": "FLOAT",
+        "LH_LIBRARY_OPTION_REAL": "NONE",
         "LH_PLATFORM": "megadrive"
       }
     },

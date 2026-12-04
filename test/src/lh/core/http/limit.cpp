@@ -7,10 +7,53 @@
 
 TEST(lh_http_limit_bucket, refills_at_the_rate_up_to_the_burst)
 {
-    EXPECT_DOUBLE_EQ(lh_http_limit_bucket_get_refilled(0.0, 500, 1000.0, 1e9), 500.0);
-    EXPECT_DOUBLE_EQ(lh_http_limit_bucket_get_refilled(-100.0, 100, 1000.0, 1e9), 0.0);
-    EXPECT_DOUBLE_EQ(lh_http_limit_bucket_get_refilled(90.0, 1000, 1000.0, 100.0), 100.0);
-    EXPECT_DOUBLE_EQ(lh_http_limit_bucket_get_refilled(5.0, -10, 1000.0, 100.0), 5.0);
+    const lh_s64_t big = 1000000000;
+
+    EXPECT_EQ(lh_http_limit_bucket_get_refilled(0, 500, 1000, big),
+              lh_http_limit_bucket_from_tokens(500));
+    EXPECT_EQ(lh_http_limit_bucket_get_refilled(lh_http_limit_bucket_from_tokens(-100), 100, 1000,
+                                                big),
+              0);
+    EXPECT_EQ(lh_http_limit_bucket_get_refilled(lh_http_limit_bucket_from_tokens(90), 1000, 1000,
+                                                100),
+              lh_http_limit_bucket_from_tokens(100));
+    EXPECT_EQ(lh_http_limit_bucket_get_refilled(lh_http_limit_bucket_from_tokens(5), -10, 1000, 100),
+              lh_http_limit_bucket_from_tokens(5));
+    EXPECT_EQ(lh_http_limit_bucket_get_refilled(lh_http_limit_bucket_from_tokens(5), 10, 0, 100),
+              lh_http_limit_bucket_from_tokens(5));
+    /* Above the burst it is cut back to the burst. */
+    EXPECT_EQ(lh_http_limit_bucket_get_refilled(lh_http_limit_bucket_from_tokens(500), 0, 1000, 100),
+              lh_http_limit_bucket_from_tokens(100));
+}
+
+TEST(lh_http_limit_bucket, a_refill_every_millisecond_loses_no_fraction)
+{
+    lh_s64_t level = 0;
+    for (int i = 0; i < 3; ++i)
+    {
+        level = lh_http_limit_bucket_get_refilled(level, 1, 500, 1000); /* half a byte each */
+    }
+    EXPECT_EQ(level, lh_http_limit_bucket_from_tokens(3) / 2);
+    EXPECT_EQ(lh_http_limit_bucket_get_available(level), 1);
+    EXPECT_EQ(lh_http_limit_bucket_get_available(lh_http_limit_bucket_get_spent(level, 1)), 0);
+    EXPECT_EQ(lh_http_limit_bucket_get_spent(level, 1), lh_http_limit_bucket_from_tokens(1) / 2);
+}
+
+TEST(lh_http_limit_bucket, an_overdraft_has_nothing_available)
+{
+    EXPECT_EQ(lh_http_limit_bucket_get_available(lh_http_limit_bucket_from_tokens(-2)), 0);
+    EXPECT_EQ(lh_http_limit_bucket_get_available(0), 0);
+    EXPECT_EQ(lh_http_limit_bucket_get_available(lh_http_limit_bucket_from_tokens(1) - 1), 0);
+    EXPECT_EQ(lh_http_limit_bucket_get_available(lh_http_limit_bucket_from_tokens(1)), 1);
+}
+
+TEST(lh_http_limit_bucket, a_long_time_gives_the_burst_without_overflow)
+{
+    /* A first refill measured from time 0: milliseconds since 1970 times a
+       high rate would overflow a 64-bit product. */
+    const lh_s64_t since_1970 = 1796000000000;
+    EXPECT_EQ(lh_http_limit_bucket_get_refilled(0, since_1970, 1000000000, 1000000000),
+              lh_http_limit_bucket_from_tokens(1000000000));
 }
 
 TEST(lh_http_limit_peer, an_address_is_held_to_its_limits)

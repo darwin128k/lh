@@ -223,6 +223,16 @@
 #define LH_LIBRARY_OPTION_DRAW_CLIP_DEPTH @ValDrawClipDepth@
 
 /**
+ * @def LH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE
+ * @brief The parts of a token an ::lh_http_limit_bucket level counts in
+ *        (1000: thousandths).
+ *
+ * @note The value must be a positive multiple of 1000: time comes in
+ *       milliseconds, and a refill must be a whole number of parts.
+ */
+#define LH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE @ValHttpLimitBucketScale@
+
+/**
  * @def LH_LIBRARY_OPTION_ALGORITHM_COMPARE_BLOCK
  * @brief Byte block size the scalar path of ::lh_memory_std_compare (and the
  *        matching fast path in ::lh_memory_find_step) scans branchlessly before

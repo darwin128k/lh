@@ -24,6 +24,16 @@
 #    error "LH_LIBRARY_OPTION_DRAW_CLIP_DEPTH must be > 0"
 #endif
 
+#if defined(LH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE) &&                                          \
+    LH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE < 1
+#    error "LH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE must be > 0"
+#endif
+
+#if defined(LH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE) &&                                          \
+    LH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE % 1000 != 0
+#    error "LH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE must be a multiple of 1000"
+#endif
+
 #if LH_COMPILER_ARCH != LH_COMPILER_ARCH_8 && LH_COMPILER_ARCH != LH_COMPILER_ARCH_16 &&           \
     LH_COMPILER_ARCH != LH_COMPILER_ARCH_32 && LH_COMPILER_ARCH != LH_COMPILER_ARCH_64
 #    error "LH_COMPILER_ARCH must be 8, 16, 32, or 64"

@@ -92,6 +92,15 @@
 #endif /* LH_LIBRARY_OPTION_DRAW_CLIP_DEPTH */
 
 /**
+ * @def LH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE
+ * @brief The parts of a token an ::lh_http_limit_bucket level counts in.
+ *        Fallback: 1000 (CMake default).
+ */
+#ifndef LH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE
+#    define LH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE 1000
+#endif /* LH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE */
+
+/**
  * @def LH_LIBRARY_OPTION_ALGORITHM_COMPARE_BLOCK
  * @brief Block size of the branchless compare / find scan. Fallback: 16 (CMake default).
  */

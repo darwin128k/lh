@@ -320,6 +320,21 @@ set(LH_LIBRARY_OPTION_DRAW_CLIP_DEPTH "16" CACHE STRING
         "Most clips one lh_draw_state_t (canvas, machine) keeps open at once (must be > 0).")
 
 # -----------------------------------------------------------------------------
+# LH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE
+#
+# The parts of a token a rate bucket counts in (lh/core/http/limit/bucket.h):
+# its level is an lh_s64_t of tokens times this. Time comes in milliseconds,
+# so the scale is a multiple of 1000: a refill every millisecond is then exact
+# for any whole rate per second. A larger scale leaves less room before the
+# level overflows. Must be a positive multiple of 1000.
+#
+# CMake: -DLH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE=1000000 or ccmake.
+# Manual build: set in include/lh/config.h or -D on the compiler command line.
+# -----------------------------------------------------------------------------
+set(LH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE "1000" CACHE STRING
+        "Parts of a token an lh_http_limit_bucket level counts in (a multiple of 1000).")
+
+# -----------------------------------------------------------------------------
 # LH_LIBRARY_OPTION_ALGORITHM_COMPARE_BLOCK
 #
 # Byte block size the scalar path of lh_memory_std_compare (src/lh/core/memory/std.c)

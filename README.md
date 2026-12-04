@@ -131,6 +131,7 @@ Manual (no-CMake) builds set the same names directly in `config.h` or via `-D`.
 | `LH_LIBRARY_OPTION_ARRAY_INITIAL_CAPACITY` | `1` | Capacity `lh_array_t` grows to from empty on its first insertion (must be `> 0`) |
 | `LH_LIBRARY_OPTION_ARRAY_GROWTH_FACTOR` | `2` | Factor by which `lh_array_t` capacity grows when full (must be `> 1`) |
 | `LH_LIBRARY_OPTION_DRAW_CLIP_DEPTH` | `16` | Most clips one `lh_draw_state_t` (a canvas, a machine) keeps open at once (must be `> 0`; sizes the state, not the stored format) |
+| `LH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE` | `1000` | Parts of a token an `lh_http_limit_bucket` level counts in: a refill every millisecond is exact (a positive multiple of `1000`) |
 | `LH_LIBRARY_OPTION_STR_CASE_MAP_USE_TABLE` | `ON` | `lh_str_ptr_to_lower`/`_to_upper` use a dense 256-entry table (faster, +~400 B) instead of a binary search |
 | `LH_LIBRARY_OPTION_WSTR_CASE_MAP_USE_TABLE` | `ON` | `lh_wstr_ptr_to_lower`/`_to_upper` use a two-level BMP table instead of a binary search |
 | `LH_LIBRARY_OPTION_ALGORITHM_COMPARE_BLOCK` | `16` | Block size of the branchless scan in `lh_memory_std_compare` / `lh_memory_find_step` (must be `> 0`) |

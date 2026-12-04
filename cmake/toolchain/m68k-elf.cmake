@@ -12,8 +12,7 @@
 # first division. That compiler stays for the tests (m68k-linux.cmake).
 #
 # The 68000 has no atomic read-modify-write besides TAS, hence ATOMIC=CRITICAL;
-# no FPU, hence REAL=FLOAT (libgcc's software float, the smallest); no
-# thread-local storage and a fixed address, hence
+# no FPU, hence REAL=NONE; no thread-local storage and a fixed address, hence
 # THREAD_LOCAL and position-independent code OFF. There is no C library, hence
 # -ffreestanding. Cartridges are made with cmake/platform/megadrive/.
 # Set LH_M68K_TOOLCHAIN_DIR when the compiler is not in ~/toolchains/m68k-elf/bin.

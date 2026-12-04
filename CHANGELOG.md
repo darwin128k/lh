@@ -59,6 +59,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `lh/core/draw/target/backend.h`: `lh_draw_target_backend_init` fills an
     `lh_draw_backend_t` with the target's `fill_rect`; the machine then plays
     a list into pixels, byte for byte the same on a PC and on the 68000.
+- **`lh_http_limit_bucket_*` counts in integers** (breaking). The level is
+  an `lh_s64_t` in parts of a token (the new CMake option `LH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE`, default
+  `1000`, a positive multiple of `1000`); the rate and the burst are whole
+  tokens. A refill every millisecond is exact and cannot overflow; new
+  `from_tokens`, `get_available`, `get_spent`. It used `lh_real_t`, so lh did
+  not build with `LH_LIBRARY_OPTION_REAL=NONE`. Callers keep the level as an
+  integer instead of a `double`.
+- **`LH_LIBRARY_OPTION_REAL=NONE` builds again**: `lh_str_ptr_format_real_fixed`
+  sat after the `LH_REAL_ENABLED` guard in `str/format/real.c`; the guard now
+  covers it, as in the header.
 - **`CMakePresets.json` and `LH_PLATFORM`**: one preset per platform
   (`host`, `m68k-qemu`, `megadrive`, `cortex-m0`, `cortex-m4`) holds its
   compiler and options, so a platform builds with `cmake --preset <name>`.

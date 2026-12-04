@@ -130,8 +130,6 @@ lh_str_ptr_format_real(lh_real_t value, lh_str_ptr str, lh_usize_t str_size)
     return lh_str_ptr_format_put(str, str_size, text, length);
 }
 
-#endif /* LH_REAL_ENABLED */
-
 lh_usize_t
 lh_str_ptr_format_real_fixed(lh_real_t value, lh_usize_t decimals, lh_str_ptr str,
                              lh_usize_t str_size)
@@ -223,3 +221,5 @@ lh_str_ptr_format_real_fixed(lh_real_t value, lh_usize_t decimals, lh_str_ptr st
     }
     return pos;
 }
+
+#endif /* LH_REAL_ENABLED */

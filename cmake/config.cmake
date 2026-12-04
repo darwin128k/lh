@@ -120,6 +120,7 @@ function(lh_generate_config)
     set(ValArrayInitialCapacity "${LH_LIBRARY_OPTION_ARRAY_INITIAL_CAPACITY}")
     set(ValArrayGrowthFactor "${LH_LIBRARY_OPTION_ARRAY_GROWTH_FACTOR}")
     set(ValDrawClipDepth "${LH_LIBRARY_OPTION_DRAW_CLIP_DEPTH}")
+    set(ValHttpLimitBucketScale "${LH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE}")
 
     set(ValAlgorithmCompareBlock "${LH_LIBRARY_OPTION_ALGORITHM_COMPARE_BLOCK}")
 
