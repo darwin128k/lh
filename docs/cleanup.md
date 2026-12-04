@@ -76,3 +76,49 @@ They break the rule that a file includes an entity once, when one of its
 includes already pulls a header in. The tool removes them in one command
 (`--fix`), and they are left as they are until that code is finished moving
 into lh, so that the diff of the move stays the diff of the move.
+
+## `lh_draw_color_mix_channel` has no caller in lh
+
+The rules say lh itself is the first user of every brick. Since 2026-12-04
+`lh_draw_color_blend_over` mixes the four channels of a colour in one 64-bit
+word, and the single-channel mix is what its test compares the result with —
+nothing in lh calls it any more. The debt ends when a format that mixes one
+channel at a time uses it, or when it is removed.
+
+## `lh/core/draw/occlusion.h` is wired by the bench only
+
+The brick plays an array of fills on a backend without the pixels later opaque
+fills cover, and the bench (`bench/src/lh/core/draw/frame.cpp`) is what plays
+it today. The composition it was made for — machine → fill backend → fills →
+occlusion → backend — has no host path in lh yet, so no frame of the engine
+goes through it. The debt ends when the piece player or a host of its own
+plays the fills through it.
+
+## The speed fixes of 2026-12-04 have no test on the 68000
+
+`lh_memory_set_pattern`'s repeated-word path, `lh_draw_color_blend_over`'s four
+lanes and the word-wide `lh/core/bit/endian.h` were measured on the i7-3770K;
+the 68000 is big-endian (the pack/unpack words are not reversed there) and
+takes no unaligned word access (the loads and stores of `lh/core/memory/word.h`
+become byte accesses), so each of the three has a different code path there.
+Since 2026-12-04 the Mega Drive stand (`bench/megadrive/compare.c`, BlastEm
+1.0.0) plays the cards scene through the first and the third, and the two roots
+found on it — the array's push and the map cell's store — are measured there
+too (`docs/design/drawing.md`, section 10, item 8). What has not run on the
+68000: `lh_draw_color_blend_over` (the stand has no translucent fill, so
+nothing calls it there) and the GoogleTest draw tests (the freestanding build
+has `LH_BUILD_TESTS=OFF`). The debt ends when the Mega Drive build runs the
+draw tests, and a translucent fill through the stand.
+
+## Files are not ordered by level
+
+The rules say a header and its `.c` file are ordered by level, level 1 first,
+and `python tools/order-levels.py <file.c> <file.h> <prefix>` sorts them; it
+was done for `lh_memory_view_*`, `lh_memory_bounds_*` and `lh_memory_typed_*`.
+On 2026-12-04 `python tools/check-levels.py <file> <prefix> --order` reported
+places in 98 files of `src/lh` and `include/lh` — the files whose own path
+names their prefix, 1418 of them (`src/lh/core/array.c` 6, `src/lh/core/date.c`
+6, `src/lh/os/net/socket.c` 8, `src/lh/core/compress/deflate.c` 13 and so on):
+what it flags is the order in the file, not the levels. Nine files of the web
+parsers also report a cycle in the call graph, which no order removes. The debt
+ends when `order-levels.py` has sorted the files that report places.

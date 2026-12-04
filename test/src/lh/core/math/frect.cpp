@@ -50,9 +50,9 @@ TEST(math_frect, far_and_from_extent)
 
     lh_math_fpoint_t min;
 
-
     lh_math_fpoint_init(lh_addr_of(min), 10, 20);
-    const lh_math_frect_t from_extent = lh_test::out(lh_math_frect_from_extent, lh_addr_of(min), lh_addr_of(far));
+    const lh_math_frect_t from_extent =
+        lh_test::out(lh_math_frect_from_extent, lh_addr_of(min), lh_addr_of(far));
     EXPECT_TRUE(lh_math_frect_eq(lh_addr_of(from_extent), lh_addr_of(r)));
 }
 
@@ -64,14 +64,29 @@ TEST(math_frect, intersection_and_contains)
     lh_math_frect_t b;
 
     lh_math_frect_init(lh_addr_of(b), 5, 5, 10, 10);
-    const lh_math_frect_t i = lh_test::out(lh_math_frect_intersection, lh_addr_of(a), lh_addr_of(b));
+    const lh_math_frect_t i =
+        lh_test::out(lh_math_frect_intersection, lh_addr_of(a), lh_addr_of(b));
     lh_math_frect_t expected;
 
     lh_math_frect_init(lh_addr_of(expected), 5, 5, 5, 5);
     EXPECT_TRUE(lh_math_frect_eq(lh_addr_of(i), lh_addr_of(expected)));
     EXPECT_TRUE(lh_math_frect_intersects(lh_addr_of(a), lh_addr_of(b)));
-    EXPECT_TRUE(lh_math_frect_contains_point(lh_addr_of(a), ([&]() { lh_math_fpoint_t _v; lh_math_fpoint_init(lh_addr_of(_v), 0, 0); return _v; })()));
-    EXPECT_FALSE(lh_math_frect_contains_point(lh_addr_of(a), ([&]() { lh_math_fpoint_t _v; lh_math_fpoint_init(lh_addr_of(_v), 10, 0); return _v; })()));
+    EXPECT_TRUE(lh_math_frect_contains_point(lh_addr_of(a), (
+                                                                [&]()
+                                                                {
+                                                                    lh_math_fpoint_t _v;
+                                                                    lh_math_fpoint_init(
+                                                                        lh_addr_of(_v), 0, 0);
+                                                                    return _v;
+                                                                })()));
+    EXPECT_FALSE(lh_math_frect_contains_point(lh_addr_of(a), (
+                                                                 [&]()
+                                                                 {
+                                                                     lh_math_fpoint_t _v;
+                                                                     lh_math_fpoint_init(
+                                                                         lh_addr_of(_v), 10, 0);
+                                                                     return _v;
+                                                                 })()));
 }
 
 TEST(math_frect, negative_extent_is_empty)
@@ -119,15 +134,46 @@ TEST(math_frect, has_the_whole_rect_api_from_the_same_body)
     EXPECT_FLOAT_EQ(lh_math_frect_get_height(lh_addr_of(span)), 3.0f);
 
     lh_math_frect_t overlap;
-    EXPECT_TRUE(lh_math_frect_try_get_intersection(lh_addr_of(r), lh_addr_of(span),
-                                                   lh_addr_of(overlap)));
+    EXPECT_TRUE(
+        lh_math_frect_try_get_intersection(lh_addr_of(r), lh_addr_of(span), lh_addr_of(overlap)));
     EXPECT_FLOAT_EQ(lh_math_frect_get_x(lh_addr_of(overlap)), 1.0f);
     EXPECT_FLOAT_EQ(lh_math_frect_get_width(lh_addr_of(overlap)), 1.5f);
 
     lh_math_frect_t apart;
     lh_math_frect_init(lh_addr_of(apart), 10.0f, 10.0f, 1.0f, 1.0f);
-    EXPECT_FALSE(lh_math_frect_try_get_intersection(lh_addr_of(r), lh_addr_of(apart),
-                                                    lh_addr_of(overlap)));
+    EXPECT_FALSE(
+        lh_math_frect_try_get_intersection(lh_addr_of(r), lh_addr_of(apart), lh_addr_of(overlap)));
+}
+
+TEST(math_frect, the_difference_is_the_strips_around_the_covered_part)
+{
+    lh_math_frect_t a;
+
+    lh_math_frect_init(lh_addr_of(a), 0.0f, 0.0f, 10.0f, 10.0f);
+    lh_math_frect_t b;
+
+    lh_math_frect_init(lh_addr_of(b), 4.0f, 3.0f, 2.0f, 5.0f);
+    lh_math_frect_t out[LH_MATH_RECT_DIFFERENCE_CAPACITY];
+
+    ASSERT_EQ(lh_math_frect_get_difference(lh_addr_of(a), lh_addr_of(b), out), 4U);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_x(lh_addr_of(out[0])), 0.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_y(lh_addr_of(out[0])), 0.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_width(lh_addr_of(out[0])), 4.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_height(lh_addr_of(out[0])), 10.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_x(lh_addr_of(out[1])), 6.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_width(lh_addr_of(out[1])), 4.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_height(lh_addr_of(out[1])), 10.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_x(lh_addr_of(out[2])), 4.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_y(lh_addr_of(out[2])), 0.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_height(lh_addr_of(out[2])), 3.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_x(lh_addr_of(out[3])), 4.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_y(lh_addr_of(out[3])), 8.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_height(lh_addr_of(out[3])), 2.0f);
+
+    lh_math_frect_t whole;
+
+    lh_math_frect_init(lh_addr_of(whole), 0.0f, 0.0f, 20.0f, 20.0f);
+    EXPECT_EQ(lh_math_frect_get_difference(lh_addr_of(a), lh_addr_of(whole), out), 0U);
 }
 
 TEST(math_frect, to_rect_truncates_toward_zero)

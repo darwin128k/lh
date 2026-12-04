@@ -39,6 +39,8 @@ add_subdirectory(${LH_BENCH_LIB_PATH}/benchmark)
 set(LH_BENCH_SOURCES
         ${LH_BENCH_SRC_PATH}/main.cpp
         ${LH_BENCH_SRC_PATH}/lh/core/memory/std.cpp
+        ${LH_BENCH_SRC_PATH}/lh/core/draw/frame.cpp
+        ${LH_BENCH_SRC_PATH}/lh/core/draw/target.cpp
         ${LH_BENCH_SRC_PATH}/lh/core/http.cpp
         ${LH_BENCH_SRC_PATH}/lh/core/array.cpp
         ${LH_BENCH_SRC_PATH}/lh/core/list.cpp

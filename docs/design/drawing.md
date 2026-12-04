@@ -131,6 +131,7 @@ Other speed tools, each in its own place, none needing a redesign:
 | Tool | Gives | Lives in |
 |---|---|---|
 | occlusion | an opaque chunk covering the area hides everything under it | machine (opaque flag) |
+| occlusion of fills | a later opaque fill takes the pixels under it out of the fills before it; applied only when the cover takes more than half of the fill | `lh/core/draw/occlusion.h` |
 | subtree cached as an image | a complex card is rasterized once, then only placed | backend |
 | scroll by copy | old pixels are moved, only the new strip is drawn | present / backend |
 | drawing in strips | the list is played per strip of lines: no full frame in memory | machine + backend |
@@ -419,7 +420,7 @@ every speed tool is added only with the numbers before and after.
    | scene | pixel path | map path | cells that differ |
    |---|---|---|---|
    | cards (edges off the grid), full frame | 17 frames | 5 frames | 462 of 1120 |
-   | cards on the grid, full frame | 15 frames | 5 frames | 0 of 1120 |
+   | cards on the grid, full frame | 14 frames | 5 frames | 0 of 1120 |
    | one changed label | 2 frames | 2 frames | 0 |
 
    The map path draws the same picture **cell for cell** when the rectangles
@@ -434,5 +435,65 @@ every speed tool is added only with the numbers before and after.
    picture's tiles and the tileset's tiles both want the first tiles of VRAM.
    That is why both are in the tree for now and the cartridge picks one
    (`docs/cleanup.md`).
-7. Entities on top: the flat tree, onPaint, the damage journal, input.
-8. Styles and themes (section 7), when the owner returns to them.
+7. **Speed of what exists, on the host (2026-12-04).** No new primitive and no
+   change of scheme: what was already there was measured, and the slow roots
+   were fixed. i7-3770K, GCC 16.1 `-O3` with LTO, the reference rasterizer
+   into a 480 x 320 memory target, the cards scene of section 9 (49 fills,
+   2.77 screens of pixels).
+
+   - **The fill's root** — `lh_memory_set_pattern` stores a 2-, 4- or 8-byte
+     pattern as a pre-repeated word: a full frame 245 → 108 µs, a 110 x 96
+     fill 6.2–7.5 → 1.73 µs.
+   - **The blend's root** — `lh_draw_color_blend_over` mixes the four channels
+     in one 64-bit word (two multiplies instead of eight, shifts instead of
+     four divisions by 255), a pixel is written as one word
+     (`lh/core/bit/endian.h` through `lh/core/memory/word.h`), and
+     `lh_draw_target_blend_span` takes the row's address once: a 472 x 312
+     translucent fill 645 → 492 µs, the cards scene with translucent shadows
+     739–827 → 459 µs.
+   - **Occlusion of fills** — `lh/core/draw/occlusion.h`: a later opaque fill
+     takes the pixels under it out of the fills before it, but only when it
+     takes more than half of the fill (a rasterizer pays for rows and bytes,
+     so a cut that leaves most of a fill behind costs more than it saves). A
+     full frame 86 → 76 µs, with translucent shadows 459 → 83 µs, a changed
+     label 0.88 → 0.50 µs; the picture is the same bytes.
+8. **Speed of what exists, on the 68000 (2026-12-04).** The same rule as item 7,
+   on the Mega Drive: no new primitive, no change of scheme. The stand
+   (`bench/megadrive/compare.c`) played the list into both backends while a
+   probe read the VDP's HV counter and the frame counter, so every phase was
+   measured in scanlines (488 cycles a line, H40 NTSC) and every brick in cycles
+   a call, through a `volatile` pointer to the function so that the optimizer
+   could not fold the repeats away. Before the two fixes below, one fill of the
+   cards scene cost about 10 100 cycles, of which drawing its cells was about
+   1750: **on the 68000 a call costs more than its pixels** — the same lesson
+   the hybrid left, now measured for the whole path.
+
+   - **The array's root** — `lh_array_push_back` asked for the capacity in
+     elements, and the element count is the byte size divided by the element
+     size: two `divu` a push, about 300 cycles. It compares bytes now
+     (`src/lh/core/array.c`): one push 1551 → 1086 cycles, the 49 commands of a
+     frame 275 224 → 252 556, the machine's phase 565 → 518 scanlines.
+   - **The map cell's root** — a cell is a 16-bit field of a word-aligned
+     buffer, written through the any-address form, which is two byte stores on
+     a 68000. `lh/core/memory/word.h` grew the case that was missing
+     (`lh_memory_word_load_u16` / `_store_u16`, type
+     `lh_memory_word_aligned_u16_t`) and `lh/core/bit/endian.h` the pair
+     `lh_bit_pack_be16_aligned` / `lh_bit_unpack_be16_aligned`: a fill of 8
+     cells 1397 → 1159 cycles, of 64 cells 4624 → 3519, the fills' phase
+     537 → 467 scanlines (cards) and 453 → 426 (grid). A full screen of 1120
+     cells went the other way, 19 892 → 22 967 cycles: in a wide row the
+     compiler stores a word a cell where it used to store a long for two cells.
+   - **What the frames say** — the cards scene on the map path 6 → 5 frames, the
+     grid scene on the pixel path 15 → 14; the pictures are the same cells (462
+     and 0 of 1120 differ). The metric is quantized by the vertical blank: a
+     play that ends inside a blank still costs the frame, so a gain in scanlines
+     does not always give a frame.
+   - **What is left, and whose choice it is** — with a piece as large as the
+     screen, recording the fills into an array and replaying them piece by
+     piece costs about 3227 cycles a fill (the push, 1086, and the `pieces`
+     wrapper, about 1650), some 30% of a full frame on the map path. Playing
+     the list straight into the map backend would take that out, but the entry
+     point is the host's choice (step 6b.3). A damage upload would cut the DMA
+     of the map — 4 KB a frame — and not the number of frames.
+9. Entities on top: the flat tree, onPaint, the damage journal, input.
+10. Styles and themes (section 7), when the owner returns to them.

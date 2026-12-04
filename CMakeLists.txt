@@ -271,6 +271,7 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/draw/fill.c
         ${LH_LIB_SRC_PATH}/core/draw/fill/backend.c
         ${LH_LIB_SRC_PATH}/core/draw/pieces.c
+        ${LH_LIB_SRC_PATH}/core/draw/occlusion.c
 
         ${LH_LIB_SRC_PATH}/core/version.c
         ${LH_LIB_SRC_PATH}/core/date.c

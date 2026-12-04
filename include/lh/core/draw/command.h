@@ -27,7 +27,6 @@
 #include <lh/core/draw/command/fields.h>
 #include <lh/core/draw/command/kind.h>
 #include <lh/core/draw/rect.h>
-#include <lh/core/size.h>
 
 /**
  * @def LH_DRAW_COMMAND_MAX_PACKED_SIZE

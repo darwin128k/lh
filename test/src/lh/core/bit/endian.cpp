@@ -44,6 +44,29 @@ TEST(util_bit_endian, pack_and_unpack_be16_round_trip)
     }
 }
 
+TEST(util_bit_endian, pack_be16_aligned_writes_high_byte_first)
+{
+    lh_u16_t cell = 0U;
+    lh_bit_pack_be16_aligned(0x1234u, &cell);
+
+    const lh_byte_t *bytes = reinterpret_cast<const lh_byte_t *>(&cell);
+    EXPECT_EQ(bytes[0], 0x12u);
+    EXPECT_EQ(bytes[1], 0x34u);
+    EXPECT_EQ(lh_bit_unpack_be16_aligned(&cell), 0x1234u);
+}
+
+TEST(util_bit_endian, pack_and_unpack_be16_aligned_round_trip)
+{
+    for (lh_u32_t v = 0U; v <= 0xFFFFU; v += 4099U)
+    {
+        lh_u16_t cell = 0U;
+        const lh_u16_t value = static_cast<lh_u16_t>(v);
+
+        lh_bit_pack_be16_aligned(value, &cell);
+        EXPECT_EQ(lh_bit_unpack_be16_aligned(&cell), value);
+    }
+}
+
 TEST(util_bit_endian, pack_and_unpack_le16_round_trip)
 {
     lh_byte_t bytes[2];

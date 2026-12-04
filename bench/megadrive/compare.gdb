@@ -7,7 +7,8 @@
 #       -x bench/megadrive/compare.gdb
 #
 # BlastEm talks to gdb over its stdin and stdout and stops at the reset
-# vector; main() returns into crt0.s, which halts at _halt.
+# vector; main() returns into crt0.s, which halts at _halt. gdb ends the
+# session when the script does, and BlastEm goes with it.
 break _halt
 continue
 print frames_cards_pixel
@@ -22,10 +23,8 @@ print cells_differing_grid
 print pixels_differing_grid
 print cells_differing_label
 print pixels_differing_label
-print cells_unreachable
 print diag_column
 print diag_row
 print diag_tile
 print diag_picture
 print diag_expected
-kill

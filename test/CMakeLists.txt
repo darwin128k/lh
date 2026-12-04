@@ -561,6 +561,7 @@ lh_add_test_core(lh_test_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/fill.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/fill/backend.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/pieces.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/draw/occlusion.cpp
 )
 
 # The Mega Drive's pieces that can run on any machine (src/lh/os/system/megadrive/):

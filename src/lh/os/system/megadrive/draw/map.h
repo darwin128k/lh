@@ -20,7 +20,9 @@
  * The map is the screen, so the backend keeps it in RAM: the host's buffer,
  * one cell per entry, the plane's own order (a row of 64 cells, 32 rows).
  * A cell is two bytes in the VDP's order — the tile index's high byte, then
- * its low byte — because VRAM is read as it is written, on any machine.
+ * its low byte — because VRAM is read as it is written, on any machine. A
+ * cell is a word, so the buffer is aligned to two bytes, and the cells are
+ * written as 16-bit words (lh_bit_pack_be16_aligned).
  *
  * What this backend cannot do, it says:
  *
@@ -121,7 +123,8 @@ lh_os_system_megadrive_draw_map_get_upload_mut(lh_os_system_megadrive_draw_map_t
  * @brief The tile @p tile in the cell @p cell of a plane's map in RAM: the
  *        entry's high byte, then its low byte, as VRAM holds it.
  *
- * @param cells The plane's map in RAM; at least two bytes a cell.
+ * @param cells The plane's map in RAM; at least two bytes a cell; aligned to
+ *              two bytes.
  * @param cell  The cell, from the start of the map.
  * @param tile  The tile the cell names.
  */
@@ -131,7 +134,8 @@ lh_os_system_megadrive_draw_map_set_cell(lh_byte_t *cells, lh_usize_t cell, lh_u
 /**
  * @brief The tile the cell @p cell of a plane's map in RAM names.
  *
- * @param cells The plane's map in RAM; at least two bytes a cell.
+ * @param cells The plane's map in RAM; at least two bytes a cell; aligned to
+ *              two bytes.
  * @param cell  The cell, from the start of the map.
  */
 lh_u16_t
@@ -146,7 +150,8 @@ lh_os_system_megadrive_draw_map_get_cell(const lh_byte_t *cells, lh_usize_t cell
  *
  * @param self          The backend's context.
  * @param cells         The plane's map in RAM; not owned; at least
- *                      ::LH_OS_SYSTEM_MEGADRIVE_DRAW_MAP_CELLS cells.
+ *                      ::LH_OS_SYSTEM_MEGADRIVE_DRAW_MAP_CELLS cells; aligned
+ *                      to two bytes.
  * @param cell_count    How many cells @p cells holds.
  * @param plane_address Where the plane's map is in VRAM.
  * @param tileset       The solid tiles the cells name; not owned.

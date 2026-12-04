@@ -12,17 +12,39 @@
  * Named `pack`/`unpack` for the wire-byte conversion itself
  * (integer value <-> serialized bytes), not `to_be16`/`from_be16`.
  *
- * Every function here is ::LH_ATTRIBUTE_FORCE_INLINE: a two-or-four-shift
- * sequence like this is exactly the kind of tiny, hot operation a real
- * cross-TU call would cost more than.
+ * Every access is one machine word (::lh_memory_load_u32 and its siblings),
+ * reversed first when the CPU's byte order is not the wanted one
+ * (::LH_BIT_BIG_ENDIAN). Four byte stores are four slots of the store port,
+ * and whether the compiler merges them into one is a coin flip that depends on
+ * what produces the values around them: measured on the pixel loop of
+ * lh/core/draw/target.h, the same source wrote a pixel with one instruction in
+ * one build and with four in another. The four cost about two cycles a pixel
+ * — a 472 x 312 translucent fill went from 645 µs to 555 µs when the store
+ * became one word (i7-3770K, GCC 16.1 `-O3` with LTO).
+ *
+ * Every function here is ::LH_ATTRIBUTE_FORCE_INLINE: a word access and a
+ * byte reversal is exactly the kind of tiny, hot operation a real cross-TU
+ * call would cost more than.
  */
 
 #ifndef LH_BIT_ENDIAN_H
 #define LH_BIT_ENDIAN_H
 
 #include <lh/core/assert/runtime.h>
+#include <lh/core/bit/bswap.h>
 #include <lh/core/bit/half.h>
 #include <lh/core/byte/ptr.h>
+#include <lh/core/memory/word.h>
+
+/**
+ * @def LH_BIT_BIG_ENDIAN
+ * @brief 1 when the lowest address holds the most significant byte of a word.
+ */
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+#    define LH_BIT_BIG_ENDIAN 1
+#else
+#    define LH_BIT_BIG_ENDIAN 0
+#endif
 
 LH_COMPILER_EXTERN_C_BEGIN
 
@@ -38,8 +60,11 @@ lh_void
 lh_bit_pack_be16(lh_u16_t value, lh_byte_ptr out)
 {
     lh_assert_runtime_ref(out);
-    out[0] = lh_cast_static(lh_byte_t, lh_bit_shr(value, 8));
-    out[1] = lh_cast_static(lh_byte_t, lh_bit_and(value, 0xFFU));
+#if LH_BIT_BIG_ENDIAN
+    lh_memory_store_u16(out, value);
+#else
+    lh_memory_store_u16(out, lh_bit_bswap_u16(value));
+#endif
 }
 
 /**
@@ -55,8 +80,59 @@ lh_u16_t
 lh_bit_unpack_be16(const lh_byte_ptr in)
 {
     lh_assert_runtime_ref(in);
-    return lh_cast_static(lh_u16_t,
-                          lh_bit_or(lh_bit_shl(lh_cast_static(lh_u16_t, in[0]), 8), in[1]));
+#if LH_BIT_BIG_ENDIAN
+    return lh_memory_load_u16(in);
+#else
+    return lh_bit_bswap_u16(lh_memory_load_u16(in));
+#endif
+}
+
+/**
+ * @brief Write @p value into @p out as two big-endian bytes at an address
+ *        aligned to 2 bytes.
+ *
+ * The twin of ::lh_bit_pack_be16 for a 16-bit field of a structure that is
+ * itself word-aligned (a plane's map cell): where the any-address form is two
+ * byte stores on a strict-alignment CPU, this one is a single 16-bit store.
+ * Measured on the Mega Drive stand (68000): a row of 8 cells of a plane's map
+ * went from 45 to 25 cycles a cell.
+ *
+ * @param value Value to pack.
+ * @param out   Destination for exactly 2 bytes, aligned to 2 bytes (`out[0]`
+ *              is the most significant byte).
+ */
+LH_ATTRIBUTE_FORCE_INLINE
+lh_void
+lh_bit_pack_be16_aligned(lh_u16_t value, lh_ptr out)
+{
+    lh_assert_runtime_ref(out);
+#if LH_BIT_BIG_ENDIAN
+    lh_memory_word_store_u16(out, value);
+#else
+    lh_memory_word_store_u16(out, lh_bit_bswap_u16(value));
+#endif
+}
+
+/**
+ * @brief Read two big-endian bytes back into a value at an address aligned to
+ *        2 bytes.
+ *
+ * Inverse of ::lh_bit_pack_be16_aligned.
+ *
+ * @param in Source of exactly 2 bytes, aligned to 2 bytes (`in[0]` is the most
+ *           significant byte).
+ * @return The packed value.
+ */
+LH_ATTRIBUTE_FORCE_INLINE
+lh_u16_t
+lh_bit_unpack_be16_aligned(const lh_ptr in)
+{
+    lh_assert_runtime_ref(in);
+#if LH_BIT_BIG_ENDIAN
+    return lh_memory_word_load_u16(in);
+#else
+    return lh_bit_bswap_u16(lh_memory_word_load_u16(in));
+#endif
 }
 
 /**
@@ -71,8 +147,11 @@ lh_void
 lh_bit_pack_le16(lh_u16_t value, lh_byte_ptr out)
 {
     lh_assert_runtime_ref(out);
-    out[0] = lh_cast_static(lh_byte_t, value);
-    out[1] = lh_cast_static(lh_byte_t, lh_bit_shr(value, 8));
+#if LH_BIT_BIG_ENDIAN
+    lh_memory_store_u16(out, lh_bit_bswap_u16(value));
+#else
+    lh_memory_store_u16(out, value);
+#endif
 }
 
 /**
@@ -88,15 +167,19 @@ lh_u16_t
 lh_bit_unpack_le16(const lh_byte_ptr in)
 {
     lh_assert_runtime_ref(in);
-    return lh_cast_static(lh_u16_t,
-                          lh_bit_or(in[0], lh_bit_shl(lh_cast_static(lh_u16_t, in[1]), 8)));
+#if LH_BIT_BIG_ENDIAN
+    return lh_bit_bswap_u16(lh_memory_load_u16(in));
+#else
+    return lh_memory_load_u16(in);
+#endif
 }
 
 /**
  * @brief Read three little-endian bytes into the low 24 bits of a value.
  *
  * For a 24-bit field inside a longer encoding, where a 32-bit read would run
- * past the end (the last limb of a curve25519 field element).
+ * past the end (the last limb of a curve25519 field element). Three bytes have
+ * no word type, so this one stays byte-wise.
  *
  * @param in Source of exactly 3 bytes (`in[0]` is the least significant byte).
  * @return The value, below 2^24.
@@ -123,10 +206,11 @@ lh_void
 lh_bit_pack_be32(lh_u32_t value, lh_byte_ptr out)
 {
     lh_assert_runtime_ref(out);
-    out[0] = lh_cast_static(lh_byte_t, lh_bit_shr(value, 24));
-    out[1] = lh_cast_static(lh_byte_t, lh_bit_shr(value, 16));
-    out[2] = lh_cast_static(lh_byte_t, lh_bit_shr(value, 8));
-    out[3] = lh_cast_static(lh_byte_t, value);
+#if LH_BIT_BIG_ENDIAN
+    lh_memory_store_u32(out, value);
+#else
+    lh_memory_store_u32(out, lh_bit_bswap_u32(value));
+#endif
 }
 
 /**
@@ -142,10 +226,11 @@ lh_u32_t
 lh_bit_unpack_be32(const lh_byte_ptr in)
 {
     lh_assert_runtime_ref(in);
-    return lh_bit_or(lh_bit_or(lh_bit_shl(lh_cast_static(lh_u32_t, in[0]), 24),
-                              lh_bit_shl(lh_cast_static(lh_u32_t, in[1]), 16)),
-                     lh_bit_or(lh_bit_shl(lh_cast_static(lh_u32_t, in[2]), 8),
-                               lh_cast_static(lh_u32_t, in[3])));
+#if LH_BIT_BIG_ENDIAN
+    return lh_memory_load_u32(in);
+#else
+    return lh_bit_bswap_u32(lh_memory_load_u32(in));
+#endif
 }
 
 /**
@@ -160,10 +245,11 @@ lh_void
 lh_bit_pack_le32(lh_u32_t value, lh_byte_ptr out)
 {
     lh_assert_runtime_ref(out);
-    out[0] = lh_cast_static(lh_byte_t, value);
-    out[1] = lh_cast_static(lh_byte_t, lh_bit_shr(value, 8));
-    out[2] = lh_cast_static(lh_byte_t, lh_bit_shr(value, 16));
-    out[3] = lh_cast_static(lh_byte_t, lh_bit_shr(value, 24));
+#if LH_BIT_BIG_ENDIAN
+    lh_memory_store_u32(out, lh_bit_bswap_u32(value));
+#else
+    lh_memory_store_u32(out, value);
+#endif
 }
 
 /**
@@ -179,10 +265,11 @@ lh_u32_t
 lh_bit_unpack_le32(const lh_byte_ptr in)
 {
     lh_assert_runtime_ref(in);
-    return lh_bit_or(lh_bit_or(lh_cast_static(lh_u32_t, in[0]),
-                              lh_bit_shl(lh_cast_static(lh_u32_t, in[1]), 8)),
-                     lh_bit_or(lh_bit_shl(lh_cast_static(lh_u32_t, in[2]), 16),
-                               lh_bit_shl(lh_cast_static(lh_u32_t, in[3]), 24)));
+#if LH_BIT_BIG_ENDIAN
+    return lh_bit_bswap_u32(lh_memory_load_u32(in));
+#else
+    return lh_memory_load_u32(in);
+#endif
 }
 
 /**
@@ -197,8 +284,11 @@ lh_void
 lh_bit_pack_be64(lh_u64_t value, lh_byte_ptr out)
 {
     lh_assert_runtime_ref(out);
-    lh_bit_pack_be32(lh_bit_get_high_u32(value), out);
-    lh_bit_pack_be32(lh_bit_get_low_u32(value), out + 4);
+#if LH_BIT_BIG_ENDIAN
+    lh_memory_store_u64(out, value);
+#else
+    lh_memory_store_u64(out, lh_bit_bswap_u64(value));
+#endif
 }
 
 /**
@@ -214,7 +304,11 @@ lh_u64_t
 lh_bit_unpack_be64(const lh_byte_ptr in)
 {
     lh_assert_runtime_ref(in);
-    return lh_bit_make_u64(lh_bit_unpack_be32(in), lh_bit_unpack_be32(in + 4));
+#if LH_BIT_BIG_ENDIAN
+    return lh_memory_load_u64(in);
+#else
+    return lh_bit_bswap_u64(lh_memory_load_u64(in));
+#endif
 }
 
 /**
@@ -229,8 +323,11 @@ lh_void
 lh_bit_pack_le64(lh_u64_t value, lh_byte_ptr out)
 {
     lh_assert_runtime_ref(out);
-    lh_bit_pack_le32(lh_bit_get_low_u32(value), out);
-    lh_bit_pack_le32(lh_bit_get_high_u32(value), out + 4);
+#if LH_BIT_BIG_ENDIAN
+    lh_memory_store_u64(out, lh_bit_bswap_u64(value));
+#else
+    lh_memory_store_u64(out, value);
+#endif
 }
 
 /**
@@ -246,7 +343,11 @@ lh_u64_t
 lh_bit_unpack_le64(const lh_byte_ptr in)
 {
     lh_assert_runtime_ref(in);
-    return lh_bit_make_u64(lh_bit_unpack_le32(in + 4), lh_bit_unpack_le32(in));
+#if LH_BIT_BIG_ENDIAN
+    return lh_bit_bswap_u64(lh_memory_load_u64(in));
+#else
+    return lh_memory_load_u64(in);
+#endif
 }
 
 /**

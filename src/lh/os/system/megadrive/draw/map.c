@@ -92,13 +92,13 @@ lh_os_system_megadrive_draw_map_get_upload_mut(lh_os_system_megadrive_draw_map_t
 lh_void
 lh_os_system_megadrive_draw_map_set_cell(lh_byte_t *cells, lh_usize_t cell, lh_u16_t tile)
 {
-    lh_bit_pack_be16(tile, lh_ptr_add_by_offset(lh_byte_t, cells, cell * 2U));
+    lh_bit_pack_be16_aligned(tile, lh_ptr_add_by_offset(lh_void, cells, cell * 2U));
 }
 
 lh_u16_t
 lh_os_system_megadrive_draw_map_get_cell(const lh_byte_t *cells, lh_usize_t cell)
 {
-    return lh_bit_unpack_be16(lh_ptr_add_by_offset(const lh_byte_t, cells, cell * 2U));
+    return lh_bit_unpack_be16_aligned(lh_ptr_add_by_offset(const lh_void, cells, cell * 2U));
 }
 
 lh_void

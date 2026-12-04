@@ -7,6 +7,76 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`lh/core/draw/occlusion`: a frame's fills without the pixels later opaque
+  fills cover.** `lh_draw_occlusion_get_visible` answers what is left of one
+  fill once every opaque fill after it is taken out, as rectangles in the
+  caller's room; `lh_draw_occlusion_try_play` / `lh_draw_occlusion_play` draw
+  the whole array on a backend, each fill as its parts, in the order of the
+  frame — the picture is the one the fills draw without the brick, pixel for
+  pixel (tested on a frame of 64 fills at four room sizes). A cover is applied
+  only when it takes more than half of the fill
+  (`lh_draw_occlusion_is_more_than_half_of`): a rasterizer pays for a fill by
+  its rows and by the bytes it writes, so a cut that leaves most of a fill
+  behind costs more than the pixels it saves. When the room runs out a part
+  stays whole instead of being cut; a part is never dropped. The difference of
+  two rectangles is in the brick that owns rectangles:
+  `lh_math_rect_get_difference` / `lh_math_frect_get_difference`
+  (`lh/core/math/rect`, `lh/core/math/frect`) give 0, 1 or up to 4 strips —
+  left, right, above, below. Opacity is read from the colour
+  (`lh_draw_color_is_opaque`). Measured on the cards scene (49 fills, 2.77
+  screens of pixels, 480 x 320, i7-3770K): a full frame 86 µs without the brick
+  and 76 µs with it, the same scene with a translucent shadow 459 µs → 83 µs, a
+  changed label 0.88 µs → 0.50 µs. Tests in `lh_test_draw`.
+- **The blend mixes four channels in one word, and a pixel is written as one
+  word.** `lh_draw_color_blend_over` spreads the four channels of a colour into
+  four 16-bit lanes of a 64-bit word and mixes them with two multiplies and
+  shifts, where four calls of `lh_draw_color_mix_channel` take eight multiplies
+  and four divisions by 255; the bytes are the same, checked against the
+  single-channel mix over every alpha and every pair of channel values.
+  `lh/core/bit/endian.h` packs and unpacks every word through
+  `lh/core/memory/word.h` (`lh_memory_load_u32` and its siblings) and reverses
+  it when the CPU's byte order is not the wanted one — the new
+  `LH_BIT_BIG_ENDIAN` says which — instead of four byte accesses that the
+  compiler merges or does not merge by chance; `lh_bit_unpack_le24` stays
+  byte-wise, three bytes have no word type. `lh_draw_target_blend_span` takes
+  the row's first pixel once and steps from it instead of asking the target for
+  the address of every pixel. Measured: a 472 x 312 translucent fill 645 → 492
+  µs, a 110 x 96 one 45.7 → 35.7 µs, the cards scene with translucent shadows
+  739–827 → 459 µs.
+- **`lh_memory_set_pattern`: a pattern that fits a machine word is stored as a
+  repeated word.** A 2-, 4- or 8-byte pattern (the only sizes that divide a
+  word) peels to alignment, then stores a pre-repeated word; the repeated word
+  is one load of the tile times its repeat, where it used to be a loop of
+  modulo steps and a small copy through the copy kernel — about 50 ns a call,
+  five times what a 110-pixel row of stores costs, and a fill of pixels pays it
+  once per row. Measured through `lh_draw_target_fill_rect`: a full 480 x 320
+  frame 245 → 108 µs, a 110 x 96 fill 6.2–7.5 → 1.73 µs.
+- **`bench/src/lh/core/math` builds again** — `mat4`, `vec3` and `quat` did not
+  compile with `LH_BUILD_BENCH=ON` after the math API moved on; they follow the
+  current API now.
+- **`lh_array_push_back` compares its room in bytes, not in elements.** The fast
+  path asked for the capacity in elements, and the element count is the byte
+  size divided by the element size: on a CPU without a 32-bit divider that
+  division is a library call. The room is the same in bytes
+  (`lh_array_get_size_of_bytes` against `lh_memory_typed_get_size_of_bytes`),
+  with no division and no change in what the array stores. Measured on the Mega
+  Drive stand (68000, `bench/megadrive/compare.c`): one push 1551 → 1086
+  cycles, a frame of 49 commands 275 224 → 252 556 cycles.
+- **A 16-bit field of a word-aligned structure is one access.**
+  `lh/core/memory/word.h` had the any-address pair and the word-aligned pair;
+  the case between them — an address aligned to two bytes, not to a machine
+  word — is `lh_memory_word_load_u16` / `lh_memory_word_store_u16` (type
+  `lh_memory_word_aligned_u16_t`), with `lh_bit_pack_be16_aligned` /
+  `lh_bit_unpack_be16_aligned` in `lh/core/bit/endian.h`. On a
+  strict-alignment CPU the any-address form is two byte accesses, and a cell of
+  a Mega Drive plane's map (`lh/os/system/megadrive/draw/map.h`) is such a
+  field: writing one went from two byte stores to one 16-bit store. Measured on
+  the Mega Drive stand (68000): a fill of 8 cells 1397 → 1159 cycles, of 64
+  cells 4624 → 3519, the fills' phase of a frame 537 → 467 scanlines. A full
+  screen of 1120 cells went the other way, 19 892 → 22 967 cycles: in a wide
+  row the compiler stores a word a cell where it used to store a long for two
+  cells.
+
 - **`lh/core/csv`: CSV text by RFC 4180** — the pull parser, the records it
   yields and their fields, every one of them a view into the text the caller
   owns. Bricks from the smaller to the larger: `lh_csv_error_t`

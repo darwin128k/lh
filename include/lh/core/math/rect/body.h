@@ -335,6 +335,66 @@
     {                                                                                              \
         rect_name##_intersection(a, b, out);                                                       \
         return !rect_name##_is_empty(out);                                                         \
+    }                                                                                              \
+                                                                                                   \
+    lh_usize_t rect_name##_get_difference(const rect_name##_t *a, const rect_name##_t *b,          \
+                                          rect_name##_t *out)                                      \
+    {                                                                                              \
+        lh_assert_runtime_ref(out);                                                                \
+        rect_name##_t overlap;                                                                     \
+                                                                                                   \
+        if (!rect_name##_try_get_intersection(a, b, lh_addr_of(overlap)))                          \
+        {                                                                                          \
+            /* `b` takes nothing out of `a`: `a` is left, and an empty `a` leaves nothing. */      \
+            if (rect_name##_is_empty(a))                                                           \
+            {                                                                                      \
+                return 0U;                                                                         \
+            }                                                                                      \
+            lh_ptr_deref(out) = lh_ptr_deref(a);                                                   \
+            return 1U;                                                                             \
+        }                                                                                          \
+        point_name##_t far_a;                                                                      \
+                                                                                                   \
+        rect_name##_far(a, lh_addr_of(far_a));                                                     \
+        point_name##_t far_overlap;                                                                \
+                                                                                                   \
+        rect_name##_far(lh_addr_of(overlap), lh_addr_of(far_overlap));                             \
+        lh_usize_t count = 0U;                                                                     \
+        const scalar_type left = rect_name##_get_x(a);                                             \
+        const scalar_type over_left = rect_name##_get_x(lh_addr_of(overlap));                      \
+        if (over_left > left)                                                                      \
+        {                                                                                          \
+            rect_name##_from_min_max(left, rect_name##_get_y(a), over_left,                        \
+                                     point_name##_get_y(lh_addr_of(far_a)),                        \
+                                     lh_addr_of(out[count]));                                      \
+            ++count;                                                                               \
+        }                                                                                          \
+        const scalar_type right = point_name##_get_x(lh_addr_of(far_a));                           \
+        const scalar_type over_right = point_name##_get_x(lh_addr_of(far_overlap));                \
+        if (over_right < right)                                                                    \
+        {                                                                                          \
+            rect_name##_from_min_max(over_right, rect_name##_get_y(a), right,                      \
+                                     point_name##_get_y(lh_addr_of(far_a)),                        \
+                                     lh_addr_of(out[count]));                                      \
+            ++count;                                                                               \
+        }                                                                                          \
+        const scalar_type top = rect_name##_get_y(a);                                              \
+        const scalar_type over_top = rect_name##_get_y(lh_addr_of(overlap));                       \
+        if (over_top > top)                                                                        \
+        {                                                                                          \
+            rect_name##_from_min_max(over_left, top, over_right, over_top,                         \
+                                     lh_addr_of(out[count]));                                      \
+            ++count;                                                                               \
+        }                                                                                          \
+        const scalar_type bottom = point_name##_get_y(lh_addr_of(far_a));                          \
+        const scalar_type over_bottom = point_name##_get_y(lh_addr_of(far_overlap));               \
+        if (over_bottom < bottom)                                                                  \
+        {                                                                                          \
+            rect_name##_from_min_max(over_left, over_bottom, over_right, bottom,                   \
+                                     lh_addr_of(out[count]));                                      \
+            ++count;                                                                               \
+        }                                                                                          \
+        return count;                                                                              \
     }
 
 #endif /* LH_MATH_RECT_BODY_H */

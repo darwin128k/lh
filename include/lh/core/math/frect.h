@@ -278,8 +278,8 @@ lh_math_frect_set_height(lh_math_frect_t *self, lh_math_fscalar_t height);
  *        left, top, right, bottom — right/bottom are exclusive).
  */
 lh_void
-lh_math_frect_from_min_max(lh_math_fscalar_t x_min, lh_math_fscalar_t y_min, lh_math_fscalar_t x_max,
-                          lh_math_fscalar_t y_max, lh_math_frect_t *out);
+lh_math_frect_from_min_max(lh_math_fscalar_t x_min, lh_math_fscalar_t y_min,
+                           lh_math_fscalar_t x_max, lh_math_fscalar_t y_max, lh_math_frect_t *out);
 
 /**
  * @brief The intersection of @p a and @p b into @p out (::lh_math_frect_intersection),
@@ -289,7 +289,28 @@ lh_math_frect_from_min_max(lh_math_fscalar_t x_min, lh_math_fscalar_t y_min, lh_
  */
 lh_bool_t
 lh_math_frect_try_get_intersection(const lh_math_frect_t *a, const lh_math_frect_t *b,
-                                  lh_math_frect_t *out);
+                                   lh_math_frect_t *out);
+
+/**
+ * @brief What is left of @p a once @p b is taken out of it: up to
+ *        ::LH_MATH_RECT_DIFFERENCE_CAPACITY rectangles in @p out.
+ *
+ * The fractional line's ::lh_math_rect_get_difference: the strips of @p a
+ * around the part @p b covers — left, right, above, below, in that order.
+ * They never overlap each other, are never empty, and together are exactly
+ * @p a without the part @p b covers.
+ *
+ * @param a   The rectangle to cut; an empty one leaves nothing.
+ * @param b   The rectangle to take out; one that misses @p a leaves it whole.
+ * @param out Room for ::LH_MATH_RECT_DIFFERENCE_CAPACITY rectangles; must not
+ *            be null and must not be @p a or @p b.
+ * @return How many rectangles were written: `0` when @p a is empty or @p b
+ *         covers it whole, `1` when @p b misses @p a, up to
+ *         ::LH_MATH_RECT_DIFFERENCE_CAPACITY otherwise.
+ */
+lh_usize_t
+lh_math_frect_get_difference(const lh_math_frect_t *a, const lh_math_frect_t *b,
+                             lh_math_frect_t *out);
 
 LH_COMPILER_EXTERN_C_END
 

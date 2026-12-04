@@ -116,10 +116,15 @@ lh_void
 lh_draw_target_blend_span(lh_draw_target_t *self, lh_math_scalar_t x, lh_math_scalar_t y,
                           lh_math_scalar_t width, lh_u32_t color)
 {
+    /* The row's first pixel once, then one pixel further per step: a span's
+       pixels are neighbours in the buffer, and asking the target for the
+       address of each of them again costs a multiply and a reload of the
+       stride per pixel. */
+    lh_byte_t *pixel = lh_draw_target_get_pixel_mut(self, x, y);
     for (lh_math_scalar_t i = 0; i < width; ++i)
     {
-        lh_byte_t *pixel = lh_draw_target_get_pixel_mut(self, x + i, y);
         lh_draw_color_pack(lh_draw_color_blend_over(lh_draw_color_unpack(pixel), color), pixel);
+        pixel = lh_ptr_add_by_offset(lh_byte_t, pixel, LH_DRAW_COLOR_PACKED_SIZE);
     }
 }
 

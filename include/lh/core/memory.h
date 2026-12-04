@@ -185,6 +185,15 @@ lh_memory_rcompare(const lh_ptr lhs, lh_usize_t lhs_size, const lh_ptr rhs, lh_u
  * If @p dst_size or @p src_size is zero,
  * returns ::lh_null and writes nothing.
  *
+ * A 2-, 4- or 8-byte pattern — the sizes that divide a machine word — is stored
+ * as a pre-repeated word after peeling to alignment: the repeated word is one
+ * load of the tile times its repeat, where a loop of modulo steps and a small
+ * copy through the copy kernel cost about 50 ns a call, five times what a
+ * 110-pixel row of stores does, and a fill of pixels pays it once per row.
+ * Measured through `lh_draw_target_fill_rect` on the i7-3770K: a full 480 x 320
+ * frame 245 → 108 µs, a 110 x 96 fill 6.2–7.5 → 1.73 µs. A 1-byte pattern goes
+ * to ::lh_memory_std_set; any other size is filled by doubling.
+ *
  * @param dst        Destination buffer.
  * @param dst_size   Total number of bytes to fill.
  * @param src        Pattern bytes.

@@ -9,6 +9,25 @@
 
 #include <vector>
 
+namespace
+{
+
+/* The blend spelled out channel by channel with the single-channel brick: what
+   ::lh_draw_color_blend_over has to give, whatever it does inside. */
+lh_u32_t
+reference_blend(lh_u32_t dst, lh_u32_t src)
+{
+    const lh_u8_t alpha = lh_draw_color_get_alpha(src);
+    return lh_draw_color_from_channels(
+        lh_draw_color_mix_channel(lh_draw_color_get_red(src), lh_draw_color_get_red(dst), alpha),
+        lh_draw_color_mix_channel(lh_draw_color_get_green(src), lh_draw_color_get_green(dst),
+                                  alpha),
+        lh_draw_color_mix_channel(lh_draw_color_get_blue(src), lh_draw_color_get_blue(dst), alpha),
+        lh_draw_color_mix_channel(LH_DRAW_COLOR_OPAQUE, lh_draw_color_get_alpha(dst), alpha));
+}
+
+} // namespace
+
 TEST(draw_color, channels_come_out_of_0xRRGGBBAA_and_go_back_in)
 {
     const lh_u32_t color = 0x11223344U;
@@ -55,6 +74,15 @@ TEST(draw_color, is_mostly_opaque_from_half_alpha)
     EXPECT_FALSE(lh_draw_color_is_mostly_opaque(0xFFFFFF00U));
 }
 
+TEST(draw_color, is_opaque_only_at_full_alpha)
+{
+    EXPECT_TRUE(lh_draw_color_is_opaque(0x000000FFU));
+    EXPECT_TRUE(lh_draw_color_is_opaque(0x123456FFU));
+    EXPECT_FALSE(lh_draw_color_is_opaque(0x123456FEU));
+    EXPECT_FALSE(lh_draw_color_is_opaque(0xFFFFFF80U));
+    EXPECT_FALSE(lh_draw_color_is_opaque(0xFFFFFF00U));
+}
+
 TEST(draw_color, blend_over_is_source_over_with_straight_alpha)
 {
     const lh_u32_t white = 0xFFFFFFFFU;
@@ -64,4 +92,44 @@ TEST(draw_color, blend_over_is_source_over_with_straight_alpha)
     EXPECT_EQ(lh_draw_color_blend_over(white, 0xFF000080U), 0xFF7F7FFFU);
     /* Over nothing, the colour stays and the alpha is the source's. */
     EXPECT_EQ(lh_draw_color_blend_over(0x00000000U, 0xFF000080U), 0x80000080U);
+}
+
+TEST(draw_color, blend_over_mixes_the_four_channels_at_once)
+{
+    /* Every alpha with every pair of channel values: the same bytes as the
+       single-channel mix, four times over. */
+    for (lh_u32_t alpha = 0U; alpha < 256U; ++alpha)
+    {
+        for (lh_u32_t source = 0U; source < 256U; ++source)
+        {
+            for (lh_u32_t target = 0U; target < 256U; ++target)
+            {
+                const lh_u32_t src = lh_draw_color_from_channels(
+                    static_cast<lh_u8_t>(source), static_cast<lh_u8_t>(source),
+                    static_cast<lh_u8_t>(source), static_cast<lh_u8_t>(alpha));
+                const lh_u32_t dst = lh_draw_color_from_channels(
+                    static_cast<lh_u8_t>(target), static_cast<lh_u8_t>(target),
+                    static_cast<lh_u8_t>(target), static_cast<lh_u8_t>(target));
+
+                ASSERT_EQ(lh_draw_color_blend_over(dst, src), reference_blend(dst, src))
+                    << "alpha " << alpha << ", source " << source << ", target " << target;
+            }
+        }
+    }
+}
+
+TEST(draw_color, blend_over_is_the_same_for_any_pair_of_colours)
+{
+    /* Channels that differ from each other, from a fixed sequence. */
+    lh_u32_t state = 20261204U;
+    for (lh_u32_t i = 0U; i < 200000U; ++i)
+    {
+        state = state * 1664525U + 1013904223U;
+        const lh_u32_t src = state;
+        state = state * 1664525U + 1013904223U;
+        const lh_u32_t dst = state;
+
+        ASSERT_EQ(lh_draw_color_blend_over(dst, src), reference_blend(dst, src))
+            << "src " << src << ", dst " << dst;
+    }
 }

@@ -11,15 +11,16 @@
  * place that says "this access may alias anything, at any address", so the
  * rest of `lh` can be compiled with the compiler's full alias analysis.
  *
- * Two kinds, both one machine instruction on x86:
+ * Three kinds, all one machine instruction on x86:
  *
- * | Function                         | Address        | Use                         |
- * |----------------------------------|----------------|-----------------------------|
- * | ::lh_memory_load_u16 … `_usize`  | any            | tails, unaligned copies     |
- * | ::lh_memory_word_load / `_store` | word-aligned   | scan loops after aligning   |
+ * | Function                                   | Address        | Use                            |
+ * |--------------------------------------------|----------------|--------------------------------|
+ * | ::lh_memory_load_u16 … `_usize`            | any            | tails, unaligned copies        |
+ * | ::lh_memory_word_load / `_store`           | word-aligned   | scan loops after aligning      |
+ * | ::lh_memory_word_load_u16 / `_store_u16`   | 2-byte-aligned | fields of word-aligned buffers |
  *
- * The aligned pair matters on strict-alignment CPUs (ARM, RISC-V), where an
- * any-address load is several byte loads.
+ * The aligned pairs matter on strict-alignment CPUs (68000, ARM, RISC-V),
+ * where an any-address load is several byte loads.
  *
  * MSVC does no type-based alias analysis and its x86/x64 targets load any
  * alignment, so there the types are the plain ones.
@@ -51,6 +52,9 @@ typedef lh_usize_t lh_memory_word_usize_t __attribute__((may_alias, aligned(1)))
 
 /** @brief A machine-word type for accessing memory of any type at a word-aligned address. */
 typedef lh_usize_t lh_memory_word_t __attribute__((may_alias));
+
+/** @brief A 2-byte word type for accessing memory of any type at a 2-byte-aligned address. */
+typedef lh_u16_t lh_memory_word_aligned_u16_t __attribute__((may_alias));
 #else
 /** @brief A 2-byte word type for accessing memory of any type at any address. */
 typedef lh_u16_t lh_memory_word_u16_t;
@@ -66,6 +70,9 @@ typedef lh_usize_t lh_memory_word_usize_t;
 
 /** @brief A machine-word type for accessing memory of any type at a word-aligned address. */
 typedef lh_usize_t lh_memory_word_t;
+
+/** @brief A 2-byte word type for accessing memory of any type at a 2-byte-aligned address. */
+typedef lh_u16_t lh_memory_word_aligned_u16_t;
 #endif
 
 LH_COMPILER_EXTERN_C_BEGIN
@@ -157,6 +164,37 @@ lh_void
 lh_memory_word_store(lh_ptr p, lh_usize_t v)
 {
     lh_ptr_deref(lh_ptr_rcast(lh_memory_word_t, p)) = v;
+}
+
+/**
+ * @brief Write @p v as the 2 bytes at @p p, over memory of any type.
+ *
+ * A 16-bit field of a structure that is itself word-aligned (a plane's map
+ * cell, a header field) is a third case between the two above: the address is
+ * aligned for two bytes, not for a machine word. On a strict-alignment CPU the
+ * any-address store is two byte stores, this one is a single 16-bit store.
+ *
+ * @param p Address aligned to 2 bytes.
+ * @param v Value to write.
+ */
+LH_ATTRIBUTE_FORCE_INLINE
+lh_void
+lh_memory_word_store_u16(lh_ptr p, lh_u16_t v)
+{
+    lh_ptr_deref(lh_ptr_rcast(lh_memory_word_aligned_u16_t, p)) = v;
+}
+
+/**
+ * @brief The 2 bytes at @p p, over memory of any type.
+ *
+ * @param p Address aligned to 2 bytes.
+ * @return The 16-bit value stored at @p p.
+ */
+LH_ATTRIBUTE_FORCE_INLINE
+lh_u16_t
+lh_memory_word_load_u16(const lh_ptr p)
+{
+    return lh_ptr_deref(lh_ptr_rcast(const lh_memory_word_aligned_u16_t, p));
 }
 
 LH_COMPILER_EXTERN_C_END

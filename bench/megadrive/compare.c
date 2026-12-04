@@ -21,7 +21,7 @@
  *
  * Measured in BlastEm 1.0.0 (H40, NTSC, a 320 x 224 piece): the cards scene
  * takes 17 frames in the pixel path and 5 in the map path, the same scene on
- * the grid 15 and 5, one changed label 2 and 2. The grid scene's pictures are
+ * the grid 14 and 5, one changed label 2 and 2. The grid scene's pictures are
  * the same cell for cell (0 of 1120 cells differ); the cards scene differs in
  * 462 of 1120 — the cells an edge off the grid crosses.
  *
@@ -31,11 +31,11 @@
  * `frames_grid_map`, `frames_label_pixel` / `frames_label_map` (the vertical
  * blanks each play took), `cells_differing_cards` / `_grid` and
  * `pixels_differing_cards` / `_grid` (how much of the screen the two pictures
- * differ in), and `cells_unreachable` (the cells of the pixel path's screen
- * whose tile the VDP's map cannot name: it names a tile with eleven bits, so
- * this stays 0 — the screen wants 1120 tiles and VRAM holds 2048).
+ * differ in), and `diag_column` / `diag_row` / `diag_tile` / `diag_picture` /
+ * `diag_expected` (the first cell where they do).
  */
 
+#include <lh/core/assert/static.h>
 #include <lh/core/bit/endian.h>
 #include <lh/core/draw/canvas.h>
 #include <lh/core/draw/converter/backend.h>
@@ -80,6 +80,14 @@
    them. The picture's own tiles follow, and the map path overwrites the
    first of them — the picture is read back before that happens. */
 #define TILESET_ADDRESS 0x0000U
+
+/* A plane's map names a tile with eleven bits, and the pixel path gives every
+   cell of the screen a tile of its own: the screen has to fit in what a cell
+   can name. It is a property of the configuration, so it is checked where the
+   configuration is written, not measured into a variable no code reads. */
+#define MAP_NAMED_TILES 2048U
+lh_assert_static(LH_OS_SYSTEM_MEGADRIVE_SCREEN_TILES <= MAP_NAMED_TILES,
+                 "the screen's tiles must fit in what a plane's map can name");
 
 #define CARD_COLUMNS 4
 #define CARD_ROWS 3
@@ -140,7 +148,6 @@ volatile lh_usize_t cells_differing_label;
 volatile lh_usize_t pixels_differing_cards;
 volatile lh_usize_t pixels_differing_grid;
 volatile lh_usize_t pixels_differing_label;
-volatile lh_usize_t cells_unreachable;
 /* The first cell where the two pictures differ: where to look when they do.
    The grid scene and the label must not differ at all, so what is left here
    is the cards scene's first cell. */
@@ -490,21 +497,6 @@ main(lh_void)
     lh_math_size_t piece;
     lh_math_size_init(&piece, LH_MEGADRIVE_PIECE_WIDTH, LH_MEGADRIVE_PIECE_HEIGHT);
     lh_math_rect_t region;
-
-    /* The cells of the pixel path's screen whose tile the VDP's map cannot
-       name: it names a tile with eleven bits, and the screen wants 1120. */
-    for (lh_usize_t row = 0U; row < LH_OS_SYSTEM_MEGADRIVE_SCREEN_ROWS; ++row)
-    {
-        for (lh_usize_t column = 0U; column < LH_OS_SYSTEM_MEGADRIVE_SCREEN_COLUMNS; ++column)
-        {
-            const lh_u16_t index = lh_os_system_megadrive_screen_get_tile_index(
-                ORDER, lh_cast_static(lh_u16_t, column), lh_cast_static(lh_u16_t, row));
-            if (index >= 2048U)
-            {
-                ++cells_unreachable;
-            }
-        }
-    }
 
     /* The cards scene: the same list into both backends. */
     record(&list, -1);

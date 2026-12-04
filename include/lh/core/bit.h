@@ -17,7 +17,6 @@
 #ifndef LH_BIT_H
 #define LH_BIT_H
 
-#include <lh/core/bit/bswap.h>
 #include <lh/core/bit/endian.h>
 #include <lh/core/bit/packed.h>
 #include <lh/core/bit/rotate.h>

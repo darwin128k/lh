@@ -21,6 +21,7 @@
 
 #include <lh/core/math/rect/fields.h>
 #include <lh/core/math/size.h>
+#include <lh/core/size.h>
 
 /**
  * @struct lh_math_rect
@@ -33,6 +34,13 @@ struct lh_math_rect
 };
 /** @copybrief lh_math_rect */
 typedef struct lh_math_rect lh_math_rect_t;
+
+/**
+ * @def LH_MATH_RECT_DIFFERENCE_CAPACITY
+ * @brief The most rectangles the difference of two rectangles has: a strip
+ *        left of the covered part, one right of it, one above, one below.
+ */
+#define LH_MATH_RECT_DIFFERENCE_CAPACITY 4U
 
 /* -- init / from ----------------------------------------------------------- */
 
@@ -271,6 +279,27 @@ lh_math_rect_intersects(const lh_math_rect_t *a, const lh_math_rect_t *b);
 lh_bool_t
 lh_math_rect_try_get_intersection(const lh_math_rect_t *a, const lh_math_rect_t *b,
                                   lh_math_rect_t *out);
+
+/**
+ * @brief What is left of @p a once @p b is taken out of it: up to
+ *        ::LH_MATH_RECT_DIFFERENCE_CAPACITY rectangles in @p out.
+ *
+ * The rectangles are the strips of @p a around the part @p b covers: left of
+ * it and right of it (each the whole height of @p a), then above it and below
+ * it (each as wide as the covered part). They are written in that order, never
+ * overlap each other, are never empty, and together are exactly @p a without
+ * the part @p b covers.
+ *
+ * @param a   The rectangle to cut; an empty one leaves nothing.
+ * @param b   The rectangle to take out; one that misses @p a leaves it whole.
+ * @param out Room for ::LH_MATH_RECT_DIFFERENCE_CAPACITY rectangles; must not
+ *            be null and must not be @p a or @p b.
+ * @return How many rectangles were written: `0` when @p a is empty or @p b
+ *         covers it whole, `1` when @p b misses @p a, up to
+ *         ::LH_MATH_RECT_DIFFERENCE_CAPACITY otherwise.
+ */
+lh_usize_t
+lh_math_rect_get_difference(const lh_math_rect_t *a, const lh_math_rect_t *b, lh_math_rect_t *out);
 
 LH_COMPILER_EXTERN_C_END
 

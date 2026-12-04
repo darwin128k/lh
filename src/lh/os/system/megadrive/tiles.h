@@ -33,7 +33,6 @@
 #define LH_SRC_OS_SYSTEM_MEGADRIVE_TILES_H
 
 #include <lh/core/math/rect.h>
-#include <lh/core/size.h>
 #include <lh/os/system/megadrive/tiles/fields.h>
 #include <lh/os/system/megadrive/tiles/order.h>
 

@@ -25,7 +25,6 @@
 #include <lh/core/draw/color.h>
 #include <lh/core/draw/target/fields.h>
 #include <lh/core/math/rect.h>
-#include <lh/core/size.h>
 
 /**
  * @struct lh_draw_target
