@@ -16,14 +16,18 @@
  *
  * The results stay in RAM for a debugger (cards.gdb stops at `_halt`;
  * `volatile`, so link-time optimization keeps what only a debugger reads):
- * `frames_full` and `frames_label` (vertical blanks each play took),
- * `list_size` (bytes of the display list), `piece_bytes` (the buffer), and
- * where the full frame's time goes: `frames_machine`, `frames_clear`,
- * `frames_fill` (RUNS plays each, without DMA).
+ * `frames_full` and `frames_label` (vertical blanks each play took: the list
+ * played once into its fills, the fills drawn piece by piece,
+ * lh/core/draw/pieces.h), `frames_full_list` (the full frame the other way:
+ * the list played again for every piece), `list_size` (bytes of the display
+ * list), `fill_count` (its fills), `piece_bytes` (the buffer), and where the
+ * full frame's time goes: `frames_machine`, `frames_clear`, `frames_fill`
+ * (RUNS plays each, without DMA).
  */
 
 #include <lh/core/draw/canvas.h>
 #include <lh/core/draw/converter/backend.h>
+#include <lh/core/draw/fill/backend.h>
 #include <lh/core/draw/palette.h>
 #include <lh/core/draw/pieces.h>
 #include <lh/os/system/megadrive/cram.h>
@@ -51,7 +55,7 @@
    takes a whole queue of small pieces at once. */
 #define BUFFER_BYTES (PIECE_BYTES > DMA_BUDGET ? PIECE_BYTES : DMA_BUDGET)
 #define QUEUE_PIECES 64U
-#define ARENA_BYTES 4096U
+#define ARENA_BYTES 8192U
 
 #define CARD_COLUMNS 4
 #define CARD_ROWS 3
@@ -90,10 +94,13 @@ lh_usize_t arena_used;
 
 volatile lh_u32_t frames_full;
 volatile lh_u32_t frames_label;
+volatile lh_u32_t frames_full_list;
+volatile lh_usize_t fill_count;
 
-/* Where the full frame's time goes: the same play RUNS times through a
-   backend cut down to the machine and converter alone, then with the clear
-   of every piece, then with the fills (no clear), never sent by DMA. */
+/* Where the full frame's time goes: the same play RUNS times, the machine
+   and converter into the fills alone, then also the fills drawn through a
+   backend cut down to the clear of every piece, then to the tile fills (no
+   clear), never sent by DMA. */
 #define RUNS 5
 volatile lh_u32_t frames_machine;
 volatile lh_u32_t frames_clear;
@@ -274,6 +281,9 @@ set_up_screen(lh_void)
     lh_os_system_megadrive_vdp_write_data(0U);
 }
 
+/* The fills of one frame, and room for the indices of one row of pieces. */
+#define FILLS 64U
+
 int
 main(lh_void)
 {
@@ -286,9 +296,28 @@ main(lh_void)
     lh_memory_allocator_set_realloc_cb(&allocator, arena_realloc);
     lh_array_t list;
     lh_array_init_by(&list, 1U, &allocator);
+    lh_array_reserve(&list, 1024U);
+    lh_array_t fills;
+    lh_array_init_by(&fills, sizeof(lh_draw_fill_t), &allocator);
+    lh_array_reserve(&fills, FILLS);
+    lh_array_t band;
+    lh_array_init_by(&band, sizeof(lh_usize_t), &allocator);
+    lh_array_reserve(&band, FILLS);
 
+    /* The list is played once, through the palette, into the fills; the
+       fills are drawn piece by piece into the Mega Drive's backend. */
     lh_draw_palette_t palette;
     lh_draw_palette_init(&palette, colors, LH_OS_SYSTEM_MEGADRIVE_CRAM_LINE_COLORS);
+    lh_draw_backend_t fill_backend;
+    lh_draw_fill_backend_init(&fill_backend);
+    lh_draw_converter_t converter;
+    lh_draw_converter_init(&converter, lh_draw_palette_try_convert, &palette, &fill_backend,
+                           &fills);
+    lh_draw_backend_t converter_backend;
+    lh_draw_converter_backend_init(&converter_backend);
+    lh_draw_machine_t machine;
+    lh_draw_machine_init(&machine, &converter_backend, &converter);
+
     lh_os_system_megadrive_draw_t screen_backend;
     lh_os_system_megadrive_draw_init(&screen_backend, (lh_byte_t *)piece_buffer, BUFFER_BYTES,
                                      DMA_BUDGET, queue, QUEUE_PIECES, ORDER);
@@ -296,13 +325,6 @@ main(lh_void)
     lh_os_system_megadrive_draw_set_clears(&screen_backend, lh_bool_false);
     lh_draw_backend_t md_backend;
     lh_os_system_megadrive_draw_init_backend(&md_backend);
-    lh_draw_converter_t converter;
-    lh_draw_converter_init(&converter, lh_draw_palette_try_convert, &palette, &md_backend,
-                           &screen_backend);
-    lh_draw_backend_t converter_backend;
-    lh_draw_converter_backend_init(&converter_backend);
-    lh_draw_machine_t machine;
-    lh_draw_machine_init(&machine, &converter_backend, &converter);
 
     const lh_math_rect_t screen = rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
     lh_math_size_t cell;
@@ -313,13 +335,30 @@ main(lh_void)
     /* The first full frame. */
     record(&list, -1);
     list_size = lh_array_get_size(&list);
+    lh_math_rect_t region;
+    lh_draw_pieces_try_get_region(&screen, &screen, &cell, &region);
     lh_os_system_megadrive_vdp_wait_vblank_start();
     lh_u32_t start = lh_os_system_megadrive_frame_get_count();
+    lh_draw_machine_play(&machine, lh_array_get_begin(&list), list_size, &region);
+    lh_draw_pieces_play_fills(&md_backend, &screen_backend, lh_array_get_begin(&fills),
+                              lh_array_get_size(&fills), &region, &piece, &band);
+    lh_os_system_megadrive_draw_flush(&screen_backend);
+    frames_full = lh_os_system_megadrive_frame_get_count() - start;
+    fill_count = lh_array_get_size(&fills);
+    read_back();
+
+    /* The same frame the other way: the list played again for every piece,
+       through the palette straight into the Mega Drive's backend. */
+    lh_draw_converter_set_next(&converter, &md_backend);
+    lh_draw_converter_set_next_context(&converter, &screen_backend);
+    lh_os_system_megadrive_vdp_wait_vblank_start();
+    start = lh_os_system_megadrive_frame_get_count();
     lh_draw_pieces_play(&machine, lh_array_get_begin(&list), list_size, &screen, &screen, &cell,
                         &piece);
     lh_os_system_megadrive_draw_flush(&screen_backend);
-    frames_full = lh_os_system_megadrive_frame_get_count() - start;
-    read_back();
+    frames_full_list = lh_os_system_megadrive_frame_get_count() - start;
+    lh_draw_converter_set_next(&converter, &fill_backend);
+    lh_draw_converter_set_next_context(&converter, &fills);
 
     /* One label changed: card 5's title, re-recorded, only its rectangle
        played. */
@@ -328,20 +367,20 @@ main(lh_void)
     const lh_math_rect_t label = title_rect(5);
     lh_os_system_megadrive_vdp_wait_vblank_start();
     start = lh_os_system_megadrive_frame_get_count();
-    lh_draw_pieces_play(&machine, lh_array_get_begin(&list), lh_array_get_size(&list), &screen,
-                        &label, &cell, &piece);
+    lh_draw_pieces_try_get_region(&screen, &label, &cell, &region);
+    lh_draw_machine_play(&machine, lh_array_get_begin(&list), lh_array_get_size(&list), &region);
+    lh_draw_pieces_play_fills(&md_backend, &screen_backend, lh_array_get_begin(&fills),
+                              lh_array_get_size(&fills), &region, &piece, &band);
     lh_os_system_megadrive_draw_flush(&screen_backend);
     frames_label = lh_os_system_megadrive_frame_get_count() - start;
 
+    lh_draw_pieces_try_get_region(&screen, &screen, &cell, &region);
     volatile lh_u32_t *parts[3] = {&frames_machine, &frames_clear, &frames_fill};
     for (int part = 0; part < 3; ++part)
     {
         lh_draw_backend_init(&md_backend);
+        lh_draw_backend_set_begin(&md_backend, lh_os_system_megadrive_draw_begin);
         lh_draw_backend_set_fill_rect(&md_backend, fill_nothing);
-        if (part >= 1)
-        {
-            lh_draw_backend_set_begin(&md_backend, lh_os_system_megadrive_draw_begin);
-        }
         lh_os_system_megadrive_draw_set_clears(&screen_backend, part == 1);
         if (part >= 2)
         {
@@ -351,8 +390,13 @@ main(lh_void)
         start = lh_os_system_megadrive_frame_get_count();
         for (int run = 0; run < RUNS; ++run)
         {
-            lh_draw_pieces_play(&machine, lh_array_get_begin(&list), lh_array_get_size(&list),
-                                &screen, &screen, &cell, &piece);
+            lh_draw_machine_play(&machine, lh_array_get_begin(&list), lh_array_get_size(&list),
+                                 &region);
+            if (part >= 1)
+            {
+                lh_draw_pieces_play_fills(&md_backend, &screen_backend, lh_array_get_begin(&fills),
+                                          lh_array_get_size(&fills), &region, &piece, &band);
+            }
         }
         *parts[part] = lh_os_system_megadrive_frame_get_count() - start;
     }

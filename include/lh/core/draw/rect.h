@@ -56,10 +56,30 @@ lh_void
 lh_draw_rect_unpack(lh_math_rect_t *self, const lh_byte_ptr in);
 
 /**
+ * @brief ::lh_draw_rect_round_out in 32-bit arithmetic: the fast form.
+ *
+ * Exact when @p self and @p cell hold coordinates of the format
+ * (::lh_draw_rect_is_packable, ::lh_draw_point_is_packable): every sum and
+ * product then fits in 32 bits. Nothing is checked, and @p self must not be
+ * empty.
+ *
+ * @param self Rectangle to cover; not empty.
+ * @param cell Size of one grid cell; width and height above `0`.
+ * @param out  Receives the result.
+ */
+lh_void
+lh_draw_rect_round_out_s32(const lh_math_rect_t *self, const lh_math_size_t *cell,
+                           lh_math_rect_t *out);
+
+/**
  * @brief The smallest rectangle on the grid of @p cell that covers @p self.
  *
  * The grid starts at `(0, 0)` and repeats every `cell` in both directions,
  * negative coordinates too: each edge moves outward to the nearest grid line.
+ *
+ * Coordinates of the format go through ::lh_draw_rect_round_out_s32; any
+ * other through 64-bit arithmetic, which a CPU without a 64-bit divider (the
+ * 68000) pays tens of thousands of cycles for.
  *
  * @param self Rectangle to cover.
  * @param cell Size of one grid cell; width and height above `0`.

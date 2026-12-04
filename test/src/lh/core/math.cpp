@@ -30,6 +30,18 @@ TEST(math_floor_div, rounds_toward_negative_infinity)
     EXPECT_EQ(lh_math_floor_div(6, 2), 3);
 }
 
+TEST(math_floor_div_s32, rounds_like_the_64_bit_one)
+{
+    for (lh_s32_t a = -20; a <= 20; ++a)
+    {
+        for (lh_s32_t b : {-7, -3, -1, 1, 2, 8})
+        {
+            EXPECT_EQ(lh_math_floor_div_s32(a, b), lh_math_floor_div(a, b)) << a << " " << b;
+        }
+    }
+    EXPECT_EQ(lh_math_floor_div_s32(-32768 - 320, 8), -4136);
+}
+
 TEST(math_floor_mod, always_has_sign_of_divisor)
 {
     EXPECT_EQ(lh_math_floor_mod(7, 2), 1);
@@ -140,8 +152,8 @@ TEST(math_add_below_min_inclusive, signed_no_underflow)
 
 TEST(math_add_below_min_inclusive, signed_at_boundary)
 {
-    EXPECT_TRUE(lh_math_add_below_min_inclusive(-9, -1, -10));  // -10 <= -10, inclusive
-    EXPECT_TRUE(lh_math_add_below_min_inclusive(-10, 0, -10));  // b=0: a <= min
+    EXPECT_TRUE(lh_math_add_below_min_inclusive(-9, -1, -10)); // -10 <= -10, inclusive
+    EXPECT_TRUE(lh_math_add_below_min_inclusive(-10, 0, -10)); // b=0: a <= min
 }
 
 TEST(math_add_below_min_inclusive, signed_underflow)

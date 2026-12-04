@@ -44,6 +44,31 @@ lh_math_floor_div(lh_s64_t a, lh_s64_t b)
 }
 
 /**
+ * @brief ::lh_math_floor_div on 32-bit values.
+ *
+ * The same rounding without a 64-bit division: a CPU with no divider of
+ * that width (the 68000) does one in a library call of thousands of cycles,
+ * a 32-bit one in a fraction of it. For values a caller knows to fit.
+ *
+ * @param a Dividend.
+ * @param b Divisor (nonzero, any sign; not `-1` with `a` at its minimum).
+ * @return `floor(a / b)`.
+ */
+LH_ATTRIBUTE_FORCE_INLINE
+lh_s32_t
+lh_math_floor_div_s32(lh_s32_t a, lh_s32_t b)
+{
+    const lh_s32_t q = lh_math_div(a, b);
+    /* The remainder from the quotient: a second division would cost as much
+       as the first. */
+    const lh_s32_t r = lh_math_sub(a, lh_math_mul(q, b));
+
+    return (lh_math_ne(r, 0) && lh_math_ne(lh_math_is_negative(r), lh_math_is_negative(b)))
+               ? lh_math_sub_one(q)
+               : q;
+}
+
+/**
  * @brief Floor modulo: always has the sign of @p b, unlike ::lh_math_mod.
  *
  * @param a Dividend.

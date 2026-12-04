@@ -333,9 +333,9 @@ every speed tool is added only with the numbers before and after.
    | piece | order | buffer | full (first build) | full | label |
    |---|---|---|---|---|---|
    | 320 x 224 (the screen) | columns | 35 KB | 51 | 16 | 3 |
-   | 40 x 224 | columns | 4480 B | — | 18 | 3 |
+   | 40 x 224 | columns | 4480 B | â€” | 18 | 3 |
    | 320 x 40 | rows | 6400 B | 67 | 22 | 3 |
-   | 16 x 224 | columns | 1792 B | — | 26 | 4 |
+   | 16 x 224 | columns | 1792 B | â€” | 26 | 4 |
    | 64 x 64 | rows | 2048 B | 123 | 38 | 3 |
    | 320 x 8 (a row of tiles) | rows | 1280 B | 150 | 42 | 3 |
 
@@ -347,9 +347,40 @@ every speed tool is added only with the numbers before and after.
    24 -> 14 frames a play at 320 x 8, 2 at the screen); a mask only at a
    rectangle's edges; 16-bit products for offsets. Where a play at 320 x 8
    goes now: the machine with the converter ~14 frames, filling ~23, DMA ~5;
-   at the screen ~2, ~9 and ~5. A small piece loses because the machine
-   plays the whole list again for every piece: each command is read, placed
-   and cut once per piece it touches, and each fill pays its call once per
-   piece. That is the machine's matter (with overdraw), not the backend's.
+   at the screen ~2, ~9 and ~5. A small piece lost because the machine
+   played the whole list again for every piece: each command was read,
+   placed and cut once per piece it touches, and each fill paid its call
+   once per piece.
+
+   **Ready fills (2026-12-04).** So the list is now played once per frame,
+   into a recorder: the machine and the converter feed
+   `lh_draw_fill_backend_*`, which keeps every fill already placed, cut to
+   the region and converted (`lh_draw_fill_t`). Then
+   `lh_draw_pieces_try_play_fills` walks the pieces: for each row of pieces
+   it gathers the fills whose rows of pixels meet it (one interval test, the
+   fills are already inside the region), and each piece gets those that meet
+   it across, cut to it, in the order of the frame. The walk finds the next
+   piece by additions; `lh_draw_rect_round_out` takes a 32-bit path, since
+   its 64-bit division was a libgcc call of about 80 000 cycles on the
+   68000. The picture is the same for every size; frames, ready fills / the
+   old path:
+
+   | piece | full, fills | full, old path | label |
+   |---|---|---|---|
+   | 320 x 224 (the screen) | 17 | 16 | 2 |
+   | 40 x 224 | 19 | 17 | 2 |
+   | 320 x 40 | 24 | 24 | 2 |
+   | 16 x 224 | 23 | 26 | 3 |
+   | 64 x 64 | 34 | 39 | 3 |
+   | 32 x 32 | 51 | 68 | 3 |
+   | 320 x 8 | 34 | 42 | 3 |
+   | 8 x 224 | 28 | 41 | 4 |
+
+   The scene makes 49 fills; recording them costs about 2.6 frames, so with
+   few pieces the two ways are equal. At 320 x 8 most of the rest is now
+   writing tiles (~24 frames), and much of that is overdraw: the background
+   under the cards, the shadow under each body. Not drawing what a later
+   opaque fill covers (occlusion) is the next step, to be discussed first;
+   absolute fills make it easier.
 7. Entities on top: the flat tree, onPaint, the damage journal, input.
 8. Styles and themes (section 7), when the owner returns to them.

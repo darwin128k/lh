@@ -7,6 +7,69 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`lh/core/csv`: CSV text by RFC 4180** — the pull parser, the records it
+  yields and their fields, every one of them a view into the text the caller
+  owns. Bricks from the smaller to the larger: `lh_csv_error_t`
+  (`lh_csv_error_get_message`), `lh_csv_field_t` (the text as written,
+  `is_quoted`, `needs_unescape`, `next_run`, `get_unescaped_size`,
+  `try_unescape` / `unescape`, `equals` by value), `lh_csv_reader_t` (a cursor
+  over the text, `try_read_plain`, `try_read_quoted`, `try_next_field` /
+  `next_field`, CR / LF / CR LF as the end of a record), `lh_csv_record_t`
+  (`get_field_count`, `try_get_field` / `get_field`, `try_find_field` /
+  `find_field` by the name in the header row) and `lh_csv_parser_t` (`next`).
+  A doubled quote inside a quoted field is one quote in the value (`"a""b"`
+  reads as `a"b`), text after the closing quote is an error, an empty line is
+  not a record, a BOM is not skipped, and a comma at the end of a record still
+  owes a field. Nothing is copied and no allocator is involved. Tests in
+  `lh_test_csv`.
+- **`lh/core/xpt`: a SAS XPORT v5 dataset read out of memory** (`lh_xpt_t`):
+  the 80-byte header records, the 140-byte NAMESTR of each variable and the
+  fixed-width observations, parsed from an `lh_memory_view_t` the caller owns;
+  only the list of variables is allocated, through the allocator named at
+  `lh_xpt_try_init`. Reading goes in the steps the format has:
+  `try_read_layout`, `try_alloc_variables`, `try_read_variables`, `read_kinds`,
+  and `try_init` / `init` as the four in order; then `try_get_variable` /
+  `get_variable`, `find_variable`, `try_get_cell` / `get_cell`, `try_get_number`
+  / `get_number`, `try_get_text` / `get_text`. A number in a cell is an IBM
+  System/360 float: `lh_xpt_ibm_get_value` decodes it, `is_missing` reports the
+  `.` of an absent value, and the exponent, the mantissa and the shift stay
+  available as integers. The format does not say whether a column is text or a
+  number, so `lh_xpt_scan_variable_kind` decides from the data: printable ASCII
+  in the first `LH_XPT_KIND_SCAN_COUNT` (50) observations is text, anything else
+  is a number. What needs a real type — `lh_xpt_get_number`,
+  `lh_xpt_ibm_get_value`, `lh_xpt_scale_pow2` — is `lh_real_t` behind
+  `LH_REAL_ENABLED`; the rest of the brick builds without floating point. Tests
+  in `lh_test_xpt`.
+- **`lh/core/zip`: the ZIP container** — the members of an archive as views
+  into its bytes, nothing copied. `lh_zip_init` over a view, then
+  `try_open_central` / `open_central` (through the end of central directory
+  record), `try_open_local` / `open_local` (local file headers from the start,
+  for an archive whose directory is missing or cut off) and `try_open` / `open`
+  (the first, then the second); `lh_zip_next` yields `lh_zip_entry_t` — name,
+  method, CRC-32, both sizes, the offset of the local header, the bytes,
+  `needs_descriptor`. The records are read one at a time:
+  `lh_zip_eocd_try_find` / `find`, `lh_zip_local_try_read` / `read`,
+  `lh_zip_central_try_read` / `read`, `lh_zip_descriptor_try_read` / `read`. A
+  size or an offset a record states as `0xFFFFFFFF` comes from the ZIP64 extra
+  field (`lh_zip_extra_try_read` / `read`); a missing or short field is a
+  refusal, never a truncated read. `lh/core/zip/inflate.h` unpacks a member
+  (`lh_zip_inflate_try_data` / `data`, `try_entry` / `entry` with the CRC and
+  size check) and is built with `LH_LIBRARY_OPTION_COMPRESS`, like the deflate
+  codec it decodes with; the ZIP64 end of central directory record is still not
+  read. Tests in `lh_test_zip`.
+- **`lh/core/xlsx`: the XML parts of an Excel workbook** — shared strings, rows
+  and cells, read out of a tree `lh/core/web/xml` built. Bricks from the smaller
+  to the larger: `lh_xlsx_ref_*` (a cell reference `AB12` to a column index and a
+  row number, and back), `lh_xlsx_node_*` (the questions every part reader asks
+  of an XML node), `lh_xlsx_item_append_text` (the text of a shared-string item,
+  plain or split into rich-text runs), `lh_xlsx_cell_*` (`<c>` and its value, `t`
+  to `lh_xlsx_cell_kind_t`, `try_append_value` / `try_append_resolved` against
+  the shared strings table), `lh_xlsx_strings_*` (the table, owning copies
+  through the caller's allocator), `lh_xlsx_row_*` and `lh_xlsx_sheet_*`
+  (walking `<row>` and `<c>`). The container is not this brick's business:
+  nothing here opens an `.xlsx` file or inflates anything, and putting a part's
+  bytes together with the reader is the caller's composition. Tests in
+  `lh_test_xlsx`.
 - **`lh/core/draw`: the display list format, recorded and read back**
   (step 3 of `docs/design/drawing.md`). Bricks from the smaller to the
   larger: `lh_draw_scalar_*` (one coordinate, `s16` little-endian, sign
@@ -143,7 +206,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     one changed label, and where the time goes; the tile order follows the
     piece's shape. The screen's tiles are read back from VRAM for a debugger
     to check the picture. The results are `volatile`, so link-time
-    optimization keeps them (in `dma.c` too).
+    optimization keeps them (in `dma.c` too). It draws through ready fills
+    (below) and also measures the old path (`frames_full_list`) and how many
+    fills a frame makes (`fill_count`).
+  - `lh_draw_fill_t` (`lh/core/draw/fill.h`, `fill/fields.h`): a rectangle
+    and a colour, already placed, cut and converted: what a backend's
+    `fill_rect` receives, kept as data. `get_rect` / `get_rect_mut`,
+    `get_color` / `set_color`, `init`.
+  - `lh_draw_fill_backend_init` (`lh/core/draw/fill/backend.h`): a backend
+    whose context is an `lh_array_t` of `lh_draw_fill_t`; `begin` empties it,
+    `fill_rect` appends. The machine plays the list once into it.
+  - `lh_draw_pieces_try_play_fills` / `_play_fills`: draw the fills one piece
+    at a time; for each row of pieces the fills that meet it are gathered
+    once (into the caller's `band` array of indices), and each piece gets
+    only those, cut to it, in the order of the frame. The list is read and
+    converted once per frame instead of once per piece: the cards scene at
+    32 x 32 went from 68 to 51 frames, at 8 x 224 from 41 to 28; at the
+    whole screen both ways are equal.
+  - `lh_draw_pieces_try_get_region`, `_get_first`, `_try_get_next`: the walk
+    over the pieces, shared by both ways; the next piece is found by
+    additions only.
+  - `lh_draw_rect_round_out_s32`, and `lh_draw_rect_round_out` takes it when
+    the rectangle and the cell fit the format's 16 bits: the 64-bit division
+    cost about 80 000 cycles a call on the 68000 (a libgcc call), paid once
+    per row of pieces.
+  - `lh_math_floor_div_s32`: the 32-bit floor division beside the 64-bit one.
 
 - **Float math is always in the library** (breaking; owner, 2026-12-03).
   The options `LH_LIBRARY_OPTION_MATH_FLOAT` and `LH_LIBRARY_OPTION_MATH_FPU`

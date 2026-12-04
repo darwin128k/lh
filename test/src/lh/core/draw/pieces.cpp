@@ -1,12 +1,14 @@
 /**
  * @file pieces.cpp
- * @brief Playing a display list piece by piece: lines and squares.
+ * @brief Playing a display list piece by piece: lines and squares, from the
+ *        list and from its fills.
  */
 
 #include <gtest/gtest.h>
 
 #include <lh/core/draw/pieces.h>
 #include <lh/core/draw/canvas.h>
+#include <lh/core/draw/fill/backend.h>
 #include <lh/expect/death.h>
 
 #include <string>
@@ -212,4 +214,97 @@ TEST(draw_pieces, a_broken_list_stops_at_the_first_piece)
     EXPECT_EQ(r.calls, (std::vector<std::string>{"b0,0,32,8", "f0,2,32,4", "e"}));
     LH_EXPECT_CHECK_DEATH(
         lh_draw_pieces_play(&machine, list.data(), list.size(), &screen, &screen, &cell, &line));
+}
+
+TEST(draw_pieces, the_walk_goes_row_by_row_over_whole_pieces)
+{
+    const lh_math_rect_t screen = rect(0, 0, 32, 24);
+    const lh_math_rect_t damage = rect(11, 18, 30, 1);
+    const lh_math_size_t cell = size(8, 8);
+    const lh_math_size_t square = size(16, 16);
+    lh_math_rect_t region;
+
+    const lh_math_rect_t off = rect(40, 0, 8, 8);
+    EXPECT_FALSE(lh_draw_pieces_try_get_region(&screen, &off, &cell, &region));
+    ASSERT_TRUE(lh_draw_pieces_try_get_region(&screen, &damage, &cell, &region));
+    EXPECT_EQ(text('r', &region), "r8,16,24,8");
+
+    const lh_math_rect_t all = rect(8, 8, 24, 16);
+    std::vector<std::string> walk;
+    lh_math_rect_t first;
+    lh_draw_pieces_get_first(&all, &square, &first);
+    lh_math_rect_t whole = first;
+    do
+    {
+        walk.push_back(text('p', &whole));
+    } while (lh_draw_pieces_try_get_next(&all, &first, &whole));
+    EXPECT_EQ(walk, (std::vector<std::string>{"p0,0,16,16", "p16,0,16,16", "p0,16,16,16",
+                                              "p16,16,16,16"}));
+}
+
+namespace
+{
+
+/* The same frame both ways: the list played per piece, and its fills
+   played once over the region and then drawn per piece. */
+void
+expect_fills_match_the_list(const lh_math_rect_t &damage, const lh_math_size_t &cell,
+                            const lh_math_size_t &piece)
+{
+    const bytes list = record_scene();
+    const lh_math_rect_t screen = rect(0, 0, 32, 24);
+
+    recorder direct;
+    lh_draw_machine_t machine;
+    lh_draw_machine_init(&machine, &direct.backend, &direct);
+    ASSERT_TRUE(lh_draw_pieces_try_play(&machine, list.data(), list.size(), &screen, &damage, &cell,
+                                        &piece));
+
+    lh_math_rect_t region;
+    ASSERT_TRUE(lh_draw_pieces_try_get_region(&screen, &damage, &cell, &region));
+    lh_array_t fills;
+    lh_array_init(&fills, sizeof(lh_draw_fill_t));
+    lh_draw_backend_t fill_backend;
+    lh_draw_fill_backend_init(&fill_backend);
+    lh_draw_machine_init(&machine, &fill_backend, &fills);
+    ASSERT_TRUE(lh_draw_machine_try_play(&machine, list.data(), list.size(), &region));
+
+    recorder played;
+    lh_array_t band;
+    lh_array_init(&band, sizeof(lh_usize_t));
+    ASSERT_TRUE(lh_draw_pieces_try_play_fills(
+        &played.backend, &played, static_cast<const lh_draw_fill_t *>(lh_array_get_begin(&fills)),
+        lh_array_get_size(&fills), &region, &piece, &band));
+    EXPECT_EQ(played.calls, direct.calls);
+    lh_array_deinit(&band);
+    lh_array_deinit(&fills);
+}
+
+} // namespace
+
+TEST(draw_pieces, fills_played_once_draw_what_the_list_does_piece_by_piece)
+{
+    const lh_math_rect_t screen = rect(0, 0, 32, 24);
+    expect_fills_match_the_list(screen, size(8, 8), size(32, 8));
+    expect_fills_match_the_list(screen, size(8, 8), size(16, 16));
+    expect_fills_match_the_list(screen, size(8, 8), size(8, 8));
+    expect_fills_match_the_list(screen, size(1, 1), size(32, 24));
+    expect_fills_match_the_list(rect(11, 18, 30, 1), size(8, 8), size(32, 8));
+    expect_fills_match_the_list(rect(12, 4, 6, 2), size(8, 8), size(16, 16));
+}
+
+TEST(draw_pieces, fills_need_a_complete_backend)
+{
+    lh_draw_backend_t empty;
+    lh_draw_backend_init(&empty);
+    lh_array_t band;
+    lh_array_init(&band, sizeof(lh_usize_t));
+    const lh_math_rect_t region = rect(0, 0, 8, 8);
+    const lh_math_size_t piece = size(8, 8);
+
+    EXPECT_FALSE(
+        lh_draw_pieces_try_play_fills(&empty, nullptr, nullptr, 0U, &region, &piece, &band));
+    LH_EXPECT_CHECK_DEATH(
+        lh_draw_pieces_play_fills(&empty, nullptr, nullptr, 0U, &region, &piece, &band));
+    lh_array_deinit(&band);
 }

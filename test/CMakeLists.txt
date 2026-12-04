@@ -558,6 +558,8 @@ lh_add_test_core(lh_test_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/palette.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/converter.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/converter/backend.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/draw/fill.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/draw/fill/backend.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/pieces.cpp
 )
 
@@ -614,6 +616,53 @@ if (LH_LIBRARY_OPTION_JS)
 else ()
     list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/core/web/js/lexer.cpp)
 endif ()
+
+# lh/core/csv: the pull parser, the records it yields and their fields.
+lh_add_test_core(lh_test_csv
+        ${LH_TEST_SRC_PATH}/lh/core/csv/error.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/csv/field.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/csv/reader.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/csv/record.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/csv/parser.cpp
+)
+
+# lh/core/xpt: a SAS XPORT v5 dataset read out of memory, and the IBM float in a cell.
+lh_add_test_core(lh_test_xpt
+        ${LH_TEST_SRC_PATH}/lh/core/xpt.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/xpt/scale.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/xpt/ibm.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/xpt/text.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/xpt/header.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/xpt/namestr.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/xpt/variable.cpp
+)
+
+# lh/core/xlsx: the XML parts of an Excel workbook — shared strings, rows, cells.
+lh_add_test_core(lh_test_xlsx
+        ${LH_TEST_SRC_PATH}/lh/core/xlsx/node.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/xlsx/item.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/xlsx/ref.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/xlsx/cell.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/xlsx/strings.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/xlsx/row.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/xlsx/sheet.cpp
+)
+
+# lh/core/zip: the container and its records. Unpacking a member needs the deflate
+# codec, so that one test comes with LH_LIBRARY_OPTION_COMPRESS.
+set(LH_TEST_ZIP_SOURCES
+        ${LH_TEST_SRC_PATH}/lh/core/zip.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/zip/eocd.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/zip/descriptor.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/zip/entry.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/zip/extra.cpp
+)
+if (LH_LIBRARY_OPTION_COMPRESS)
+    list(APPEND LH_TEST_ZIP_SOURCES ${LH_TEST_SRC_PATH}/lh/core/zip/inflate.cpp)
+else ()
+    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/core/zip/inflate.cpp)
+endif ()
+lh_add_test_core(lh_test_zip ${LH_TEST_ZIP_SOURCES})
 
 # Every test file belongs to a core, or the build says so.
 #

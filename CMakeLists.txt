@@ -162,6 +162,40 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/ini/entry.c
         ${LH_LIB_SRC_PATH}/core/ini/error.c
         ${LH_LIB_SRC_PATH}/core/ini/parser.c
+
+        # The data formats of lh/core: CSV text, a SAS XPORT dataset, the ZIP
+        # container and the XML parts of an Excel workbook. Unpacking a ZIP member
+        # (core/zip/inflate.c) needs the deflate codec and is built with it below.
+        ${LH_LIB_SRC_PATH}/core/csv/error.c
+        ${LH_LIB_SRC_PATH}/core/csv/field.c
+        ${LH_LIB_SRC_PATH}/core/csv/reader.c
+        ${LH_LIB_SRC_PATH}/core/csv/record.c
+        ${LH_LIB_SRC_PATH}/core/csv/parser.c
+
+        ${LH_LIB_SRC_PATH}/core/xpt/scale.c
+        ${LH_LIB_SRC_PATH}/core/xpt/ibm.c
+        ${LH_LIB_SRC_PATH}/core/xpt/text.c
+        ${LH_LIB_SRC_PATH}/core/xpt/header.c
+        ${LH_LIB_SRC_PATH}/core/xpt/namestr.c
+        ${LH_LIB_SRC_PATH}/core/xpt/variable.c
+        ${LH_LIB_SRC_PATH}/core/xpt.c
+
+        ${LH_LIB_SRC_PATH}/core/zip/eocd.c
+        ${LH_LIB_SRC_PATH}/core/zip/entry.c
+        ${LH_LIB_SRC_PATH}/core/zip/descriptor.c
+        ${LH_LIB_SRC_PATH}/core/zip/extra.c
+        ${LH_LIB_SRC_PATH}/core/zip/local.c
+        ${LH_LIB_SRC_PATH}/core/zip/central.c
+        ${LH_LIB_SRC_PATH}/core/zip.c
+
+        ${LH_LIB_SRC_PATH}/core/xlsx/node.c
+        ${LH_LIB_SRC_PATH}/core/xlsx/item.c
+        ${LH_LIB_SRC_PATH}/core/xlsx/ref.c
+        ${LH_LIB_SRC_PATH}/core/xlsx/cell.c
+        ${LH_LIB_SRC_PATH}/core/xlsx/strings.c
+        ${LH_LIB_SRC_PATH}/core/xlsx/row.c
+        ${LH_LIB_SRC_PATH}/core/xlsx/sheet.c
+
         ${LH_LIB_SRC_PATH}/core/http/char.c
         ${LH_LIB_SRC_PATH}/core/http/header.c
         ${LH_LIB_SRC_PATH}/core/http/format.c
@@ -234,6 +268,8 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/draw/palette.c
         ${LH_LIB_SRC_PATH}/core/draw/converter.c
         ${LH_LIB_SRC_PATH}/core/draw/converter/backend.c
+        ${LH_LIB_SRC_PATH}/core/draw/fill.c
+        ${LH_LIB_SRC_PATH}/core/draw/fill/backend.c
         ${LH_LIB_SRC_PATH}/core/draw/pieces.c
 
         ${LH_LIB_SRC_PATH}/core/version.c
@@ -572,7 +608,8 @@ endif ()
 
 # The deflate / gzip codec of lh/core/compress (LH_LIBRARY_OPTION_COMPRESS). Data like
 # the rest of the core, but its 32 KB window does not fit a 16-bit address space, so a
-# target like the 6502 leaves it out. The web host serves gzip and needs it.
+# target like the 6502 leaves it out. The web host serves gzip and needs it, and so does
+# the unpacking of a deflated ZIP member (lh/core/zip/inflate.c).
 if (LH_LIBRARY_OPTION_WEB AND NOT LH_LIBRARY_OPTION_COMPRESS)
     message(FATAL_ERROR "LH_LIBRARY_OPTION_WEB needs LH_LIBRARY_OPTION_COMPRESS: the web host serves gzip")
 endif ()
@@ -586,6 +623,7 @@ if (LH_LIBRARY_OPTION_COMPRESS)
         ${LH_LIB_SRC_PATH}/core/compress/gzip.c
         ${LH_LIB_SRC_PATH}/core/compress/gzip/reader.c
         ${LH_LIB_SRC_PATH}/core/compress/gzip/header/decoder.c
+        ${LH_LIB_SRC_PATH}/core/zip/inflate.c
     )
 endif ()
 

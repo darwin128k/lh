@@ -14,6 +14,8 @@ print piece_bytes
 print list_size
 print frames_full
 print frames_label
+print frames_full_list
+print fill_count
 print frames_machine
 print frames_clear
 print frames_fill

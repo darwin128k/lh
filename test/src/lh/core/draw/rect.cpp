@@ -60,6 +60,42 @@ TEST(draw_rect, rounds_out_to_whole_cells)
     EXPECT_EQ(lh_math_rect_get_height(&out), 4);
 }
 
+TEST(draw_rect, rounds_out_in_32_bits_what_the_format_holds_and_in_64_bits_the_rest)
+{
+    /* The edges by plain 64-bit floor arithmetic, for any value. */
+    const auto floor_to = [](long long v, long long c)
+    { return (v >= 0 ? v / c : -((-v + c - 1) / c)) * c; };
+    const auto expect = [&](lh_math_scalar_t x, lh_math_scalar_t y, lh_math_scalar_t w,
+                            lh_math_scalar_t h, lh_math_scalar_t cw, lh_math_scalar_t ch)
+    {
+        lh_math_size_t cell;
+        lh_math_size_init(&cell, cw, ch);
+        lh_math_rect_t rect;
+        lh_math_rect_init(&rect, x, y, w, h);
+        const long long left = floor_to(x, cw);
+        const long long top = floor_to(y, ch);
+        const long long right = -floor_to(-(static_cast<long long>(x) + w), cw);
+        const long long bottom = -floor_to(-(static_cast<long long>(y) + h), ch);
+        lh_math_rect_t out;
+        lh_draw_rect_round_out(&rect, &cell, &out);
+        EXPECT_EQ(lh_math_rect_get_x(&out), left) << x << " " << y;
+        EXPECT_EQ(lh_math_rect_get_y(&out), top) << x << " " << y;
+        EXPECT_EQ(lh_math_rect_get_width(&out), right - left) << x << " " << y;
+        EXPECT_EQ(lh_math_rect_get_height(&out), bottom - top) << x << " " << y;
+        if (lh_draw_rect_is_packable(&rect))
+        {
+            lh_math_rect_t fast;
+            lh_draw_rect_round_out_s32(&rect, &cell, &fast);
+            EXPECT_TRUE(lh_math_rect_eq(&fast, &out)) << x << " " << y;
+        }
+    };
+    expect(-32768, -32768, 32767, 32767, 8, 8); /* the format's extremes */
+    expect(32760, 32766, 7, 1, 64, 224);
+    expect(-5, 3, 320, 224, 320, 8);
+    expect(40000, -70000, 9, 9, 8, 8); /* beyond the format: 64 bits */
+    expect(2000000000, 0, 100000000, 8, 7, 8);
+}
+
 TEST(draw_rect, rounds_an_empty_rect_out_to_empty)
 {
     lh_math_size_t cell;
