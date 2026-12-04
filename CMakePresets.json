@@ -1,0 +1,80 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-${presetName}"
+    },
+    {
+      "name": "bare",
+      "hidden": true,
+      "inherits": "base",
+      "cacheVariables": {
+        "LH_LIBRARY_OPTION_OS": "OFF",
+        "LH_LIBRARY_OPTION_THREAD_LOCAL": "OFF",
+        "LH_POSITION_INDEPENDENT_CODE": "OFF",
+        "LH_BUILD_TESTS": "OFF",
+        "LH_BUILD_DOCS": "OFF"
+      }
+    },
+    {
+      "name": "host",
+      "displayName": "This machine (Windows or Linux), with tests",
+      "inherits": "base",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "m68k-qemu",
+      "displayName": "68000 family under QEMU: the core and its tests, big-endian",
+      "inherits": "base",
+      "toolchainFile": "${sourceDir}/cmake/toolchain/m68k-linux.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "LH_LIBRARY_OPTION_OS": "OFF"
+      }
+    },
+    {
+      "name": "megadrive",
+      "displayName": "Sega Mega Drive cartridges (m68k-elf, plain 68000)",
+      "inherits": "bare",
+      "toolchainFile": "${sourceDir}/cmake/toolchain/m68k-elf.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "LH_LIBRARY_OPTION_ATOMIC": "CRITICAL",
+        "LH_LIBRARY_OPTION_REAL": "FLOAT",
+        "LH_PLATFORM": "megadrive"
+      }
+    },
+    {
+      "name": "cortex-m0",
+      "displayName": "ARM Cortex-M0 / M0+ board, library only",
+      "inherits": "bare",
+      "toolchainFile": "${sourceDir}/cmake/toolchain/cortex-m0.cmake",
+      "cacheVariables": {
+        "LH_LIBRARY_OPTION_ATOMIC": "CRITICAL",
+        "LH_LIBRARY_OPTION_REAL": "NONE"
+      }
+    },
+    {
+      "name": "cortex-m4",
+      "displayName": "ARM Cortex-M4 board, library only",
+      "inherits": "bare",
+      "toolchainFile": "${sourceDir}/cmake/toolchain/cortex-m4.cmake"
+    }
+  ],
+  "buildPresets": [
+    { "name": "host", "configurePreset": "host" },
+    { "name": "m68k-qemu", "configurePreset": "m68k-qemu" },
+    { "name": "megadrive", "configurePreset": "megadrive" },
+    { "name": "cortex-m0", "configurePreset": "cortex-m0", "targets": ["lh"] },
+    { "name": "cortex-m4", "configurePreset": "cortex-m4", "targets": ["lh"] }
+  ],
+  "testPresets": [
+    { "name": "host", "configurePreset": "host", "output": { "outputOnFailure": true } },
+    { "name": "m68k-qemu", "configurePreset": "m68k-qemu", "output": { "outputOnFailure": true } }
+  ]
+}

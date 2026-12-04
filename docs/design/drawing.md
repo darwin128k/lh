@@ -300,5 +300,19 @@ every speed tool is added only with the numbers before and after.
    layout, CRAM, VDP and DMA are the Mega Drive backend's, outside LH, filling
    LH's contracts. **6b open**: that backend — ROM startup (own, no SGDK),
    VDP upload, DMA in vblank, measured in BlastEm first.
+   **6b.1 done 2026-12-04** (an experiment the owner may cut out later).
+   Building for a platform is now one preset (`CMakePresets.json`:
+   `cmake --preset megadrive`). The pieces, each in its place:
+   `cmake/toolchain/m68k-elf.cmake` (the compiler: m68k-elf GCC with a
+   libgcc for the 68000 — the distribution's m68k-linux-gnu libgcc is built
+   for the 68020 and its division crashes a 68000; the toolchain itself is
+   built outside LH), `cmake/platform/megadrive/` (how a cartridge is made:
+   `crt0.s`, `rom.ld`, `lh_megadrive_add_rom`), `src/lh/os/system/megadrive/`
+   (code only: the VDP's ports, `vdp.h`, later the drawing backend) and
+   `bench/megadrive/` (the DMA probe and its `dma.gdb`). **Measured in BlastEm 1.0.0: 7168 bytes of DMA from RAM to
+   VRAM fit in one vertical blank (H40, NTSC), 7680 do not** — about 224
+   tiles of 32 bytes per frame, ~190 bytes per blank line. A full screen
+   (1120 tiles, 35 KB) therefore takes five frames of uploads with the
+   display on; a changed label takes a fraction of one.
 7. Entities on top: the flat tree, onPaint, the damage journal, input.
 8. Styles and themes (section 7), when the owner returns to them.

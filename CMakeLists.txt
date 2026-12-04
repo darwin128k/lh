@@ -48,6 +48,15 @@ option(LH_BUILD_DOCS "Build documentation" ON)
 option(LH_BUILD_TESTS "Build tests" ON)
 option(LH_BUILD_BENCH "Build microbenchmarks (requires the bench/lib/benchmark submodule)" OFF)
 
+# Platform support built besides the library: the platform's own sources in
+# src/lh/os/system/<name>/ and the means to make its programs
+# (cmake/platform/<name>/). Empty: none. Set by a preset (CMakePresets.json).
+set(LH_PLATFORM "" CACHE STRING "Platform support to build: empty or megadrive")
+set_property(CACHE LH_PLATFORM PROPERTY STRINGS "" megadrive)
+if (NOT LH_PLATFORM MATCHES "^(|megadrive)$")
+    message(FATAL_ERROR "LH_PLATFORM must be empty or megadrive (got '${LH_PLATFORM}')")
+endif ()
+
 # PIC/GOT: ON for desktop (static lib reusable from a shared object). OFF for
 # freestanding / bare-metal — there is no dynamic loader to relocate .got, and
 # an uncopied GOT leaves runtime globals (writer, terminate, …) as NULL.
@@ -635,6 +644,11 @@ if (CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang")
     )
 endif ()
 
+# The Mega Drive's own layer: the VDP's ports, under the drawing backend.
+if (LH_PLATFORM STREQUAL "megadrive")
+    list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/megadrive/vdp.c)
+endif ()
+
 # lh is a static library only: it is linked into its host, never loaded as a
 # DLL / shared object.
 add_library(${PROJECT_NAME} STATIC ${LH_LIB_SOURCES})
@@ -788,4 +802,10 @@ endif ()
 # Benchmarks (after ${PROJECT_NAME} exists for target_link_libraries).
 if (LH_BUILD_BENCH)
     add_subdirectory(bench)
+endif ()
+
+# Cartridges: lh_megadrive_add_rom, and the measurements built with it.
+if (LH_PLATFORM STREQUAL "megadrive")
+    include(cmake/platform/megadrive/megadrive.cmake)
+    add_subdirectory(bench/megadrive)
 endif ()

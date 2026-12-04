@@ -59,6 +59,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `lh/core/draw/target/backend.h`: `lh_draw_target_backend_init` fills an
     `lh_draw_backend_t` with the target's `fill_rect`; the machine then plays
     a list into pixels, byte for byte the same on a PC and on the 68000.
+- **`CMakePresets.json` and `LH_PLATFORM`**: one preset per platform
+  (`host`, `m68k-qemu`, `megadrive`, `cortex-m0`, `cortex-m4`) holds its
+  compiler and options, so a platform builds with `cmake --preset <name>`.
+  `LH_PLATFORM` (empty or `megadrive`) adds a platform's own sources and
+  its `cmake/platform/<name>/` support.
 - **`lh/core/draw`: colour converters and pieces** (step 6a of
   `docs/design/drawing.md`). Nothing in it knows a platform: what a device
   takes is filled in by its backend, outside LH.
@@ -79,6 +84,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     The piece size is a parameter: a line (screen width x one cell), a square
     tile (`64 x 64`, ...) or the whole screen; which is fastest is measured.
     A backend that keeps one piece needs no copy of the screen.
+  - The Mega Drive, an experiment (step 6b): `cmake/toolchain/m68k-elf.cmake`
+    (m68k-elf GCC with a libgcc for the 68000), `cmake/platform/megadrive/`
+    (cartridge startup `crt0.s`, `rom.ld`, `lh_megadrive_add_rom`),
+    `src/lh/os/system/megadrive/` (the VDP's ports,
+    `lh_os_system_megadrive_vdp_*`) and `bench/megadrive/` (a DMA probe:
+    7168 bytes of DMA fit in one vertical blank).
   - Removed before release: `lh_draw_tiles_*` and `lh/core/draw/tiles/*`
     (4-bit tiles in the Mega Drive's layout) — a platform's format belongs to
     its backend, not to LH.
