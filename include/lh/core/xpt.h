@@ -429,6 +429,9 @@ lh_xpt_get_variable_mut(lh_xpt_t *self, lh_usize_t index);
 /**
  * @brief Position of the first variable called @p name.
  *
+ * An empty name finds nothing, not even a nameless variable:
+ * ::lh_xpt_variable_has_name never answers true for one.
+ *
  * @param self Dataset to search.
  * @param name Name to look for; compared byte for byte, case included.
  * @return The index, or ::LH_XPT_INVALID when no variable has that name.
