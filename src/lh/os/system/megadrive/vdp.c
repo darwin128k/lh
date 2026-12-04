@@ -70,6 +70,13 @@ lh_os_system_megadrive_vdp_get_cram_write_command(lh_u16_t address)
     return lh_bit_or(lh_bit_shl(high, 16), lh_bit_shr(address, 14));
 }
 
+lh_u32_t
+lh_os_system_megadrive_vdp_get_vsram_write_command(lh_u16_t address)
+{
+    const lh_u32_t high = lh_bit_or(0x4000U, lh_bit_and(address, 0x3FFFU));
+    return lh_bit_or(lh_bit_shl(high, 16), lh_bit_or(0x0010U, lh_bit_shr(address, 14)));
+}
+
 lh_void
 lh_os_system_megadrive_vdp_wait_vblank_start(lh_void)
 {

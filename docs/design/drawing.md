@@ -314,5 +314,32 @@ every speed tool is added only with the numbers before and after.
    tiles of 32 bytes per frame, ~190 bytes per blank line. A full screen
    (1120 tiles, 35 KB) therefore takes five frames of uploads with the
    display on; a changed label takes a fraction of one.
+   **6b.2 done 2026-12-04: LH draws on the Mega Drive.** The backend
+   (`src/lh/os/system/megadrive/draw.h`) fills the backend contract: every
+   screen cell shows a tile of its own, a piece is drawn into 4-bit tiles in
+   RAM and sent by DMA in vertical blank (a tile row that does not fit what
+   is left of the blank's 7168 bytes waits for the next blank). The piece
+   size is a CMake option (`LH_MEGADRIVE_PIECE_WIDTH` / `_HEIGHT`). The first
+   bench scene (`bench/megadrive/cards.c`: 12 cards of shadow, body, title bar
+   and icon, a 793-byte list; no rounded corners or text yet) draws the right
+   picture. Measured in BlastEm, frames for the first full frame / one changed
+   label:
+
+   | piece | buffer | full | label |
+   |---|---|---|---|
+   | 320 x 8 (a row of tiles) | 1280 B | 150 | 6 |
+   | 64 x 64 | 2048 B | 123 | 7 |
+   | 320 x 40 | 6400 B | 67 | 5 |
+   | 320 x 224 (the screen) | 35 KB | 51 | 5 |
+
+   **Not within the budgets yet** (10 and 1 frames). Where a whole-screen
+   play goes (frames): the machine with the palette converter ~10, clearing
+   the piece ~5, filling the tiles ~29, DMA ~5-7. Speed work so far, each
+   measured: a fill by line address and a long write per tile row instead
+   of an offset per pixel pair (1345 -> 205 frames at 320 x 8); the long made
+   by shifts, not `__mulsi3`, and a row of pixels stepped by addition
+   (205 -> 150); the palette's distance with 16-bit products (machine and
+   converter 15.4 -> 9.8 frames a play). Small pieces pay a wait for a blank
+   per piece.
 7. Entities on top: the flat tree, onPaint, the damage journal, input.
 8. Styles and themes (section 7), when the owner returns to them.

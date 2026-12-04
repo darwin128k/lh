@@ -561,6 +561,16 @@ lh_add_test_core(lh_test_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/pieces.cpp
 )
 
+# The Mega Drive's pieces that touch no hardware (src/lh/os/system/megadrive/),
+# compiled into a test on any machine: the tile layout and the colours of CRAM.
+lh_add_test_core(lh_test_megadrive
+        ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/tiles.cpp
+        ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/color.cpp
+        ${LH_LIB_SRC_PATH}/os/system/megadrive/color.c
+        ${LH_LIB_SRC_PATH}/os/system/megadrive/tiles.c
+)
+target_include_directories(lh_test_megadrive PRIVATE "${LH_LIB_SRC_PATH}/..")
+
 lh_add_test_core(lh_test_random
         ${LH_TEST_SRC_PATH}/lh/core/random.cpp
 )

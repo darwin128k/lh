@@ -88,6 +88,16 @@ lh_os_system_megadrive_vdp_get_vram_write_command(lh_u16_t address);
 lh_u32_t
 lh_os_system_megadrive_vdp_get_cram_write_command(lh_u16_t address);
 
+/**
+ * @brief The command that makes the data port write VSRAM (vertical scroll)
+ *        from @p address on.
+ *
+ * @param address A byte address in VSRAM (80 bytes; two per column pair).
+ * @return The two words of the command, the first in the high half.
+ */
+lh_u32_t
+lh_os_system_megadrive_vdp_get_vsram_write_command(lh_u16_t address);
+
 /** @brief Wait until a vertical blank starts: not in it, then in it. */
 lh_void lh_os_system_megadrive_vdp_wait_vblank_start(lh_void);
 

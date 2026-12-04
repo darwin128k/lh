@@ -646,7 +646,14 @@ endif ()
 
 # The Mega Drive's own layer: the VDP's ports, under the drawing backend.
 if (LH_PLATFORM STREQUAL "megadrive")
-    list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/megadrive/vdp.c)
+    list(APPEND LH_LIB_SOURCES
+            ${LH_LIB_SRC_PATH}/os/system/megadrive/color.c
+            ${LH_LIB_SRC_PATH}/os/system/megadrive/cram.c
+            ${LH_LIB_SRC_PATH}/os/system/megadrive/draw.c
+            ${LH_LIB_SRC_PATH}/os/system/megadrive/frame.c
+            ${LH_LIB_SRC_PATH}/os/system/megadrive/screen.c
+            ${LH_LIB_SRC_PATH}/os/system/megadrive/tiles.c
+            ${LH_LIB_SRC_PATH}/os/system/megadrive/vdp.c)
 endif ()
 
 # lh is a static library only: it is linked into its host, never loaded as a

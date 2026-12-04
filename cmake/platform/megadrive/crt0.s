@@ -1,14 +1,20 @@
 | Startup of a Mega Drive cartridge: the 68000's vector table, the ROM header
 | the console reads, then the reset code that unlocks the VDP (TMSS), holds
-| the Z80, copies .data, clears .bss and calls main(). Interrupts stay off:
-| a program that wants them sets its own vectors and lowers the mask.
+| the Z80, copies .data, clears .bss and calls main(). Interrupts stay off
+| until the program lowers the mask; the vertical blank one (level 6) then
+| counts frames into lh_os_system_megadrive_frame_count
+| (src/lh/os/system/megadrive/frame.h), every other one stops at _halt.
 | Memory map: rom.ld.
 
     .section .vectors,"ax"
     .long 0x01000000                | initial stack: the top of work RAM
     .long _start                    | reset
-    .rept 62
-    .long _halt                     | every exception and interrupt: stop
+    .rept 28
+    .long _halt                     | vectors 2-29: every exception, stop
+    .endr
+    .long _vblank                   | vector 30: level 6, vertical blank
+    .rept 33
+    .long _halt                     | vectors 31-63: stop
     .endr
 
     .org 0x100                      | the header, 256 bytes, fixed layout
@@ -60,3 +66,7 @@ _start:
     .globl _halt
 _halt:
     bra.s   _halt
+
+_vblank:
+    addq.l  #1, lh_os_system_megadrive_frame_count
+    rte

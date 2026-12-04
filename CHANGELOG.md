@@ -103,6 +103,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Removed before release: `lh_draw_tiles_*` and `lh/core/draw/tiles/*`
     (4-bit tiles in the Mega Drive's layout) — a platform's format belongs to
     its backend, not to LH.
+  - The Mega Drive's drawing backend (step 6b.2), in
+    `src/lh/os/system/megadrive/`: `lh_os_system_megadrive_tiles_*` (4-bit
+    tiles in the VDP's layout; a rectangle fills a pixel row by addition only
+    and a whole tile row with one long write), `_screen_*` (every screen cell
+    its own tile; a plane filled with one tile), `_color_to_cram`,
+    `_cram_write_colors`, `_frame_*` (frames counted by the vertical blank
+    interrupt, routed by `crt0.s`), `_vdp_get_vsram_write_command`, and
+    `_draw_*`, the backend: a piece drawn into tiles in RAM, sent to VRAM by
+    DMA in vertical blank within a budget per blank. The parts without
+    hardware are tested on any machine (`lh_test_megadrive`).
+  - `LH_MEGADRIVE_PIECE_WIDTH` / `_HEIGHT` (CMake, `cmake/platform/megadrive/`,
+    default `320 x 8`): the piece a cartridge draws at a time, in pixels,
+    multiples of 8; every cartridge gets them as definitions.
+  - `bench/megadrive/cards.c` (+ `cards.gdb`): the first bench scene, 12 cards
+    drawn by the machine through the palette converter into the backend, then
+    one changed label, and where the time goes.
+  - `lh_draw_color_get_distance` multiplies 16-bit differences: one `muls.w`
+    on the 68000 instead of a call to `__mulsi3` (the same result). The cards
+    scene's machine and converter went from 15.4 to 9.8 frames a play.
 
 - **Float math is always in the library** (breaking; owner, 2026-12-03).
   The options `LH_LIBRARY_OPTION_MATH_FLOAT` and `LH_LIBRARY_OPTION_MATH_FPU`
