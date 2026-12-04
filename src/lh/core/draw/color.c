@@ -6,6 +6,7 @@
 #include <lh/core/draw/color.h>
 
 #include <lh/core/bit/endian.h>
+#include <lh/core/numeric/mul.h>
 
 lh_u8_t
 lh_draw_color_get_red(lh_u32_t color)
@@ -63,20 +64,27 @@ lh_draw_color_mix_channel(lh_u8_t src, lh_u8_t dst, lh_u8_t alpha)
                                    LH_DRAW_COLOR_OPAQUE));
 }
 
+lh_bool_t
+lh_draw_color_is_same_rgb(lh_u32_t a, lh_u32_t b)
+{
+    /* 0xRRGGBBAA: alpha is the low byte. */
+    return lh_math_eq(lh_bit_shr(a, 8), lh_bit_shr(b, 8));
+}
+
 lh_u32_t
 lh_draw_color_get_distance(lh_u32_t a, lh_u32_t b)
 {
-    /* A difference fits in 16 bits and its square in 32: a 16 by 16 bit
-       multiply, one instruction on a CPU without a 32-bit one (the 68000). */
+    /* A difference fits in 16 bits and its square in 32: a full 16-bit
+       product, one instruction on a CPU without a 32-bit multiply (the 68000). */
     const lh_s16_t red =
         lh_cast_static(lh_s16_t, lh_draw_color_get_red(a) - lh_draw_color_get_red(b));
     const lh_s16_t green =
         lh_cast_static(lh_s16_t, lh_draw_color_get_green(a) - lh_draw_color_get_green(b));
     const lh_s16_t blue =
         lh_cast_static(lh_s16_t, lh_draw_color_get_blue(a) - lh_draw_color_get_blue(b));
-    return lh_cast_static(lh_u32_t, lh_cast_static(lh_s32_t, red) * red +
-                                        lh_cast_static(lh_s32_t, green) * green +
-                                        lh_cast_static(lh_s32_t, blue) * blue);
+    return lh_cast_static(lh_u32_t, lh_numeric_mul_s16_full(red, red) +
+                                        lh_numeric_mul_s16_full(green, green) +
+                                        lh_numeric_mul_s16_full(blue, blue));
 }
 
 lh_bool_t

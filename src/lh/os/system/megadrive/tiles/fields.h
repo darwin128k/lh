@@ -15,13 +15,16 @@
  *
  * - `data` — the first byte of the first tile, not owned;
  * - `area` — the pixels the buffer holds, in list coordinates, on the tile
- *   grid (origin and size multiples of ::LH_OS_SYSTEM_MEGADRIVE_TILES_TILE_SIZE).
+ *   grid (origin and size multiples of ::LH_OS_SYSTEM_MEGADRIVE_TILES_TILE_SIZE);
+ * - `order` — the order the tiles follow each other in `data`.
  *
- * @param byte_type ::lh_byte_t.
- * @param rect_type ::lh_math_rect_t.
+ * @param byte_type  ::lh_byte_t.
+ * @param rect_type  ::lh_math_rect_t.
+ * @param order_type ::lh_os_system_megadrive_tiles_order_t.
  */
-#define lh_os_system_megadrive_tiles_fields(byte_type, rect_type)                                  \
+#define lh_os_system_megadrive_tiles_fields(byte_type, rect_type, order_type)                      \
     byte_type *data;                                                                               \
-    rect_type area
+    rect_type area;                                                                                \
+    order_type order
 
 #endif /* LH_SRC_OS_SYSTEM_MEGADRIVE_TILES_FIELDS_H */

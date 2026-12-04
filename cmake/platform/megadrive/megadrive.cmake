@@ -43,6 +43,11 @@ endforeach ()
 function(lh_megadrive_add_rom name)
     add_executable(${name} "${LH_MEGADRIVE_PLATFORM_DIR}/crt0.s" ${ARGN})
     set_target_properties(${name} PROPERTIES SUFFIX ".elf")
+    # With lh's archive in LTO form (Release, LH_LIBRARY_OPTION_LTO), the
+    # cartridge links with LTO too: lh's small bricks inline into the program.
+    if (LH_IPO_SUPPORTED)
+        set_property(TARGET ${name} PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
+    endif ()
     # lh's own platform headers (lh/os/system/megadrive/) sit under src/.
     target_include_directories(${name} PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_link_libraries(${name} PRIVATE lh gcc)
@@ -50,7 +55,7 @@ function(lh_megadrive_add_rom name)
             LH_MEGADRIVE_PIECE_WIDTH=${LH_MEGADRIVE_PIECE_WIDTH}
             LH_MEGADRIVE_PIECE_HEIGHT=${LH_MEGADRIVE_PIECE_HEIGHT})
     target_link_options(${name} PRIVATE
-            -nostdlib -T "${LH_MEGADRIVE_PLATFORM_DIR}/rom.ld" -Wl,--gc-sections)
+            -T "${LH_MEGADRIVE_PLATFORM_DIR}/rom.ld" -Wl,--gc-sections)
     set_property(TARGET ${name} APPEND PROPERTY
             LINK_DEPENDS "${LH_MEGADRIVE_PLATFORM_DIR}/rom.ld")
     add_custom_command(TARGET ${name} POST_BUILD

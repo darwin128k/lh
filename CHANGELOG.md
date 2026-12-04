@@ -105,23 +105,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     its backend, not to LH.
   - The Mega Drive's drawing backend (step 6b.2), in
     `src/lh/os/system/megadrive/`: `lh_os_system_megadrive_tiles_*` (4-bit
-    tiles in the VDP's layout; a rectangle fills a pixel row by addition only
-    and a whole tile row with one long write), `_screen_*` (every screen cell
-    its own tile; a plane filled with one tile), `_color_to_cram`,
+    tiles in the VDP's layout, in an order, `tiles/order.h`: by columns or by
+    rows; a rectangle fills, in each column of tiles, the rows that follow
+    each other in memory as long writes, masked only at its left and right
+    edge), `_screen_*` (every screen cell its own tile, numbered in the same
+    order; a plane filled with one tile), `_color_to_cram`,
     `_cram_write_colors`, `_frame_*` (frames counted by the vertical blank
-    interrupt, routed by `crt0.s`), `_vdp_get_vsram_write_command`, and
-    `_draw_*`, the backend: a piece drawn into tiles in RAM, sent to VRAM by
-    DMA in vertical blank within a budget per blank. The parts without
-    hardware are tested on any machine (`lh_test_megadrive`).
+    interrupt, routed by `crt0.s`), `_vdp_get_vsram_write_command`,
+    `_vdp_get_vram_read_command` / `_vdp_read_data`, and `_draw_*`, the
+    backend: pieces drawn into tiles in RAM and queued; `flush` sends the
+    queue to VRAM by DMA in vertical blank within a budget per blank, lines
+    of tiles that follow each other in RAM and in VRAM as one DMA. Clearing a
+    piece is a flag (`set_clears`), off for a list that paints its own
+    background. The parts without hardware are tested on any machine
+    (`lh_test_megadrive`).
+  - `lh_draw_converter_backend_begin`: a backend behind a converter without
+    `fill_rect` is a checked failure, as the machine checks its own backend
+    (it used to call a null pointer).
+  - `lh_draw_color_is_same_rgb` and `lh_draw_palette_try_find`: a colour the
+    palette holds is found by plain comparisons; `find_nearest` tries it
+    first and measures distances only for a colour the palette does not hold
+    (the same result). The cards scene's machine and converter: 24 -> 14
+    frames a play at 320 x 8.
+  - `lh_numeric_mul_u16_full` / `lh_numeric_mul_s16_full`: the full 32-bit
+    product of two 16-bit numbers, one `mulu.w` / `muls.w` on the 68000 where
+    a 32-bit `a * b` is a call to `__mulsi3`. Used by
+    `lh_draw_color_get_distance` and the Mega Drive's tiles and screen.
   - `LH_MEGADRIVE_PIECE_WIDTH` / `_HEIGHT` (CMake, `cmake/platform/megadrive/`,
     default `320 x 8`): the piece a cartridge draws at a time, in pixels,
-    multiples of 8; every cartridge gets them as definitions.
+    multiples of 8; every cartridge gets them as definitions. A cartridge is
+    built with link-time optimization when the compiler supports it (the
+    `megadrive` preset is `Release`): LH's one-line getters inline, which
+    halved the cards scene. `-nostdlib` moved into the toolchain file, so
+    CMake's own test links pass.
   - `bench/megadrive/cards.c` (+ `cards.gdb`): the first bench scene, 12 cards
     drawn by the machine through the palette converter into the backend, then
-    one changed label, and where the time goes.
-  - `lh_draw_color_get_distance` multiplies 16-bit differences: one `muls.w`
-    on the 68000 instead of a call to `__mulsi3` (the same result). The cards
-    scene's machine and converter went from 15.4 to 9.8 frames a play.
+    one changed label, and where the time goes; the tile order follows the
+    piece's shape. The screen's tiles are read back from VRAM for a debugger
+    to check the picture. The results are `volatile`, so link-time
+    optimization keeps them (in `dma.c` too).
 
 - **Float math is always in the library** (breaking; owner, 2026-12-03).
   The options `LH_LIBRARY_OPTION_MATH_FLOAT` and `LH_LIBRARY_OPTION_MATH_FPU`

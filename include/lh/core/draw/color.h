@@ -88,6 +88,16 @@ lh_u8_t
 lh_draw_color_mix_channel(lh_u8_t src, lh_u8_t dst, lh_u8_t alpha);
 
 /**
+ * @brief True when @p a and @p b have the same red, green and blue; alpha is
+ *        not compared (as ::lh_draw_color_get_distance does not count it).
+ *
+ * The plain comparison that answers what a distance of 0 does, without the
+ * multiplies.
+ */
+lh_bool_t
+lh_draw_color_is_same_rgb(lh_u32_t a, lh_u32_t b);
+
+/**
  * @brief How far apart @p a and @p b look: the sum of the squared
  *        differences of red, green and blue. Alpha is not counted.
  *

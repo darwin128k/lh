@@ -43,7 +43,7 @@
       "inherits": "bare",
       "toolchainFile": "${sourceDir}/cmake/toolchain/m68k-elf.cmake",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_BUILD_TYPE": "Release",
         "LH_LIBRARY_OPTION_ATOMIC": "CRITICAL",
         "LH_LIBRARY_OPTION_REAL": "NONE",
         "LH_PLATFORM": "megadrive"

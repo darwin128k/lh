@@ -19,7 +19,9 @@ LH_COMPILER_EXTERN_C_BEGIN
  * @brief The `begin` slot over a converter: the next backend's `begin`, if
  *        it has one.
  *
- * Matches ::lh_draw_backend_begin_fn.
+ * Matches ::lh_draw_backend_begin_fn. A next backend that is not complete
+ * (::lh_draw_backend_is_complete: no `fill_rect`) is a checked failure: the
+ * machine checks only the converter, the backend it plays into.
  *
  * @param context The ::lh_draw_converter_t; must not be null.
  * @param damage  The region the frame redraws.

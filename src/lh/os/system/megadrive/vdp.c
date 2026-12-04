@@ -56,6 +56,19 @@ lh_os_system_megadrive_vdp_write_data(lh_u16_t value)
     *lh_addr_to_ptr(volatile lh_u16_t, LH_OS_SYSTEM_MEGADRIVE_VDP_DATA_PORT) = value;
 }
 
+lh_u16_t
+lh_os_system_megadrive_vdp_read_data(lh_void)
+{
+    return *lh_addr_to_ptr(volatile lh_u16_t, LH_OS_SYSTEM_MEGADRIVE_VDP_DATA_PORT);
+}
+
+lh_u32_t
+lh_os_system_megadrive_vdp_get_vram_read_command(lh_u16_t address)
+{
+    const lh_u32_t high = lh_bit_and(address, 0x3FFFU);
+    return lh_bit_or(lh_bit_shl(high, 16), lh_bit_shr(address, 14));
+}
+
 lh_u32_t
 lh_os_system_megadrive_vdp_get_vram_write_command(lh_u16_t address)
 {

@@ -2,6 +2,18 @@
 #include <lh/core/assert.h>
 #include <lh/core/bit.h>
 
+lh_u32_t
+lh_numeric_mul_u16_full(lh_u16_t a, lh_u16_t b)
+{
+    return lh_math_mul(lh_cast_static(lh_u32_t, a), b);
+}
+
+lh_s32_t
+lh_numeric_mul_s16_full(lh_s16_t a, lh_s16_t b)
+{
+    return lh_math_mul(lh_cast_static(lh_s32_t, a), b);
+}
+
 lh_u64_t
 lh_numeric_mul_u64_full_halves(lh_u64_t a, lh_u64_t b, lh_u64_t *high)
 {

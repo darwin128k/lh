@@ -40,6 +40,13 @@ TEST(draw_color, a_channel_mixes_rounded_to_nearest)
     EXPECT_EQ(lh_draw_color_mix_channel(1U, 0U, 128U), 1u);     /* 128 / 255 rounds to 1 */
 }
 
+TEST(draw_color, is_the_same_rgb_whatever_the_alpha)
+{
+    EXPECT_TRUE(lh_draw_color_is_same_rgb(0x123456FFU, 0x12345600U));
+    EXPECT_FALSE(lh_draw_color_is_same_rgb(0x123456FFU, 0x123457FFU));
+    EXPECT_FALSE(lh_draw_color_is_same_rgb(0x123456FFU, 0x133456FFU));
+}
+
 TEST(draw_color, is_mostly_opaque_from_half_alpha)
 {
     EXPECT_TRUE(lh_draw_color_is_mostly_opaque(0x000000FFU));

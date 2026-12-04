@@ -14,7 +14,8 @@
  * plain rectangles: the list has no rounded corners or text yet, so a card is
  * a shadow, a body, a title bar and an icon.
  *
- * The results stay in RAM for a debugger (cards.gdb stops at `_halt`):
+ * The results stay in RAM for a debugger (cards.gdb stops at `_halt`;
+ * `volatile`, so link-time optimization keeps what only a debugger reads):
  * `frames_full` and `frames_label` (vertical blanks each play took),
  * `list_size` (bytes of the display list), `piece_bytes` (the buffer), and
  * where the full frame's time goes: `frames_machine`, `frames_clear`,
@@ -34,7 +35,22 @@
 #define SCREEN_WIDTH 320
 #define SCREEN_HEIGHT 224
 #define PIECE_BYTES (LH_MEGADRIVE_PIECE_WIDTH * LH_MEGADRIVE_PIECE_HEIGHT / 2)
+
+/* The order of the tiles that fits the piece: a tall piece's columns of
+   tiles, a wide piece's rows, follow each other on the screen. A piece as
+   tall as the screen takes columns even when it is as wide too: filling a
+   column then writes all its rows in one run. */
+#define ORDER                                                                                      \
+    (LH_MEGADRIVE_PIECE_HEIGHT == SCREEN_HEIGHT ||                                                 \
+             LH_MEGADRIVE_PIECE_HEIGHT > LH_MEGADRIVE_PIECE_WIDTH                                  \
+         ? lh_os_system_megadrive_tiles_order_columns                                              \
+         : lh_os_system_megadrive_tiles_order_rows)
+
 #define DMA_BUDGET 7168U
+/* The queue: at least one piece, at least one blank's budget, so a blank
+   takes a whole queue of small pieces at once. */
+#define BUFFER_BYTES (PIECE_BYTES > DMA_BUDGET ? PIECE_BYTES : DMA_BUDGET)
+#define QUEUE_PIECES 64U
 #define ARENA_BYTES 4096U
 
 #define CARD_COLUMNS 4
@@ -67,26 +83,27 @@ const lh_u32_t colors[LH_OS_SYSTEM_MEGADRIVE_CRAM_LINE_COLORS] = {
 
 const lh_u32_t titles[3] = {0x2060C0FFU, 0xC04020FFU, 0x20A040FFU};
 
-lh_u16_t piece_buffer[PIECE_BYTES / 2];
+lh_u16_t piece_buffer[BUFFER_BYTES / 2];
+lh_math_rect_t queue[QUEUE_PIECES];
 lh_byte_t arena[ARENA_BYTES];
 lh_usize_t arena_used;
 
-lh_u32_t frames_full;
-lh_u32_t frames_label;
+volatile lh_u32_t frames_full;
+volatile lh_u32_t frames_label;
 
 /* Where the full frame's time goes: the same play RUNS times through a
-   backend cut down to the machine and converter alone, then with the clear,
-   then with the fills, no DMA. */
+   backend cut down to the machine and converter alone, then with the clear
+   of every piece, then with the fills (no clear), never sent by DMA. */
 #define RUNS 5
-lh_u32_t frames_machine;
-lh_u32_t frames_clear;
-lh_u32_t frames_fill;
+volatile lh_u32_t frames_machine;
+volatile lh_u32_t frames_clear;
+volatile lh_u32_t frames_fill;
 
 /* One fill of the whole screen straight into the tiles, RUNS times (only
    with a piece of the whole screen). */
-lh_u32_t frames_screen_fill;
-lh_usize_t list_size;
-lh_usize_t piece_bytes;
+volatile lh_u32_t frames_screen_fill;
+volatile lh_usize_t list_size;
+volatile lh_usize_t piece_bytes;
 
 /* Mode 5, 320x224, display, DMA and the vertical blank interrupt on; plane A
    at 0xC000, B at 0xE000, window 0xF000, sprites 0xD800, H scroll 0xFC00;
@@ -128,12 +145,33 @@ arena_realloc(lh_self_ptr self, lh_ptr ptr, lh_usize_t old_size, lh_usize_t new_
     return ptr;
 }
 
-/* Called once the first full frame is drawn: a debugger that breaks here
-   finds the picture in `piece_buffer` when the piece is the whole screen. */
+/* Called for each part of the screen's tiles read back from VRAM once the
+   first full frame is drawn: a debugger that breaks here finds bytes
+   [part * DMA_BUDGET, + DMA_BUDGET) of them in `piece_buffer`. */
 __attribute__((noinline)) lh_void
-picture_ready(lh_void)
+picture_ready(lh_usize_t part)
 {
+    (lh_void) part;
     __asm__ volatile("" ::: "memory");
+}
+
+/* Read the screen's tiles back from VRAM, a budget at a time (the buffer
+   holds at least that), for a debugger to see what DMA put there. */
+lh_void
+read_back(lh_void)
+{
+    const lh_usize_t parts = LH_OS_SYSTEM_MEGADRIVE_SCREEN_TILES *
+                             LH_OS_SYSTEM_MEGADRIVE_TILES_TILE_PACKED_SIZE / DMA_BUDGET;
+    for (lh_usize_t part = 0U; part < parts; ++part)
+    {
+        lh_os_system_megadrive_vdp_write_command(lh_os_system_megadrive_vdp_get_vram_read_command(
+            lh_cast_static(lh_u16_t, part * DMA_BUDGET)));
+        for (lh_usize_t i = 0U; i < DMA_BUDGET / 2U; ++i)
+        {
+            piece_buffer[i] = lh_os_system_megadrive_vdp_read_data();
+        }
+        picture_ready(part);
+    }
 }
 
 /* A fill that draws nothing: the backend contract needs one. */
@@ -211,13 +249,13 @@ set_up_screen(lh_void)
 
     /* A blank tile after the screen's, for plane B behind the picture. */
     lh_os_system_megadrive_vdp_write_command(lh_os_system_megadrive_vdp_get_vram_write_command(
-        lh_os_system_megadrive_screen_get_tile_address(0U, LH_OS_SYSTEM_MEGADRIVE_SCREEN_ROWS)));
+        LH_OS_SYSTEM_MEGADRIVE_SCREEN_TILES * LH_OS_SYSTEM_MEGADRIVE_TILES_TILE_PACKED_SIZE));
     for (lh_u16_t i = 0U; i < 16U; ++i)
     {
         lh_os_system_megadrive_vdp_write_data(0U);
     }
     lh_os_system_megadrive_screen_fill(0xE000U, LH_OS_SYSTEM_MEGADRIVE_SCREEN_TILES);
-    lh_os_system_megadrive_screen_map(0xC000U);
+    lh_os_system_megadrive_screen_map(0xC000U, ORDER);
 
     /* No sprite, no scroll. */
     lh_os_system_megadrive_vdp_write_command(
@@ -252,8 +290,10 @@ main(lh_void)
     lh_draw_palette_t palette;
     lh_draw_palette_init(&palette, colors, LH_OS_SYSTEM_MEGADRIVE_CRAM_LINE_COLORS);
     lh_os_system_megadrive_draw_t screen_backend;
-    lh_os_system_megadrive_draw_init(&screen_backend, (lh_byte_t *)piece_buffer, PIECE_BYTES,
-                                     DMA_BUDGET);
+    lh_os_system_megadrive_draw_init(&screen_backend, (lh_byte_t *)piece_buffer, BUFFER_BYTES,
+                                     DMA_BUDGET, queue, QUEUE_PIECES, ORDER);
+    /* The list paints its own background: no piece needs clearing. */
+    lh_os_system_megadrive_draw_set_clears(&screen_backend, lh_bool_false);
     lh_draw_backend_t md_backend;
     lh_os_system_megadrive_draw_init_backend(&md_backend);
     lh_draw_converter_t converter;
@@ -277,8 +317,9 @@ main(lh_void)
     lh_u32_t start = lh_os_system_megadrive_frame_get_count();
     lh_draw_pieces_play(&machine, lh_array_get_begin(&list), list_size, &screen, &screen, &cell,
                         &piece);
+    lh_os_system_megadrive_draw_flush(&screen_backend);
     frames_full = lh_os_system_megadrive_frame_get_count() - start;
-    picture_ready();
+    read_back();
 
     /* One label changed: card 5's title, re-recorded, only its rectangle
        played. */
@@ -289,9 +330,10 @@ main(lh_void)
     start = lh_os_system_megadrive_frame_get_count();
     lh_draw_pieces_play(&machine, lh_array_get_begin(&list), lh_array_get_size(&list), &screen,
                         &label, &cell, &piece);
+    lh_os_system_megadrive_draw_flush(&screen_backend);
     frames_label = lh_os_system_megadrive_frame_get_count() - start;
 
-    lh_u32_t *parts[3] = {&frames_machine, &frames_clear, &frames_fill};
+    volatile lh_u32_t *parts[3] = {&frames_machine, &frames_clear, &frames_fill};
     for (int part = 0; part < 3; ++part)
     {
         lh_draw_backend_init(&md_backend);
@@ -300,6 +342,7 @@ main(lh_void)
         {
             lh_draw_backend_set_begin(&md_backend, lh_os_system_megadrive_draw_begin);
         }
+        lh_os_system_megadrive_draw_set_clears(&screen_backend, part == 1);
         if (part >= 2)
         {
             lh_draw_backend_set_fill_rect(&md_backend, lh_os_system_megadrive_draw_fill_rect);
@@ -318,7 +361,7 @@ main(lh_void)
     {
         lh_os_system_megadrive_tiles_t *tiles =
             lh_os_system_megadrive_draw_get_tiles_mut(&screen_backend);
-        lh_os_system_megadrive_tiles_init(tiles, (lh_byte_t *)piece_buffer, &screen);
+        lh_os_system_megadrive_tiles_init(tiles, (lh_byte_t *)piece_buffer, &screen, ORDER);
         lh_os_system_megadrive_vdp_wait_vblank_start();
         start = lh_os_system_megadrive_frame_get_count();
         for (int run = 0; run < RUNS; ++run)

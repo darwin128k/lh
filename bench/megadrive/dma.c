@@ -10,8 +10,9 @@
  * vertical blank, read the beam's line, DMA the bytes from a RAM buffer to
  * VRAM, read the line and the status again. A size fits when the status
  * still says vertical blank; the budget is the largest size before the first
- * that does not. The results stay in RAM (`probes`,
- * `probe_count`, `budget`) for a debugger to read (dma.gdb stops at `_halt`);
+ * that does not. The results stay in RAM (`probes`, `probe_count`, `budget`;
+ * `volatile`, so link-time optimization keeps them) for a debugger to read
+ * (dma.gdb stops at `_halt`);
  * then the screen shows a checkerboard of two tiles, so a person sees the
  * ROM ran.
  */
@@ -32,9 +33,9 @@ struct probe
 #define PROBE_SOURCE_SIZE 16384U
 #define PROBE_COUNT (PROBE_SOURCE_SIZE / PROBE_STEP)
 
-struct probe probes[PROBE_COUNT];
-lh_u16_t probe_count;
-lh_u16_t budget;
+volatile struct probe probes[PROBE_COUNT];
+volatile lh_u16_t probe_count;
+volatile lh_u16_t budget;
 lh_u16_t source[PROBE_SOURCE_SIZE / 2U];
 
 /* Mode 5, 320x224, display and DMA on, interrupts off; planes A at 0xC000,
@@ -53,7 +54,7 @@ measure(lh_void)
     {
         const lh_u16_t bytes = lh_cast_static(lh_u16_t, (n + 1U) * PROBE_STEP);
         lh_os_system_megadrive_vdp_wait_vblank_start();
-        struct probe *p = lh_addr_of(probes[n]);
+        volatile struct probe *p = lh_addr_of(probes[n]);
         p->bytes = bytes;
         p->hv_before = lh_os_system_megadrive_vdp_get_hv_counter();
         lh_os_system_megadrive_vdp_dma_to_vram(source, 0x0000U,

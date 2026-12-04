@@ -49,9 +49,27 @@ lh_draw_palette_get_color(const lh_draw_palette_t *self, lh_usize_t index)
     return lh_draw_palette_get_colors(self)[index];
 }
 
+lh_bool_t
+lh_draw_palette_try_find(const lh_draw_palette_t *self, lh_u32_t color, lh_usize_t *out)
+{
+    lh_assert_runtime_ref(out);
+    const lh_usize_t count = lh_draw_palette_get_count(self);
+    for (lh_usize_t i = 0U; i < count; ++i)
+    {
+        if (lh_draw_color_is_same_rgb(lh_draw_palette_get_color(self, i), color))
+        {
+            *out = i;
+            return lh_bool_true;
+        }
+    }
+    return lh_bool_false;
+}
+
 lh_usize_t
 lh_draw_palette_find_nearest(const lh_draw_palette_t *self, lh_u32_t color)
 {
+    lh_usize_t exact;
+    lh_return_if(lh_draw_palette_try_find(self, color, lh_addr_of(exact)), exact);
     const lh_usize_t count = lh_draw_palette_get_count(self);
     lh_assert_runtime_ifn(lh_math_ne(count, 0U), lh_runtime_error_code_out_of_range);
     lh_usize_t best = 0U;

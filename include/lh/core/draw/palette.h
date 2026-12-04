@@ -75,11 +75,29 @@ lh_u32_t
 lh_draw_palette_get_color(const lh_draw_palette_t *self, lh_usize_t index);
 
 /**
+ * @brief Find @p color itself in the palette: the lowest index of a colour
+ *        with the same red, green and blue (::lh_draw_color_is_same_rgb).
+ *
+ * Plain comparisons, no distance: a list whose colours are the palette's own
+ * (the usual case on a device of indices) is converted at the cost of a
+ * scan.
+ *
+ * @param self  The palette.
+ * @param color `0xRRGGBBAA`; alpha is not compared.
+ * @param out   Receives the index when the colour is there.
+ * @return ::lh_bool_false when no colour of the palette is @p color (@p out is
+ *         then unchanged); ::lh_bool_true otherwise.
+ */
+lh_bool_t
+lh_draw_palette_try_find(const lh_draw_palette_t *self, lh_u32_t color, lh_usize_t *out);
+
+/**
  * @brief The index of the colour that looks nearest to @p color
  *        (::lh_draw_color_get_distance); the lowest index wins a tie.
  *
- * An exact colour is always found. Alpha is not compared. The palette must
- * not be empty.
+ * An exact colour is found first by ::lh_draw_palette_try_find, without a
+ * distance; only a colour the palette does not hold is measured against
+ * every one. Alpha is not compared. The palette must not be empty.
  */
 lh_usize_t
 lh_draw_palette_find_nearest(const lh_draw_palette_t *self, lh_u32_t color);

@@ -5,12 +5,17 @@
 
 #include <lh/core/draw/converter/backend.h>
 
-#include <lh/core/util/addr.h>
+#include <lh/core/assert/runtime.h>
 
 lh_void
 lh_draw_converter_backend_begin(lh_ptr context, const lh_math_rect_t *damage)
 {
     const lh_draw_converter_t *self = lh_cast_static(const lh_draw_converter_t *, context);
+    /* The machine checks the backend it plays into, this converter; the one
+       behind it is checked here, before a primitive reaches its empty slot. */
+    lh_runtime_check_ifn(lh_draw_backend_is_complete(lh_draw_converter_get_next(self)),
+                         lh_runtime_error_code_invalid_argument,
+                         "the backend behind a converter has no fill_rect");
     lh_draw_backend_begin(lh_draw_converter_get_next(self),
                           lh_draw_converter_get_next_context(self), damage);
 }

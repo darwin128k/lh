@@ -36,5 +36,12 @@ set(CMAKE_RANLIB "${_lh_m68k_prefix}m68k-elf-ranlib" CACHE FILEPATH "")
 # No OS to link a test executable against: try_compile builds a static library.
 set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 
-set(CMAKE_C_FLAGS_INIT "-m68000 -ffreestanding -ffunction-sections -fdata-sections")
+# -g in every configuration: the debug information stays in the .elf for gdb
+# and changes no code; the cartridge image (.bin) holds none of it.
+set(CMAKE_C_FLAGS_INIT "-m68000 -ffreestanding -ffunction-sections -fdata-sections -g")
 set(CMAKE_ASM_FLAGS_INIT "-m68000")
+
+# No C library: a program links only what it names (lh, libgcc) and brings
+# its own startup (cmake/platform/megadrive/crt0.s). CMake's own link checks
+# (check_ipo_supported) link this way too, so they pass.
+set(CMAKE_EXE_LINKER_FLAGS_INIT "-nostdlib")

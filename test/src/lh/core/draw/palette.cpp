@@ -28,6 +28,21 @@ TEST(draw_palette, looks_at_the_callers_colours)
     EXPECT_EQ(lh_draw_palette_get_count(&palette), 2u);
 }
 
+TEST(draw_palette, finds_a_colour_it_holds_and_only_that)
+{
+    lh_draw_palette_t palette;
+    lh_draw_palette_init(&palette, colors, 4U);
+    lh_usize_t index = 99U;
+
+    EXPECT_TRUE(lh_draw_palette_try_find(&palette, 0xFF0000FFU, &index));
+    EXPECT_EQ(index, 2u); /* the first of two */
+    EXPECT_TRUE(lh_draw_palette_try_find(&palette, 0x00000000U, &index));
+    EXPECT_EQ(index, 0u); /* alpha is not compared */
+    index = 99U;
+    EXPECT_FALSE(lh_draw_palette_try_find(&palette, 0xFE0000FFU, &index));
+    EXPECT_EQ(index, 99u);
+}
+
 TEST(draw_palette, finds_the_exact_colour_or_the_nearest)
 {
     lh_draw_palette_t palette;

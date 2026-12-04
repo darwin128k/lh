@@ -78,6 +78,22 @@ lh_void
 lh_os_system_megadrive_vdp_write_data(lh_u16_t value);
 
 /**
+ * @brief Read one word from the data port, at the address the last command
+ *        chose (a read command: ::lh_os_system_megadrive_vdp_get_vram_read_command).
+ */
+lh_u16_t lh_os_system_megadrive_vdp_read_data(lh_void);
+
+/**
+ * @brief The command that selects VRAM @p address (`0..0xFFFF`, even) for
+ *        reading: code `0b0000`, only the address in both words.
+ *
+ * What a host reads back what it sent with, to check it (a bench, a test on
+ * the console).
+ */
+lh_u32_t
+lh_os_system_megadrive_vdp_get_vram_read_command(lh_u16_t address);
+
+/**
  * @brief The command that selects VRAM @p address (`0..0xFFFF`, even) for
  *        writing: code `0b0001` split over both words.
  */

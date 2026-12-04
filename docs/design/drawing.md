@@ -317,29 +317,39 @@ every speed tool is added only with the numbers before and after.
    **6b.2 done 2026-12-04: LH draws on the Mega Drive.** The backend
    (`src/lh/os/system/megadrive/draw.h`) fills the backend contract: every
    screen cell shows a tile of its own, a piece is drawn into 4-bit tiles in
-   RAM and sent by DMA in vertical blank (a tile row that does not fit what
-   is left of the blank's 7168 bytes waits for the next blank). The piece
-   size is a CMake option (`LH_MEGADRIVE_PIECE_WIDTH` / `_HEIGHT`). The first
-   bench scene (`bench/megadrive/cards.c`: 12 cards of shadow, body, title bar
-   and icon, a 793-byte list; no rounded corners or text yet) draws the right
-   picture. Measured in BlastEm, frames for the first full frame / one changed
-   label:
+   RAM and queued; a flush sends the queue by DMA in vertical blank, within
+   the blank's 7168 bytes, so small pieces do not wait for a blank each. The
+   tiles follow an order, by columns or by rows, the same in RAM and in the
+   screen's map: a line of tiles is one DMA, and lines that follow each other
+   on the screen too go as one (a piece as tall as the screen by columns, as
+   wide as the screen by rows). The host picks the order for the shape of
+   its pieces. The piece size is a CMake option
+   (`LH_MEGADRIVE_PIECE_WIDTH` / `_HEIGHT`). The first bench scene
+   (`bench/megadrive/cards.c`: 12 cards of shadow, body, title bar and icon,
+   a 793-byte list; no rounded corners or text yet) draws the right picture,
+   read back from VRAM, the same for every piece size. Measured in BlastEm,
+   frames for the first full frame / one changed label:
 
-   | piece | buffer | full | label |
-   |---|---|---|---|
-   | 320 x 8 (a row of tiles) | 1280 B | 150 | 6 |
-   | 64 x 64 | 2048 B | 123 | 7 |
-   | 320 x 40 | 6400 B | 67 | 5 |
-   | 320 x 224 (the screen) | 35 KB | 51 | 5 |
+   | piece | order | buffer | full (first build) | full | label |
+   |---|---|---|---|---|---|
+   | 320 x 224 (the screen) | columns | 35 KB | 51 | 16 | 3 |
+   | 40 x 224 | columns | 4480 B | — | 18 | 3 |
+   | 320 x 40 | rows | 6400 B | 67 | 22 | 3 |
+   | 16 x 224 | columns | 1792 B | — | 26 | 4 |
+   | 64 x 64 | rows | 2048 B | 123 | 38 | 3 |
+   | 320 x 8 (a row of tiles) | rows | 1280 B | 150 | 42 | 3 |
 
-   **Not within the budgets yet** (10 and 1 frames). Where a whole-screen
-   play goes (frames): the machine with the palette converter ~10, clearing
-   the piece ~5, filling the tiles ~29, DMA ~5-7. Speed work so far, each
-   measured: a fill by line address and a long write per tile row instead
-   of an offset per pixel pair (1345 -> 205 frames at 320 x 8); the long made
-   by shifts, not `__mulsi3`, and a row of pixels stepped by addition
-   (205 -> 150); the palette's distance with 16-bit products (machine and
-   converter 15.4 -> 9.8 frames a play). Small pieces pay a wait for a blank
-   per piece.
+   **Not within the budgets yet** (10 and 1 frames). What brought it here,
+   each measured: link-time optimization, so LH's getters inline (about
+   half of every size); the queue and the order of tiles (at 320 x 8 the
+   DMA went from a wait per piece to a few frames); the palette finding a
+   colour it holds by comparison, not by distance (machine and converter
+   24 -> 14 frames a play at 320 x 8, 2 at the screen); a mask only at a
+   rectangle's edges; 16-bit products for offsets. Where a play at 320 x 8
+   goes now: the machine with the converter ~14 frames, filling ~23, DMA ~5;
+   at the screen ~2, ~9 and ~5. A small piece loses because the machine
+   plays the whole list again for every piece: each command is read, placed
+   and cut once per piece it touches, and each fill pays its call once per
+   piece. That is the machine's matter (with overdraw), not the backend's.
 7. Entities on top: the flat tree, onPaint, the damage journal, input.
 8. Styles and themes (section 7), when the owner returns to them.

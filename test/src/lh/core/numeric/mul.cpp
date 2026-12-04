@@ -7,6 +7,21 @@
 namespace
 {
 
+TEST(numeric_mul_u16_full, keeps_every_bit)
+{
+    EXPECT_EQ(lh_numeric_mul_u16_full(0U, 0xFFFFU), 0u);
+    EXPECT_EQ(lh_numeric_mul_u16_full(3U, 5U), 15u);
+    EXPECT_EQ(lh_numeric_mul_u16_full(0xFFFFU, 0xFFFFU), 0xFFFE0001u);
+}
+
+TEST(numeric_mul_s16_full, keeps_every_bit_and_the_sign)
+{
+    EXPECT_EQ(lh_numeric_mul_s16_full(-3, 5), -15);
+    EXPECT_EQ(lh_numeric_mul_s16_full(-255, -255), 65025);
+    EXPECT_EQ(lh_numeric_mul_s16_full(-32768, -32768), 1073741824);
+    EXPECT_EQ(lh_numeric_mul_s16_full(-32768, 32767), -1073709056);
+}
+
 TEST(numeric_mul_u64_full, small_and_extreme_products)
 {
     lh_u64_t high = 7U;

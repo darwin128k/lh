@@ -9,6 +9,7 @@
 #include <lh/core/draw/converter/backend.h>
 #include <lh/core/draw/machine.h>
 #include <lh/core/draw/palette.h>
+#include <lh/expect/death.h>
 
 #include <string>
 #include <vector>
@@ -127,4 +128,17 @@ TEST(draw_converter_backend, works_over_a_backend_with_no_begin_or_end)
 
     ASSERT_TRUE(lh_draw_machine_try_play(&machine, list.data(), list.size(), &screen));
     EXPECT_EQ(r.calls, (std::vector<std::string>{"f0,0:1", "f4,0:2"}));
+}
+
+TEST(draw_converter_backend, a_next_backend_with_no_fill_rect_is_a_checked_failure)
+{
+    lh_draw_backend_t empty;
+    lh_draw_backend_init(&empty);
+    lh_draw_palette_t palette;
+    lh_draw_palette_init(&palette, colors, 3U);
+    lh_draw_converter_t converter;
+    lh_draw_converter_init(&converter, &lh_draw_palette_try_convert, &palette, &empty, nullptr);
+    const lh_math_rect_t screen = rect(0, 0, 16, 16);
+
+    LH_EXPECT_CHECK_DEATH(lh_draw_converter_backend_begin(&converter, &screen));
 }
