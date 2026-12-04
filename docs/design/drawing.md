@@ -399,5 +399,40 @@ every speed tool is added only with the numbers before and after.
    cycles: the cut, the offset, the masks. Any plan that turns one fill into
    several calls loses, and lowering that fixed price helps every path,
    small pieces most.
+
+   **Done 2026-12-04, step 6b.3: the backend that draws into a plane's map.**
+   The rolled-back hybrid kept the pixels of the cells an edge crosses and the
+   colour of the rest; this one is pure: a rectangle of one colour is a cell
+   of the plane's map, naming a solid tile, and the map is the screen. Three
+   bricks, each in its place: `lh/os/system/megadrive/upload.h` (the DMA in
+   vertical blank, now the root both backends send through),
+   `lh/os/system/megadrive/tileset.h` (the 16 solid tiles of a line of CRAM,
+   512 bytes, and the tile index each colour has) and
+   `lh/os/system/megadrive/draw/map.h` (the backend: a fill is a rectangle of
+   cells, rounded out to whole cells, and a flush is one DMA of 4096 bytes).
+   The pixel path kept its tiles; it now sends them through the same upload.
+
+   Measured in BlastEm 1.0.0 (H40, NTSC, a 320 x 224 piece, `bench/megadrive/
+   compare.c`: one list into both backends, then the two pictures compared cell
+   by cell):
+
+   | scene | pixel path | map path | cells that differ |
+   |---|---|---|---|
+   | cards (edges off the grid), full frame | 17 frames | 5 frames | 462 of 1120 |
+   | cards on the grid, full frame | 15 frames | 5 frames | 0 of 1120 |
+   | one changed label | 2 frames | 2 frames | 0 |
+
+   The map path draws the same picture **cell for cell** when the rectangles
+   are on the 8-pixel grid, and 3.4x faster on a full frame — one upload of
+   4 KB against 35 KB of tiles in five blanks. What it cannot do, it says: a
+   rectangle off the grid is rounded out to whole cells, so the cards scene's
+   edges differ in the 462 cells an edge crosses (the same 462 the hybrid
+   needed pixels for), and a changed label costs the same in both paths — the
+   pixel path sends a few tiles, the map path the whole map.
+
+   The two backends are alternatives, not one drawing into the other: the
+   picture's tiles and the tileset's tiles both want the first tiles of VRAM.
+   That is why both are in the tree for now and the cartridge picks one
+   (`docs/cleanup.md`).
 7. Entities on top: the flat tree, onPaint, the damage journal, input.
 8. Styles and themes (section 7), when the owner returns to them.

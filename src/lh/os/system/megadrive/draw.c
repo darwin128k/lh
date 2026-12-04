@@ -38,32 +38,18 @@ lh_os_system_megadrive_draw_set_capacity(lh_os_system_megadrive_draw_t *self, lh
     self->capacity = capacity;
 }
 
-lh_usize_t
-lh_os_system_megadrive_draw_get_budget(const lh_os_system_megadrive_draw_t *self)
+const lh_os_system_megadrive_upload_t *
+lh_os_system_megadrive_draw_get_upload(const lh_os_system_megadrive_draw_t *self)
 {
     lh_assert_runtime_ref(self);
-    return self->budget;
+    return lh_addr_of(self->upload);
 }
 
-lh_void
-lh_os_system_megadrive_draw_set_budget(lh_os_system_megadrive_draw_t *self, lh_usize_t budget)
+lh_os_system_megadrive_upload_t *
+lh_os_system_megadrive_draw_get_upload_mut(lh_os_system_megadrive_draw_t *self)
 {
     lh_assert_runtime_ref(self);
-    self->budget = budget;
-}
-
-lh_usize_t
-lh_os_system_megadrive_draw_get_used(const lh_os_system_megadrive_draw_t *self)
-{
-    lh_assert_runtime_ref(self);
-    return self->used;
-}
-
-lh_void
-lh_os_system_megadrive_draw_set_used(lh_os_system_megadrive_draw_t *self, lh_usize_t used)
-{
-    lh_assert_runtime_ref(self);
-    self->used = used;
+    return lh_addr_of(self->upload);
 }
 
 lh_bool_t
@@ -167,30 +153,13 @@ lh_os_system_megadrive_draw_init(lh_os_system_megadrive_draw_t *self, lh_byte_t 
 {
     lh_os_system_megadrive_draw_set_buffer(self, buffer);
     lh_os_system_megadrive_draw_set_capacity(self, capacity);
-    lh_os_system_megadrive_draw_set_budget(self, budget);
-    lh_os_system_megadrive_draw_set_used(self, 0U);
+    lh_os_system_megadrive_upload_init(lh_os_system_megadrive_draw_get_upload_mut(self), budget);
     lh_os_system_megadrive_draw_set_clears(self, lh_bool_true);
     lh_os_system_megadrive_draw_set_areas(self, areas);
     lh_os_system_megadrive_draw_set_area_capacity(self, area_capacity);
     lh_os_system_megadrive_draw_set_queued(self, 0U);
     lh_os_system_megadrive_draw_set_filled(self, 0U);
     lh_os_system_megadrive_draw_set_order(self, order);
-}
-
-lh_void
-lh_os_system_megadrive_draw_reserve(lh_os_system_megadrive_draw_t *self, lh_usize_t bytes)
-{
-    const lh_usize_t used = lh_os_system_megadrive_draw_get_used(self);
-    const lh_bool_t fits =
-        lh_os_system_megadrive_vdp_is_vblank(lh_os_system_megadrive_vdp_get_status()) &&
-        used + bytes <= lh_os_system_megadrive_draw_get_budget(self);
-    if (fits)
-    {
-        lh_os_system_megadrive_draw_set_used(self, used + bytes);
-        return;
-    }
-    lh_os_system_megadrive_vdp_wait_vblank_start();
-    lh_os_system_megadrive_draw_set_used(self, bytes);
 }
 
 lh_void
@@ -213,23 +182,6 @@ lh_os_system_megadrive_draw_end(lh_ptr context)
     lh_os_system_megadrive_draw_set_filled(
         self, lh_os_system_megadrive_draw_get_filled(self) +
                   lh_os_system_megadrive_tiles_get_size_of_bytes(tiles));
-}
-
-lh_void
-lh_os_system_megadrive_draw_send(lh_os_system_megadrive_draw_t *self, const lh_byte_t *source,
-                                 lh_usize_t address, lh_usize_t bytes)
-{
-    const lh_usize_t budget = lh_os_system_megadrive_draw_get_budget(self);
-    while (lh_math_is_positive(bytes))
-    {
-        const lh_usize_t part = lh_math_min(bytes, budget);
-        lh_os_system_megadrive_draw_reserve(self, part);
-        lh_os_system_megadrive_vdp_dma_to_vram(source, lh_cast_static(lh_u16_t, address),
-                                               lh_cast_static(lh_u16_t, part / 2U));
-        source = lh_ptr_add_by_offset(const lh_byte_t, source, part);
-        address += part;
-        bytes -= part;
-    }
 }
 
 lh_void
@@ -280,14 +232,16 @@ lh_os_system_megadrive_draw_flush(lh_os_system_megadrive_draw_t *self)
                 run_bytes += bytes;
                 continue;
             }
-            lh_os_system_megadrive_draw_send(self, run, run_address, run_bytes);
+            lh_os_system_megadrive_upload_send(lh_os_system_megadrive_draw_get_upload_mut(self),
+                                               run, run_address, run_bytes);
             run = source;
             run_address = address;
             run_bytes = bytes;
         }
         offset += lh_os_system_megadrive_tiles_get_size_of_bytes(lh_addr_of(piece));
     }
-    lh_os_system_megadrive_draw_send(self, run, run_address, run_bytes);
+    lh_os_system_megadrive_upload_send(lh_os_system_megadrive_draw_get_upload_mut(self), run,
+                                       run_address, run_bytes);
     lh_os_system_megadrive_draw_set_queued(self, 0U);
     lh_os_system_megadrive_draw_set_filled(self, 0U);
 }

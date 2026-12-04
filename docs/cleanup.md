@@ -40,3 +40,39 @@ Every brick has its own GoogleTest. Both record readers are covered from
 `test/src/lh/core/zip.cpp`, because they need the same archive builder. The debt
 ends when that builder becomes a shared test helper and each reader gets its own
 file.
+
+## The Mega Drive has two drawing backends, and only one of them can be
+
+`src/lh/os/system/megadrive/draw.h` draws the screen cell by cell, into 35 KB
+of tiles; `src/lh/os/system/megadrive/draw/map.h` draws it into a plane's map,
+4 KB of cells naming solid tiles. Both are in the tree since 2026-12-04, both
+are measured (`docs/design/drawing.md`, section 10, step 6b.3), and a
+cartridge may use either — but not both: the picture's tiles and the tileset's
+tiles both want the first tiles of VRAM, and the map can only name one of them.
+The rules say there are no parallel implementations; the two share their root
+(the `upload` brick, the DMA in vertical blank) and the pixel path is the one to
+be cut, but which of them a cartridge uses is the owner's decision. The debt
+ends when the map path is the only one in the tree, or when the pixel path is
+the only one.
+
+## The draw machine copies a rectangle field by field, past the setters
+
+`lh_draw_machine_try_play` (`src/lh/core/draw/machine.c`) writes the damage
+rectangle with `*lh_draw_machine_get_damage_mut(self) = *damage;` — a copy of
+the whole struct, which the rules forbid ("no raw fields": a struct's fields
+are touched only through its own getters and setters, and a level-2 value is
+composed, not copied). It is also what made the Mega Drive build ask for a
+`memcpy` it had no way to provide: the compiler turns such a copy into a call
+to `memcpy`, and a freestanding cartridge has no C library behind it (the
+platform now provides one, `cmake/platform/megadrive/memory.c`). The debt ends
+when the machine sets the damage through a setter of its own.
+
+## `lh/core/csv`, `lh/core/xpt` and `lh/core/xlsx` include headers twice
+
+`python tools/check-includes.py` reports 28 redundant includes in the code that
+came over from `nn` (2026-12-04): `src/lh/core/csv/reader.c`,
+`src/lh/core/xpt*.c` and `src/lh/core/xlsx/*.c`, and four headers beside them.
+They break the rule that a file includes an entity once, when one of its
+includes already pulls a header in. The tool removes them in one command
+(`--fix`), and they are left as they are until that code is finished moving
+into lh, so that the diff of the move stays the diff of the move.

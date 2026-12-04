@@ -42,6 +42,7 @@
 #include <lh/core/draw/backend.h>
 #include <lh/os/system/megadrive/draw/fields.h>
 #include <lh/os/system/megadrive/tiles.h>
+#include <lh/os/system/megadrive/upload.h>
 
 /**
  * @struct lh_os_system_megadrive_draw
@@ -52,7 +53,8 @@ struct lh_os_system_megadrive_draw
     /** Members: ::lh_os_system_megadrive_draw_fields. */
     lh_os_system_megadrive_draw_fields(lh_byte_t, lh_usize_t, lh_bool_t, lh_math_rect_t,
                                        lh_os_system_megadrive_tiles_order_t,
-                                       lh_os_system_megadrive_tiles_t);
+                                       lh_os_system_megadrive_tiles_t,
+                                       lh_os_system_megadrive_upload_t);
 };
 
 /** @copybrief lh_os_system_megadrive_draw */
@@ -76,21 +78,13 @@ lh_os_system_megadrive_draw_get_capacity(const lh_os_system_megadrive_draw_t *se
 lh_void
 lh_os_system_megadrive_draw_set_capacity(lh_os_system_megadrive_draw_t *self, lh_usize_t capacity);
 
-/** @brief Bytes of DMA one vertical blank takes. */
-lh_usize_t
-lh_os_system_megadrive_draw_get_budget(const lh_os_system_megadrive_draw_t *self);
+/** @brief How the tiles go to VRAM. */
+const lh_os_system_megadrive_upload_t *
+lh_os_system_megadrive_draw_get_upload(const lh_os_system_megadrive_draw_t *self);
 
-/** @brief Store the bytes of DMA one vertical blank takes. */
-lh_void
-lh_os_system_megadrive_draw_set_budget(lh_os_system_megadrive_draw_t *self, lh_usize_t budget);
-
-/** @brief Bytes sent in the current blank so far. */
-lh_usize_t
-lh_os_system_megadrive_draw_get_used(const lh_os_system_megadrive_draw_t *self);
-
-/** @brief Store the bytes sent in the current blank so far. */
-lh_void
-lh_os_system_megadrive_draw_set_used(lh_os_system_megadrive_draw_t *self, lh_usize_t used);
+/** @brief How the tiles go to VRAM, to change. */
+lh_os_system_megadrive_upload_t *
+lh_os_system_megadrive_draw_get_upload_mut(lh_os_system_megadrive_draw_t *self);
 
 /** @brief Whether a piece is cleared to index 0 before it is drawn. */
 lh_bool_t
@@ -168,18 +162,6 @@ lh_os_system_megadrive_draw_init(lh_os_system_megadrive_draw_t *self, lh_byte_t 
                                  lh_os_system_megadrive_tiles_order_t order);
 
 /**
- * @brief Make room in vertical blank for @p bytes of DMA: wait for the next
- *        blank when the beam is not in one, or when the current one has less
- *        than @p bytes of its budget left; then count them as used.
- *
- * Waiting starts a new blank's budget. Without waiting, a blank the beam
- * reached on its own is counted as the last one waited for: the budget left
- * may be smaller than counted, never larger.
- */
-lh_void
-lh_os_system_megadrive_draw_reserve(lh_os_system_megadrive_draw_t *self, lh_usize_t bytes);
-
-/**
  * @brief The backend's `fill_rect`: @p color is a palette index (below 16),
  *        as a converter with a palette gives it.
  */
@@ -189,19 +171,6 @@ lh_os_system_megadrive_draw_fill_rect(lh_ptr context, const lh_math_rect_t *rect
 /** @brief The backend's `end`: put the piece in the queue. */
 lh_void
 lh_os_system_megadrive_draw_end(lh_ptr context);
-
-/**
- * @brief Send @p bytes from @p source to VRAM @p address by DMA in vertical
- *        blank, in parts of at most the budget.
- *
- * @param self    The backend's context.
- * @param source  Word-aligned RAM.
- * @param address The VRAM address.
- * @param bytes   Even.
- */
-lh_void
-lh_os_system_megadrive_draw_send(lh_os_system_megadrive_draw_t *self, const lh_byte_t *source,
-                                 lh_usize_t address, lh_usize_t bytes);
 
 /**
  * @brief Send every waiting piece to the tiles the screen shows for it and

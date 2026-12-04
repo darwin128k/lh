@@ -570,9 +570,15 @@ lh_add_test_core(lh_test_megadrive
         ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/tiles.cpp
         ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/screen.cpp
         ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/color.cpp
+        ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/tileset.cpp
+        ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/upload.cpp
+        ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/draw_map.cpp
         ${LH_LIB_SRC_PATH}/os/system/megadrive/color.c
         ${LH_LIB_SRC_PATH}/os/system/megadrive/screen.c
         ${LH_LIB_SRC_PATH}/os/system/megadrive/tiles.c
+        ${LH_LIB_SRC_PATH}/os/system/megadrive/tileset.c
+        ${LH_LIB_SRC_PATH}/os/system/megadrive/upload.c
+        ${LH_LIB_SRC_PATH}/os/system/megadrive/draw/map.c
         ${LH_LIB_SRC_PATH}/os/system/megadrive/vdp.c
 )
 target_include_directories(lh_test_megadrive PRIVATE "${LH_LIB_SRC_PATH}/..")

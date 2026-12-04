@@ -41,7 +41,11 @@ foreach (side WIDTH:320 HEIGHT:224)
 endforeach ()
 
 function(lh_megadrive_add_rom name)
-    add_executable(${name} "${LH_MEGADRIVE_PLATFORM_DIR}/crt0.s" ${ARGN})
+    # crt0.s is the startup, memory.c the C runtime: a freestanding build has no
+    # libc, and the compiler calls memcpy / memmove / memset / memcmp by their
+    # standard names (see cmake/platform/megadrive/memory.c).
+    add_executable(${name} "${LH_MEGADRIVE_PLATFORM_DIR}/crt0.s"
+            "${LH_MEGADRIVE_PLATFORM_DIR}/memory.c" ${ARGN})
     set_target_properties(${name} PROPERTIES SUFFIX ".elf")
     # With lh's archive in LTO form (Release, LH_LIBRARY_OPTION_LTO), the
     # cartridge links with LTO too: lh's small bricks inline into the program.
