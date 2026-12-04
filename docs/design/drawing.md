@@ -382,5 +382,22 @@ every speed tool is added only with the numbers before and after.
    under the cards, the shadow under each body. Not drawing what a later
    opaque fill covers (occlusion) is the next step, to be discussed first;
    absolute fills make it easier.
+
+   **Tried and rolled back (2026-12-04): cells of one colour.** A cell a fill
+   covers whole kept only its colour (a byte), and its map entry named one
+   of 16 shared solid tiles; only cells an edge crosses got pixels, which
+   would save both filling and DMA. On the cards scene it lost: the full
+   frame 22 frames against 17. The cards' edges are off the 8-pixel grid,
+   so 462 of 1120 cells still need pixels. Sending only those cells broke
+   40 DMAs into 216, and each DMA waits for a blank with the checks between
+   them squeezed into it (the flush grew from 5 frames to 19). Filling cost
+   no less either. Measured per call on the 68000, a 70 x 64 rectangle:
+   a plain fill ~26 500 cycles; the same fill leaving its inner cells out
+   ~18 000; opening the 41 cells around it ~30 000. **The lesson for the
+   next step: on the 68000 a call costs more than its pixels.** One
+   `lh_os_system_megadrive_tiles_fill_rect` of a single pixel costs ~3 700
+   cycles: the cut, the offset, the masks. Any plan that turns one fill into
+   several calls loses, and lowering that fixed price helps every path,
+   small pieces most.
 7. Entities on top: the flat tree, onPaint, the damage journal, input.
 8. Styles and themes (section 7), when the owner returns to them.
