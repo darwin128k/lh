@@ -18,7 +18,9 @@
 #     one-off readers, the fetch scripts): they are copied, and nothing builds
 #     them.
 #
-# The targets are named `nn_<tool>`, after the Makefile's target names.
+# The targets are named `lh_nn_<tool>`, after the Makefile's target names, under
+# the `lh_` prefix every target of this project carries (`lh`, `lh_test_*`,
+# `lh_bench_*`).
 
 if (MSVC)
     message(FATAL_ERROR "tools/nn is built the way its Makefile builds it (gcc or clang); MSVC has no -std=c99")
@@ -40,21 +42,21 @@ function(nn_add_tool name)
     cmake_parse_arguments(NN "${options}" "" "" ${ARGN})
 
     if (NN_Z AND NOT ZLIB_FOUND)
-        message(WARNING "nn_${name} links zlib and it was not found: the tool is not built")
+        message(WARNING "lh_nn_${name} links zlib and it was not found: the tool is not built")
         return()
     endif ()
 
-    add_executable(nn_${name} ${NN_UNPARSED_ARGUMENTS})
-    target_compile_options(nn_${name} PRIVATE -std=c99 -Wall -Wextra)
+    add_executable(lh_nn_${name} ${NN_UNPARSED_ARGUMENTS})
+    target_compile_options(lh_nn_${name} PRIVATE -std=c99 -Wall -Wextra)
 
     if (NN_SRC)
-        target_include_directories(nn_${name} PRIVATE ${NN_SRC_DIR})
+        target_include_directories(lh_nn_${name} PRIVATE ${NN_SRC_DIR})
     endif ()
     if (NN_M)
-        target_link_libraries(nn_${name} PRIVATE m)
+        target_link_libraries(lh_nn_${name} PRIVATE m)
     endif ()
     if (NN_Z)
-        target_link_libraries(nn_${name} PRIVATE ZLIB::ZLIB)
+        target_link_libraries(lh_nn_${name} PRIVATE ZLIB::ZLIB)
     endif ()
 endfunction()
 
