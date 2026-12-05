@@ -549,7 +549,8 @@ $(OUT)/emit_eva_body_disease.exe: tools/emit_eva_body_disease.c | $(OUT)
 
 # ---------------------------------------------------------------------------
 # Слой мира: страна по данным World Bank (открытый API, без ключа и без
-# соглашения). Свой разбор JSON, свой CSV по RFC 4180, сводная панель стран и
+# соглашения). JSON разбирает кирпич lh/core/web/json, CSV пишется свой по
+# RFC 4180, сводная панель стран и
 # выгрузка в дерево eva. Год измерения едет вместе со значением: год 0 означает
 # "не измерено", и таких значений не выдумывается.
 # ---------------------------------------------------------------------------
@@ -571,7 +572,7 @@ $(OUT)/wb_%.csv: $(WORLD)/indicator_%.json $(OUT)/read_wb_json.exe
 	$(OUT)/read_wb_json.exe panel $< $@
 
 $(OUT)/read_wb_json.exe: tools/read_wb_json.c tools/wb_csv.h | $(OUT)
-	$(CC) $(CFLAGS) tools/read_wb_json.c -o $@
+	$(CC) $(CFLAGS) $(LH_INC) tools/read_wb_json.c $(LH_LIB) -o $@
 
 # Сводная панель (страна и год) и полнота показателей по годам.
 world_panel: $(OUT)/build_world_panel.exe $(OUT)/wb_countries.csv $(WB_PANELS)

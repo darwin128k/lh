@@ -9,373 +9,271 @@
  *   countries — справочник стран: [ {метаданные}, [ {страна}, ... ] ].
  *               На выходе CSV: iso3,name,region,income,capital,latitude,longitude.
  *
- * Свой разбор JSON, а не библиотека: формат ответов World Bank известен и
- * плоский, а в проекте nn всё считается на C. Разбор общий для обоих видов
- * файлов, поэтому он один.
+ * JSON разбирает кирпич lh/core/web/json (RFC 8259): файл читается целиком в
+ * память и отдаётся читателю, который строит дерево значений. Своего разбора
+ * JSON здесь нет и не должно появиться; ниже — только выборка полей из дерева
+ * по именам и запись CSV.
  *
- * Что важно в разборе:
+ * Что важно в выборке:
  *   - поле "value" встречается трижды: в метаданных, внутри "indicator" и
- *     внутри "country". Поэтому запись разбирается по именам полей, а не
+ *     внутри "country". Поэтому запись читается по именам полей, а не
  *     поиском подстроки;
  *   - "value" может быть null: данных за год нет, и это не ноль;
- *   - в именах есть \u0026 и прочие escape-последовательности: они
- *     раскрываются, в том числе \uXXXX в UTF-8.
+ *   - строки приходят уже раскрытыми: escape-последовательности, в том числе
+ *     \uXXXX, раскрывает кирпич.
+ *
+ * Аллокатор — libc malloc/free: своего аллокатора для хоста у lh нет.
  */
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include <lh/core/memory/allocator.h>
+#include <lh/core/runtime/allocator.h>
+#include <lh/core/str.h>
+#include <lh/core/str/view.h>
+#include <lh/core/web/json.h>
+
 #include "wb_csv.h"
 
 #define MAX_TEXT 256
 
-/** @brief Разборщик: указатель на текущий байт и на конец файла. */
+/* ── аллокатор кирпича ────────────────────────────────────────────────────── */
+
+/** @brief Выделить блок: libc malloc. */
+static lh_ptr
+wb_alloc(lh_self_ptr self, lh_usize_t size)
+{
+    (void) self;
+    return malloc((size_t) size);
+}
+
+/** @brief Освободить блок: libc free. */
+static lh_void
+wb_free(lh_self_ptr self, lh_ptr ptr)
+{
+    (void) self;
+    free(ptr);
+}
+
+/* ── файл и дерево ────────────────────────────────────────────────────────── */
+
+/** @brief Прочитанный файл и построенное из него дерево JSON. */
 typedef struct
 {
-    const char *at;
-    const char *end;
-} wb_t;
+    char              *bytes;
+    lh_web_json_node_t root;
+} wb_json_t;
 
 /**
- * @brief Пропустить пробелы.
+ * @brief Освободить дерево и байты файла.
  *
- * @param self Разборщик.
+ * @param self Файл с деревом.
  */
 static void
-wb_skip(wb_t *self)
+wb_json_close(wb_json_t *self)
 {
-    while (self->at < self->end && (*self->at == ' ' || *self->at == '\n' || *self->at == '\r'
-                                    || *self->at == '\t'))
+    lh_web_json_node_deinit(&self->root);
+    if (self->bytes != NULL)
     {
-        ++self->at;
+        free(self->bytes);
+        self->bytes = NULL;
     }
 }
 
 /**
- * @brief Записать код символа в UTF-8.
+ * @brief Прочитать файл целиком и построить из него дерево кирпичом.
  *
- * @param out Куда писать.
- * @param size Размер буфера.
- * @param at Позиция в буфере.
- * @param code Код символа.
- * @return Новая позиция в буфере.
+ * @param self Файл с деревом.
+ * @param path Путь к файлу.
+ * @return 1 — дерево построено; 0 — файла нет или это не JSON.
  */
 static int
-wb_utf8(char *out, int size, int at, unsigned int code)
+wb_json_open(wb_json_t *self, const char *path)
 {
-    if (code < 0x80U)
-    {
-        if (at + 1 < size)
-        {
-            out[at++] = (char) code;
-        }
-        return at;
-    }
-    if (code < 0x800U)
-    {
-        if (at + 2 < size)
-        {
-            out[at++] = (char) (0xC0U | (code >> 6));
-            out[at++] = (char) (0x80U | (code & 0x3FU));
-        }
-        return at;
-    }
-    if (at + 3 < size)
-    {
-        out[at++] = (char) (0xE0U | (code >> 12));
-        out[at++] = (char) (0x80U | ((code >> 6) & 0x3FU));
-        out[at++] = (char) (0x80U | (code & 0x3FU));
-    }
-    return at;
-}
+    lh_web_json_reader_t reader;
+    lh_str_view_t        text;
+    FILE                *file   = NULL;
+    long                 size   = 0;
+    char                *buffer = NULL;
 
-/**
- * @brief Прочитать строку JSON.
- *
- * @param self Разборщик.
- * @param out Куда положить строку без кавычек.
- * @param size Размер буфера.
- * @return 1, если строка прочитана; 0, если нет.
- */
-static int
-wb_string(wb_t *self, char *out, int size)
-{
-    int at = 0;
+    self->bytes = NULL;
+    lh_web_json_node_init(&self->root);
 
-    if (self->at >= self->end || *self->at != '"')
+    file = fopen(path, "rb");
+    if (file == NULL)
     {
+        fprintf(stderr, "read_wb_json: не могу открыть %s\n", path);
         return 0;
     }
-    ++self->at;
-    while (self->at < self->end && *self->at != '"')
+    if (fseek(file, 0, SEEK_END) != 0)
     {
-        char c = *self->at;
-
-        if (c == '\\' && self->at + 1 < self->end)
-        {
-            ++self->at;
-            switch (*self->at)
-            {
-                case 'n': c = '\n'; break;
-                case 't': c = '\t'; break;
-                case 'r': c = '\r'; break;
-                case 'b': c = '\b'; break;
-                case 'f': c = '\f'; break;
-                case 'u':
-                {
-                    unsigned int code = 0U;
-                    int          digits = 0;
-
-                    while (digits < 4 && self->at + 1 < self->end)
-                    {
-                        const char d = self->at[1];
-
-                        if (d >= '0' && d <= '9')
-                        {
-                            code = code * 16U + (unsigned int) (d - '0');
-                        }
-                        else if (d >= 'a' && d <= 'f')
-                        {
-                            code = code * 16U + (unsigned int) (d - 'a' + 10);
-                        }
-                        else if (d >= 'A' && d <= 'F')
-                        {
-                            code = code * 16U + (unsigned int) (d - 'A' + 10);
-                        }
-                        else
-                        {
-                            break;
-                        }
-                        ++self->at;
-                        ++digits;
-                    }
-                    ++self->at;
-                    if (at < size)
-                    {
-                        at = wb_utf8(out, size, at, code);
-                    }
-                    ++self->at;
-                    continue;
-                }
-                default: break;
-            }
-        }
-        if (at < size - 1)
-        {
-            out[at++] = c;
-        }
-        ++self->at;
+        fclose(file);
+        return 0;
     }
-    if (self->at < self->end)
+    size = ftell(file);
+    if (size <= 0)
     {
-        ++self->at;
+        fclose(file);
+        return 0;
     }
-    out[at] = 0;
+    rewind(file);
+    buffer = (char *) malloc((size_t) size + 1U);
+    if (buffer == NULL)
+    {
+        fclose(file);
+        return 0;
+    }
+    if (fread(buffer, 1, (size_t) size, file) != (size_t) size)
+    {
+        free(buffer);
+        fclose(file);
+        return 0;
+    }
+    fclose(file);
+    buffer[size] = 0;
+
+    self->bytes = buffer;
+
+    lh_str_view_init_by_size(&text, buffer, (lh_usize_t) size);
+    lh_web_json_reader_init(&reader, text);
+    if (!lh_web_json_reader_read(&reader, &self->root))
+    {
+        fprintf(stderr, "read_wb_json: %s — JSON не разобран, позиция %lu\n", path,
+                (unsigned long) lh_web_json_reader_get_pos(&reader));
+        wb_json_close(self);
+        return 0;
+    }
     return 1;
 }
 
 /**
- * @brief Прочитать число JSON.
+ * @brief Массив записей: второй элемент корневого массива.
  *
- * @param self Разборщик.
- * @param out Куда положить число.
- * @return 1, если число прочитано; 0, если нет.
+ * @param root Корень дерева.
+ * @param path Путь к файлу — только для сообщения об ошибке.
+ * @return Массив записей или NULL, если форма файла не та.
  */
-static int
-wb_number(wb_t *self, double *out)
+static const lh_web_json_node_t *
+wb_records(const lh_web_json_node_t *root, const char *path)
 {
-    char  text[64];
-    int   at = 0;
-    char *stop = NULL;
+    const lh_web_json_node_t *records = NULL;
 
-    while (self->at < self->end && at < (int) sizeof text - 1)
+    if (!lh_web_json_node_has_kind(root, lh_web_json_kind_array))
     {
-        const char c = *self->at;
+        fprintf(stderr, "read_wb_json: %s не начинается с массива\n", path);
+        return NULL;
+    }
+    records = lh_web_json_node_get_at(root, 1);
+    if (records == NULL || !lh_web_json_node_has_kind(records, lh_web_json_kind_array))
+    {
+        fprintf(stderr, "read_wb_json: %s — нет массива записей\n", path);
+        return NULL;
+    }
+    return records;
+}
 
-        if ((c >= '0' && c <= '9') || c == '-' || c == '+' || c == '.' || c == 'e' || c == 'E')
-        {
-            text[at++] = c;
-            ++self->at;
-            continue;
-        }
-        break;
-    }
-    text[at] = 0;
-    if (at == 0)
+/* ── поля записи ──────────────────────────────────────────────────────────── */
+
+/**
+ * @brief Скопировать строку в буфер с завершающим нулём.
+ *
+ * Строка длиннее буфера обрезается, как и в прежнем разборе nn.
+ *
+ * @param view Строка.
+ * @param out Буфер.
+ * @param cap Размер буфера.
+ */
+static void
+wb_copy(lh_str_view_t view, char *out, size_t cap)
+{
+    size_t size = (size_t) lh_str_view_get_size(&view);
+
+    if (cap == 0)
     {
-        return 0;
+        return;
     }
-    *out = strtod(text, &stop);
-    return (stop != text) ? 1 : 0;
+    if (size > cap - 1U)
+    {
+        size = cap - 1U;
+    }
+    if (size > 0)
+    {
+        memcpy(out, lh_str_view_get_data(&view), size);
+    }
+    out[size] = 0;
 }
 
 /**
- * @brief Пропустить значение любого типа: объект, массив, строку, число, literal.
+ * @brief Строковое поле объекта по имени.
  *
- * @param self Разборщик.
- * @return 1, если значение пропущено; 0, если нет.
+ * @param object Объект.
+ * @param key Имя поля.
+ * @return Строка поля; пустое представление, если поля нет или оно не строка.
  */
-static int
-wb_skip_value(wb_t *self)
+static lh_str_view_t
+wb_field(const lh_web_json_node_t *object, const char *key)
 {
-    wb_skip(self);
-    if (self->at >= self->end)
-    {
-        return 0;
-    }
-    if (*self->at == '{')
-    {
-        ++self->at;
-        wb_skip(self);
-        if (self->at < self->end && *self->at == '}')
-        {
-            ++self->at;
-            return 1;
-        }
-        for (;;)
-        {
-            char key[MAX_TEXT];
+    lh_str_view_t name;
+    lh_str_view_t empty;
 
-            wb_skip(self);
-            if (!wb_string(self, key, (int) sizeof key))
-            {
-                return 0;
-            }
-            wb_skip(self);
-            if (self->at >= self->end || *self->at != ':')
-            {
-                return 0;
-            }
-            ++self->at;
-            if (!wb_skip_value(self))
-            {
-                return 0;
-            }
-            wb_skip(self);
-            if (self->at < self->end && *self->at == ',')
-            {
-                ++self->at;
-                continue;
-            }
-            if (self->at < self->end && *self->at == '}')
-            {
-                ++self->at;
-                return 1;
-            }
-            return 0;
-        }
-    }
-    if (*self->at == '[')
-    {
-        ++self->at;
-        wb_skip(self);
-        if (self->at < self->end && *self->at == ']')
-        {
-            ++self->at;
-            return 1;
-        }
-        for (;;)
-        {
-            if (!wb_skip_value(self))
-            {
-                return 0;
-            }
-            wb_skip(self);
-            if (self->at < self->end && *self->at == ',')
-            {
-                ++self->at;
-                continue;
-            }
-            if (self->at < self->end && *self->at == ']')
-            {
-                ++self->at;
-                return 1;
-            }
-            return 0;
-        }
-    }
-    if (*self->at == '"')
-    {
-        char text[MAX_TEXT];
+    lh_str_view_init(&name, key);
+    lh_str_view_init_empty(&empty);
 
-        return wb_string(self, text, (int) sizeof text);
-    }
-    if (*self->at == 'n' || *self->at == 't' || *self->at == 'f')
-    {
-        /* null, true, false: литерал из букв. */
-        while (self->at < self->end && *self->at >= 'a' && *self->at <= 'z')
-        {
-            ++self->at;
-        }
-        return 1;
-    }
-    {
-        double value = 0.0;
-
-        return wb_number(self, &value);
-    }
+    return lh_web_json_node_get_str_or(lh_web_json_node_get_member(object, name), empty);
 }
 
 /**
- * @brief Прочитать объект и взять из него поле "value".
+ * @brief Поле "value" вложенного объекта.
  *
  * Так достаётся название региона и уровня дохода: они лежат во вложенном
  * объекте {"id":..., "value":...}.
  *
- * @param self Разборщик.
- * @param out Куда положить значение.
- * @param size Размер буфера.
- * @return 1, если объект разобран; 0, если нет.
+ * @param object Объект.
+ * @param key Имя поля с вложенным объектом.
+ * @return Строка "value"; пустое представление, если её нет.
+ */
+static lh_str_view_t
+wb_nested_value(const lh_web_json_node_t *object, const char *key)
+{
+    lh_str_view_t           name;
+    lh_str_view_t           empty;
+    const lh_web_json_node_t *member = NULL;
+
+    lh_str_view_init(&name, key);
+    lh_str_view_init_empty(&empty);
+
+    member = lh_web_json_node_get_member(object, name);
+    if (member == NULL || !lh_web_json_node_has_kind(member, lh_web_json_kind_object))
+    {
+        return empty;
+    }
+    return wb_field(member, "value");
+}
+
+/**
+ * @brief Число из узла, записанного как число JSON.
+ *
+ * Кирпич держит число в том виде, в каком оно было написано, и уже проверил
+ * грамматику; здесь текст переводится в double.
+ *
+ * @param node Узел-число.
+ * @param out Куда положить число.
+ * @return 1 — число прочитано; 0 — нет.
  */
 static int
-wb_object_value(wb_t *self, char *out, int size)
+wb_number(const lh_web_json_node_t *node, double *out)
 {
-    out[0] = 0;
-    wb_skip(self);
-    if (self->at >= self->end || *self->at != '{')
-    {
-        return 0;
-    }
-    ++self->at;
-    for (;;)
-    {
-        char key[MAX_TEXT];
+    const lh_str_t *text  = lh_web_json_node_get_text(node);
+    const char     *begin = lh_str_get_data(text);
+    char           *stop  = NULL;
 
-        wb_skip(self);
-        if (!wb_string(self, key, (int) sizeof key))
-        {
-            return 0;
-        }
-        wb_skip(self);
-        if (self->at >= self->end || *self->at != ':')
-        {
-            return 0;
-        }
-        ++self->at;
-        wb_skip(self);
-        if (strcmp(key, "value") == 0 && self->at < self->end && *self->at == '"')
-        {
-            wb_string(self, out, size);
-        }
-        else if (!wb_skip_value(self))
-        {
-            return 0;
-        }
-        wb_skip(self);
-        if (self->at < self->end && *self->at == ',')
-        {
-            ++self->at;
-            continue;
-        }
-        if (self->at < self->end && *self->at == '}')
-        {
-            ++self->at;
-            return 1;
-        }
-        return 0;
-    }
+    *out = strtod(begin, &stop);
+    return (stop != begin) ? 1 : 0;
 }
+
+/* ── режимы ───────────────────────────────────────────────────────────────── */
 
 /**
  * @brief Разобрать панель показателя.
@@ -387,142 +285,54 @@ wb_object_value(wb_t *self, char *out, int size)
 static int
 wb_panel(const char *path, const char *out)
 {
-    FILE       *file = fopen(path, "rb");
-    FILE       *csv;
-    char       *buffer;
-    long        size;
-    wb_t        parser;
-    int         records = 0;
+    wb_json_t                     json;
+    const lh_web_json_node_t     *records = NULL;
+    const lh_web_json_node_t     *record  = NULL;
+    FILE                         *csv     = NULL;
+    int                           count   = 0;
+    lh_str_view_t                 key_value;
 
-    if (file == NULL)
+    if (!wb_json_open(&json, path))
     {
-        fprintf(stderr, "read_wb_json: не могу открыть %s\n", path);
         return 1;
     }
-    fseek(file, 0, SEEK_END);
-    size = ftell(file);
-    rewind(file);
-    buffer = (char *) malloc((size_t) size + 1U);
-    if (buffer == NULL)
+    records = wb_records(&json.root, path);
+    if (records == NULL)
     {
-        fclose(file);
+        wb_json_close(&json);
         return 1;
     }
-    if (fread(buffer, 1, (size_t) size, file) != (size_t) size)
-    {
-        free(buffer);
-        fclose(file);
-        return 1;
-    }
-    fclose(file);
-    buffer[size] = 0;
-
     csv = fopen(out, "wb");
     if (csv == NULL)
     {
         fprintf(stderr, "read_wb_json: не могу создать %s\n", out);
-        free(buffer);
+        wb_json_close(&json);
         return 1;
     }
     fprintf(csv, "iso3,date,value\n");
 
-    parser.at  = buffer;
-    parser.end = buffer + size;
-    wb_skip(&parser);
-    if (parser.at >= parser.end || *parser.at != '[')
-    {
-        fprintf(stderr, "read_wb_json: %s не начинается с массива\n", path);
-        free(buffer);
-        fclose(csv);
-        return 1;
-    }
-    ++parser.at;
-    /* Метаданные: первый элемент массива. */
-    if (!wb_skip_value(&parser))
-    {
-        fprintf(stderr, "read_wb_json: %s — метаданные не разобраны\n", path);
-        free(buffer);
-        fclose(csv);
-        return 1;
-    }
-    wb_skip(&parser);
-    if (parser.at >= parser.end || *parser.at != ',')
-    {
-        fprintf(stderr, "read_wb_json: %s — нет массива записей\n", path);
-        free(buffer);
-        fclose(csv);
-        return 1;
-    }
-    ++parser.at;
-    wb_skip(&parser);
-    if (parser.at >= parser.end || *parser.at != '[')
-    {
-        fprintf(stderr, "read_wb_json: %s — нет массива записей\n", path);
-        free(buffer);
-        fclose(csv);
-        return 1;
-    }
-    ++parser.at;
-    for (;;)
-    {
-        char   iso3[MAX_TEXT];
-        char   date[MAX_TEXT];
-        double value = 0.0;
-        int    has_value = 0;
+    lh_str_view_init(&key_value, "value");
 
-        iso3[0] = 0;
-        date[0] = 0;
-        wb_skip(&parser);
-        if (parser.at >= parser.end || *parser.at != '{')
+    for (record = lh_web_json_node_get_first(records); record != NULL;
+         record = lh_web_json_node_get_next(records, record))
+    {
+        char                    iso3[MAX_TEXT];
+        char                    date[MAX_TEXT];
+        double                  value     = 0.0;
+        int                     has_value = 0;
+        const lh_web_json_node_t *node    = NULL;
+
+        if (!lh_web_json_node_has_kind(record, lh_web_json_kind_object))
         {
             break;
         }
-        ++parser.at;
-        for (;;)
-        {
-            char key[MAX_TEXT];
+        wb_copy(wb_field(record, "countryiso3code"), iso3, sizeof iso3);
+        wb_copy(wb_field(record, "date"), date, sizeof date);
 
-            wb_skip(&parser);
-            if (!wb_string(&parser, key, (int) sizeof key))
-            {
-                break;
-            }
-            wb_skip(&parser);
-            if (parser.at >= parser.end || *parser.at != ':')
-            {
-                break;
-            }
-            ++parser.at;
-            wb_skip(&parser);
-            if (strcmp(key, "countryiso3code") == 0 && parser.at < parser.end
-                && *parser.at == '"')
-            {
-                wb_string(&parser, iso3, (int) sizeof iso3);
-            }
-            else if (strcmp(key, "date") == 0 && parser.at < parser.end && *parser.at == '"')
-            {
-                wb_string(&parser, date, (int) sizeof date);
-            }
-            else if (strcmp(key, "value") == 0 && parser.at < parser.end
-                     && *parser.at != 'n' && *parser.at != 'N')
-            {
-                has_value = wb_number(&parser, &value);
-            }
-            else if (!wb_skip_value(&parser))
-            {
-                break;
-            }
-            wb_skip(&parser);
-            if (parser.at < parser.end && *parser.at == ',')
-            {
-                ++parser.at;
-                continue;
-            }
-            if (parser.at < parser.end && *parser.at == '}')
-            {
-                ++parser.at;
-            }
-            break;
+        node = lh_web_json_node_get_member(record, key_value);
+        if (node != NULL && lh_web_json_node_has_kind(node, lh_web_json_kind_number))
+        {
+            has_value = wb_number(node, &value);
         }
         if (iso3[0] != 0 && date[0] != 0)
         {
@@ -534,19 +344,13 @@ wb_panel(const char *path, const char *out)
             {
                 fprintf(csv, "%s,%s,\n", iso3, date);
             }
-            ++records;
+            ++count;
         }
-        wb_skip(&parser);
-        if (parser.at < parser.end && *parser.at == ',')
-        {
-            ++parser.at;
-            continue;
-        }
-        break;
     }
+
     fclose(csv);
-    free(buffer);
-    fprintf(stderr, "read_wb_json: %s — записей %d\n", path, records);
+    wb_json_close(&json);
+    fprintf(stderr, "read_wb_json: %s — записей %d\n", path, count);
     return 0;
 }
 
@@ -560,79 +364,33 @@ wb_panel(const char *path, const char *out)
 static int
 wb_countries(const char *path, const char *out)
 {
-    FILE *file = fopen(path, "rb");
-    FILE *csv;
-    char *buffer;
-    long  size;
-    wb_t  parser;
-    int   countries = 0;
+    wb_json_t                 json;
+    const lh_web_json_node_t *records = NULL;
+    const lh_web_json_node_t *record  = NULL;
+    FILE                     *csv     = NULL;
+    int                       count   = 0;
 
-    if (file == NULL)
+    if (!wb_json_open(&json, path))
     {
-        fprintf(stderr, "read_wb_json: не могу открыть %s\n", path);
         return 1;
     }
-    fseek(file, 0, SEEK_END);
-    size = ftell(file);
-    rewind(file);
-    buffer = (char *) malloc((size_t) size + 1U);
-    if (buffer == NULL)
+    records = wb_records(&json.root, path);
+    if (records == NULL)
     {
-        fclose(file);
+        wb_json_close(&json);
         return 1;
     }
-    if (fread(buffer, 1, (size_t) size, file) != (size_t) size)
-    {
-        free(buffer);
-        fclose(file);
-        return 1;
-    }
-    fclose(file);
-    buffer[size] = 0;
-
     csv = fopen(out, "wb");
     if (csv == NULL)
     {
         fprintf(stderr, "read_wb_json: не могу создать %s\n", out);
-        free(buffer);
+        wb_json_close(&json);
         return 1;
     }
     fprintf(csv, "iso3,name,region,income,capital,latitude,longitude\n");
 
-    parser.at  = buffer;
-    parser.end = buffer + size;
-    wb_skip(&parser);
-    if (parser.at >= parser.end || *parser.at != '[')
-    {
-        fprintf(stderr, "read_wb_json: %s не начинается с массива\n", path);
-        free(buffer);
-        fclose(csv);
-        return 1;
-    }
-    ++parser.at;
-    if (!wb_skip_value(&parser))
-    {
-        free(buffer);
-        fclose(csv);
-        return 1;
-    }
-    wb_skip(&parser);
-    if (parser.at >= parser.end || *parser.at != ',')
-    {
-        free(buffer);
-        fclose(csv);
-        return 1;
-    }
-    ++parser.at;
-    wb_skip(&parser);
-    if (parser.at >= parser.end || *parser.at != '[')
-    {
-        free(buffer);
-        fclose(csv);
-        return 1;
-    }
-    ++parser.at;
-    for (;;)
+    for (record = lh_web_json_node_get_first(records); record != NULL;
+         record = lh_web_json_node_get_next(records, record))
     {
         char iso3[MAX_TEXT];
         char name[MAX_TEXT];
@@ -642,82 +400,18 @@ wb_countries(const char *path, const char *out)
         char latitude[MAX_TEXT];
         char longitude[MAX_TEXT];
 
-        iso3[0] = 0;
-        name[0] = 0;
-        region[0] = 0;
-        income[0] = 0;
-        capital[0] = 0;
-        latitude[0] = 0;
-        longitude[0] = 0;
-        wb_skip(&parser);
-        if (parser.at >= parser.end || *parser.at != '{')
+        if (!lh_web_json_node_has_kind(record, lh_web_json_kind_object))
         {
             break;
         }
-        ++parser.at;
-        for (;;)
-        {
-            char key[MAX_TEXT];
+        wb_copy(wb_field(record, "id"), iso3, sizeof iso3);
+        wb_copy(wb_field(record, "name"), name, sizeof name);
+        wb_copy(wb_nested_value(record, "region"), region, sizeof region);
+        wb_copy(wb_nested_value(record, "incomeLevel"), income, sizeof income);
+        wb_copy(wb_field(record, "capitalCity"), capital, sizeof capital);
+        wb_copy(wb_field(record, "latitude"), latitude, sizeof latitude);
+        wb_copy(wb_field(record, "longitude"), longitude, sizeof longitude);
 
-            wb_skip(&parser);
-            if (!wb_string(&parser, key, (int) sizeof key))
-            {
-                break;
-            }
-            wb_skip(&parser);
-            if (parser.at >= parser.end || *parser.at != ':')
-            {
-                break;
-            }
-            ++parser.at;
-            wb_skip(&parser);
-            if (strcmp(key, "id") == 0 && parser.at < parser.end && *parser.at == '"')
-            {
-                wb_string(&parser, iso3, (int) sizeof iso3);
-            }
-            else if (strcmp(key, "name") == 0 && parser.at < parser.end && *parser.at == '"')
-            {
-                wb_string(&parser, name, (int) sizeof name);
-            }
-            else if (strcmp(key, "region") == 0)
-            {
-                wb_object_value(&parser, region, (int) sizeof region);
-            }
-            else if (strcmp(key, "incomeLevel") == 0)
-            {
-                wb_object_value(&parser, income, (int) sizeof income);
-            }
-            else if (strcmp(key, "capitalCity") == 0 && parser.at < parser.end
-                     && *parser.at == '"')
-            {
-                wb_string(&parser, capital, (int) sizeof capital);
-            }
-            else if (strcmp(key, "latitude") == 0 && parser.at < parser.end
-                     && *parser.at == '"')
-            {
-                wb_string(&parser, latitude, (int) sizeof latitude);
-            }
-            else if (strcmp(key, "longitude") == 0 && parser.at < parser.end
-                     && *parser.at == '"')
-            {
-                wb_string(&parser, longitude, (int) sizeof longitude);
-            }
-            else if (!wb_skip_value(&parser))
-            {
-                break;
-            }
-            wb_skip(&parser);
-            if (parser.at < parser.end && *parser.at == ',')
-            {
-                ++parser.at;
-                continue;
-            }
-            if (parser.at < parser.end && *parser.at == '}')
-            {
-                ++parser.at;
-            }
-            break;
-        }
         if (iso3[0] != 0)
         {
             wb_csv_write_field(csv, iso3);
@@ -734,25 +428,21 @@ wb_countries(const char *path, const char *out)
             fputc(',', csv);
             wb_csv_write_field(csv, longitude);
             fputc('\n', csv);
-            ++countries;
+            ++count;
         }
-        wb_skip(&parser);
-        if (parser.at < parser.end && *parser.at == ',')
-        {
-            ++parser.at;
-            continue;
-        }
-        break;
     }
+
     fclose(csv);
-    free(buffer);
-    fprintf(stderr, "read_wb_json: %s — стран %d\n", path, countries);
+    wb_json_close(&json);
+    fprintf(stderr, "read_wb_json: %s — стран %d\n", path, count);
     return 0;
 }
 
 int
 main(int argc, char **argv)
 {
+    lh_memory_allocator_init(lh_runtime_allocator_get_mut(), wb_alloc, wb_free);
+
     if (argc < 4)
     {
         fprintf(stderr, "usage: read_wb_json panel|countries <in.json> <out.csv>\n");

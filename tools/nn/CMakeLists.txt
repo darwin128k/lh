@@ -124,11 +124,11 @@ nn_add_tool(emit_eva_dynamics Z SRC ${NN_TOOLS_DIR}/emit_eva_dynamics.c)
 nn_add_tool(check_sleep_edf ${NN_TOOLS_DIR}/check_sleep_edf.c)
 
 # The readers of the formats lh has bricks for. Since 2026-12-05 they read
-# through lh/core/xpt and lh/core/csv: nn's own XPORT reader and its CSV reader
-# are gone, and these targets link the library. `read_wb_json` writes CSV and
-# reads none, so it links nothing.
+# through lh/core/xpt, lh/core/csv and lh/core/web/json: nn's own XPORT reader,
+# its CSV reader and its JSON parser are gone, and these targets link the
+# library. The tools still write CSV themselves — lh has no CSV writer.
 nn_add_tool(measure_nhanes_disease LH ${NN_TOOLS_DIR}/measure_nhanes_disease.c)
 nn_add_tool(emit_eva_body_disease M LH ${NN_TOOLS_DIR}/emit_eva_body_disease.c)
-nn_add_tool(read_wb_json ${NN_TOOLS_DIR}/read_wb_json.c)
+nn_add_tool(read_wb_json LH ${NN_TOOLS_DIR}/read_wb_json.c)
 nn_add_tool(build_world_panel LH ${NN_TOOLS_DIR}/build_world_panel.c)
 nn_add_tool(emit_eva_world_country M LH ${NN_TOOLS_DIR}/emit_eva_world_country.c)
