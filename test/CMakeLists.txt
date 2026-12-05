@@ -309,6 +309,7 @@ lh_add_test_core(lh_test_memory
         ${LH_TEST_SRC_PATH}/lh/core/memory/allocator.cpp
         ${LH_TEST_SRC_PATH}/lh/core/memory/bounds.cpp
         ${LH_TEST_SRC_PATH}/lh/core/memory/bounds/allocated.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/memory/heap.cpp
         ${LH_TEST_SRC_PATH}/lh/core/memory/memory.cpp
         ${LH_TEST_SRC_PATH}/lh/core/memory/scan_page.cpp
         ${LH_TEST_SRC_PATH}/lh/core/memory/sized/allocator.cpp

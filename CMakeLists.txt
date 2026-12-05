@@ -119,6 +119,9 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/cpu/vendor.c
 
         ${LH_LIB_SRC_PATH}/core/memory/allocator.c
+        ${LH_LIB_SRC_PATH}/core/memory/heap.c
+        ${LH_LIB_SRC_PATH}/core/memory/heap/block.c
+        ${LH_LIB_SRC_PATH}/core/memory/heap/node.c
         ${LH_LIB_SRC_PATH}/core/memory/sized/allocator.c
         ${LH_LIB_SRC_PATH}/core/memory/tree.c
         ${LH_LIB_SRC_PATH}/core/memory/tree/header.c

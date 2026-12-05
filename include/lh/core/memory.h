@@ -21,6 +21,7 @@
 /* Umbrella: the memory core. This header also carries the sized helpers
    (lh_memory_* in src/lh/core/memory.c), which is why its name and the directory
    lh/core/memory/ collide — see ARCHITECTURE.md. */
+#include <lh/core/memory/heap.h>
 #include <lh/core/memory/std.h>
 #include <lh/core/memory/tree.h>
 #include <lh/core/memory/typed/allocated.h>

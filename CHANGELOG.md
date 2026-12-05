@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`lh_memory_heap_t` (`lh/core/memory/heap.h`, `lh/core/memory/heap/block.h`, `lh/core/memory/heap/node.h`)**:
+  added a general-purpose variable-size static-buffer heap allocator with
+  boundary-tag immediate coalescing, two-level segregated free lists
+  (`LH_MEMORY_HEAP_FL_COUNT * LH_MEMORY_HEAP_SL_COUNT` buckets), in-place
+  shrinking and right-coalescing growth on `realloc`, and
+  `lh_memory_heap_init_allocator` / `lh_memory_heap_allocator_*` adapters to
+  plug directly into `lh_memory_allocator_t`, containers, and `lh/runtime`.
 - **`lh_os_system_megadrive_tiles_fill_rect_inside` (`src/lh/os/system/megadrive/tiles.h`)**:
   added the fast unchecked rectangle fill for rectangles already inside the
   tile buffer's area, delegated to by `lh_os_system_megadrive_tiles_fill_rect`
