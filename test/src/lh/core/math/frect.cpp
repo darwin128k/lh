@@ -214,4 +214,24 @@ TEST(math_frect, a_copy_carries_the_origin_and_the_size)
     EXPECT_TRUE(lh_math_frect_eq(lh_addr_of(from), lh_addr_of(to)));
 }
 
+TEST(math_frect, get_difference_allows_out_aliasing_a)
+{
+    lh_math_frect_t b;
+    lh_math_frect_init(lh_addr_of(b), 4.0f, 3.0f, 2.0f, 5.0f);
+
+    lh_math_frect_t out[LH_MATH_RECT_DIFFERENCE_CAPACITY];
+    lh_math_frect_init(lh_addr_of(out[0]), 0.0f, 0.0f, 10.0f, 10.0f);
+
+    const lh_usize_t count = lh_math_frect_get_difference(lh_addr_of(out[0]), lh_addr_of(b), out);
+    ASSERT_EQ(count, 4U);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_x(lh_addr_of(out[0])), 0.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_width(lh_addr_of(out[0])), 4.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_x(lh_addr_of(out[1])), 6.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_width(lh_addr_of(out[1])), 4.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_y(lh_addr_of(out[2])), 0.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_height(lh_addr_of(out[2])), 3.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_y(lh_addr_of(out[3])), 8.0f);
+    EXPECT_FLOAT_EQ(lh_math_frect_get_height(lh_addr_of(out[3])), 2.0f);
+}
+
 } /* namespace */

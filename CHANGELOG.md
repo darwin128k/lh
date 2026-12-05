@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Plain C implementations for 2D math geometry** (`point.c` / `fpoint.c`,
+  `size.c` / `fsize.c`, `rect.c` / `frect.c`): removed the function-generating
+  macros `lh/core/math/point/body.h`, `size/body.h` and `rect/body.h` so each
+  line compiles and debugs as ordinary functions. Fixed aliasing in
+  `lh_math_rect_get_difference` / `lh_math_frect_get_difference` when `out`
+  aliases `a`, and aligned `eq` null/NaN handling (`rect` / `point` check both
+  pointers before short-circuiting; `frect` / `fpoint` always compare components).
 - **`lh/core/memory/std.h`: a pointer is asserted only for the bytes it is asked
   for.** `lh_memory_std_compare` / `lh_memory_std_rcompare` with `n == 0` report
   "equal" whatever the pointers are, and `lh_memory_std_find` /
@@ -390,17 +397,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     longer knows the fractional line. Widening is `lh_math_point_to_fpoint`,
     truncating `lh_math_fpoint_to_point`, and the round-to-nearest narrow
     (`ceil(v - 0.5)`) is the new `lh_math_fpoint_round_to_point`.
-  - One body for both lines: `lh/core/math/point/body.h`
-    (`lh_math_point_body`), `size/body.h` (`lh_math_size_body`) and
-    `rect/body.h` (`lh_math_rect_body`) hold the only implementation of a
-    point, a size and a rectangle; `point.c` / `fpoint.c`, `size.c` /
-    `fsize.c` and `rect.c` / `frect.c` instantiate them on
-    `lh_math_scalar_t` and `lh_math_fscalar_t` and keep only the
-    conversions between the lines. The declarations and their documentation
-    stay in each line's header. The fractional rectangle gains what only the
-    integer one had: `lh_math_frect_get_x` / `_get_y` / `_get_width` /
-    `_get_height`, their setters, `lh_math_frect_from_min_max` and
-    `lh_math_frect_try_get_intersection`.
+  - The integer and fractional lines keep separate C sources (`point.c` /
+    `fpoint.c`, `size.c` / `fsize.c` and `rect.c` / `frect.c`), with the
+    conversions between the lines in `f*.c`. The fractional rectangle gains
+    what only the integer one had: `lh_math_frect_get_x` / `_get_y` /
+    `_get_width` / `_get_height`, their setters, `lh_math_frect_from_min_max`
+    and `lh_math_frect_try_get_intersection`.
 
 - **Drawing is removed** (breaking; owner, 2026-12-03). lh draws nothing and
   ships no painter, pixels or fonts; what a window shows will come from a

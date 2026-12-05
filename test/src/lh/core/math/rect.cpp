@@ -373,4 +373,24 @@ TEST(math_rect, a_copy_carries_the_origin_and_the_size)
     EXPECT_TRUE(lh_math_rect_eq(lh_addr_of(from), lh_addr_of(to)));
 }
 
+TEST(math_rect, get_difference_allows_out_aliasing_a)
+{
+    lh_math_rect_t b;
+    lh_math_rect_init(lh_addr_of(b), 4, 3, 2, 5);
+
+    lh_math_rect_t out[LH_MATH_RECT_DIFFERENCE_CAPACITY];
+    lh_math_rect_init(lh_addr_of(out[0]), 0, 0, 10, 10);
+
+    const lh_usize_t count = lh_math_rect_get_difference(lh_addr_of(out[0]), lh_addr_of(b), out);
+    ASSERT_EQ(count, 4U);
+    EXPECT_EQ(lh_math_rect_get_x(lh_addr_of(out[0])), 0);
+    EXPECT_EQ(lh_math_rect_get_width(lh_addr_of(out[0])), 4);
+    EXPECT_EQ(lh_math_rect_get_x(lh_addr_of(out[1])), 6);
+    EXPECT_EQ(lh_math_rect_get_width(lh_addr_of(out[1])), 4);
+    EXPECT_EQ(lh_math_rect_get_y(lh_addr_of(out[2])), 0);
+    EXPECT_EQ(lh_math_rect_get_height(lh_addr_of(out[2])), 3);
+    EXPECT_EQ(lh_math_rect_get_y(lh_addr_of(out[3])), 8);
+    EXPECT_EQ(lh_math_rect_get_height(lh_addr_of(out[3])), 2);
+}
+
 } // namespace
