@@ -4,13 +4,17 @@ What the rules of `AGENTS.md` ask for that the code does not yet do, and what
 the owner has decided to do about it. A debt ends here when it is paid, and
 the entry is removed with it.
 
-## `lh/core/csv`, `lh/core/xpt`, `lh/core/zip`, `lh/core/xlsx` have no user in lh
+## `lh/core/zip` and `lh/core/xlsx` have no user in lh
 
-The rules say lh itself is the first user of every brick. These four came over
-from `nn` on 2026-12-04: they are built, registered and tested, and nothing in
-lh calls them yet — the pipeline that reads these formats still lives in `nn`,
-with its own copies of the same readers. The debt ends when that pipeline moves
-into lh and reads through these bricks.
+The rules say lh itself is the first user of every brick. Four came over from
+`nn` on 2026-12-04. The `nn` pipeline now lives in its own project and takes
+lh as a dependency (`lib/lh`, as `eva` does): its XPORT, CSV and JSON readers
+went through `lh/core/xpt`, `lh/core/csv` and `lh/core/web/json` on 2026-12-05,
+but those callers are outside lh. The other two bricks still have no user at
+all: `nn`'s ZIP and XLSX tools (`zip_*.c`, `xlsx_rows.c`) carry their own
+readers, and its BIFF8 `.xls` reader was never ported. The debt ends when a
+caller inside lh reads ZIP and XLSX through the bricks — or when the rule is
+changed to accept an external project as the first user.
 
 ## The Mega Drive has two drawing backends, and only one of them can be
 

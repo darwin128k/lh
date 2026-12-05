@@ -47,7 +47,6 @@ endif ()
 option(LH_BUILD_DOCS "Build documentation" ON)
 option(LH_BUILD_TESTS "Build tests" ON)
 option(LH_BUILD_BENCH "Build microbenchmarks (requires the bench/lib/benchmark submodule)" OFF)
-option(LH_BUILD_NN_TOOLS "Build the nn pipeline tools copied into tools/nn" OFF)
 
 # Platform support built besides the library: the platform's own sources in
 # src/lh/os/system/<name>/ and the means to make its programs
@@ -853,13 +852,6 @@ endif ()
 # Benchmarks (after ${PROJECT_NAME} exists for target_link_libraries).
 if (LH_BUILD_BENCH)
     add_subdirectory(bench)
-endif ()
-
-# The nn pipeline, copied into tools/nn as it is and built the way its own
-# Makefile builds it. Off by default: nothing in lh needs it, and the tools that
-# link eva are not built here at all (see tools/nn/CMakeLists.txt).
-if (LH_BUILD_NN_TOOLS)
-    add_subdirectory(tools/nn)
 endif ()
 
 # Cartridges: lh_megadrive_add_rom, and the measurements built with it.
