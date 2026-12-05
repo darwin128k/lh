@@ -14,12 +14,9 @@
 #ifndef LH_OS_SQL_SQLITE_H
 #define LH_OS_SQL_SQLITE_H
 
-#include <lh/config.h>
+lh_config_require(LH_LIBRARY_OPTION_SQL_SQLITE, "lh/os/sql/sqlite.h");
 
-#if !LH_LIBRARY_OPTION_SQL_SQLITE
-#    error "lh/os/sql/sqlite.h requires LH_LIBRARY_OPTION_SQL_SQLITE (CMake: -D...SQL_SQLITE=ON)"
-#endif
-
+#include <lh/config/require.h>
 #include <lh/core/sql/stmt.h>
 
 /* ── driver callbacks ────────────────────────────────────────────────────── */

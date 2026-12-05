@@ -15,14 +15,11 @@
 #ifndef LH_OS_ALLOC_H
 #define LH_OS_ALLOC_H
 
-#include <lh/core/compiler/extern/c.h>
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/core/ptr.h>
 #include <lh/core/size.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/alloc.h requires LH_LIBRARY_OPTION_OS (CMake: -DLH_LIBRARY_OPTION_OS=ON)"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/alloc.h");
 
 LH_COMPILER_EXTERN_C_BEGIN
 

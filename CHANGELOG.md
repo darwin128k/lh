@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Centralized config validation & shared requirement guard (`lh/config/check.h`, `lh/config/require.h`)**:
+  - Moved the remaining brick-side configuration check (`LH_LIBRARY_OPTION_SIMD_HAVE_AESNI`)
+    out of `lh/core/crypto/rijndael.h` into `lh/config/check.h` and expanded
+    `lh/config/check.h` to validate all binary (`0`/`1`), enumerated, positive/bounded
+    threshold, and required combination rules (`LH_LIBRARY_OPTION_OS_WINDOW` requires
+    `LH_LIBRARY_OPTION_OS`; `LH_LIBRARY_OPTION_WEB` requires `LH_LIBRARY_OPTION_COMPRESS`).
+  - Added `lh_config_require(option, header)` (`lh/config/require.h`, wrapping
+    `lh_assert_static`) and replaced the 52 repeated `#if !LH_LIBRARY_OPTION_*`
+    `#error` guards across `lh/os.h` and `lh/os/*` with it.
 - **`lh_memory_heap_t` (`lh/core/memory/heap.h`, `lh/core/memory/heap/block.h`, `lh/core/memory/heap/node.h`)**:
   added a general-purpose variable-size static-buffer heap allocator with
   boundary-tag immediate coalescing, two-level segregated free lists

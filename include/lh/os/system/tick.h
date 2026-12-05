@@ -6,13 +6,10 @@
 #ifndef LH_OS_SYSTEM_TICK_H
 #define LH_OS_SYSTEM_TICK_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/core/bool.h>
-#include <lh/core/compiler/extern/c.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "OS clocks require LH_LIBRARY_OPTION_OS"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/system/tick.h");
 
 LH_COMPILER_EXTERN_C_BEGIN
 

@@ -17,13 +17,11 @@
 #ifndef LH_OS_WEB_APP_H
 #define LH_OS_WEB_APP_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/os/web/app/fields.h>
 #include <lh/os/web/app/stream/route.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/web/app.h requires LH_LIBRARY_OPTION_OS"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/web/app.h");
 
 LH_COMPILER_EXTERN_C_BEGIN
 

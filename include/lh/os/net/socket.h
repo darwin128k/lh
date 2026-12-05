@@ -24,16 +24,14 @@
 #ifndef LH_OS_NET_SOCKET_H
 #define LH_OS_NET_SOCKET_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/core/io/dgram.h>
 #include <lh/core/io/stream.h>
 #include <lh/os/result.h>
 #include <lh/os/net/socket/poll.h>
 #include <lh/core/net/socket/type.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/net/socket.h requires LH_LIBRARY_OPTION_OS (CMake: -DLH_LIBRARY_OPTION_OS=ON)"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/net/socket.h");
 
 struct lh_os_fs_file;
 

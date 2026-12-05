@@ -11,15 +11,13 @@
 #ifndef LH_OS_SYSTEM_WINDOW_H
 #define LH_OS_SYSTEM_WINDOW_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/os/system/window/handle.h>
 #include <lh/os/window/frame.h>
 #include <lh/os/window/placement.h>
 #include <lh/core/timer/tick.h>
 
-#if !LH_LIBRARY_OPTION_OS_WINDOW
-#    error "lh/os/system/window.h requires LH_LIBRARY_OPTION_OS_WINDOW"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS_WINDOW, "lh/os/system/window.h");
 
 LH_COMPILER_EXTERN_C_BEGIN
 

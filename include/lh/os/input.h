@@ -34,13 +34,11 @@
 #ifndef LH_OS_INPUT_H
 #define LH_OS_INPUT_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/core/input/recognizer/config.h>
 #include <lh/core/input/wheel/lines/fn.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/input.h requires LH_LIBRARY_OPTION_OS (CMake: -DLH_LIBRARY_OPTION_OS=ON)"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/input.h");
 
 LH_COMPILER_EXTERN_C_BEGIN
 

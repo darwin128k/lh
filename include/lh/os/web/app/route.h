@@ -12,16 +12,14 @@
 #ifndef LH_OS_WEB_APP_ROUTE_H
 #define LH_OS_WEB_APP_ROUTE_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/core/http/header.h>
 #include <lh/core/http/request.h>
 #include <lh/core/assert/runtime.h>
 #include <lh/os/net/socket.h>
 #include <lh/os/web/app/route/fields.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/web/app/route.h requires LH_LIBRARY_OPTION_OS"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/web/app/route.h");
 
 LH_COMPILER_EXTERN_C_BEGIN
 

@@ -137,19 +137,19 @@ changes. Needed for UI on a heapless target, where entities are created and
 destroyed all the time.
 ## 6. Config validation in one file
 
-**Today.** `lh/config.h` includes `lh/config/check.h` after defining options.
-The dirty-region capacity, memory dispatch threshold, OS wide-error setting and
-address width are validated there. Some checks remain in their defining headers.
+**Today.** `lh/config.h` includes `lh/config/check.h` after defining options,
+which holds all config option range, `0`/`1`, `LH_LIBRARY_OPTION_SIMD_HAVE_AESNI`,
+and combination validations (`OS_WINDOW` requires `OS`; `WEB` requires `COMPRESS`;
+`OS_WERROR` is Windows-only). `include/lh/config/require.h` provides
+`lh_config_require` for optional subsystem headers (`lh/os.h`, `lh/os/*`),
+replacing the repeated `#if !LH_LIBRARY_OPTION_*` `#error` blocks.
+The `REAL` and wheel default value checks remain in their defining headers until
+their constants can be made available without a configuration include cycle.
 
-**Target.** One separate header, for example `include/lh/config/check.h`,
-included by `lh/config.h`, that holds every `#if ... #error` for config
-values (ranges, required combinations). Bricks only read options and never
-validate them. CMake keeps its own checks for a clear configure-time error.
-**Follow-up.** Replace the repeated `header requires LH_LIBRARY_OPTION_*`
-preprocessor guards with one shared macro; compiler-capability checks stay in
-compiler and atomic bricks. The `REAL` and wheel default value checks remain in
-their defining headers until their constants can be made available without a
-configuration include cycle.
+**Target.** One separate header (`include/lh/config/check.h`), included by
+`lh/config.h`, holds every `#if ... #error` for config values (ranges,
+required combinations). Bricks only read options and never validate them.
+CMake keeps its own checks for a clear configure-time error.
 
 ## Not a game layer
 

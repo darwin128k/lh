@@ -12,13 +12,11 @@
 #ifndef LH_OS_WAKE_H
 #define LH_OS_WAKE_H
 
+#include <lh/config/require.h>
 #include <lh/os/system/net/socket.h>
 #include <lh/os/wake/fields.h>
-#include <lh/config.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/wake.h requires LH_LIBRARY_OPTION_OS"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/wake.h");
 
 /**
  * @def LH_OS_WAKE_OPEN_TIMEOUT_MS

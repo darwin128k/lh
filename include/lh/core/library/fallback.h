@@ -216,6 +216,6 @@
 /* LH_LIBRARY_OPTION_SIMD_HAVE_SSE2 / _SSSE3 / _AVX2 / _AESNI have no fallback on
    purpose: they are toolchain probes (cmake/check_simd.cmake) and AESNI changes
    lh_crypto_rijndael_t's layout, so a config.h without them is an error
-   (lh/core/crypto/rijndael.h) rather than a silent guess. */
+   (lh/config/check.h) rather than a silent guess. */
 
 #endif /* LH_LIBRARY_OPTION_FALLBACK_H */

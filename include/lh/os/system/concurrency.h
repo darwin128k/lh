@@ -14,15 +14,12 @@
 #ifndef LH_OS_SYSTEM_CONCURRENCY_H
 #define LH_OS_SYSTEM_CONCURRENCY_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/core/bool.h>
 #include <lh/core/ptr.h>
 #include <lh/core/size.h>
-#include <lh/core/compiler/extern/c.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "OS concurrency requires LH_LIBRARY_OPTION_OS"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/system/concurrency.h");
 
 /**
  * @brief Opaque native thread handle; ::lh_null means no owned resource.

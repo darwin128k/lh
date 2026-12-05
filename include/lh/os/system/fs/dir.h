@@ -19,17 +19,14 @@
 #ifndef LH_OS_SYSTEM_FS_DIR_H
 #define LH_OS_SYSTEM_FS_DIR_H
 
+#include <lh/config/require.h>
 #include <lh/core/bool.h>
-#include <lh/core/compiler/extern/c.h>
-#include <lh/config.h>
 #include <lh/core/fs/kind.h>
 #include <lh/os/result.h>
 #include <lh/os/system/fs/dir/handle.h>
 #include <lh/core/str/ptr.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/system/fs/dir.h requires LH_LIBRARY_OPTION_OS (CMake: -DLH_LIBRARY_OPTION_OS=ON)"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/system/fs/dir.h");
 
 LH_COMPILER_EXTERN_C_BEGIN
 

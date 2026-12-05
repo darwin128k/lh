@@ -20,13 +20,11 @@
 #ifndef LH_OS_H
 #define LH_OS_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/os/error.h>
 #include <lh/os/error/initializer.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os.h requires LH_LIBRARY_OPTION_OS (CMake: -DLH_LIBRARY_OPTION_OS=ON)"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os.h");
 
 /* Umbrella: the OS subsystem. os/system/ is the platform layer underneath it
    and is pulled in separately below. */

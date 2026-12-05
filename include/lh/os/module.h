@@ -31,15 +31,13 @@
 #ifndef LH_OS_MODULE_H
 #define LH_OS_MODULE_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/core/list/node.h>
 #include <lh/os/module/fields.h>
 #include <lh/os/module/ops.h>
 #include <lh/os/shared.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/module.h requires LH_LIBRARY_OPTION_OS (CMake: -DLH_LIBRARY_OPTION_OS=ON)"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/module.h");
 
 struct lh_os_loader;
 

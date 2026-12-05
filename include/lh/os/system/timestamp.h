@@ -13,13 +13,10 @@
 #ifndef LH_OS_SYSTEM_TIMESTAMP_H
 #define LH_OS_SYSTEM_TIMESTAMP_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/core/timestamp.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error                                                                                         \
-        "lh/os/system/timestamp.h requires LH_LIBRARY_OPTION_OS (CMake: -DLH_LIBRARY_OPTION_OS=ON)"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/system/timestamp.h");
 
 LH_COMPILER_EXTERN_C_BEGIN
 

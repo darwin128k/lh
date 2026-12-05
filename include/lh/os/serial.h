@@ -16,15 +16,13 @@
 #ifndef LH_OS_SERIAL_H
 #define LH_OS_SERIAL_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/core/io/stream.h>
 #include <lh/os/serial/fields.h>
 #include <lh/os/serial/parity.h>
 #include <lh/os/system/serial/handle.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/serial.h requires LH_LIBRARY_OPTION_OS (CMake: -DLH_LIBRARY_OPTION_OS=ON)"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/serial.h");
 
 /**
  * @struct lh_os_serial

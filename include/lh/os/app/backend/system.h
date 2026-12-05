@@ -18,12 +18,10 @@
 #ifndef LH_OS_APP_BACKEND_SYSTEM_H
 #define LH_OS_APP_BACKEND_SYSTEM_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/os/app/backend.h>
 
-#if !LH_LIBRARY_OPTION_OS_WINDOW
-#    error "lh/os/app/backend/system.h requires LH_LIBRARY_OPTION_OS_WINDOW"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS_WINDOW, "lh/os/app/backend/system.h");
 
 LH_COMPILER_EXTERN_C_BEGIN
 

@@ -9,14 +9,11 @@
 #ifndef LH_OS_SYSTEM_NET_H
 #define LH_OS_SYSTEM_NET_H
 
+#include <lh/config/require.h>
 #include <lh/core/void.h>
 #include <lh/core/bool.h>
-#include <lh/core/compiler/extern/c.h>
-#include <lh/config.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/system/net.h requires LH_LIBRARY_OPTION_OS (CMake: -DLH_LIBRARY_OPTION_OS=ON)"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/system/net.h");
 
 LH_COMPILER_EXTERN_C_BEGIN
 

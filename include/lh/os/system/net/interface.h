@@ -10,12 +10,10 @@
 #ifndef LH_OS_SYSTEM_NET_INTERFACE_H
 #define LH_OS_SYSTEM_NET_INTERFACE_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/os/net/interface.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/system/net/interface.h requires LH_LIBRARY_OPTION_OS (CMake: -DLH_LIBRARY_OPTION_OS=ON)"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/system/net/interface.h");
 
 LH_COMPILER_EXTERN_C_BEGIN
 

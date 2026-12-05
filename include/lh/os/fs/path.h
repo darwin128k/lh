@@ -12,12 +12,10 @@
 #ifndef LH_OS_FS_PATH_H
 #define LH_OS_FS_PATH_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/core/fs/path.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/fs/path.h requires LH_LIBRARY_OPTION_OS (CMake: -DLH_LIBRARY_OPTION_OS=ON)"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/fs/path.h");
 
 LH_COMPILER_EXTERN_C_BEGIN
 

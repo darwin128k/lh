@@ -13,13 +13,11 @@
 #ifndef LH_OS_SQL_ADDRESS_H
 #define LH_OS_SQL_ADDRESS_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/core/sql/address.h>
 #include <lh/core/sql/db.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/sql/address.h requires LH_LIBRARY_OPTION_OS (CMake: -DLH_LIBRARY_OPTION_OS=ON)"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/sql/address.h");
 
 LH_COMPILER_EXTERN_C_BEGIN
 

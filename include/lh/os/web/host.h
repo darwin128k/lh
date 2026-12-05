@@ -33,16 +33,14 @@
 #ifndef LH_OS_WEB_HOST_H
 #define LH_OS_WEB_HOST_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/os/web/host/hooks.h>
 #include <lh/rail/loop.h>
 #include <lh/os/wake.h>
 #include <lh/os/web/host/conn.h>
 #include <lh/os/web/host/fields.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/web/host.h requires LH_LIBRARY_OPTION_OS"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/web/host.h");
 
 /** WebSocket clients served at once; one more is closed on arrival. */
 #define LH_OS_WEB_HOST_WS_MAX 8u

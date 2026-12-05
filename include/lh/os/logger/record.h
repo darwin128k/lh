@@ -13,13 +13,11 @@
 #ifndef LH_OS_LOGGER_RECORD_H
 #define LH_OS_LOGGER_RECORD_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/core/logger/level.h>
 #include <lh/core/timestamp.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/logger/record.h requires LH_LIBRARY_OPTION_OS"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/logger/record.h");
 
 /** @brief Room for a tag, the NUL included. */
 #define LH_OS_LOGGER_RECORD_TAG_SIZE 64U

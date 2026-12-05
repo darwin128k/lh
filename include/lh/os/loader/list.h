@@ -28,12 +28,10 @@
 #ifndef LH_OS_LOADER_LIST_H
 #define LH_OS_LOADER_LIST_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/os/loader/list/cb.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/loader/list.h requires LH_LIBRARY_OPTION_OS (CMake: -DLH_LIBRARY_OPTION_OS=ON)"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/loader/list.h");
 
 LH_COMPILER_EXTERN_C_BEGIN
 

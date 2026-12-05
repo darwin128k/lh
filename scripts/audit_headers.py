@@ -356,7 +356,7 @@ def audit(path):
             if "=" in head or prev.endswith("="):
                 is_def = False
                 looks_like_func = False
-            elif re.match(r"^(lh_assert_static|LH_COMPILER_EXTERN_C\w*)\s*\(", text):
+            elif re.match(r"^(lh_assert_static|lh_config_require|LH_COMPILER_EXTERN_C\w*)\s*\(", text):
                 # A compile-time check or a linkage wrapper, not an API.
                 looks_like_func = False
             else:

@@ -37,14 +37,11 @@
 #ifndef LH_OS_SYSTEM_INPUT_H
 #define LH_OS_SYSTEM_INPUT_H
 
-#include <lh/config.h>
-#include <lh/core/compiler/extern/c.h>
+#include <lh/config/require.h>
 #include <lh/core/numeric/fixed/types.h>
 #include <lh/core/void.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/system/input.h requires LH_LIBRARY_OPTION_OS"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/system/input.h");
 
 LH_COMPILER_EXTERN_C_BEGIN
 
@@ -59,8 +56,7 @@ LH_COMPILER_EXTERN_C_BEGIN
  *         ::LH_INPUT_WHEEL_LINES_DEFAULT when the call fails; on Linux and macOS
  *         always ::LH_INPUT_WHEEL_LINES_DEFAULT.
  */
-lh_u32_t
-lh_os_system_input_get_wheel_lines(lh_void);
+lh_u32_t lh_os_system_input_get_wheel_lines(lh_void);
 
 /**
  * @brief Pixels a press may move and still click, before it is a drag, as the

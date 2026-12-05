@@ -20,12 +20,10 @@
 #ifndef LH_OS_LOADER_IMAGE_H
 #define LH_OS_LOADER_IMAGE_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/core/fs/path.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/loader/image.h requires LH_LIBRARY_OPTION_OS (CMake: -DLH_LIBRARY_OPTION_OS=ON)"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/loader/image.h");
 
 LH_COMPILER_EXTERN_C_BEGIN
 

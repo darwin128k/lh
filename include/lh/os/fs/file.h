@@ -16,7 +16,7 @@
 #ifndef LH_OS_FS_FILE_H
 #define LH_OS_FS_FILE_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/core/fs/path.h>
 #include <lh/core/io/stream.h>
 #include <lh/os/fs/file/fields.h>
@@ -27,9 +27,7 @@
 
 #include <stdarg.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/fs/file.h requires LH_LIBRARY_OPTION_OS (CMake: -DLH_LIBRARY_OPTION_OS=ON)"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/fs/file.h");
 
 /**
  * @def LH_OS_FS_FILE_READ_CHUNK

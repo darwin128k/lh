@@ -25,13 +25,11 @@
 #ifndef LH_OS_SYSTEM_SHARED_H
 #define LH_OS_SYSTEM_SHARED_H
 
-#include <lh/config.h>
+#include <lh/config/require.h>
 #include <lh/os/system/shared/handle.h>
 #include <lh/core/str.h>
 
-#if !LH_LIBRARY_OPTION_OS
-#    error "lh/os/system/shared.h requires LH_LIBRARY_OPTION_OS (CMake: -DLH_LIBRARY_OPTION_OS=ON)"
-#endif
+lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/system/shared.h");
 
 LH_COMPILER_EXTERN_C_BEGIN
 
