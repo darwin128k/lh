@@ -1,9 +1,8 @@
+#include <lh/core/memory/heap.h>
 #include <lh/core/assert.h>
 #include <lh/core/attribute/unused.h>
 #include <lh/core/bit/ops.h>
 #include <lh/core/bit/scan.h>
-#include <lh/core/math.h>
-#include <lh/core/memory/heap.h>
 #include <lh/core/memory/heap/node.h>
 #include <lh/core/memory/std.h>
 #include <lh/core/null.h>

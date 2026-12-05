@@ -286,9 +286,6 @@ set(LH_TEST_MATH_SOURCES
         ${LH_TEST_SRC_PATH}/lh/core/math/point.cpp
         ${LH_TEST_SRC_PATH}/lh/core/math/size.cpp
         ${LH_TEST_SRC_PATH}/lh/core/math/rect.cpp
-        ${LH_TEST_SRC_PATH}/lh/core/math/rescale.cpp
-        ${LH_TEST_SRC_PATH}/lh/core/math/fit.cpp
-        ${LH_TEST_SRC_PATH}/lh/core/math/scalar/centre.cpp
         ${LH_TEST_SRC_PATH}/lh/core/math/pow2.cpp
 )
 list(APPEND LH_TEST_MATH_SOURCES ${LH_TEST_MATH_FLOAT_SOURCES} ${LH_TEST_MATH_FPU_SOURCES})

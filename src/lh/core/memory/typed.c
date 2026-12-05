@@ -5,7 +5,6 @@
 #include <lh/core/util/interval.h>
 #include <lh/core/memory/typed/initializer.h>
 #include <lh/core/util/return.h>
-#include <lh/core/math.h>
 #include <lh/core/util/swap.h>
 #include <lh/core/cast/const.h>
 #include <lh/core/assert.h>

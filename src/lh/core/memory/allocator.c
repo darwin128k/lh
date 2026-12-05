@@ -1,5 +1,5 @@
-#include <lh/core/memory.h>
-#include <lh/core/math.h>
+#include <lh/core/memory/allocator.h>
+#include <lh/core/memory/std.h>
 #include <lh/core/util/return.h>
 #include <lh/core/assert.h>
 #include <lh/config.h>

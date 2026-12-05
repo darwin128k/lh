@@ -4,7 +4,6 @@
 #include <lh/config.h>
 #include <lh/core/numeric/float.h>
 #include <lh/core/math.h>
-#include <lh/core/math/fscalar.h>
 
 TEST(math_scalar, is_int)
 {
@@ -47,6 +46,29 @@ TEST(math_floor_mod, always_has_sign_of_divisor)
     EXPECT_EQ(lh_math_floor_mod(7, 2), 1);
     EXPECT_EQ(lh_math_floor_mod(-7, 2), 1);
     EXPECT_EQ(lh_math_floor_mod(-6, 2), 0);
+}
+
+/* -- div_round / div_ceil -------------------------------------------------- */
+
+TEST(math_div_round, half_up_non_negative)
+{
+    EXPECT_EQ(lh_math_div_round(0U, 3U), 0U);
+    EXPECT_EQ(lh_math_div_round(1U, 3U), 0U);
+    EXPECT_EQ(lh_math_div_round(2U, 3U), 1U);
+    EXPECT_EQ(lh_math_div_round(10, 4), 3);
+    EXPECT_EQ(lh_math_div_round(255 * 128, 256), 128);
+}
+
+TEST(math_div_ceil, round_up_non_negative)
+{
+    EXPECT_EQ(lh_math_div_ceil(0U, 8U), 0U);
+    EXPECT_EQ(lh_math_div_ceil(1U, 8U), 1U);
+    EXPECT_EQ(lh_math_div_ceil(8U, 8U), 1U);
+    EXPECT_EQ(lh_math_div_ceil(9U, 8U), 2U);
+    EXPECT_EQ(lh_math_div_ceil(56U, 8U), 7U);
+    EXPECT_EQ(lh_math_div_ceil(10, 4), 3);
+    EXPECT_EQ(lh_math_div_ceil(12, 4), 3);
+    EXPECT_EQ(lh_math_div_ceil(7, 1), 7);
 }
 
 /* -- add_over_max_exclusive ------------------------------------------------ */

@@ -18,9 +18,9 @@
 #ifndef LH_MEMORY_H
 #define LH_MEMORY_H
 
-/* Umbrella: the memory core. This header also carries the sized helpers
-   (lh_memory_* in src/lh/core/memory.c), which is why its name and the directory
-   lh/core/memory/ collide — see ARCHITECTURE.md. */
+/* Umbrella for the memory subsystem alongside the sized span helpers
+   (lh_memory_* in src/lh/core/memory.c); <lh/core/memory/word.h> stays
+   separate for callers that need strict-aliasing word loads/stores. */
 #include <lh/core/memory/heap.h>
 #include <lh/core/memory/std.h>
 #include <lh/core/memory/tree.h>

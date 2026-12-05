@@ -6,7 +6,6 @@
 #include <lh/core/util/swap.h>
 #include <lh/core/offset/limits.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 
 const lh_ptr
 lh_memory_view_get_begin(const lh_memory_view_t *self)

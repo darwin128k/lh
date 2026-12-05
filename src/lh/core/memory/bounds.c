@@ -3,7 +3,7 @@
 #include <lh/core/memory/bounds/initializer.h>
 #include <lh/core/cast/const.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
+#include <lh/core/math/ops.h>
 
 lh_ptr
 lh_memory_bounds_get_begin(const lh_memory_bounds_t *self)

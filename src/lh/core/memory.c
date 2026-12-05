@@ -2,7 +2,7 @@
 #include <lh/core/assert.h>
 #include <lh/core/byte/ptr.h>
 #include <lh/config.h>
-#include <lh/core/math.h>
+#include <lh/core/math/ops.h>
 #include <lh/core/util/memory.h>
 #include <lh/core/util/return.h>
 #include <lh/core/memory/word.h>

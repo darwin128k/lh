@@ -62,9 +62,8 @@
  * @def lh_math_div_round(numer, denom)
  * @brief Integer division rounded to nearest, half up: `(numer + denom / 2) / denom`.
  *
- * The one half-up rounding formula; ::lh_math_rescale_u32, the colour blend and
- * blur / coverage / fade sites are built on it — prefer it over open-coding the
- * half-add. Pass unsigned operands (e.g. `lh_u32_t`) for unsigned semantics; the
+ * The one half-up rounding formula; colour blend and blur / coverage / fade
+ * sites are built on it — prefer it over open-coding the half-add. Pass unsigned operands (e.g. `lh_u32_t`) for unsigned semantics; the
  * result has the usual arithmetic conversion of @p numer and @p denom.
  *
  * Defined for non-negative numerators and a positive denominator; negative

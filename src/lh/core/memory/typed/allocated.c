@@ -1,7 +1,6 @@
 #include <lh/core/memory/typed/allocated.h>
 #include <lh/core/numeric/mul.h>
 #include <lh/core/runtime/allocator.h>
-#include <lh/core/math.h>
 #include <lh/core/assert.h>
 #include <lh/core/util/interval.h>
 #include <lh/core/size/limits.h>

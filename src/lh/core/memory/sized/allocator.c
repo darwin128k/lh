@@ -1,6 +1,5 @@
 #include <lh/core/memory/sized/allocator.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 #include <lh/core/size/limits.h>
 #include <lh/core/util/interval.h>
 #include <lh/core/util/return.h>

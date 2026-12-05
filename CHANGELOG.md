@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Cleanup of `lh/core/math` and `lh/core/memory`**:
+  - Added `<lh/core/math/float.h>` umbrella for `lh/core/math/float/*` and
+    included it along with `<lh/core/math/pow2.h>` in `<lh/core/math.h>`.
+  - Removed unused/orphaned math bricks with no callers in `lh`:
+    `lh/core/math/fscalar/round.h` (duplicated `lh/core/math/float/round.h`),
+    `lh/core/math/isqrt.h`, `lh/core/math/fit.h` (`fit.c`),
+    `lh/core/math/rescale.h`, and `lh/core/math/scalar/centre.h`
+    (keeping `lh_math_div_round`/`lh_math_div_ceil` tests in `math.cpp`).
+  - Narrowed `<lh/core/math.h>` includes across `src/lh/core/memory*` and
+    `src/lh/core/date/month.c` (also dropping a duplicate include there) to
+    `<lh/core/math/ops.h>` / existing transitive `<lh/core/util/interval.h>`,
+    put own headers first in `memory/allocator.c` and `memory/heap*.c`, and
+    fixed stale references in `lh/core/memory.h` and `lh/core/timestamp.h`.
 - **68000 / 32-bit root speedups & Mega Drive translucent stand (`bench/megadrive/blend.c`)**:
   - Added `lh_bit_lanes_div_255_rounded_u16` (`lh/core/bit/lanes.h`) and added
     a `LH_COMPILER_ARCH < LH_COMPILER_ARCH_64` 16-bit `lh_numeric_mul_u16_full`

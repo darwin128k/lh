@@ -1,5 +1,5 @@
-#include <lh/core/assert.h>
 #include <lh/core/memory/heap/node.h>
+#include <lh/core/assert.h>
 #include <lh/core/null.h>
 #include <lh/core/util/ptr.h>
 

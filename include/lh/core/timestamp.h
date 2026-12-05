@@ -51,7 +51,7 @@ LH_COMPILER_EXTERN_C_BEGIN
 
 /**
  * @brief Floor division: rounds toward negative infinity, unlike `/`.
- *        Delegates to ::lh_math_floor_div (`lh/core/util/math/floor.h`).
+ *        Delegates to ::lh_math_floor_div (`lh/core/math/floor.h`).
  *
  * @param a Dividend.
  * @param b Divisor (nonzero, any sign).

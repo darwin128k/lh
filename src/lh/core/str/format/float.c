@@ -1,6 +1,6 @@
 #include <lh/core/str/format/float.h>
+#include <lh/core/bit/scan.h>
 #include <lh/core/char/digit.h>
-#include <lh/core/math.h>
 #include <lh/core/memory/std.h>
 #include <lh/core/str/format/put.h>
 #include <lh/core/str/format/uint.h>

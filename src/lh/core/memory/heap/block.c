@@ -1,7 +1,6 @@
+#include <lh/core/memory/heap/block.h>
 #include <lh/core/assert.h>
 #include <lh/core/bit/ops.h>
-#include <lh/core/math.h>
-#include <lh/core/memory/heap/block.h>
 #include <lh/core/size/limits.h>
 #include <lh/core/util/addr.h>
 #include <lh/core/util/interval.h>

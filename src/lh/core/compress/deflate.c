@@ -5,9 +5,9 @@
 
 #include <lh/core/compress/deflate.h>
 #include <lh/core/bit/reverse.h>
+#include <lh/core/bit/scan.h>
 #include <lh/core/memory.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 #include <lh/core/size/limits.h>
 #include <lh/core/util/interval.h>
 
