@@ -4,7 +4,6 @@
 #include <lh/core/assert.h>
 #include <lh/core/attribute/static.h>
 #include <lh/os/system/error/capture.h>
-#include <lh/core/math.h>
 
 #include <fcntl.h>
 #include <unistd.h>

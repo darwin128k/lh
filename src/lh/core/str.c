@@ -1,7 +1,6 @@
 #include <lh/core/str.h>
 #include <lh/core/char/map.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 
 /* What an empty string with no buffer of its own reads as. */
 static const lh_char_t m_str_empty[1] = {lh_char_map_nul};

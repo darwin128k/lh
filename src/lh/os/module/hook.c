@@ -5,7 +5,6 @@
 
 #include <lh/os/module/hook.h>
 #include <lh/core/assert/runtime.h>
-#include <lh/core/math.h>
 #include <lh/os/tick.h>
 
 const lh_os_module_hook_handler_t *

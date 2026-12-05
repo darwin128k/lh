@@ -7,7 +7,6 @@
 #include <lh/core/compress/gzip.h>
 #include <lh/core/hash/crc.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 #include <lh/core/size/limits.h>
 
 lh_io_reader_t *

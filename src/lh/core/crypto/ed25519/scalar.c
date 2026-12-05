@@ -1,7 +1,6 @@
 #include <lh/core/crypto/ed25519/scalar.h>
 #include <lh/core/bit/endian.h>
 #include <lh/core/crypto/wipe.h>
-#include <lh/core/math.h>
 #include <lh/core/memory/std.h>
 
 /* Ported from Monocypher 4 (CC0 / BSD-2-Clause, Loup Vaillant). */

@@ -1,5 +1,6 @@
 #include <lh/os/system/error/kind.h>
-#include <lh/core/math.h>
+#include <lh/core/cast/static.h>
+#include <lh/core/math/ops.h>
 
 #include <errno.h>
 

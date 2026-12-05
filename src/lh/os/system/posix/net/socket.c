@@ -6,7 +6,6 @@
 #include <lh/core/attribute/unused.h>
 #include <lh/core/assert.h>
 #include <lh/os/system/error/capture.h>
-#include <lh/core/math.h>
 #include <lh/core/size/limits.h>
 #include <lh/core/util/return.h>
 

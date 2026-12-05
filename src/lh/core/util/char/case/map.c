@@ -14,7 +14,7 @@
 
 #include <lh/core/util/char/case/map.h>
 #include <lh/config.h>
-#include <lh/core/math.h>
+#include <lh/core/math/ops.h>
 
 #if LH_LIBRARY_OPTION_STR_CASE_MAP_USE_TABLE
 

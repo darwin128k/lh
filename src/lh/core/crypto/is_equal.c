@@ -1,6 +1,5 @@
 #include <lh/core/crypto/is_equal.h>
 #include <lh/core/byte/ptr.h>
-#include <lh/core/math.h>
 
 lh_bool_t
 lh_crypto_is_equal(const lh_ptr a, const lh_ptr b, lh_usize_t size)

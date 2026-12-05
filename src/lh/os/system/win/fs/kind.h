@@ -11,9 +11,9 @@
 #define LH_SRC_OS_SYSTEM_WIN_FS_KIND_H
 
 #include <lh/core/attribute/static.h>
+#include <lh/core/bool.h>
 #include <lh/core/fs/kind.h>
 #include <lh/os/system/win/kernel32.h>
-#include <lh/core/math.h>
 
 LH_COMPILER_EXTERN_C_BEGIN
 

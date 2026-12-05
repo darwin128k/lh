@@ -2,7 +2,6 @@
 #include <lh/os.h>
 #include <lh/os/error/code.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 
 lh_void
 lh_os_wake_init(lh_os_wake_t *self)

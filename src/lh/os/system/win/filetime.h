@@ -14,7 +14,7 @@
 #include <lh/os/system/win/kernel32.h>
 #include <lh/core/timestamp.h>
 #include <lh/core/bit/half.h>
-#include <lh/core/math.h>
+#include <lh/core/math/floor.h>
 
 /** 100-ns intervals between the FILETIME epoch (1601-01-01) and the Unix
    epoch (1970-01-01) - a fixed, well-known constant. */

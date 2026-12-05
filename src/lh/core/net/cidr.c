@@ -6,7 +6,6 @@
 #include <lh/core/net/cidr.h>
 #include <lh/core/assert/runtime.h>
 #include <lh/core/char/map.h>
-#include <lh/core/math.h>
 #include <lh/core/str/parse/uint.h>
 #include <lh/core/str/split/once.h>
 

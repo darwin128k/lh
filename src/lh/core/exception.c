@@ -4,7 +4,6 @@
 #include <lh/core/str/format/text.h>
 #include <lh/core/util/str/ptr.h>
 #include <lh/core/util/str/ptr/empty.h>
-#include <lh/core/math.h>
 
 #include <stdarg.h>
 

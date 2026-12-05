@@ -2,7 +2,6 @@
 #include <lh/core/assert.h>
 #include <lh/core/list/head.h>
 #include <lh/core/list/node/link.h>
-#include <lh/core/math.h>
 
 lh_list_node_t *
 lh_list_get_head_mut(lh_list_t *self)

@@ -1,7 +1,6 @@
 #include <lh/core/time/second.h>
 #include <lh/core/assert.h>
 #include <lh/core/util/interval/wrap.h>
-#include <lh/core/math.h>
 
 lh_uint_t
 lh_time_second_set(lh_time_second_t *self, lh_uint_t value)

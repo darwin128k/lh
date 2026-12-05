@@ -1,5 +1,4 @@
 #include <lh/core/timer/tick.h>
-#include <lh/core/math.h>
 
 lh_bool_t
 lh_tick_equals(lh_tick_t self, lh_tick_t other)

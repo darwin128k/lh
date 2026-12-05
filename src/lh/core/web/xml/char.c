@@ -4,8 +4,9 @@
  */
 
 #include <lh/core/web/xml/char.h>
+#include <lh/core/cast/static.h>
 #include <lh/core/char/map.h>
-#include <lh/core/math.h>
+#include <lh/core/math/ops.h>
 
 lh_bool_t
 lh_web_xml_char_is_valid(lh_u32_t code)

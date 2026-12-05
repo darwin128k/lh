@@ -2,7 +2,6 @@
 #include <lh/core/assert.h>
 #include <lh/core/cast/const.h>
 #include <lh/core/crypto/wipe.h>
-#include <lh/core/math.h>
 
 /* ── accessors ───────────────────────────────────────────────────────────── */
 

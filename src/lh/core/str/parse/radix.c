@@ -1,6 +1,5 @@
 #include <lh/core/str/parse/radix.h>
 #include <lh/core/char/xdigit.h>
-#include <lh/core/math.h>
 
 lh_usize_t
 lh_str_ptr_count_radix_digits(lh_str_cptr str, lh_usize_t str_size, lh_uint_t radix)

@@ -5,7 +5,6 @@
 #include <lh/os/fs/path.h>
 #include <lh/os/system/fs/file.h>
 #include <lh/os/system/fs/path.h>
-#include <lh/core/math.h>
 
 #include <stdarg.h>
 

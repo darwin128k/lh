@@ -5,7 +5,6 @@
 
 #include <lh/core/hash/fnv.h>
 #include <lh/core/byte/ptr.h>
-#include <lh/core/math.h>
 
 lh_u32_t
 lh_hash_fnv1a_32_byte(lh_u32_t hash, lh_byte_t byte)

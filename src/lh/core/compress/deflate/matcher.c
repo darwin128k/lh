@@ -6,7 +6,6 @@
 #include <lh/core/compress/deflate/matcher.h>
 #include <lh/core/memory/std.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 
 lh_usize_t
 lh_compress_deflate_matcher_get_chain_limit(const lh_compress_deflate_matcher_t *self)

@@ -5,7 +5,6 @@
 #include <lh/core/crypto/ed25519/slide.h>
 #include <lh/core/crypto/is_equal.h>
 #include <lh/core/crypto/wipe.h>
-#include <lh/core/math.h>
 
 /* Ported from Monocypher 4 (CC0 / BSD-2-Clause, Loup Vaillant). */
 

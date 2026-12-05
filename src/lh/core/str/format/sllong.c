@@ -2,7 +2,6 @@
 #include <lh/core/assert.h>
 #include <lh/core/char/map.h>
 #include <lh/core/str/format/ullong.h>
-#include <lh/core/math.h>
 
 lh_usize_t
 lh_str_ptr_format_sllong(lh_sllong_t value, lh_str_ptr str, lh_usize_t str_size)

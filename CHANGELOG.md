@@ -15,11 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `lh/core/math/isqrt.h`, `lh/core/math/fit.h` (`fit.c`),
     `lh/core/math/rescale.h`, and `lh/core/math/scalar/centre.h`
     (keeping `lh_math_div_round`/`lh_math_div_ceil` tests in `math.cpp`).
-  - Narrowed `<lh/core/math.h>` includes across `src/lh/core/memory*` and
-    `src/lh/core/date/month.c` (also dropping a duplicate include there) to
-    `<lh/core/math/ops.h>` / existing transitive `<lh/core/util/interval.h>`,
-    put own headers first in `memory/allocator.c` and `memory/heap*.c`, and
-    fixed stale references in `lh/core/memory.h` and `lh/core/timestamp.h`.
+  - Narrowed `<lh/core/math.h>` includes across `src/lh/` (`src/lh/core/*`,
+    `src/lh/os/*`, `src/lh/rail/*`) to `<lh/core/math/ops.h>` /
+    `<lh/core/math/floor.h>` or existing transitive `<lh/core/util/interval.h>`
+    / `<lh/core/bit/ops.h>` (also dropping a duplicate include in
+    `date/month.c`), put own headers first in `memory/allocator.c` and
+    `memory/heap*.c`, and fixed stale references in `lh/core/memory.h` and
+    `lh/core/timestamp.h`.
 - **68000 / 32-bit root speedups & Mega Drive translucent stand (`bench/megadrive/blend.c`)**:
   - Added `lh_bit_lanes_div_255_rounded_u16` (`lh/core/bit/lanes.h`) and added
     a `LH_COMPILER_ARCH < LH_COMPILER_ARCH_64` 16-bit `lh_numeric_mul_u16_full`

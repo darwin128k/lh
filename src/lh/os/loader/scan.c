@@ -1,6 +1,5 @@
 #include <lh/os/loader/scan.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 #include <lh/os.h>
 #include <lh/os/error/code.h>
 #include <lh/os/loader/image.h>

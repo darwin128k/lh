@@ -1,7 +1,6 @@
 #include <lh/core/util/wstr/ptr.h>
 #include <lh/core/char/map.h>
 #include <lh/core/memory.h>
-#include <lh/core/math.h>
 #include <lh/core/util/wchar.h>
 #include <lh/core/util/return.h>
 #include <lh/core/assert.h>

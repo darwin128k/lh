@@ -1,6 +1,7 @@
 #include <lh/core/fs/path/style.h>
+#include <lh/core/cast/static.h>
 #include <lh/core/char/slash.h>
-#include <lh/core/math.h>
+#include <lh/core/math/ops.h>
 
 lh_bool_t
 lh_fs_path_style_is_sep(lh_fs_path_style_t style, lh_char_t ch)

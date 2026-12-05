@@ -1,7 +1,6 @@
 #include <lh/core/time/hour.h>
 #include <lh/core/assert.h>
 #include <lh/core/util/interval/wrap.h>
-#include <lh/core/math.h>
 
 lh_uint_t
 lh_time_hour_set(lh_time_hour_t *self, lh_uint_t value)

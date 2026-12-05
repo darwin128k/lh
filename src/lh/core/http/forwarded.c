@@ -6,7 +6,6 @@
 #include <lh/core/http/forwarded.h>
 #include <lh/core/assert/runtime.h>
 #include <lh/core/char/map.h>
-#include <lh/core/math.h>
 
 lh_void
 lh_http_forwarded_copy_client(const lh_str_view_t *const *values, lh_usize_t count,

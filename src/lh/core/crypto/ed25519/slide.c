@@ -1,6 +1,5 @@
 #include <lh/core/crypto/ed25519/slide.h>
 #include <lh/core/assert/runtime.h>
-#include <lh/core/math.h>
 
 lh_s16_t
 lh_crypto_ed25519_slide_get_next_index(const lh_crypto_ed25519_slide_t *self)

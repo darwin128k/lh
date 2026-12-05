@@ -1,6 +1,7 @@
 #include <lh/os/system/error/capture.h>
 #include <lh/core/attribute/thread_local.h>
-#include <lh/core/math.h>
+#include <lh/core/cast/static.h>
+#include <lh/core/math/ops.h>
 #include <lh/os/system.h>
 #include <lh/core/util/addr.h>
 

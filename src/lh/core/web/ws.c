@@ -5,7 +5,6 @@
 
 #include <lh/core/web/ws.h>
 
-#include <lh/core/math.h>
 
 lh_bool_t
 lh_web_ws_is_ok_opcode(lh_uint_t opcode)

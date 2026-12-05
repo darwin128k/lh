@@ -5,7 +5,6 @@
 #include <lh/core/str/parse/uint.h>
 #include <lh/core/str/scanf/next.h>
 #include <lh/core/util/str/ptr.h>
-#include <lh/core/math.h>
 #include <lh/core/char/map.h>
 #include <lh/core/util/return.h>
 

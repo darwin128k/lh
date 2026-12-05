@@ -1,7 +1,6 @@
 #include <lh/core/str/scanf/next.h>
 #include <lh/core/assert.h>
 #include <lh/core/char/digit.h>
-#include <lh/core/math.h>
 
 lh_void
 lh_str_ptr_scanf_next_literal(lh_str_cptr fmt, lh_usize_t *pos, lh_str_scanf_spec_t *out)

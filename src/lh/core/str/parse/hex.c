@@ -1,6 +1,5 @@
 #include <lh/core/str/parse/hex.h>
 #include <lh/core/char/xdigit.h>
-#include <lh/core/math.h>
 
 lh_bool_t
 lh_str_ptr_parse_hex(lh_str_cptr str, lh_usize_t str_size, lh_uint_t max, lh_uint_t *out)

@@ -12,7 +12,6 @@
 #include <lh/os/alloc.h>
 #include <lh/os/system/error/capture.h>
 #include <lh/os/system/str.h>
-#include <lh/core/math.h>
 #include <lh/core/runtime/allocator.h>
 #include <lh/core/util/str/ptr/empty.h>
 

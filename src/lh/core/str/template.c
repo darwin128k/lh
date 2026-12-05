@@ -5,7 +5,6 @@
 
 #include <lh/core/str/template.h>
 #include <lh/core/char/word.h>
-#include <lh/core/math.h>
 
 lh_bool_t
 lh_str_template_is_name(const lh_str_view_t *name)

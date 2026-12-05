@@ -1,6 +1,5 @@
 #include <lh/core/date/month/index.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 #include <lh/core/util/interval/wrap.h>
 
 lh_uint_t

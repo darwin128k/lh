@@ -3,7 +3,6 @@
 #include <lh/core/assert.h>
 #include <lh/core/str/format/text.h>
 #include <lh/core/str/parse/uint.h>
-#include <lh/core/math.h>
 
 #define LH_DATE_EPOCH_YEAR 1970U
 

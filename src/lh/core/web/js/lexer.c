@@ -8,7 +8,6 @@
 #include <lh/core/assert.h>
 #include <lh/core/char/space.h>
 #include <lh/core/char/xdigit.h>
-#include <lh/core/math.h>
 #include <lh/core/str/parse/hex.h>
 #include <lh/core/str/parse/radix.h>
 #include <lh/core/str/parse/real.h>

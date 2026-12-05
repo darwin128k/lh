@@ -1,7 +1,6 @@
 #include <lh/core/array.h>
 #include <lh/core/byte/ptr.h>
 #include <lh/core/memory.h>
-#include <lh/core/math.h>
 #include <lh/core/numeric/mul.h>
 #include <lh/core/runtime/allocator.h>
 #include <lh/core/util/return.h>

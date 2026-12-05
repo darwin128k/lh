@@ -1,6 +1,5 @@
 #include <lh/core/str/parse/ullong.h>
 #include <lh/core/char/digit.h>
-#include <lh/core/math.h>
 
 lh_bool_t
 lh_str_ptr_parse_ullong_digits(lh_str_cptr str, lh_usize_t str_size, lh_ullong_t max,

@@ -1,7 +1,7 @@
 #include <lh/core/date/year.h>
 #include <lh/core/assert.h>
 #include <lh/core/util/interval/wrap.h>
-#include <lh/core/math.h>
+#include <lh/core/math/floor.h>
 
 lh_bool_t
 lh_date_year_is_leap(lh_date_year_t self)

@@ -1,5 +1,4 @@
 #include <lh/core/str/format/uint.h>
-#include <lh/core/math.h>
 #include <lh/core/char/digit.h>
 #include <lh/core/memory/std.h>
 

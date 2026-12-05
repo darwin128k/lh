@@ -9,7 +9,6 @@
 #include <lh/core/bit/endian.h>
 #include <lh/core/memory/std.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 #include <lh/core/size/limits.h>
 #include <lh/core/util/interval.h>
 

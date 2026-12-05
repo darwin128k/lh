@@ -8,7 +8,6 @@
 #include <lh/core/cast/const.h>
 #include <lh/core/util/return.h>
 #include <lh/core/char/map.h>
-#include <lh/core/math.h>
 #include <lh/os.h>
 #include <lh/os/error/code.h>
 

@@ -4,7 +4,6 @@
  */
 
 #include <lh/core/assert/runtime.h>
-#include <lh/core/math.h>
 #include <lh/core/input/recognizer.h>
 #include <lh/core/util/return.h>
 

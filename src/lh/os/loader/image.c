@@ -1,6 +1,5 @@
 #include <lh/os/loader/image.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 #include <lh/os/fs/stat.h>
 #include <lh/os/system/shared.h>
 

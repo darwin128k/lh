@@ -1,6 +1,5 @@
 #include <lh/core/str/view.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 
 lh_void
 lh_str_view_init_by_size(lh_str_view_t *self, lh_str_cptr data, lh_usize_t size)

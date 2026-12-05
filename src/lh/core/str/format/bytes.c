@@ -2,7 +2,6 @@
 #include <lh/core/assert.h>
 #include <lh/core/byte/ptr.h>
 #include <lh/core/char/xdigit.h>
-#include <lh/core/math.h>
 #include <lh/core/size/limits.h>
 
 lh_usize_t

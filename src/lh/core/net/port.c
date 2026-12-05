@@ -1,6 +1,5 @@
 #include <lh/core/net/port.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 #include <lh/core/str/parse/uint.h>
 
 lh_bool_t

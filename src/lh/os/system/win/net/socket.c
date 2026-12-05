@@ -5,7 +5,6 @@
 #include <lh/os/system/net/socket/addr.h>
 #include <lh/os/system/win/ws2_32.h>
 #include <lh/os/system/win/kernel32.h>
-#include <lh/core/math.h>
 #include <lh/core/util/return.h>
 
 LH_ATTRIBUTE_STATIC

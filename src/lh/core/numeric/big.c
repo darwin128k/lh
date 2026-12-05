@@ -1,5 +1,4 @@
 #include <lh/core/numeric/big.h>
-#include <lh/core/math.h>
 #include <lh/core/assert.h>
 
 lh_u32_t

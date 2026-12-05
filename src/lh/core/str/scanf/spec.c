@@ -1,7 +1,6 @@
 #include <lh/core/str/scanf/spec.h>
 #include <lh/core/char/map.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 
 lh_str_scanf_spec_kind_t
 lh_str_scanf_spec_get_kind(const lh_str_scanf_spec_t *self)

@@ -7,7 +7,6 @@
 #include <lh/core/assert/runtime.h>
 #include <lh/core/attribute/thread_local.h>
 #include <lh/core/attribute/unused.h>
-#include <lh/core/math.h>
 #include <lh/core/str.h>
 
 /** The capture the calling thread's lines go to; ::lh_null outside a scope. */

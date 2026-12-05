@@ -2,7 +2,6 @@
 #include <lh/os/fs/file.h>
 #include <lh/core/assert.h>
 #include <lh/os/system/net/socket.h>
-#include <lh/core/math.h>
 #include <lh/core/util/return.h>
 
 lh_void

@@ -1,7 +1,6 @@
 #include <lh/os/loader/list.h>
 #include <lh/core/assert.h>
 #include <lh/core/char/map.h>
-#include <lh/core/math.h>
 #include <lh/core/str/line/reader.h>
 #include <lh/os/system/name.h>
 

@@ -5,7 +5,6 @@
 
 #include <lh/core/str/template/registry.h>
 #include <lh/core/assert/runtime.h>
-#include <lh/core/math.h>
 #include <lh/core/str/template.h>
 
 const lh_array_t *

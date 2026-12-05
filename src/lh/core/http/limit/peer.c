@@ -5,7 +5,6 @@
 
 #include <lh/core/http/limit/peer.h>
 #include <lh/core/assert/runtime.h>
-#include <lh/core/math.h>
 
 lh_u32_t
 lh_http_limit_peer_get_key(const lh_http_limit_peer_t *self)

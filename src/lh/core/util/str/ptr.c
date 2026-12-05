@@ -6,7 +6,6 @@
 #include <lh/core/optional/ref.h>
 #include <lh/core/util/char.h>
 #include <lh/core/util/memory.h>
-#include <lh/core/math.h>
 #include <lh/core/util/return.h>
 #include <lh/core/assert.h>
 

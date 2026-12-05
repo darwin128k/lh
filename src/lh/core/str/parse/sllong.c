@@ -1,7 +1,6 @@
 #include <lh/core/str/parse/sllong.h>
 #include <lh/core/assert.h>
 #include <lh/core/char/map.h>
-#include <lh/core/math.h>
 #include <lh/core/str/parse/ullong.h>
 
 lh_bool_t

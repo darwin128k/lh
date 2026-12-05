@@ -1,7 +1,6 @@
 #include <lh/core/str/list.h>
 #include <lh/core/assert.h>
 #include <lh/core/char/map.h>
-#include <lh/core/math.h>
 
 lh_str_t *
 lh_str_list_get_chars_mut(lh_str_list_t *self)

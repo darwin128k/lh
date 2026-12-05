@@ -5,7 +5,6 @@
 #include <lh/core/exception/initializer.h>
 #include <lh/core/runtime/error/initializer.h>
 #include <lh/core/runtime/terminate.h>
-#include <lh/core/math.h>
 #include <lh/core/runtime/logger.h>
 
 /* Room for a report with a long source path; a longer one falls back to the

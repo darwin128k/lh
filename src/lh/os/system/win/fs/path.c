@@ -7,7 +7,6 @@
 #include <lh/os/system/error/capture.h>
 #include <lh/os/system/str.h>
 #include <lh/os/system/win/kernel32.h>
-#include <lh/core/math.h>
 
 lh_fs_path_style_t
 lh_os_system_fs_path_style_native(void)

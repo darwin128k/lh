@@ -1,6 +1,5 @@
 #include <lh/core/wstr/list.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 
 lh_wstr_t *
 lh_wstr_list_get_chars_mut(lh_wstr_list_t *self)

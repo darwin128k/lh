@@ -1,5 +1,4 @@
 #include <lh/os/sql/address.h>
-#include <lh/core/math.h>
 #include <lh/os/sql/mysql.h>
 
 #if LH_LIBRARY_OPTION_SQL_SQLITE

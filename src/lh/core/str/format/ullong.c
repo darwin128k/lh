@@ -1,6 +1,5 @@
 #include <lh/core/str/format/ullong.h>
 #include <lh/core/char/map.h>
-#include <lh/core/math.h>
 #include <lh/core/assert.h>
 #include <lh/core/memory/std.h>
 #include <lh/core/str/format/uint.h>

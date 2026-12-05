@@ -3,7 +3,6 @@
 #include <lh/core/assert.h>
 #include <lh/core/memory/std.h>
 #include <lh/core/str/split/next.h>
-#include <lh/core/math.h>
 
 lh_void
 lh_datetime_set_date(lh_datetime_t *self, const lh_date_t *date)

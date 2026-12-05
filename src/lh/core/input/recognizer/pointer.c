@@ -5,7 +5,6 @@
 #include <lh/core/assert.h>
 
 #include <lh/core/input/recognizer/pointer.h>
-#include <lh/core/math.h>
 #include <lh/core/input/recognizer/pointer/initializer.h>
 #include <lh/core/util/return.h>
 

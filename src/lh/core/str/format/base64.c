@@ -1,7 +1,6 @@
 #include <lh/core/str/format/base64.h>
 #include <lh/core/char/map.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 
 /** The 64 digits, in value order. */
 static const lh_char_t m_base64_alphabet[] =

@@ -4,8 +4,8 @@
  */
 
 #include <lh/core/hash/crc.h>
+#include <lh/core/bool.h>
 #include <lh/core/byte/ptr.h>
-#include <lh/core/math.h>
 
 lh_u32_t
 lh_hash_crc_reflected_byte(lh_u32_t crc, lh_byte_t byte, lh_u32_t polynomial)

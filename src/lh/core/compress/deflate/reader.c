@@ -6,7 +6,6 @@
 #include <lh/core/compress/deflate/reader.h>
 #include <lh/core/memory/std.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 #include <lh/core/size/limits.h>
 
 lh_io_reader_t *

@@ -1,7 +1,6 @@
 #include <lh/core/str/parse/uint.h>
 #include <lh/core/char/digit.h>
 #include <lh/core/str/split/next.h>
-#include <lh/core/math.h>
 
 lh_bool_t
 lh_str_ptr_parse_uint_digits(lh_str_cptr str, lh_usize_t str_size, lh_uint_t max, lh_uint_t *out)

@@ -4,7 +4,6 @@
 #include <lh/core/crypto/curve25519/field/initializer.h>
 #include <lh/core/crypto/is_equal.h>
 #include <lh/core/crypto/wipe.h>
-#include <lh/core/math.h>
 
 /* Ported from Monocypher 4 (CC0 / BSD-2-Clause, Loup Vaillant): the same limb
    layout, the same carry chain and the same bounds, so its proofs of range in the

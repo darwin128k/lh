@@ -2,7 +2,6 @@
 #include <lh/core/assert.h>
 #include <lh/core/char/map.h>
 #include <lh/os/system/win/kernel32.h>
-#include <lh/core/math.h>
 #include <lh/core/util/wstr/ptr.h>
 
 lh_os_system_error_code_t

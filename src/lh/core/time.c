@@ -3,7 +3,6 @@
 #include <lh/core/assert.h>
 #include <lh/core/str/format/text.h>
 #include <lh/core/str/parse/uint.h>
-#include <lh/core/math.h>
 
 lh_void
 lh_time_set_hour(lh_time_t *self, lh_time_hour_t hour)

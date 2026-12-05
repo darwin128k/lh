@@ -5,7 +5,6 @@
 #include <lh/core/assert.h>
 #include <lh/core/attribute/unused.h>
 
-#include <lh/core/math.h>
 #include <lh/core/timer.h>
 
 lh_list_t *

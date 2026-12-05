@@ -1,6 +1,5 @@
 #include <lh/os/sql/keep.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 #include <lh/os/sql/mysql.h>
 
 /* ── accessors ───────────────────────────────────────────────────────────── */

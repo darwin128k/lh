@@ -6,7 +6,6 @@
 #include <lh/core/compress/gzip/header/decoder.h>
 #include <lh/core/hash/crc.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 
 lh_usize_t
 lh_compress_gzip_header_decoder_get_size(const lh_compress_gzip_header_decoder_t *self)

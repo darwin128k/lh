@@ -3,7 +3,6 @@
 #include <lh/core/attribute/static.h>
 #include <lh/core/char/dot.h>
 #include <lh/core/char/letter.h>
-#include <lh/core/math.h>
 
 /*
  * Layout: `text` is the whole path, normalized, with `/` as the only

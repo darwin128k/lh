@@ -5,7 +5,6 @@
 
 #include <lh/os/module/hook/handler.h>
 #include <lh/core/assert/runtime.h>
-#include <lh/core/math.h>
 
 lh_os_module_hook_cb
 lh_os_module_hook_handler_get_fn(const lh_os_module_hook_handler_t *self)

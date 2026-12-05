@@ -1,6 +1,5 @@
 #include <lh/core/wstr.h>
 #include <lh/core/assert.h>
-#include <lh/core/math.h>
 
 /* What an empty string with no buffer of its own reads as. */
 static const lh_wchar_t m_wstr_empty[1] = {0};

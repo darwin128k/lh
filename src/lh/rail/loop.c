@@ -14,7 +14,6 @@
 #include <lh/core/assert/runtime.h>
 #include <lh/core/attribute/unused.h>
 #include <lh/core/cast/const.h>
-#include <lh/core/math.h>
 #include <lh/core/runtime/allocator.h>
 #include <lh/core/util/return.h>
 #include <lh/core/atomic/bool.h>
