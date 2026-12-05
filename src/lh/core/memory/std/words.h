@@ -48,11 +48,12 @@ lh_memory_std_copy_tiny(lh_byte_ptr dst, lh_byte_cptr src, lh_usize_t n)
     }
 }
 
-/** Scalar forward copy: 8-byte words, then ::lh_memory_std_copy_tiny for the tail. */
+/** Scalar forward copy: 8-byte words on x86, aligned words elsewhere. */
 LH_ATTRIBUTE_FORCE_INLINE
 lh_void
 lh_memory_std_copy_bytes(lh_byte_ptr dst, lh_byte_cptr src, lh_usize_t n)
 {
+#if LH_COMPILER_ARCH_FAMILY_IS_X86
     if (n < 16U)
     {
         lh_memory_std_copy_tiny(dst, src, n);
@@ -68,6 +69,59 @@ lh_memory_std_copy_bytes(lh_byte_ptr dst, lh_byte_cptr src, lh_usize_t n)
     } while (n >= 8U);
 
     lh_memory_std_copy_tiny(dst, src, n);
+#else
+    {
+        const lh_usize_t w = sizeof(lh_usize_t);
+
+        if (n >= w && ((lh_ptr_to_uaddr(dst) ^ lh_ptr_to_uaddr(src)) & (w - 1U)) == 0U)
+        {
+            while ((lh_ptr_to_uaddr(dst) & (w - 1U)) != 0U)
+            {
+                lh_ptr_deref(dst++) = lh_ptr_deref(src++);
+                --n;
+            }
+            while (n >= w * 4U)
+            {
+                lh_memory_word_store(dst, lh_memory_word_load(src));
+                lh_memory_word_store(dst + w, lh_memory_word_load(src + w));
+                lh_memory_word_store(dst + w * 2U, lh_memory_word_load(src + w * 2U));
+                lh_memory_word_store(dst + w * 3U, lh_memory_word_load(src + w * 3U));
+                dst += w * 4U;
+                src += w * 4U;
+                n -= w * 4U;
+            }
+            while (n >= w)
+            {
+                lh_memory_word_store(dst, lh_memory_word_load(src));
+                dst += w;
+                src += w;
+                n -= w;
+            }
+        }
+        else if (n >= sizeof(lh_u16_t) &&
+                 ((lh_ptr_to_uaddr(dst) ^ lh_ptr_to_uaddr(src)) & 1U) == 0U)
+        {
+            if ((lh_ptr_to_uaddr(dst) & 1U) != 0U)
+            {
+                lh_ptr_deref(dst++) = lh_ptr_deref(src++);
+                --n;
+            }
+            while (n >= sizeof(lh_u16_t))
+            {
+                lh_memory_word_store_u16(dst, lh_memory_word_load_u16(src));
+                dst += sizeof(lh_u16_t);
+                src += sizeof(lh_u16_t);
+                n -= sizeof(lh_u16_t);
+            }
+        }
+
+        while (n > 0U)
+        {
+            lh_ptr_deref(dst++) = lh_ptr_deref(src++);
+            --n;
+        }
+    }
+#endif
 }
 
 /** ::lh_memory_std_copy_rev for fewer than 16 bytes: @p src byte-reversed into @p dst. */
@@ -283,18 +337,26 @@ lh_memory_std_set_bytes(lh_byte_ptr dst, lh_byte_t val, lh_usize_t n)
         {
             const lh_usize_t v = lh_bit_swar_broadcast(val);
 
-            do
+            while ((lh_ptr_to_uaddr(dst) & (w - 1U)) != 0U)
             {
-                lh_memory_store_usize(dst, v);
+                lh_ptr_deref(dst++) = val;
+                --n;
+            }
+            while (n >= w * 4U)
+            {
+                lh_memory_word_store(dst, v);
+                lh_memory_word_store(dst + w, v);
+                lh_memory_word_store(dst + w * 2U, v);
+                lh_memory_word_store(dst + w * 3U, v);
+                dst += w * 4U;
+                n -= w * 4U;
+            }
+            while (n >= w)
+            {
+                lh_memory_word_store(dst, v);
                 dst += w;
                 n -= w;
-            } while (n >= w);
-
-            if (n != 0U)
-            {
-                lh_memory_store_usize(dst + n - w, v);
             }
-            return;
         }
 
         while (n > 0U)

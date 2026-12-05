@@ -263,6 +263,13 @@ file of LH and of Authum — reads and writes through them. No exceptions.
   independent things — allocates and zeroes, scans and builds — is two
   bricks and one caller, never one function.
 - No `static` functions. `static` is only for file-local data.
+- **No function-definition macros (`*_body.h`).** Never generate function
+  definitions through preprocessor macros (removed example:
+  `lh/core/math/{point,size,rect}/body.h`). Macros are allowed for `fields.h`
+  (struct members), `initializer.h`, and small expression helpers — never for
+  emitting function bodies, which breaks source-level debugging, stack traces,
+  and compiler diagnostics. Write each function as plain C in its `.c` file,
+  even when two type lines (`scalar` and `fscalar`) share the same logic.
 
 ## 3. No parallel implementations, no detours
 

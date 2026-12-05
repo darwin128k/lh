@@ -38,12 +38,40 @@ lh_draw_rect_round_out_s32(const lh_math_rect_t *self, const lh_math_size_t *cel
     const lh_s32_t height = lh_math_size_get_height(cell);
     const lh_s32_t x = lh_math_rect_get_x(self);
     const lh_s32_t y = lh_math_rect_get_y(self);
-    const lh_s32_t left = lh_math_floor_div_s32(x, width) * width;
-    const lh_s32_t top = lh_math_floor_div_s32(y, height) * height;
-    const lh_s32_t right =
-        -lh_math_floor_div_s32(-(x + lh_math_rect_get_width(self)), width) * width;
-    const lh_s32_t bottom =
-        -lh_math_floor_div_s32(-(y + lh_math_rect_get_height(self)), height) * height;
+    const lh_s32_t x_end = x + lh_math_rect_get_width(self);
+    const lh_s32_t y_end = y + lh_math_rect_get_height(self);
+    lh_s32_t left;
+    lh_s32_t right;
+    if (width > 0 && (width & (width - 1)) == 0)
+    {
+        const lh_u32_t mask = lh_cast_static(lh_u32_t, width - 1);
+        left = (x >= 0) ? lh_cast_static(lh_s32_t, lh_cast_static(lh_u32_t, x) & ~mask)
+                        : -lh_cast_static(lh_s32_t, (lh_cast_static(lh_u32_t, -x) + mask) & ~mask);
+        right = (x_end >= 0)
+                    ? lh_cast_static(lh_s32_t, (lh_cast_static(lh_u32_t, x_end) + mask) & ~mask)
+                    : -lh_cast_static(lh_s32_t, lh_cast_static(lh_u32_t, -x_end) & ~mask);
+    }
+    else
+    {
+        left = lh_math_floor_div_s32(x, width) * width;
+        right = -lh_math_floor_div_s32(-x_end, width) * width;
+    }
+    lh_s32_t top;
+    lh_s32_t bottom;
+    if (height > 0 && (height & (height - 1)) == 0)
+    {
+        const lh_u32_t mask = lh_cast_static(lh_u32_t, height - 1);
+        top = (y >= 0) ? lh_cast_static(lh_s32_t, lh_cast_static(lh_u32_t, y) & ~mask)
+                       : -lh_cast_static(lh_s32_t, (lh_cast_static(lh_u32_t, -y) + mask) & ~mask);
+        bottom = (y_end >= 0)
+                     ? lh_cast_static(lh_s32_t, (lh_cast_static(lh_u32_t, y_end) + mask) & ~mask)
+                     : -lh_cast_static(lh_s32_t, lh_cast_static(lh_u32_t, -y_end) & ~mask);
+    }
+    else
+    {
+        top = lh_math_floor_div_s32(y, height) * height;
+        bottom = -lh_math_floor_div_s32(-y_end, height) * height;
+    }
     lh_math_rect_init(out, lh_cast_static(lh_math_scalar_t, left),
                       lh_cast_static(lh_math_scalar_t, top),
                       lh_cast_static(lh_math_scalar_t, right - left),

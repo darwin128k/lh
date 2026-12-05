@@ -88,10 +88,18 @@ lh_draw_state_try_measure(const lh_draw_state_t *self, const lh_math_rect_t *rec
     /* The origin fits s16, so a rect that fits s16 too moves with no int overflow. */
     lh_return_ifn(lh_draw_rect_is_packable(rect), lh_bool_false);
     const lh_math_point_t *origin = lh_draw_state_get_origin(self);
+    const lh_math_scalar_t ox = lh_math_point_get_x(origin);
+    const lh_math_scalar_t oy = lh_math_point_get_y(origin);
     lh_math_rect_t moved;
-    lh_math_rect_offset(rect, lh_math_point_get_x(origin), lh_math_point_get_y(origin),
-                        lh_addr_of(moved));
-    lh_return_ifn(lh_draw_rect_is_packable(lh_addr_of(moved)), lh_bool_false);
+    if (ox == 0 && oy == 0)
+    {
+        moved = *rect;
+    }
+    else
+    {
+        lh_math_rect_offset(rect, ox, oy, lh_addr_of(moved));
+        lh_return_ifn(lh_draw_rect_is_packable(lh_addr_of(moved)), lh_bool_false);
+    }
 
     const lh_math_rect_t *clip = lh_draw_state_get_clip_top(self);
     if (lh_ptr_is_null(clip))
