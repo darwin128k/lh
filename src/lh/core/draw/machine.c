@@ -65,6 +65,12 @@ lh_draw_machine_get_damage_mut(lh_draw_machine_t *self)
 }
 
 lh_void
+lh_draw_machine_set_damage(lh_draw_machine_t *self, const lh_math_rect_t *damage)
+{
+    lh_math_rect_copy(damage, lh_draw_machine_get_damage_mut(self));
+}
+
+lh_void
 lh_draw_machine_init(lh_draw_machine_t *self, const lh_draw_backend_t *backend, lh_ptr context)
 {
     lh_draw_machine_set_backend(self, backend);
@@ -140,8 +146,7 @@ lh_draw_machine_try_play(lh_draw_machine_t *self, const lh_byte_t *data, lh_usiz
 {
     const lh_draw_backend_t *backend = lh_draw_machine_get_backend(self);
     lh_return_ifn(lh_draw_backend_is_complete(backend), lh_bool_false);
-    lh_assert_runtime_ref(damage);
-    *lh_draw_machine_get_damage_mut(self) = *damage;
+    lh_draw_machine_set_damage(self, damage);
     lh_draw_state_init(lh_draw_machine_get_state_mut(self));
 
     lh_draw_backend_begin(backend, lh_draw_machine_get_context(self), damage);

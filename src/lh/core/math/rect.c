@@ -298,22 +298,68 @@ lh_math_rect_from_min_max(lh_math_scalar_t x_min, lh_math_scalar_t y_min, lh_mat
     lh_math_rect_from_extent(lh_addr_of(min), lh_addr_of(max), out);
 }
 
-lh_void
-lh_math_rect_intersection(const lh_math_rect_t *a, const lh_math_rect_t *b, lh_math_rect_t *out)
+lh_bool_t
+lh_math_rect_intersects(const lh_math_rect_t *a, const lh_math_rect_t *b)
+{
+    const lh_math_scalar_t aw = lh_math_rect_get_width(a);
+    const lh_math_scalar_t ah = lh_math_rect_get_height(a);
+    const lh_math_scalar_t bw = lh_math_rect_get_width(b);
+    const lh_math_scalar_t bh = lh_math_rect_get_height(b);
+    if (aw <= 0 || ah <= 0 || bw <= 0 || bh <= 0)
+    {
+        return lh_bool_false;
+    }
+    const lh_math_scalar_t ax = lh_math_rect_get_x(a);
+    const lh_math_scalar_t bx = lh_math_rect_get_x(b);
+    if (ax >= bx + bw || bx >= ax + aw)
+    {
+        return lh_bool_false;
+    }
+    const lh_math_scalar_t ay = lh_math_rect_get_y(a);
+    const lh_math_scalar_t by = lh_math_rect_get_y(b);
+    return ay < by + bh && by < ay + ah;
+}
+
+lh_bool_t
+lh_math_rect_try_get_intersection(const lh_math_rect_t *a, const lh_math_rect_t *b,
+                                  lh_math_rect_t *out)
 {
     lh_assert_runtime_ref(out);
     if (lh_math_rect_is_empty(a) || lh_math_rect_is_empty(b))
     {
         lh_math_rect_init_empty(out);
-        return;
+        return lh_bool_false;
     }
-    lh_math_point_t origin;
+    const lh_math_scalar_t ax = lh_math_rect_get_x(a);
+    const lh_math_scalar_t bx = lh_math_rect_get_x(b);
+    const lh_math_scalar_t x0 = lh_math_max(ax, bx);
+    const lh_math_scalar_t x1 =
+        lh_math_min(ax + lh_math_rect_get_width(a), bx + lh_math_rect_get_width(b));
+    const lh_math_scalar_t rw = x1 - x0;
+    if (rw <= 0)
+    {
+        lh_math_rect_init_empty(out);
+        return lh_bool_false;
+    }
+    const lh_math_scalar_t ay = lh_math_rect_get_y(a);
+    const lh_math_scalar_t by = lh_math_rect_get_y(b);
+    const lh_math_scalar_t y0 = lh_math_max(ay, by);
+    const lh_math_scalar_t y1 =
+        lh_math_min(ay + lh_math_rect_get_height(a), by + lh_math_rect_get_height(b));
+    const lh_math_scalar_t rh = y1 - y0;
+    if (rh <= 0)
+    {
+        lh_math_rect_init_empty(out);
+        return lh_bool_false;
+    }
+    lh_math_rect_init(out, x0, y0, rw, rh);
+    return lh_bool_true;
+}
 
-    lh_math_rect_origin_max(a, b, lh_addr_of(origin));
-    lh_math_point_t far;
-
-    lh_math_rect_far_min(a, b, lh_addr_of(far));
-    lh_math_rect_from_extent(lh_addr_of(origin), lh_addr_of(far), out);
+lh_void
+lh_math_rect_intersection(const lh_math_rect_t *a, const lh_math_rect_t *b, lh_math_rect_t *out)
+{
+    lh_math_rect_try_get_intersection(a, b, out);
 }
 
 lh_void
@@ -339,23 +385,6 @@ lh_math_rect_union(const lh_math_rect_t *a, const lh_math_rect_t *b, lh_math_rec
 
     lh_math_rect_far_max(a, b, lh_addr_of(far));
     lh_math_rect_from_extent(lh_addr_of(origin), lh_addr_of(far), out);
-}
-
-lh_bool_t
-lh_math_rect_intersects(const lh_math_rect_t *a, const lh_math_rect_t *b)
-{
-    lh_math_rect_t overlap;
-
-    lh_math_rect_intersection(a, b, lh_addr_of(overlap));
-    return !lh_math_rect_is_empty(lh_addr_of(overlap));
-}
-
-lh_bool_t
-lh_math_rect_try_get_intersection(const lh_math_rect_t *a, const lh_math_rect_t *b,
-                                  lh_math_rect_t *out)
-{
-    lh_math_rect_intersection(a, b, out);
-    return !lh_math_rect_is_empty(out);
 }
 
 lh_usize_t

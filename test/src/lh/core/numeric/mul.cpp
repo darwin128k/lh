@@ -14,6 +14,14 @@ TEST(numeric_mul_u16_full, keeps_every_bit)
     EXPECT_EQ(lh_numeric_mul_u16_full(0xFFFFU, 0xFFFFU), 0xFFFE0001u);
 }
 
+TEST(numeric_mul_usize, matches_ordinary_multiply_across_widths)
+{
+    EXPECT_EQ(lh_numeric_mul_usize(0U, 0xFFFFU), 0u);
+    EXPECT_EQ(lh_numeric_mul_usize(12U, 20U), 240u);
+    EXPECT_EQ(lh_numeric_mul_usize(0xFFFFU, 0xFFFFU), 0xFFFE0001u);
+    EXPECT_EQ(lh_numeric_mul_usize(70000U, 3U), 210000u);
+}
+
 TEST(numeric_mul_s16_full, keeps_every_bit_and_the_sign)
 {
     EXPECT_EQ(lh_numeric_mul_s16_full(-3, 5), -15);

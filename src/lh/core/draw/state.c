@@ -90,21 +90,27 @@ lh_draw_state_try_measure(const lh_draw_state_t *self, const lh_math_rect_t *rec
     const lh_math_point_t *origin = lh_draw_state_get_origin(self);
     const lh_math_scalar_t ox = lh_math_point_get_x(origin);
     const lh_math_scalar_t oy = lh_math_point_get_y(origin);
-    lh_math_rect_t moved;
+    const lh_math_rect_t *clip = lh_draw_state_get_clip_top(self);
     if (ox == 0 && oy == 0)
     {
-        moved = *rect;
-    }
-    else
-    {
-        lh_math_rect_offset(rect, ox, oy, lh_addr_of(moved));
-        lh_return_ifn(lh_draw_rect_is_packable(lh_addr_of(moved)), lh_bool_false);
+        if (lh_ptr_is_null(clip))
+        {
+            lh_math_rect_copy(rect, out);
+            return lh_bool_true;
+        }
+        lh_math_rect_intersection(rect, clip, out);
+        return lh_bool_true;
     }
 
-    const lh_math_rect_t *clip = lh_draw_state_get_clip_top(self);
+    const lh_math_scalar_t nx = lh_math_rect_get_x(rect) + ox;
+    const lh_math_scalar_t ny = lh_math_rect_get_y(rect) + oy;
+    lh_return_ifn(lh_draw_scalar_is_packable(nx) && lh_draw_scalar_is_packable(ny), lh_bool_false);
+    lh_math_rect_t moved;
+    lh_math_rect_init(lh_addr_of(moved), nx, ny, lh_math_rect_get_width(rect),
+                      lh_math_rect_get_height(rect));
     if (lh_ptr_is_null(clip))
     {
-        *out = moved;
+        lh_math_rect_copy(lh_addr_of(moved), out);
         return lh_bool_true;
     }
     lh_math_rect_intersection(lh_addr_of(moved), clip, out);

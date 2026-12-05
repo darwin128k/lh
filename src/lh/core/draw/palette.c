@@ -65,6 +65,7 @@ lh_draw_palette_try_find(const lh_draw_palette_t *self, lh_u32_t color, lh_usize
     return lh_bool_false;
 }
 
+LH_ATTRIBUTE_NO_INLINE
 lh_usize_t
 lh_draw_palette_find_nearest(const lh_draw_palette_t *self, lh_u32_t color)
 {
@@ -92,6 +93,12 @@ lh_draw_palette_try_convert(lh_ptr context, lh_u32_t color, lh_u32_t *out)
 {
     lh_return_ifn(lh_draw_color_is_mostly_opaque(color), lh_bool_false);
     const lh_draw_palette_t *self = lh_cast_static(const lh_draw_palette_t *, context);
+    lh_usize_t exact;
+    if (lh_draw_palette_try_find(self, color, lh_addr_of(exact)))
+    {
+        *out = lh_cast_static(lh_u32_t, exact);
+        return lh_bool_true;
+    }
     *out = lh_cast_static(lh_u32_t, lh_draw_palette_find_nearest(self, color));
     return lh_bool_true;
 }

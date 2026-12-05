@@ -1,17 +1,46 @@
 #include <lh/core/numeric/mul.h>
 #include <lh/core/assert.h>
 #include <lh/core/bit.h>
+#if LH_COMPILER_TYPE_IS_GCC_LIKE && defined(__m68k__) && !defined(__mcoldfire__)
+#    include <lh/core/numeric/fixed/limits.h>
+#endif
 
 lh_u32_t
 lh_numeric_mul_u16_full(lh_u16_t a, lh_u16_t b)
 {
+#if LH_COMPILER_TYPE_IS_GCC_LIKE && defined(__m68k__) && !defined(__mcoldfire__)
+    /* GCC on m68k drops the 16x16->32 pattern after LTO inlining when a
+       factor carries a wider range, falling back to __mulsi3. */
+    lh_u32_t product = a;
+    __asm__("mulu.w %1, %0" : "+d"(product) : "dmi"(b));
+    return product;
+#else
     return lh_math_mul(lh_cast_static(lh_u32_t, a), b);
+#endif
 }
 
 lh_s32_t
 lh_numeric_mul_s16_full(lh_s16_t a, lh_s16_t b)
 {
+#if LH_COMPILER_TYPE_IS_GCC_LIKE && defined(__m68k__) && !defined(__mcoldfire__)
+    lh_s32_t product = a;
+    __asm__("muls.w %1, %0" : "+d"(product) : "dmi"(b));
+    return product;
+#else
     return lh_math_mul(lh_cast_static(lh_s32_t, a), b);
+#endif
+}
+
+lh_usize_t
+lh_numeric_mul_usize(lh_usize_t a, lh_usize_t b)
+{
+#if LH_COMPILER_TYPE_IS_GCC_LIKE && defined(__m68k__) && !defined(__mcoldfire__)
+    if (lh_bit_or(a, b) <= LH_U16_T_MAX)
+    {
+        return lh_numeric_mul_u16_full(lh_cast_static(lh_u16_t, a), lh_cast_static(lh_u16_t, b));
+    }
+#endif
+    return lh_math_mul(a, b);
 }
 
 lh_u64_t

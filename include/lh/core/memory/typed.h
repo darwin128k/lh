@@ -208,8 +208,7 @@ lh_memory_typed_clear(lh_memory_typed_t *self);
  * @warning Unsafe — no range validation. Caller assumes full responsibility.
  */
 lh_void
-lh_memory_typed_set(lh_memory_typed_t *self, lh_ptr begin, lh_usize_t count,
-                    lh_usize_t type_size);
+lh_memory_typed_set(lh_memory_typed_t *self, lh_ptr begin, lh_usize_t count, lh_usize_t type_size);
 
 /**
  * @brief Copy the endpoints and the element size from @p other to @p self.
@@ -252,6 +251,22 @@ lh_memory_typed_get_data(const lh_memory_typed_t *self);
  */
 lh_usize_t
 lh_memory_typed_get_size(const lh_memory_typed_t *self);
+
+/**
+ * @brief True if @p self holds at least @p count elements.
+ *
+ * Equivalent to <tt>count <= lh_memory_typed_get_size(self)</tt> without
+ * dividing by the element size when @p count and @c type_size both fit in
+ * 16 bits.
+ *
+ * @param self  Typed memory to inspect.
+ * @param count Element count to test.
+ *
+ * @fails ::lh_runtime_error_code_null_pointer
+ *        @p self is ::lh_null.
+ */
+lh_bool_t
+lh_memory_typed_has_size(const lh_memory_typed_t *self, lh_usize_t count);
 
 /**
  * @brief True if @p self is a valid typed range.
@@ -400,7 +415,7 @@ lh_memory_typed_get_index_from_offset(const lh_memory_typed_t *self, lh_uoffset_
  */
 lh_void
 lh_memory_typed_set_v(lh_memory_typed_t *self, lh_ptr begin, lh_usize_t count,
-                    lh_usize_t type_size);
+                      lh_usize_t type_size);
 
 /**
  * @brief Return the pointer to the element at @p index, counting from the beginning.
@@ -469,8 +484,7 @@ lh_memory_typed_get_index_from_ptr(const lh_memory_typed_t *self, const lh_ptr p
  *        @p type_size is zero and the resulting bounds are valid.
  */
 lh_void
-lh_memory_typed_init(lh_memory_typed_t *self, lh_ptr begin, lh_usize_t count,
-                    lh_usize_t type_size);
+lh_memory_typed_init(lh_memory_typed_t *self, lh_ptr begin, lh_usize_t count, lh_usize_t type_size);
 
 /**
  * @brief Return the pointer to the element @p index steps before the last one.

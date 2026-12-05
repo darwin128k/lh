@@ -264,6 +264,22 @@ lh_math_rect_from_min_max(lh_math_scalar_t x_min, lh_math_scalar_t y_min, lh_mat
 /* -- Set ops --------------------------------------------------------------- */
 
 /**
+ * @brief Test whether two rectangles share any non-empty area.
+ */
+lh_bool_t
+lh_math_rect_intersects(const lh_math_rect_t *a, const lh_math_rect_t *b);
+
+/**
+ * @brief The intersection of @p a and @p b into @p out, and whether it holds
+ *        anything.
+ * @return ::lh_bool_false when they do not overlap (@p out is then empty);
+ *         ::lh_bool_true otherwise.
+ */
+lh_bool_t
+lh_math_rect_try_get_intersection(const lh_math_rect_t *a, const lh_math_rect_t *b,
+                                  lh_math_rect_t *out);
+
+/**
  * @brief Intersection of @p a and @p b. Returns ::lh_math_rect_init_empty if they do
  *        not overlap.
  */
@@ -276,22 +292,6 @@ lh_math_rect_intersection(const lh_math_rect_t *a, const lh_math_rect_t *b, lh_m
  */
 lh_void
 lh_math_rect_union(const lh_math_rect_t *a, const lh_math_rect_t *b, lh_math_rect_t *out);
-
-/**
- * @brief Test whether two rectangles share any non-empty area.
- */
-lh_bool_t
-lh_math_rect_intersects(const lh_math_rect_t *a, const lh_math_rect_t *b);
-
-/**
- * @brief The intersection of @p a and @p b into @p out (::lh_math_rect_intersection),
- *        and whether it holds anything.
- * @return ::lh_bool_false when they do not overlap (@p out is then empty);
- *         ::lh_bool_true otherwise.
- */
-lh_bool_t
-lh_math_rect_try_get_intersection(const lh_math_rect_t *a, const lh_math_rect_t *b,
-                                  lh_math_rect_t *out);
 
 /**
  * @brief What is left of @p a once @p b is taken out of it: up to

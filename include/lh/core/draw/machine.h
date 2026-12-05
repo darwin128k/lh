@@ -78,6 +78,10 @@ lh_draw_machine_get_damage(const lh_draw_machine_t *self);
 lh_math_rect_t *
 lh_draw_machine_get_damage_mut(lh_draw_machine_t *self);
 
+/** @brief Store the region the current frame redraws. */
+lh_void
+lh_draw_machine_set_damage(lh_draw_machine_t *self, const lh_math_rect_t *damage);
+
 /**
  * @brief Bind @p self to @p backend and its @p context.
  *

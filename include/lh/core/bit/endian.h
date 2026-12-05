@@ -148,7 +148,14 @@ lh_bit_pack_le16(lh_u16_t value, lh_byte_ptr out)
 {
     lh_assert_runtime_ref(out);
 #if LH_BIT_BIG_ENDIAN
+#    if defined(__m68k__)
+    /* Strict-alignment big-endian CPUs already emit byte accesses for unaligned
+       loads/stores; writing in little-endian order avoids a redundant bswap. */
+    out[0] = lh_cast_static(lh_byte_t, value);
+    out[1] = lh_cast_static(lh_byte_t, lh_bit_shr(value, 8U));
+#    else
     lh_memory_store_u16(out, lh_bit_bswap_u16(value));
+#    endif
 #else
     lh_memory_store_u16(out, value);
 #endif
@@ -168,7 +175,19 @@ lh_bit_unpack_le16(const lh_byte_ptr in)
 {
     lh_assert_runtime_ref(in);
 #if LH_BIT_BIG_ENDIAN
+#    if LH_COMPILER_TYPE_IS_GCC_LIKE && defined(__m68k__)
+    /* GCC's bswap pass turns (in[0] | (in[1] << 8)) back into an unaligned BE
+       load followed by ror.w #8; reading high byte then low byte avoids it. */
+    lh_u16_t value;
+    __asm__("move.b %2, %0\n\t"
+            "lsl.w #8, %0\n\t"
+            "move.b %1, %0"
+            : "=&d"(value)
+            : "m"(in[0]), "m"(in[1]));
+    return value;
+#    else
     return lh_bit_bswap_u16(lh_memory_load_u16(in));
+#    endif
 #else
     return lh_memory_load_u16(in);
 #endif
@@ -246,7 +265,13 @@ lh_bit_pack_le32(lh_u32_t value, lh_byte_ptr out)
 {
     lh_assert_runtime_ref(out);
 #if LH_BIT_BIG_ENDIAN
+#    if defined(__m68k__)
+    lh_bit_pack_le16(lh_cast_static(lh_u16_t, value), out);
+    lh_bit_pack_le16(lh_cast_static(lh_u16_t, lh_bit_shr(value, 16U)),
+                     lh_ptr_add_by_offset(lh_byte_t, out, 2U));
+#    else
     lh_memory_store_u32(out, lh_bit_bswap_u32(value));
+#    endif
 #else
     lh_memory_store_u32(out, value);
 #endif
@@ -266,7 +291,21 @@ lh_bit_unpack_le32(const lh_byte_ptr in)
 {
     lh_assert_runtime_ref(in);
 #if LH_BIT_BIG_ENDIAN
+#    if LH_COMPILER_TYPE_IS_GCC_LIKE && defined(__m68k__)
+    lh_u32_t value;
+    __asm__("move.b %4, %0\n\t"
+            "lsl.w #8, %0\n\t"
+            "move.b %3, %0\n\t"
+            "swap %0\n\t"
+            "move.b %2, %0\n\t"
+            "lsl.w #8, %0\n\t"
+            "move.b %1, %0"
+            : "=&d"(value)
+            : "m"(in[0]), "m"(in[1]), "m"(in[2]), "m"(in[3]));
+    return value;
+#    else
     return lh_bit_bswap_u32(lh_memory_load_u32(in));
+#    endif
 #else
     return lh_memory_load_u32(in);
 #endif

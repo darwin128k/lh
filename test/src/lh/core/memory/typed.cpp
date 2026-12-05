@@ -36,6 +36,24 @@ TEST(memory_typed_fields, are_bounds_plus_type_size)
 
     lh_memory_typed_clear(&t.typed);
     EXPECT_EQ(lh_memory_typed_get_size(&t.typed), 0u);
+    EXPECT_TRUE(lh_memory_typed_has_size(&t.typed, 0u));
+    EXPECT_FALSE(lh_memory_typed_has_size(&t.typed, 1u));
+}
+
+TEST(memory_typed_has_size, checks_capacity_with_and_without_remainder)
+{
+    lh_byte_t raw[11]{};
+    lh_memory_typed_t t{};
+    lh_memory_typed_set(&t, raw, 11u, 1u);
+    lh_memory_typed_set_type_size(&t, 4u);
+
+    EXPECT_TRUE(lh_memory_typed_has_size(&t, 0u));
+    EXPECT_TRUE(lh_memory_typed_has_size(&t, 2u));
+    EXPECT_FALSE(lh_memory_typed_has_size(&t, 3u));
+    EXPECT_FALSE(lh_memory_typed_has_size(&t, LH_USIZE_T_MAX));
+    EXPECT_TRUE(lh_memory_typed_is_valid_index(&t, 1u));
+    EXPECT_FALSE(lh_memory_typed_is_valid_index(&t, 2u));
+    EXPECT_FALSE(lh_memory_typed_is_valid_index(&t, LH_USIZE_T_MAX));
 }
 
 TEST(memory_typed_set_value, writes_value_at_index)

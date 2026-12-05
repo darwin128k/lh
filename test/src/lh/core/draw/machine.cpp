@@ -273,3 +273,14 @@ TEST(draw_machine, every_frame_starts_with_no_translate_and_no_clip)
     ASSERT_TRUE(lh_draw_machine_try_play(&machine, list.data(), list.size(), &screen));
     EXPECT_EQ(r.calls, (std::vector<call>{begin(0, 0, 100, 100), fill(5, 5, 2, 2, 1U), end_call}));
 }
+
+TEST(draw_machine, setting_damage_updates_the_stored_rectangle)
+{
+    recorder r;
+    lh_draw_machine_t machine;
+    lh_draw_machine_init(&machine, &r.backend, &r);
+    const lh_math_rect_t damage = rect(4, 8, 32, 16);
+
+    lh_draw_machine_set_damage(&machine, &damage);
+    EXPECT_TRUE(lh_math_rect_eq(lh_draw_machine_get_damage(&machine), &damage));
+}

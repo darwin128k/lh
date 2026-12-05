@@ -198,6 +198,19 @@ TEST(draw_occlusion, a_fill_nothing_covers_is_left_whole)
     EXPECT_EQ(text('f', &out[0]), "f0,0,32,24");
 }
 
+TEST(draw_occlusion, cut_by_subtracts_a_cover_from_an_array_of_parts)
+{
+    lh_math_rect_t parts[4];
+    parts[0] = rect(0, 0, 10, 10);
+    parts[1] = rect(20, 0, 10, 10);
+    const lh_math_rect_t cover = rect(4, 0, 6, 10);
+
+    const lh_usize_t kept = lh_draw_occlusion_cut_by(parts, 2U, 4U, &cover);
+    ASSERT_EQ(kept, 2U);
+    EXPECT_EQ(text('f', &parts[0]), "f0,0,4,10");
+    EXPECT_EQ(text('f', &parts[1]), "f20,0,10,10");
+}
+
 TEST(draw_occlusion, a_fill_under_an_opaque_one_keeps_the_strips_the_cover_misses)
 {
     /* A card's shadow lies two pixels right and below the card. */

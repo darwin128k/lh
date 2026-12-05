@@ -6,21 +6,82 @@
 #include <lh/core/draw/occlusion.h>
 
 #include <lh/core/assert/runtime.h>
+#include <lh/core/bit.h>
 #include <lh/core/draw/color.h>
 #include <lh/core/memory.h>
+#include <lh/core/numeric/fixed/limits.h>
+#include <lh/core/numeric/mul.h>
 #include <lh/core/util/return.h>
 
 lh_bool_t
 lh_draw_occlusion_is_more_than_half_of(const lh_math_rect_t *taken, const lh_math_rect_t *whole)
 {
-    lh_return_if(lh_math_rect_is_empty(taken) || lh_math_rect_is_empty(whole), lh_bool_false);
+    const lh_math_scalar_t tw = lh_math_rect_get_width(taken);
+    const lh_math_scalar_t th = lh_math_rect_get_height(taken);
+    const lh_math_scalar_t ww = lh_math_rect_get_width(whole);
+    const lh_math_scalar_t wh = lh_math_rect_get_height(whole);
+    lh_return_if(tw <= 0 || th <= 0 || ww <= 0 || wh <= 0, lh_bool_false);
+    if (tw <= LH_U16_T_MAX && th <= LH_U16_T_MAX && ww <= LH_U16_T_MAX && wh <= LH_U16_T_MAX)
+    {
+        const lh_u32_t taken_area =
+            lh_numeric_mul_u16_full(lh_cast_static(lh_u16_t, tw), lh_cast_static(lh_u16_t, th));
+        const lh_u32_t whole_area =
+            lh_numeric_mul_u16_full(lh_cast_static(lh_u16_t, ww), lh_cast_static(lh_u16_t, wh));
+        return taken_area > lh_bit_shr(whole_area, 1U);
+    }
     /* The areas are compared in a type twice as wide as a scalar, so no
        rectangle a screen can hold overflows them. */
-    const lh_ullong_t taken_area = lh_cast_static(lh_ullong_t, lh_math_rect_get_width(taken)) *
-                                   lh_cast_static(lh_ullong_t, lh_math_rect_get_height(taken));
-    const lh_ullong_t whole_area = lh_cast_static(lh_ullong_t, lh_math_rect_get_width(whole)) *
-                                   lh_cast_static(lh_ullong_t, lh_math_rect_get_height(whole));
-    return taken_area * 2U > whole_area;
+    const lh_ullong_t taken_area =
+        lh_cast_static(lh_ullong_t, tw) * lh_cast_static(lh_ullong_t, th);
+    const lh_ullong_t whole_area =
+        lh_cast_static(lh_ullong_t, ww) * lh_cast_static(lh_ullong_t, wh);
+    return taken_area > lh_bit_shr(whole_area, 1U);
+}
+
+lh_usize_t
+lh_draw_occlusion_cut_by(lh_math_rect_t *parts, lh_usize_t count, lh_usize_t capacity,
+                         const lh_math_rect_t *cover)
+{
+    lh_return_if(count == 0U || capacity == 0U, 0U);
+    lh_usize_t top = capacity;
+    for (lh_usize_t part = count; part > 0U; --part)
+    {
+        const lh_math_rect_t *current = lh_addr_of(parts[part - 1U]);
+        if (!lh_math_rect_intersects(current, cover))
+        {
+            --top;
+            if (top != part - 1U)
+            {
+                lh_math_rect_copy(current, lh_addr_of(parts[top]));
+            }
+            continue;
+        }
+        lh_math_rect_t whole;
+        lh_math_rect_copy(current, lh_addr_of(whole));
+        lh_math_rect_t rest[LH_MATH_RECT_DIFFERENCE_CAPACITY];
+        const lh_usize_t rest_count =
+            lh_math_rect_get_difference(lh_addr_of(whole), cover, lh_addr_of(rest[0]));
+        /* Room for this part's pieces and for every part before it, which
+           then has to stay whole. */
+        const lh_usize_t room = top - (part - 1U);
+        if (rest_count > room)
+        {
+            --top;
+            lh_math_rect_copy(lh_addr_of(whole), lh_addr_of(parts[top]));
+            continue;
+        }
+        top -= rest_count;
+        for (lh_usize_t piece = 0U; piece < rest_count; ++piece)
+        {
+            lh_math_rect_copy(lh_addr_of(rest[piece]), lh_addr_of(parts[top + piece]));
+        }
+    }
+    const lh_usize_t next_count = capacity - top;
+    if (top > 0U && next_count > 0U)
+    {
+        lh_memory_std_move(parts, lh_addr_of(parts[top]), next_count * sizeof(lh_math_rect_t));
+    }
+    return next_count;
 }
 
 lh_usize_t
@@ -29,9 +90,23 @@ lh_draw_occlusion_get_visible(const lh_draw_fill_t *fills, lh_usize_t count, lh_
 {
     lh_return_if(index >= count || capacity == 0U, 0U);
     const lh_math_rect_t *rect = lh_draw_fill_get_rect(lh_addr_of(fills[index]));
-    lh_return_if(lh_math_rect_is_empty(rect), 0U);
+    const lh_math_scalar_t rw = lh_math_rect_get_width(rect);
+    const lh_math_scalar_t rh = lh_math_rect_get_height(rect);
+    lh_return_if(rw <= 0 || rh <= 0, 0U);
     lh_usize_t parts = 1U;
     lh_math_rect_copy(rect, out);
+
+    const lh_math_scalar_t rx0 = lh_math_rect_get_x(rect);
+    const lh_math_scalar_t ry0 = lh_math_rect_get_y(rect);
+    const lh_math_scalar_t rx1 = rx0 + rw;
+    const lh_math_scalar_t ry1 = ry0 + rh;
+    const lh_bool_t fits_u16 = (rw <= LH_U16_T_MAX && rh <= LH_U16_T_MAX);
+    const lh_u32_t half_u32 =
+        fits_u16 ? lh_bit_shr(lh_numeric_mul_u16_full(lh_cast_static(lh_u16_t, rw),
+                                                      lh_cast_static(lh_u16_t, rh)),
+                              1U)
+                 : 0U;
+
     for (lh_usize_t later = index + 1U; later < count && parts > 0U; ++later)
     {
         const lh_draw_fill_t *fill = lh_addr_of(fills[later]);
@@ -40,50 +115,46 @@ lh_draw_occlusion_get_visible(const lh_draw_fill_t *fills, lh_usize_t count, lh_
             continue;
         }
         const lh_math_rect_t *cover = lh_draw_fill_get_rect(fill);
-        lh_math_rect_t overlap;
-        /* A cover that takes too little of the fill is not applied: the cut
-           would cost more rows than the pixels it saves. */
-        if (!lh_math_rect_try_get_intersection(rect, cover, lh_addr_of(overlap)) ||
-            !lh_draw_occlusion_is_more_than_half_of(lh_addr_of(overlap), rect))
+        const lh_math_scalar_t cw = lh_math_rect_get_width(cover);
+        const lh_math_scalar_t ch = lh_math_rect_get_height(cover);
+        if (cw <= 0 || ch <= 0)
         {
             continue;
         }
-        /* Every part is cut by `cover`, the parts from the last to the first:
-           the pieces of a part are written above it, where nothing unread is
-           left. A part that stays whole (no room for the cut) or is left alone
-           (the cover misses it) takes one place, and a part the cover hides
-           completely is gone. The parts end at the top of the room, and are
-           brought down to its start once, after the cover. */
-        lh_usize_t top = capacity;
-        for (lh_usize_t part = parts; part > 0U; --part)
+        const lh_math_scalar_t cx0 = lh_math_rect_get_x(cover);
+        const lh_math_scalar_t cx1 = cx0 + cw;
+        if (cx0 >= rx1 || cx1 <= rx0)
         {
-            lh_math_rect_t whole;
-
-            lh_math_rect_copy(lh_addr_of(out[part - 1U]), lh_addr_of(whole));
-            lh_math_rect_t rest[LH_MATH_RECT_DIFFERENCE_CAPACITY];
-
-            const lh_usize_t rest_count =
-                lh_math_rect_get_difference(lh_addr_of(whole), cover, lh_addr_of(rest[0]));
-            /* Room for this part's pieces and for every part before it, which
-               then has to stay whole. */
-            const lh_usize_t room = top - (part - 1U);
-            if (rest_count > room)
+            continue;
+        }
+        const lh_math_scalar_t cy0 = lh_math_rect_get_y(cover);
+        const lh_math_scalar_t cy1 = cy0 + ch;
+        if (cy0 >= ry1 || cy1 <= ry0)
+        {
+            continue;
+        }
+        const lh_math_scalar_t ow = lh_math_min(rx1, cx1) - lh_math_max(rx0, cx0);
+        const lh_math_scalar_t oh = lh_math_min(ry1, cy1) - lh_math_max(ry0, cy0);
+        if (fits_u16)
+        {
+            if (lh_numeric_mul_u16_full(lh_cast_static(lh_u16_t, ow),
+                                        lh_cast_static(lh_u16_t, oh)) <= half_u32)
             {
-                --top;
-                lh_math_rect_copy(lh_addr_of(whole), lh_addr_of(out[top]));
                 continue;
             }
-            top -= rest_count;
-            for (lh_usize_t piece = 0U; piece < rest_count; ++piece)
+        }
+        else
+        {
+            const lh_ullong_t taken =
+                lh_cast_static(lh_ullong_t, ow) * lh_cast_static(lh_ullong_t, oh);
+            const lh_ullong_t whole =
+                lh_cast_static(lh_ullong_t, rw) * lh_cast_static(lh_ullong_t, rh);
+            if (taken <= lh_bit_shr(whole, 1U))
             {
-                lh_math_rect_copy(lh_addr_of(rest[piece]), lh_addr_of(out[top + piece]));
+                continue;
             }
         }
-        parts = capacity - top;
-        if (top > 0U && parts > 0U)
-        {
-            lh_memory_std_move(out, lh_addr_of(out[top]), parts * sizeof(lh_math_rect_t));
-        }
+        parts = lh_draw_occlusion_cut_by(out, parts, capacity, cover);
     }
     return parts;
 }

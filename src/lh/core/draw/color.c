@@ -68,8 +68,10 @@ lh_draw_color_mix_channel(lh_u8_t src, lh_u8_t dst, lh_u8_t alpha)
 lh_bool_t
 lh_draw_color_is_same_rgb(lh_u32_t a, lh_u32_t b)
 {
-    /* 0xRRGGBBAA: alpha is the low byte. */
-    return lh_math_eq(lh_bit_shr(a, 8), lh_bit_shr(b, 8));
+    /* 0xRRGGBBAA: alpha is the low byte. Masking the XOR avoids shifting each
+       colour right by 8 on every palette entry (clr.b on 68000). */
+    return lh_bit_disjoint(lh_bit_xor(a, b),
+                           lh_bit_not(lh_cast_static(lh_u32_t, LH_DRAW_COLOR_OPAQUE)));
 }
 
 lh_u32_t

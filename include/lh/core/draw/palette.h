@@ -20,6 +20,7 @@
 #ifndef LH_DRAW_PALETTE_H
 #define LH_DRAW_PALETTE_H
 
+#include <lh/core/attribute/no_inline.h>
 #include <lh/core/draw/color.h>
 #include <lh/core/draw/palette/fields.h>
 #include <lh/core/size.h>
@@ -99,6 +100,7 @@ lh_draw_palette_try_find(const lh_draw_palette_t *self, lh_u32_t color, lh_usize
  * distance; only a colour the palette does not hold is measured against
  * every one. Alpha is not compared. The palette must not be empty.
  */
+LH_ATTRIBUTE_NO_INLINE
 lh_usize_t
 lh_draw_palette_find_nearest(const lh_draw_palette_t *self, lh_u32_t color);
 

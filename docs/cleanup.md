@@ -26,19 +26,6 @@ be cut, but which of them a cartridge uses is the owner's decision. The debt
 ends when the map path is the only one in the tree, or when the pixel path is
 the only one.
 
-## The draw machine copies a rectangle field by field, past the setters
-
-`lh_draw_machine_try_play` (`src/lh/core/draw/machine.c`) writes the damage
-rectangle with `*lh_draw_machine_get_damage_mut(self) = *damage;` — a copy of
-the whole struct, which the rules forbid ("no raw fields": a struct's fields
-are touched only through its own getters and setters, and a level-2 value is
-composed, not copied). It is also what made the Mega Drive build ask for a
-`memcpy` it had no way to provide: the compiler turns such a copy into a call
-to `memcpy`, and a freestanding cartridge has no C library behind it (the
-platform now provides one, `cmake/platform/megadrive/memory.c`). The debt ends
-when the machine sets the damage through a setter of its own;
-`lh_math_rect_copy` (2026-12-05) is the rectangle's brick for the copy itself.
-
 ## `lh/core/csv`, `lh/core/xpt` and `lh/core/xlsx` include headers twice
 
 `python tools/check-includes.py` reports 28 redundant includes in the code that

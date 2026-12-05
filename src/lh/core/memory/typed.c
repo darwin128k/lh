@@ -1,4 +1,6 @@
 #include <lh/core/memory/typed.h>
+#include <lh/core/numeric/fixed/limits.h>
+#include <lh/core/numeric/mul.h>
 #include <lh/core/size/limits.h>
 #include <lh/core/util/interval.h>
 #include <lh/core/memory/typed/initializer.h>
@@ -87,7 +89,8 @@ lh_memory_typed_clear(lh_memory_typed_t *self)
 lh_void
 lh_memory_typed_set(lh_memory_typed_t *self, lh_ptr begin, lh_usize_t count, lh_usize_t type_size)
 {
-    lh_memory_bounds_set(lh_memory_typed_get_bounds_mut(self), begin, lh_math_mul(count, type_size));
+    lh_memory_bounds_set(lh_memory_typed_get_bounds_mut(self), begin,
+                         lh_numeric_mul_usize(count, type_size));
     lh_memory_typed_set_type_size(self, type_size);
 }
 
@@ -118,6 +121,27 @@ lh_memory_typed_get_size(const lh_memory_typed_t *self)
 }
 
 lh_bool_t
+lh_memory_typed_has_size(const lh_memory_typed_t *self, lh_usize_t count)
+{
+    const lh_usize_t bytes = lh_memory_typed_get_size_of_bytes(self);
+    lh_return_if(lh_math_is_zero(count), lh_bool_true);
+    lh_return_if(lh_math_is_zero(bytes), lh_bool_false);
+
+    const lh_usize_t type_size = lh_memory_typed_get_type_size(self);
+    if (lh_math_is_positive(type_size) && lh_math_bit_or(count, type_size) <= LH_U16_T_MAX)
+    {
+        const lh_u32_t needed = lh_numeric_mul_u16_full(lh_cast_static(lh_u16_t, count),
+                                                        lh_cast_static(lh_u16_t, type_size));
+#if LH_COMPILER_ARCH == LH_COMPILER_ARCH_16
+        return needed <= lh_cast_static(lh_u32_t, bytes);
+#else
+        return lh_cast_static(lh_usize_t, needed) <= bytes;
+#endif
+    }
+    return count <= lh_memory_typed_get_size(self);
+}
+
+lh_bool_t
 lh_memory_typed_is_valid(const lh_memory_typed_t *self)
 {
     return lh_memory_bounds_is_valid(lh_memory_typed_get_bounds(self)) &&
@@ -134,7 +158,9 @@ lh_memory_typed_init_empty(lh_memory_typed_t *self, lh_usize_t type_size)
 lh_bool_t
 lh_memory_typed_is_valid_index(const lh_memory_typed_t *self, lh_uindex_t index)
 {
-    return index < lh_memory_typed_get_size(self);
+    lh_return_if(lh_math_eq(index, LH_USIZE_T_MAX),
+                 lh_math_lt(index, lh_memory_typed_get_size(self)));
+    return lh_memory_typed_has_size(self, lh_math_add_one(index));
 }
 
 lh_void
@@ -159,7 +185,7 @@ lh_memory_typed_get_offset_from_index(const lh_memory_typed_t *self, lh_uindex_t
                           lh_runtime_error_code_out_of_range);
 
     const lh_usize_t type_size = lh_memory_typed_get_type_size(self);
-    return lh_math_mul(index, type_size);
+    return lh_numeric_mul_usize(index, type_size);
 }
 
 lh_uindex_t
@@ -257,7 +283,8 @@ lh_memory_typed_get_range_bounds(const lh_memory_typed_t *self, lh_uindex_t inde
                           lh_runtime_error_code_out_of_range);
 
     lh_ptr begin = lh_memory_typed_get_ptr_from_begin(self, index);
-    lh_memory_bounds_init(out, begin, lh_math_mul(count, lh_memory_typed_get_type_size(self)));
+    lh_memory_bounds_init(out, begin,
+                          lh_numeric_mul_usize(count, lh_memory_typed_get_type_size(self)));
 }
 
 lh_void
@@ -316,7 +343,7 @@ lh_memory_typed_set_values(lh_memory_typed_t *self, lh_uindex_t index, const lh_
     lh_memory_bounds_t dest;
     lh_memory_typed_get_range_bounds(self, index, count, lh_addr_of(dest));
     lh_memory_bounds_copy_by_size(lh_addr_of(dest), values,
-                                  lh_math_mul(count, lh_memory_typed_get_type_size(self)));
+                                  lh_numeric_mul_usize(count, lh_memory_typed_get_type_size(self)));
 }
 
 lh_void

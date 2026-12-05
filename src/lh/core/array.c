@@ -2,6 +2,7 @@
 #include <lh/core/byte/ptr.h>
 #include <lh/core/memory.h>
 #include <lh/core/math.h>
+#include <lh/core/numeric/mul.h>
 #include <lh/core/runtime/allocator.h>
 #include <lh/core/util/return.h>
 #include <lh/core/util/swap.h>
@@ -117,7 +118,7 @@ lh_array_deinit(lh_array_t *self)
 lh_bool_t
 lh_array_try_reserve(lh_array_t *self, lh_usize_t min_capacity)
 {
-    if (lh_array_get_capacity(self) >= min_capacity)
+    if (lh_memory_typed_has_size(lh_array_get_typed(self), min_capacity))
     {
         return lh_bool_true;
     }
@@ -159,7 +160,7 @@ lh_array_erase_of(lh_array_t *self, lh_uindex_t index, lh_usize_t count)
 lh_usize_t
 lh_array_get_size_of_bytes(const lh_array_t *self)
 {
-    return lh_math_mul(lh_array_get_size(self), lh_array_get_type_size(self));
+    return lh_numeric_mul_usize(lh_array_get_size(self), lh_array_get_type_size(self));
 }
 
 lh_ptr
@@ -177,9 +178,9 @@ lh_array_try_insert_of(lh_array_t *self, lh_uindex_t index, const lh_ptr values,
 
     const lh_usize_t new_size = lh_math_add(size, count);
 
-    const lh_usize_t capacity = lh_array_get_capacity(self);
-    if (capacity < new_size)
+    if (!lh_memory_typed_has_size(lh_array_get_typed(self), new_size))
     {
+        const lh_usize_t capacity = lh_array_get_capacity(self);
         lh_return_ifn(lh_array_try_reserve(self, lh_array_get_grown_capacity(capacity, new_size)),
                       lh_bool_false);
     }
@@ -216,7 +217,7 @@ lh_array_get_ptr(const lh_array_t *self, lh_uindex_t index)
      * typed block's capacity (lh_memory_typed_get_ptr_from_begin). */
     lh_assert_runtime_ifn(lh_array_is_valid_index(self, index), lh_runtime_error_code_out_of_range);
     return lh_ptr_add_by_offset(lh_void, lh_array_get_begin(self),
-                                       lh_math_mul(index, lh_array_get_type_size(self)));
+                                lh_numeric_mul_usize(index, lh_array_get_type_size(self)));
 }
 
 lh_void
@@ -334,7 +335,7 @@ lh_ptr
 lh_array_get_end(const lh_array_t *self)
 {
     return lh_ptr_add_by_offset(lh_void, lh_array_get_begin(self),
-                                       lh_array_get_size_of_bytes(self));
+                                lh_array_get_size_of_bytes(self));
 }
 
 lh_uindex_t

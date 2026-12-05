@@ -297,31 +297,16 @@ lh_os_system_megadrive_tiles_fill_rect(lh_os_system_megadrive_tiles_t *self,
                                        const lh_math_rect_t *rect, lh_u8_t index)
 {
     const lh_math_rect_t *area = lh_os_system_megadrive_tiles_get_area(self);
-    const lh_math_scalar_t rx = lh_math_rect_get_x(rect);
-    const lh_math_scalar_t ry = lh_math_rect_get_y(rect);
-    const lh_math_scalar_t rw = lh_math_rect_get_width(rect);
-    const lh_math_scalar_t rh = lh_math_rect_get_height(rect);
+    lh_math_rect_t cut;
+    lh_return_ifn(lh_math_rect_try_get_intersection(rect, area, lh_addr_of(cut)));
     const lh_math_scalar_t ax = lh_math_rect_get_x(area);
     const lh_math_scalar_t ay = lh_math_rect_get_y(area);
-    const lh_math_scalar_t aw = lh_math_rect_get_width(area);
-    const lh_math_scalar_t ah = lh_math_rect_get_height(area);
-    if (rw <= 0 || rh <= 0 || aw <= 0 || ah <= 0)
-    {
-        return;
-    }
-    const lh_math_scalar_t x0 = lh_math_max(rx, ax);
-    const lh_math_scalar_t y0 = lh_math_max(ry, ay);
-    const lh_math_scalar_t x1 = lh_math_min(rx + rw, ax + aw);
-    const lh_math_scalar_t y1 = lh_math_min(ry + rh, ay + ah);
-    if (x1 <= x0 || y1 <= y0)
-    {
-        return;
-    }
-
-    const lh_usize_t left = lh_cast_static(lh_usize_t, x0 - ax);
-    const lh_usize_t right = lh_cast_static(lh_usize_t, x1 - ax);
+    const lh_math_scalar_t y0 = lh_math_rect_get_y(lh_addr_of(cut));
+    const lh_usize_t left = lh_cast_static(lh_usize_t, lh_math_rect_get_x(lh_addr_of(cut)) - ax);
+    const lh_usize_t right =
+        left + lh_cast_static(lh_usize_t, lh_math_rect_get_width(lh_addr_of(cut)));
     const lh_usize_t top = lh_cast_static(lh_usize_t, y0 - ay);
-    const lh_usize_t count = lh_cast_static(lh_usize_t, y1 - y0);
+    const lh_usize_t count = lh_cast_static(lh_usize_t, lh_math_rect_get_height(lh_addr_of(cut)));
     const lh_u32_t word = lh_os_system_megadrive_tiles_get_word(index);
     const lh_usize_t first = lh_bit_shr(left, 3);
     const lh_usize_t last = lh_bit_shr(right - 1U, 3);
@@ -341,14 +326,18 @@ lh_os_system_megadrive_tiles_fill_rect(lh_os_system_megadrive_tiles_t *self,
                                                  word, first_mask);
         if (first < last)
         {
-            column_at = lh_ptr_add_by_offset(lh_byte_t, column_at, across);
-            for (lh_usize_t column = first + 1U; column < last; ++column)
+            lh_byte_t *const last_at =
+                lh_ptr_add_by_offset(lh_byte_t, column_at,
+                                     lh_numeric_mul_u16_full(lh_cast_static(lh_u16_t, last - first),
+                                                             lh_cast_static(lh_u16_t, across)));
+            for (column_at = lh_ptr_add_by_offset(lh_byte_t, column_at, across);
+                 column_at != last_at;
+                 column_at = lh_ptr_add_by_offset(lh_byte_t, column_at, across))
             {
                 lh_os_system_megadrive_tiles_fill_column(lh_cast_reinterpret(lh_u32_t *, column_at),
                                                          count, word, 0xFFFFFFFFUL);
-                column_at = lh_ptr_add_by_offset(lh_byte_t, column_at, across);
             }
-            lh_os_system_megadrive_tiles_fill_column(lh_cast_reinterpret(lh_u32_t *, column_at),
+            lh_os_system_megadrive_tiles_fill_column(lh_cast_reinterpret(lh_u32_t *, last_at),
                                                      count, word, last_mask);
         }
         return;

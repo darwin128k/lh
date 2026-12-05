@@ -64,6 +64,25 @@ lh_bool_t
 lh_draw_occlusion_is_more_than_half_of(const lh_math_rect_t *taken, const lh_math_rect_t *whole);
 
 /**
+ * @brief Cut each rectangle in @p parts[0..@p count-1] by @p cover, keeping at
+ *        most @p capacity rectangles in @p parts.
+ *
+ * Parts that miss @p cover stay unchanged; parts hidden completely disappear;
+ * when a cut needs more slots than @p capacity leaves, that part stays whole so
+ * nothing visible is ever dropped.
+ *
+ * @param parts    Array of non-overlapping rectangles; not null unless
+ *                 @p capacity is `0`.
+ * @param count    Number of rectangles currently in @p parts (at most @p capacity).
+ * @param capacity Maximum number of rectangles @p parts can hold.
+ * @param cover    Opaque cover to subtract from each part.
+ * @return New number of rectangles in @p parts (`0` .. @p capacity).
+ */
+lh_usize_t
+lh_draw_occlusion_cut_by(lh_math_rect_t *parts, lh_usize_t count, lh_usize_t capacity,
+                         const lh_math_rect_t *cover);
+
+/**
  * @brief What is left of the fill @p fills[@p index] once the opaque fills
  *        after it are taken out: rectangles in @p out.
  *

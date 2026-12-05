@@ -507,5 +507,47 @@ every speed tool is added only with the numbers before and after.
      the list straight into the map backend would take that out, but the entry
      point is the host's choice (step 6b.3). A damage upload would cut the DMA
      of the map — 4 KB a frame — and not the number of frames.
+   - **68000 follow-up & `lh/core/draw/occlusion.h` (2026-12-05)** — fixing the
+     root bricks on 68000 (`mulu.w` in `lh_numeric_mul_u16_full` / `_usize`,
+     `ext.l` in `lh_draw_scalar_unpack`, direct `lh_math_rect_try_get_intersection`
+     and `_intersects`, removing double copies in `lh_draw_state_try_measure`)
+     moved `cards` on `320x224` (`frames_machine` 13 → 12, `frames_clear`
+     25 → 24, `frames_fill` 53 → 52, `compare` pixel path 16 → 15 / 14 → 13)
+     and `compare` on `320x8` (map 9 → 8, grid pixel 19 → 18).
+     In `lh/core/draw/occlusion.h`, replacing 64-bit `__muldi3` area tests with
+     `lh_numeric_mul_u16_full` and avoiding stack `overlap` copies on
+     non-overlapping pairs cut `BM_draw_occlusion_pass_full` on the host from
+     `4372 ns` to `3487 ns` (`BM_draw_occlusion_full` `37.5 µs` vs `42.4 µs`
+     without occlusion). On the 68000 (`cards`, `320x224`), wiring `occlusion`
+     before `palette` cut `tiles_fill_rect` work (`28 → 21` frames over 5 runs,
+     `-1.4` frames/frame), but the `O(n^2)` pass and second fill array added
+     `+20` frames (`+4.0` frames/frame), and multi-cover background cutting
+     fragments into `2x2` notches that slowed down both x86
+     (`38.4 → 48.6 µs`) and 68000 (`+5` frames for `occlusion`, `0` saved in
+     fills). So `occlusion` stays single-cover (`> 50%`) and is left off on
+     68000 `cards`.
+   - **`frames_machine` roots on 68000 (2026-12-05)** — three more root fixes
+     behind `lh_draw_machine_try_play` and its converter/array path:
+     1. `lh_memory_typed_has_size` (`lh/core/memory/typed.h`) checks whether a
+        typed block fits `count` elements via `lh_numeric_mul_u16_full`
+        instead of dividing `bytes / type_size` (`__udivsi3`) on every
+        `lh_array_try_insert_of` / `lh_array_try_reserve` /
+        `lh_memory_typed_is_valid_index`.
+     2. `lh_draw_palette_try_convert` (`lh/core/draw/palette.c`) checks exact
+        RGB matches via `lh_draw_palette_try_find` first while
+        `lh_draw_palette_find_nearest` stays out-of-line
+        (`LH_ATTRIBUTE_NO_INLINE` in `lh/core/attribute/no_inline.h`), cutting
+        the fast-path prologue on 68000 from 10 saved registers
+        (`moveml d2-d7/a2-a5`) to 2 (`a2`, `d2`), and `lh_draw_color_is_same_rgb`
+        masks `a ^ b` (`cmpil #255`) instead of shifting every entry right by 8.
+     3. `lh_bit_unpack_le16` and `lh_bit_unpack_le32` (`lh/core/bit/endian.h`)
+        on m68k read bytes directly in little-endian order so GCC's `bswap`
+        pass does not re-assemble big-endian and emit `ror.w #8` / `lsl.l #8`
+        on every unpacked coordinate and colour.
+     Together on `cards` (`320x224`, 5 runs): `frames_machine` `12 → 10`,
+     `frames_clear` `24 → 23`, `frames_fill` `52 → 50`, `frames_full`
+     `16 → 15`, `frames_full_list` `15 → 14`; on `320x8`: `frames_machine`
+     `12 → 10`, `frames_clear` `34 → 33`, `frames_fill` `85 → 84`,
+     `frames_full_list` `31 → 30`.
 9. Entities on top: the flat tree, onPaint, the damage journal, input.
 10. Styles and themes (section 7), when the owner returns to them.

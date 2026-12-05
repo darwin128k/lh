@@ -1,4 +1,5 @@
 #include <lh/core/memory/typed/allocated.h>
+#include <lh/core/numeric/mul.h>
 #include <lh/core/runtime/allocator.h>
 #include <lh/core/math.h>
 #include <lh/core/assert.h>
@@ -28,7 +29,7 @@ lh_memory_typed_allocated_try_resize_by(lh_memory_typed_allocated_t *self,
         return lh_bool_false;
     }
     return lh_memory_bounds_allocated_try_resize_by(lh_memory_typed_get_bounds_mut(self), allocator,
-                                                    lh_math_mul(count, type_size));
+                                                    lh_numeric_mul_usize(count, type_size));
 }
 
 lh_bool_t

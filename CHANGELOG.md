@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`lh_numeric_mul_usize` (`lh/core/numeric/mul.h`) and 68000 root fixes for
+  drawing and memory**:
+  - `lh_numeric_mul_u16_full` and `lh_numeric_mul_s16_full` emit `mulu.w` /
+    `muls.w` directly on 68000 (non-ColdFire) GCC/Clang so LTO inlining does not
+    fall back to `__mulsi3`; new `lh_numeric_mul_usize` routes 16-bit-fitting
+    products through `lh_numeric_mul_u16_full` in `lh/core/memory/typed` and
+    `lh/core/memory/typed/allocated`.
+  - `lh_draw_scalar_unpack` (`lh/core/draw/scalar.h`) sign-extends via
+    `lh_s16_t` (`ext.l` on 68000) on two's-complement compilers.
+  - `lh_math_rect_try_get_intersection` and `lh_math_rect_intersects`
+    (`lh/core/math/rect.h`) compute intersections directly without intermediate
+    structs, `lh_os_system_megadrive_tiles_fill_rect` uses
+    `lh_math_rect_try_get_intersection` again, and `lh_draw_state_try_measure`
+    avoids double copies when the origin is zero.
+  - Added `lh_draw_machine_set_damage` (`lh/core/draw/machine.h`) using
+    `lh_math_rect_copy` and removed the raw struct assignment from
+    `lh_draw_machine_try_play`, closing that entry in `docs/cleanup.md`.
+  - Added `lh_draw_occlusion_cut_by` (`lh/core/draw/occlusion.h`) and switched
+    `lh_draw_occlusion_is_more_than_half_of` / `lh_draw_occlusion_get_visible`
+    to 32-bit `lh_numeric_mul_u16_full` area checks and direct bounding-box
+    rejection without temporary rectangle copies (`BM_draw_occlusion_pass_full`
+    4372 → 3487 ns on host).
+  - Added `lh_memory_typed_has_size` (`lh/core/memory/typed.h`) and switched
+    `lh_memory_typed_is_valid_index`, `lh_array_try_reserve` and
+    `lh_array_try_insert_of` to division-free capacity checks via
+    `lh_numeric_mul_u16_full` (plus `lh_numeric_mul_usize` in
+    `lh_array_get_size_of_bytes` / `lh_array_get_ptr`).
+  - Added `LH_COMPILER_ATTRIBUTE_NO_INLINE` / `LH_ATTRIBUTE_NO_INLINE`
+    (`lh/core/compiler/attribute/no_inline.h`, `lh/core/attribute/no_inline.h`),
+    marked `lh_draw_palette_find_nearest` out-of-line so
+    `lh_draw_palette_try_convert` scans exact matches without spilling 10
+    registers on 68000, and masked `a ^ b` in `lh_draw_color_is_same_rgb`.
+  - Added direct m68k little-endian byte paths in `lh_bit_pack_le16`,
+    `lh_bit_unpack_le16`, `lh_bit_pack_le32` and `lh_bit_unpack_le32`
+    (`lh/core/bit/endian.h`), eliminating `ror.w #8` / `lsl.l #8` on 68000
+    display-list unpacking (`cards` `320x224` `frames_machine` 12 → 10,
+    `frames_full` 16 → 15).
 - **Plain C implementations for 2D math geometry** (`point.c` / `fpoint.c`,
   `size.c` / `fsize.c`, `rect.c` / `frect.c`): removed the function-generating
   macros `lh/core/math/point/body.h`, `size/body.h` and `rect/body.h` so each
