@@ -263,6 +263,17 @@ lh_os_system_megadrive_tiles_set_index(lh_os_system_megadrive_tiles_t *self, lh_
                                        lh_math_scalar_t y, lh_u8_t index);
 
 /**
+ * @brief Set the pixels of @p rect inside the area to @p index, assuming @p rect
+ *        already lies inside ::lh_os_system_megadrive_tiles_get_area.
+ *
+ * The fast form of ::lh_os_system_megadrive_tiles_fill_rect: nothing is
+ * clipped against the area; empty rectangles do nothing.
+ */
+lh_void
+lh_os_system_megadrive_tiles_fill_rect_inside(lh_os_system_megadrive_tiles_t *self,
+                                              const lh_math_rect_t *rect, lh_u8_t index);
+
+/**
  * @brief Set the pixels of @p rect inside the area to @p index; the rest of
  *        @p rect is left out.
  *

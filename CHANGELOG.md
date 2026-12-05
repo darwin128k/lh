@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`lh_os_system_megadrive_tiles_fill_rect_inside` (`src/lh/os/system/megadrive/tiles.h`)**:
+  added the fast unchecked rectangle fill for rectangles already inside the
+  tile buffer's area, delegated to by `lh_os_system_megadrive_tiles_fill_rect`
+  after clipping and called directly by `lh_os_system_megadrive_draw_fill_rect`
+  per `lh_draw_backend_t`'s pre-clipped contract (`cards` `320x8`
+  `frames_fill` 84 → 74, `frames_full` 22 → 20, `frames_full_list` 30 → 26;
+  `320x224` `frames_fill` 50 → 49).
 - **`lh_numeric_mul_usize` (`lh/core/numeric/mul.h`) and 68000 root fixes for
   drawing and memory**:
   - `lh_numeric_mul_u16_full` and `lh_numeric_mul_s16_full` emit `mulu.w` /

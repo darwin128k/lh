@@ -162,8 +162,10 @@ lh_os_system_megadrive_draw_init(lh_os_system_megadrive_draw_t *self, lh_byte_t 
                                  lh_os_system_megadrive_tiles_order_t order);
 
 /**
- * @brief The backend's `fill_rect`: @p color is a palette index (below 16),
- *        as a converter with a palette gives it.
+ * @brief The backend's `fill_rect`: @p rect already lies inside the piece
+ *        opened by ::lh_os_system_megadrive_draw_begin (as ::lh_draw_backend_t
+ *        requires) and @p color is a palette index (below 16), as a converter
+ *        with a palette gives it.
  */
 lh_void
 lh_os_system_megadrive_draw_fill_rect(lh_ptr context, const lh_math_rect_t *rect, lh_u32_t color);

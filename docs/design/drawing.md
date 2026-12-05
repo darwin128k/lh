@@ -549,5 +549,19 @@ every speed tool is added only with the numbers before and after.
      `16 → 15`, `frames_full_list` `15 → 14`; on `320x8`: `frames_machine`
      `12 → 10`, `frames_clear` `34 → 33`, `frames_fill` `85 → 84`,
      `frames_full_list` `31 → 30`.
+   - **Pre-clipped fills in the Mega Drive backend (2026-12-05)** —
+     `lh_draw_backend_t` guarantees that every rectangle passed to
+     `fill_rect` is already placed and cut to `damage`, yet
+     `lh_os_system_megadrive_draw_fill_rect` routed every strip fill through
+     the clipping `lh_os_system_megadrive_tiles_fill_rect`, paying a full
+     cross-TU `lh_math_rect_try_get_intersection` call (~300 calls/frame on
+     `320x8`). Extracting the unchecked fast brick
+     `lh_os_system_megadrive_tiles_fill_rect_inside`
+     (`src/lh/os/system/megadrive/tiles.h`) and calling it from
+     `lh_os_system_megadrive_draw_fill_rect` (while `tiles_fill_rect` clips
+     and delegates to it) cut `cards` on `320x8` (`frames_fill` `84 → 74`,
+     `frames_full` `22 → 20`, `frames_full_list` `30 → 26`; `compare`
+     pixel path `22 → 19` / `18 → 17`) and `320x224` (`frames_fill`
+     `50 → 49`).
 9. Entities on top: the flat tree, onPaint, the damage journal, input.
 10. Styles and themes (section 7), when the owner returns to them.

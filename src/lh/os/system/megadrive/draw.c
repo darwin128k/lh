@@ -165,9 +165,10 @@ lh_os_system_megadrive_draw_init(lh_os_system_megadrive_draw_t *self, lh_byte_t 
 lh_void
 lh_os_system_megadrive_draw_fill_rect(lh_ptr context, const lh_math_rect_t *rect, lh_u32_t color)
 {
-    lh_os_system_megadrive_tiles_fill_rect(lh_os_system_megadrive_draw_get_tiles_mut(lh_cast_static(
-                                               lh_os_system_megadrive_draw_t *, context)),
-                                           rect, lh_cast_static(lh_u8_t, color));
+    lh_os_system_megadrive_tiles_fill_rect_inside(
+        lh_os_system_megadrive_draw_get_tiles_mut(
+            lh_cast_static(lh_os_system_megadrive_draw_t *, context)),
+        rect, lh_cast_static(lh_u8_t, color));
 }
 
 lh_void

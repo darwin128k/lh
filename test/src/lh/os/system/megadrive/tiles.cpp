@@ -182,3 +182,20 @@ TEST(megadrive_tiles, a_span_and_a_clear)
         EXPECT_EQ(lh_os_system_megadrive_tiles_get_index(&b.tiles, x, 3), 1u) << x;
     }
 }
+
+TEST(megadrive_tiles, fill_rect_inside_matches_fill_rect_and_ignores_empty)
+{
+    const lh_math_rect_t area = rect(8, 8, 24, 16);
+    for (const lh_os_system_megadrive_tiles_order_t order :
+         {lh_os_system_megadrive_tiles_order_columns, lh_os_system_megadrive_tiles_order_rows})
+    {
+        buffer clipped(area, order);
+        buffer direct(area, order);
+        const lh_math_rect_t inside = rect(11, 10, 17, 11);
+        const lh_math_rect_t empty = rect(11, 10, 0, 5);
+        lh_os_system_megadrive_tiles_fill_rect(&clipped.tiles, &inside, 0x5U);
+        lh_os_system_megadrive_tiles_fill_rect_inside(&direct.tiles, &inside, 0x5U);
+        lh_os_system_megadrive_tiles_fill_rect_inside(&direct.tiles, &empty, 0x9U);
+        EXPECT_EQ(direct.words, clipped.words);
+    }
+}

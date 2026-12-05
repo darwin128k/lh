@@ -293,20 +293,18 @@ lh_os_system_megadrive_tiles_set_index(lh_os_system_megadrive_tiles_t *self, lh_
 }
 
 lh_void
-lh_os_system_megadrive_tiles_fill_rect(lh_os_system_megadrive_tiles_t *self,
-                                       const lh_math_rect_t *rect, lh_u8_t index)
+lh_os_system_megadrive_tiles_fill_rect_inside(lh_os_system_megadrive_tiles_t *self,
+                                              const lh_math_rect_t *rect, lh_u8_t index)
 {
+    lh_return_if(lh_math_rect_is_empty(rect));
     const lh_math_rect_t *area = lh_os_system_megadrive_tiles_get_area(self);
-    lh_math_rect_t cut;
-    lh_return_ifn(lh_math_rect_try_get_intersection(rect, area, lh_addr_of(cut)));
     const lh_math_scalar_t ax = lh_math_rect_get_x(area);
     const lh_math_scalar_t ay = lh_math_rect_get_y(area);
-    const lh_math_scalar_t y0 = lh_math_rect_get_y(lh_addr_of(cut));
-    const lh_usize_t left = lh_cast_static(lh_usize_t, lh_math_rect_get_x(lh_addr_of(cut)) - ax);
-    const lh_usize_t right =
-        left + lh_cast_static(lh_usize_t, lh_math_rect_get_width(lh_addr_of(cut)));
+    const lh_math_scalar_t y0 = lh_math_rect_get_y(rect);
+    const lh_usize_t left = lh_cast_static(lh_usize_t, lh_math_rect_get_x(rect) - ax);
+    const lh_usize_t right = left + lh_cast_static(lh_usize_t, lh_math_rect_get_width(rect));
     const lh_usize_t top = lh_cast_static(lh_usize_t, y0 - ay);
-    const lh_usize_t count = lh_cast_static(lh_usize_t, lh_math_rect_get_height(lh_addr_of(cut)));
+    const lh_usize_t count = lh_cast_static(lh_usize_t, lh_math_rect_get_height(rect));
     const lh_u32_t word = lh_os_system_megadrive_tiles_get_word(index);
     const lh_usize_t first = lh_bit_shr(left, 3);
     const lh_usize_t last = lh_bit_shr(right - 1U, 3);
@@ -387,6 +385,16 @@ lh_os_system_megadrive_tiles_fill_rect(lh_os_system_megadrive_tiles_t *self,
         }
         column_at = lh_ptr_add_by_offset(lh_byte_t, column_at, across);
     }
+}
+
+lh_void
+lh_os_system_megadrive_tiles_fill_rect(lh_os_system_megadrive_tiles_t *self,
+                                       const lh_math_rect_t *rect, lh_u8_t index)
+{
+    lh_math_rect_t cut;
+    lh_return_ifn(lh_math_rect_try_get_intersection(
+        rect, lh_os_system_megadrive_tiles_get_area(self), lh_addr_of(cut)));
+    lh_os_system_megadrive_tiles_fill_rect_inside(self, lh_addr_of(cut), index);
 }
 
 lh_void
