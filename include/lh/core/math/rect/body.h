@@ -57,6 +57,12 @@
         lh_ptr_deref(rect_name##_get_size_mut(self)) = size;                                       \
     }                                                                                              \
                                                                                                    \
+    lh_void rect_name##_copy(const rect_name##_t *self, rect_name##_t *out)                        \
+    {                                                                                              \
+        rect_name##_set_origin(out, lh_ptr_deref(rect_name##_get_origin(self)));                   \
+        rect_name##_set_size(out, lh_ptr_deref(rect_name##_get_size(self)));                       \
+    }                                                                                              \
+                                                                                                   \
     lh_void rect_name##_far(const rect_name##_t *self, point_name##_t *out)                        \
     {                                                                                              \
         point_name##_offset_size(rect_name##_get_origin(self), rect_name##_get_size(self), out);   \

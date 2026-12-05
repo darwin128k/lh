@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`lh/core/bit/lanes.h`: the four 16-bit lanes of a 64-bit word.** The bytes of
+  a 32-bit value spread into four lanes (`lh_bit_lanes_widen_u32`), packed back
+  (`lh_bit_lanes_narrow_u32`) and divided by 255 rounded to nearest
+  (`lh_bit_lanes_div_255_round`) — what an 8-bit blend needs after its two
+  multiplies, without a division. `lh_draw_color_blend_over` is now those three
+  bricks and nothing else.
+- **`lh/core/draw/span.h`: a translucent colour over a whole span of pixels.**
+  `lh_draw_span_blend` is the root of a translucent fill: what does not change
+  from pixel to pixel (the source's share of the mix, the weight left for the
+  pixel) is worked out once for the span, the pixels are mixed in memory order
+  in 16-bit lanes, four a step on a CPU with SSE2 and one by one on any other.
+  `lh_draw_target_blend_span` hands it the row. The bytes are
+  `lh_draw_color_blend_over`'s for every alpha, every width, every offset inside
+  a 16-byte block, and for every value a lane can take (all 256 alphas × all 256
+  source values × all 256 pixel values). Measured on an i7-3770K (GCC 16.1, `-O3`
+  with LTO, medians of five): a translucent fill of a 480 x 320 target 539.8 →
+  54.2 µs (the same fill opaque costs 25.4 µs — the memory's ceiling), a
+  110 x 96 fill 76.7 → 4.96 µs, a 110 x 12 one 4.98 → 0.858 µs; the kernel costs
+  0.41 ns a pixel against 3.5 ns for the blend of one pixel at a time; the cards
+  scene with translucent shadows 571.2 → 126.6 µs (85.8 µs without shadows,
+  91.3 µs with the occlusion brick). The vector step divides a lane by 255 with
+  one multiply-high by 257 — the same value as the scalar brick's shift, add and
+  shift — and takes the rounding from the span's constants instead of adding it
+  to every pixel: a 480-pixel span 313 → 196 ns.
+  An AVX2 level was written, measured and rolled back: on Ivy Bridge a 256-bit
+  integer operation is two 128-bit ones, and the 480-pixel span went 310 ns
+  against 268 ns for SSE2 at the time. The level is chosen by feature bits
+  alone only for SSE2; AVX2 needs to know the microarchitecture.
 - **`lh/core/draw/occlusion`: a frame's fills without the pixels later opaque
   fills cover.** `lh_draw_occlusion_get_visible` answers what is left of one
   fill once every opaque fill after it is taken out, as rectangles in the
@@ -27,6 +55,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   screens of pixels, 480 x 320, i7-3770K): a full frame 86 µs without the brick
   and 76 µs with it, the same scene with a translucent shadow 459 µs → 83 µs, a
   changed label 0.88 µs → 0.50 µs. Tests in `lh_test_draw`.
+- **`lh_math_rect_copy` / `lh_math_frect_copy`: a rectangle copied through its
+  own setters** (`lh/core/math/rect`, `lh/core/math/frect`). The brick that
+  carries a rectangle from one place to another for the code that holds one —
+  what an assignment of the whole struct would do, which the rules do not
+  allow. `lh_draw_occlusion_get_visible` wrote its parts that way; on the
+  Cortex-M0 build (`cmake --preset cortex-m0`) it made the compiler call
+  `memcpy`, and after the change that object calls no `memcpy`. Tests in
+  `lh_test_math`.
 - **The blend mixes four channels in one word, and a pixel is written as one
   word.** `lh_draw_color_blend_over` spreads the four channels of a colour into
   four 16-bit lanes of a 64-bit word and mixes them with two multiplies and

@@ -163,6 +163,19 @@ lh_void
 lh_math_rect_init_origin_size(lh_math_rect_t *self, lh_math_point_t origin, lh_math_size_t size);
 
 /**
+ * @brief Copy @p self into @p out: the same origin and the same size.
+ *
+ * The rectangle's own way to carry a rectangle from one place to another, for
+ * the code that holds one: what an assignment of the whole struct would do, done
+ * through the setters of the rectangle.
+ *
+ * @param self The rectangle to copy; not ::lh_null.
+ * @param out  Where the copy goes; not ::lh_null. May be @p self.
+ */
+lh_void
+lh_math_rect_copy(const lh_math_rect_t *self, lh_math_rect_t *out);
+
+/**
  * @brief Element-wise minimum of the exclusive far corners of @p a and @p b.
  */
 lh_void

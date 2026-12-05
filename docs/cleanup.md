@@ -65,7 +65,8 @@ composed, not copied). It is also what made the Mega Drive build ask for a
 `memcpy` it had no way to provide: the compiler turns such a copy into a call
 to `memcpy`, and a freestanding cartridge has no C library behind it (the
 platform now provides one, `cmake/platform/megadrive/memory.c`). The debt ends
-when the machine sets the damage through a setter of its own.
+when the machine sets the damage through a setter of its own;
+`lh_math_rect_copy` (2026-12-05) is the rectangle's brick for the copy itself.
 
 ## `lh/core/csv`, `lh/core/xpt` and `lh/core/xlsx` include headers twice
 
@@ -94,21 +95,40 @@ occlusion → backend — has no host path in lh yet, so no frame of the engine
 goes through it. The debt ends when the piece player or a host of its own
 plays the fills through it.
 
-## The speed fixes of 2026-12-04 have no test on the 68000
+## The speed fixes of 2026-12-04 and the translucent span have no timing on the 68000
 
 `lh_memory_set_pattern`'s repeated-word path, `lh_draw_color_blend_over`'s four
-lanes and the word-wide `lh/core/bit/endian.h` were measured on the i7-3770K;
-the 68000 is big-endian (the pack/unpack words are not reversed there) and
-takes no unaligned word access (the loads and stores of `lh/core/memory/word.h`
-become byte accesses), so each of the three has a different code path there.
-Since 2026-12-04 the Mega Drive stand (`bench/megadrive/compare.c`, BlastEm
-1.0.0) plays the cards scene through the first and the third, and the two roots
-found on it — the array's push and the map cell's store — are measured there
-too (`docs/design/drawing.md`, section 10, item 8). What has not run on the
-68000: `lh_draw_color_blend_over` (the stand has no translucent fill, so
-nothing calls it there) and the GoogleTest draw tests (the freestanding build
-has `LH_BUILD_TESTS=OFF`). The debt ends when the Mega Drive build runs the
-draw tests, and a translucent fill through the stand.
+lanes, the word-wide `lh/core/bit/endian.h` and `lh_draw_span_blend` were
+measured on the i7-3770K; the 68000 is big-endian (the pack/unpack words are not
+reversed there) and takes no unaligned word access (the loads and stores of
+`lh/core/memory/word.h` become byte accesses), so each has a different code path
+there. Since 2026-12-04 the Mega Drive stand (`bench/megadrive/compare.c`,
+BlastEm 1.0.0) plays the cards scene through the first and the third, and the two
+roots found on it — the array's push and the map cell's store — are measured
+there too (`docs/design/drawing.md`, section 10, item 8).
+
+What has run on a 68000 since 2026-12-05: the GoogleTest suites `lh_test_bit`
+and `lh_test_draw` under `cmake --preset m68k-qemu` (m68k-linux-gnu 11.4,
+qemu-m68k-static) — big-endian, 32-bit, `lh_draw_span_blend` on its scalar
+path. All pass, the span against the single-colour blend for every alpha, every
+width, every offset inside a 16-byte block and every value a lane can take.
+
+What has not run: a translucent fill through the Mega Drive stand (it has no
+translucent fill, so the blend has no cycle count on the 68000), and the
+cartridge build itself (`LH_BUILD_TESTS=OFF`). The debt ends when the stand
+plays a translucent fill and measures it.
+
+## Two real-number tests do not hold on the 68000
+
+`ctest --preset m68k-qemu` passes 231 of the 233 tests of `lh_test_math` and
+fails two: `math_view.vector_dot_and_length_are_the_hand_written_sums_bit_for_bit`
+(a dot product one unit in the last place away from the hand-written sum) and
+`math_mat4_bricks.from_quat_is_the_textbook_matrix_exactly` (`3.9e-08` against
+`5.96e-08`). Both compare a real result with a hand-written one bit for bit; on
+this target the sums come out differently, and why was not looked into. The
+drawing code has nothing to do with either. The debt ends when the two
+expectations are written for what the target really computes, or allow the last
+place.
 
 ## Files are not ordered by level
 

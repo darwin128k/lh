@@ -358,4 +358,19 @@ TEST(math_rect, the_strips_hold_exactly_what_the_cover_leaves)
     }
 }
 
+TEST(math_rect, a_copy_carries_the_origin_and_the_size)
+{
+    lh_math_rect_t from;
+
+    lh_math_rect_init(lh_addr_of(from), -7, 13, 40, 24);
+    lh_math_rect_t to;
+
+    lh_math_rect_init(lh_addr_of(to), 1, 2, 3, 4);
+    lh_math_rect_copy(lh_addr_of(from), lh_addr_of(to));
+    EXPECT_TRUE(lh_math_rect_eq(lh_addr_of(from), lh_addr_of(to)));
+    /* Onto itself: the same rectangle, unchanged. */
+    lh_math_rect_copy(lh_addr_of(to), lh_addr_of(to));
+    EXPECT_TRUE(lh_math_rect_eq(lh_addr_of(from), lh_addr_of(to)));
+}
+
 } // namespace

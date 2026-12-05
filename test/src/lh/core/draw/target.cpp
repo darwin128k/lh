@@ -97,3 +97,15 @@ TEST(draw_target, transparent_changes_nothing_and_translucent_blends)
     EXPECT_EQ(b.at(0, 0), 0xFFFFFFFFU);
     EXPECT_EQ(b.at(1, 0), 0xFF7F7FFFU);
 }
+
+TEST(draw_target, a_blended_span_of_no_pixels_draws_nothing)
+{
+    buffer b(3, 2);
+    const lh_math_rect_t row = rect(0, 0, 3, 1);
+    lh_draw_target_fill_rect(&b.target, &row, 0xFFFFFFFFU);
+    const std::vector<lh_byte_t> before = b.bytes;
+    lh_draw_target_blend_span(&b.target, 0, 0, 0, 0xFF000080U);
+    lh_draw_target_blend_span(&b.target, 0, 0, -1, 0xFF000080U);
+
+    EXPECT_EQ(b.bytes, before);
+}

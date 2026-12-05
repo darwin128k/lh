@@ -199,4 +199,19 @@ TEST(math_frect_initializer, fills_origin_then_size)
     EXPECT_FLOAT_EQ(lh_math_fsize_get_height(lh_math_frect_get_size(lh_addr_of(rect))), 4.0f);
 }
 
+TEST(math_frect, a_copy_carries_the_origin_and_the_size)
+{
+    lh_math_frect_t from;
+
+    lh_math_frect_init(lh_addr_of(from), -7.5f, 13.25f, 40.0f, 24.5f);
+    lh_math_frect_t to;
+
+    lh_math_frect_init(lh_addr_of(to), 1.0f, 2.0f, 3.0f, 4.0f);
+    lh_math_frect_copy(lh_addr_of(from), lh_addr_of(to));
+    EXPECT_TRUE(lh_math_frect_eq(lh_addr_of(from), lh_addr_of(to)));
+    /* Onto itself: the same rectangle, unchanged. */
+    lh_math_frect_copy(lh_addr_of(to), lh_addr_of(to));
+    EXPECT_TRUE(lh_math_frect_eq(lh_addr_of(from), lh_addr_of(to)));
+}
+
 } /* namespace */

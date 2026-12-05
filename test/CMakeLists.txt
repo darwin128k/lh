@@ -190,6 +190,7 @@ lh_add_test_core(lh_test_bit
         ${LH_TEST_SRC_PATH}/lh/core/bit/bswap.cpp
         ${LH_TEST_SRC_PATH}/lh/core/bit/endian.cpp
         ${LH_TEST_SRC_PATH}/lh/core/bit/half.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/bit/lanes.cpp
         ${LH_TEST_SRC_PATH}/lh/core/bit/packed.cpp
         ${LH_TEST_SRC_PATH}/lh/core/bit/reverse.cpp
         ${LH_TEST_SRC_PATH}/lh/core/bit/rotate.cpp
@@ -553,6 +554,7 @@ lh_add_test_core(lh_test_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/backend.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/machine.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/color.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/draw/span.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/target.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/target/backend.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/palette.cpp

@@ -31,7 +31,7 @@ lh_draw_occlusion_get_visible(const lh_draw_fill_t *fills, lh_usize_t count, lh_
     const lh_math_rect_t *rect = lh_draw_fill_get_rect(lh_addr_of(fills[index]));
     lh_return_if(lh_math_rect_is_empty(rect), 0U);
     lh_usize_t parts = 1U;
-    lh_ptr_deref(out) = lh_ptr_deref(rect);
+    lh_math_rect_copy(rect, out);
     for (lh_usize_t later = index + 1U; later < count && parts > 0U; ++later)
     {
         const lh_draw_fill_t *fill = lh_addr_of(fills[later]);
@@ -57,8 +57,11 @@ lh_draw_occlusion_get_visible(const lh_draw_fill_t *fills, lh_usize_t count, lh_
         lh_usize_t top = capacity;
         for (lh_usize_t part = parts; part > 0U; --part)
         {
-            const lh_math_rect_t whole = out[part - 1U];
+            lh_math_rect_t whole;
+
+            lh_math_rect_copy(lh_addr_of(out[part - 1U]), lh_addr_of(whole));
             lh_math_rect_t rest[LH_MATH_RECT_DIFFERENCE_CAPACITY];
+
             const lh_usize_t rest_count =
                 lh_math_rect_get_difference(lh_addr_of(whole), cover, lh_addr_of(rest[0]));
             /* Room for this part's pieces and for every part before it, which
@@ -67,13 +70,13 @@ lh_draw_occlusion_get_visible(const lh_draw_fill_t *fills, lh_usize_t count, lh_
             if (rest_count > room)
             {
                 --top;
-                out[top] = whole;
+                lh_math_rect_copy(lh_addr_of(whole), lh_addr_of(out[top]));
                 continue;
             }
             top -= rest_count;
             for (lh_usize_t piece = 0U; piece < rest_count; ++piece)
             {
-                out[top + piece] = rest[piece];
+                lh_math_rect_copy(lh_addr_of(rest[piece]), lh_addr_of(out[top + piece]));
             }
         }
         parts = capacity - top;

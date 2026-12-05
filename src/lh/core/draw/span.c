@@ -1,0 +1,131 @@
+/**
+ * @file span.c
+ * @brief A span of packed pixels in memory, and the blend of one colour over it.
+ */
+
+#include <lh/core/draw/span.h>
+
+#include <lh/core/assert/runtime.h>
+#include <lh/core/bit/lanes.h>
+#include <lh/core/draw/color.h>
+#include <lh/core/memory/word.h>
+#include <lh/config.h>
+
+#if LH_LIBRARY_OPTION_SIMD_HAVE_SSE2
+#    include <lh/core/compiler/type.h>
+#    include <lh/core/cpu/simd.h>
+#    include <immintrin.h>
+
+/** @brief Compile one function for SSE2 (GCC / Clang `target`; MSVC needs none). */
+#    if LH_COMPILER_TYPE_IS_GCC_LIKE
+#        define LH_DRAW_SPAN_SSE2_TARGET __attribute__((target("sse2")))
+#    else
+#        define LH_DRAW_SPAN_SSE2_TARGET
+#    endif
+
+/** @brief Pixels one step of the SSE2 kernel takes: the sixteen bytes of a register. */
+#    define LH_DRAW_SPAN_SSE2_PIXELS 4U
+
+/** @brief Half of 255, what ::lh_bit_lanes_div_255_round adds before it divides. */
+#    define LH_DRAW_SPAN_SSE2_ROUNDING 0x0080
+
+/**
+ * @brief 65536 / 255 to the nearest integer: the multiplier whose high half is
+ *        the division.
+ *
+ * A lane `t` divided by 255 with the rounding of ::lh_bit_lanes_div_255_round is
+ * `(t + (t >> 8)) >> 8`, and that is `(t * 257) >> 16` for every `t` up to
+ * 65535 — one multiply-high instead of a shift, an add and a shift.
+ */
+#    define LH_DRAW_SPAN_SSE2_DIVISOR 257
+
+#    define LH_DRAW_SPAN_SSE2_UNKNOWN 0U
+#    define LH_DRAW_SPAN_SSE2_NO 1U
+#    define LH_DRAW_SPAN_SSE2_YES 2U
+
+/* CPUID once per process, like the lh_memory_std_* dispatch: a race only repeats
+   the same answer. */
+static lh_byte_t m_sse2 = LH_DRAW_SPAN_SSE2_UNKNOWN;
+#endif /* LH_LIBRARY_OPTION_SIMD_HAVE_SSE2 */
+
+#if LH_LIBRARY_OPTION_SIMD_HAVE_SSE2
+
+LH_DRAW_SPAN_SSE2_TARGET
+lh_usize_t
+lh_draw_span_blend_sse2(lh_byte_ptr pixels, lh_usize_t count, lh_u64_t source, lh_u64_t weight)
+{
+    /* Four pixels a step: sixteen channels, each widened into its own 16-bit
+       lane, in two registers of eight. Every lane is then mixed and divided by
+       255 on its own — ::lh_bit_lanes_div_255_round in vector form — so the
+       bytes are the scalar path's; nothing is read or written past the pixels
+       a step covers.
+
+       The rounding of the division is added to the source's share once, before
+       the loop: a lane of the mix is at most 255 * 255, so with the rounding it
+       stays under 65536 and the sum in the loop needs no second add. */
+    const lh_usize_t steps = count / LH_DRAW_SPAN_SSE2_PIXELS;
+    const __m128i source_lanes = _mm_add_epi16(
+        _mm_set_epi64x(lh_cast_static(lh_s64_t, source), lh_cast_static(lh_s64_t, source)),
+        _mm_set1_epi16(LH_DRAW_SPAN_SSE2_ROUNDING));
+    const __m128i weight_lanes = _mm_set1_epi16(lh_cast_static(lh_s16_t, weight));
+    const __m128i divisor = _mm_set1_epi16(LH_DRAW_SPAN_SSE2_DIVISOR);
+    const __m128i zero = _mm_setzero_si128();
+
+    for (lh_usize_t step = 0U; step < steps; ++step)
+    {
+        lh_byte_ptr at = lh_ptr_add_by_offset(
+            lh_byte_t, pixels, step * LH_DRAW_SPAN_SSE2_PIXELS * LH_DRAW_COLOR_PACKED_SIZE);
+        const __m128i four = _mm_loadu_si128(lh_ptr_rcast(const __m128i, at));
+        const __m128i low = _mm_unpacklo_epi8(four, zero);
+        const __m128i high = _mm_unpackhi_epi8(four, zero);
+        const __m128i low_r = _mm_mulhi_epu16(
+            _mm_add_epi16(source_lanes, _mm_mullo_epi16(low, weight_lanes)), divisor);
+        const __m128i high_r = _mm_mulhi_epu16(
+            _mm_add_epi16(source_lanes, _mm_mullo_epi16(high, weight_lanes)), divisor);
+
+        _mm_storeu_si128(lh_ptr_rcast(__m128i, at), _mm_packus_epi16(low_r, high_r));
+    }
+    return steps * LH_DRAW_SPAN_SSE2_PIXELS;
+}
+
+#endif /* LH_LIBRARY_OPTION_SIMD_HAVE_SSE2 */
+
+lh_void
+lh_draw_span_blend(lh_byte_ptr pixels, lh_usize_t count, lh_u32_t color)
+{
+    lh_assert_runtime_ref(pixels);
+
+    /* The source's share of the mix, once for the whole span: its four channels
+       as 16-bit lanes in memory order, each already multiplied by the alpha. The
+       alpha channel mixes like a channel whose source is opaque, so the source's
+       alpha lane is 0xFF here while the weight stays the colour's own alpha. A
+       pixel's share is its lanes times what is left of 255. */
+    lh_byte_t packed[LH_DRAW_COLOR_PACKED_SIZE];
+    lh_draw_color_pack(lh_bit_or(color, LH_DRAW_COLOR_OPAQUE), packed);
+
+    const lh_u64_t alpha = lh_cast_static(lh_u64_t, lh_draw_color_get_alpha(color));
+    const lh_u64_t source = lh_bit_lanes_widen_u32(lh_memory_load_u32(packed)) * alpha;
+    const lh_u64_t weight = lh_cast_static(lh_u64_t, LH_DRAW_COLOR_OPAQUE) - alpha;
+
+    lh_usize_t done = 0U;
+
+#if LH_LIBRARY_OPTION_SIMD_HAVE_SSE2
+    if (m_sse2 == LH_DRAW_SPAN_SSE2_UNKNOWN)
+    {
+        m_sse2 = lh_cpu_simd_has_sse2() ? LH_DRAW_SPAN_SSE2_YES : LH_DRAW_SPAN_SSE2_NO;
+    }
+    if (m_sse2 == LH_DRAW_SPAN_SSE2_YES)
+    {
+        done = lh_draw_span_blend_sse2(pixels, count, source, weight);
+    }
+#endif /* LH_LIBRARY_OPTION_SIMD_HAVE_SSE2 */
+
+    /* The pixels a vector step left over, and every pixel on a CPU without it. */
+    lh_byte_ptr pixel = lh_ptr_add_by_offset(lh_byte_t, pixels, done * LH_DRAW_COLOR_PACKED_SIZE);
+    for (; done < count; ++done)
+    {
+        const lh_u64_t mixed = source + lh_bit_lanes_widen_u32(lh_memory_load_u32(pixel)) * weight;
+        lh_memory_store_u32(pixel, lh_bit_lanes_narrow_u32(lh_bit_lanes_div_255_round(mixed)));
+        pixel = lh_ptr_add_by_offset(lh_byte_t, pixel, LH_DRAW_COLOR_PACKED_SIZE);
+    }
+}

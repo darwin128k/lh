@@ -6,6 +6,7 @@
 #include <lh/core/draw/target.h>
 
 #include <lh/core/assert/runtime.h>
+#include <lh/core/draw/span.h>
 #include <lh/core/memory.h>
 #include <lh/core/util/return.h>
 
@@ -116,16 +117,12 @@ lh_void
 lh_draw_target_blend_span(lh_draw_target_t *self, lh_math_scalar_t x, lh_math_scalar_t y,
                           lh_math_scalar_t width, lh_u32_t color)
 {
-    /* The row's first pixel once, then one pixel further per step: a span's
-       pixels are neighbours in the buffer, and asking the target for the
-       address of each of them again costs a multiply and a reload of the
-       stride per pixel. */
-    lh_byte_t *pixel = lh_draw_target_get_pixel_mut(self, x, y);
-    for (lh_math_scalar_t i = 0; i < width; ++i)
-    {
-        lh_draw_color_pack(lh_draw_color_blend_over(lh_draw_color_unpack(pixel), color), pixel);
-        pixel = lh_ptr_add_by_offset(lh_byte_t, pixel, LH_DRAW_COLOR_PACKED_SIZE);
-    }
+    /* The row's pixels are neighbours in the buffer: the span brick walks them
+       from the first pixel's address, and takes the offset of the row once
+       instead of per pixel. A width of 0 or less draws nothing. */
+    lh_return_if(lh_math_le(width, 0));
+    lh_draw_span_blend(lh_draw_target_get_pixel_mut(self, x, y), lh_cast_static(lh_usize_t, width),
+                       color);
 }
 
 lh_void

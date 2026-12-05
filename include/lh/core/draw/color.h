@@ -140,11 +140,14 @@ lh_draw_color_is_opaque(lh_u32_t color);
  * is `a + dst_a * (255 - a) / 255`. An opaque @p src gives @p src; a
  * transparent one gives @p dst.
  *
- * The four channels are mixed in one 64-bit word, a 16-bit lane each: two
- * multiplies and shifts, where four calls of the single-channel mix take eight
- * multiplies and four divisions by 255. The bytes are the same. Measured on a
- * 472 x 312 translucent fill into a memory target (i7-3770K, GCC 16.1 `-O3`
- * with LTO): 645 µs with the four calls, 492 µs with the lanes.
+ * The four channels are mixed in one 64-bit word, a 16-bit lane each — the
+ * bricks of lh/core/bit/lanes.h: two multiplies and shifts, where four calls
+ * of the single-channel mix take eight multiplies and four divisions by 255.
+ * The bytes are the same. Measured on a 472 x 312 translucent fill into a
+ * memory target (i7-3770K, GCC 16.1 `-O3` with LTO): 645 µs with the four
+ * calls, 492 µs with the lanes. A run of pixels is not drawn one pixel at a
+ * time: ::lh_draw_span_blend (lh/core/draw/span.h) mixes a whole span for the
+ * same bytes, and a translucent fill of a 480 x 320 target takes 54.2 µs there.
  *
  * @return The blended colour `0xRRGGBBAA`.
  */

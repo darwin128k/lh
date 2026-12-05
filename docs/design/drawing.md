@@ -136,7 +136,7 @@ Other speed tools, each in its own place, none needing a redesign:
 | scroll by copy | old pixels are moved, only the new strip is drawn | present / backend |
 | drawing in strips | the list is played per strip of lines: no full frame in memory | machine + backend |
 | primitive caches | glyphs and blurred shadows computed once | backend |
-| fast paths | opaque fills without blending, SIMD through `lh_memory_std_*` | rasterizer |
+| fast paths | opaque fills without blending, a translucent span mixed in lanes four pixels a step (`lh/core/draw/span.h`), SIMD through `lh_memory_std_*` | rasterizer |
 | frame skip | nothing damaged, nothing done | frame loop |
 
 Each tool is added only when a measurement asks for it, with the numbers
@@ -451,6 +451,18 @@ every speed tool is added only with the numbers before and after.
      `lh_draw_target_blend_span` takes the row's address once: a 472 x 312
      translucent fill 645 → 492 µs, the cards scene with translucent shadows
      739–827 → 459 µs.
+   - **The translucent fill's root** — `lh/core/draw/span.h` (the same
+     afternoon): what does not change from pixel to pixel is worked out once for
+     a span, and the pixels are mixed in memory order in 16-bit lanes, four a
+     step on a CPU with SSE2 and one by one on any other — `lh/core/bit/lanes.h`
+     in vector form, where the division by 255 is one multiply-high by 257. A
+     480 x 320 translucent fill 539.8 → 54.2 µs (the same fill opaque costs
+     25.4 µs, the memory's ceiling), a 110 x 96 one 76.7 → 4.96 µs, the kernel
+     0.41 ns a pixel against 3.5 ns for a pixel blended on its own; the cards
+     scene with translucent shadows 571.2 → 126.6 µs, so a shadow frame costs
+     1.5 times an opaque one instead of 6.4. An AVX2 level was written, measured
+     and rolled back: on Ivy Bridge a 256-bit integer operation is two 128-bit
+     ones, and the span went 310 ns against 268 ns for SSE2.
    - **Occlusion of fills** — `lh/core/draw/occlusion.h`: a later opaque fill
      takes the pixels under it out of the fills before it, but only when it
      takes more than half of the fill (a rasterizer pays for rows and bytes,

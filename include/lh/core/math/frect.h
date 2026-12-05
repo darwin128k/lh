@@ -61,6 +61,17 @@ lh_math_frect_init_origin_size(lh_math_frect_t *self, lh_math_fpoint_t origin,
                                lh_math_fsize_t size);
 
 /**
+ * @brief Copy @p self into @p out: the same origin and the same size.
+ *
+ * The fractional line's ::lh_math_rect_copy.
+ *
+ * @param self The rectangle to copy; not ::lh_null.
+ * @param out  Where the copy goes; not ::lh_null. May be @p self.
+ */
+lh_void
+lh_math_frect_copy(const lh_math_frect_t *self, lh_math_frect_t *out);
+
+/**
  * @brief Fill @p self with the empty rectangle sentinel `(0, 0)` size.
  */
 lh_void

@@ -8,6 +8,7 @@
 #include <benchmark/benchmark.h>
 
 #include <lh/core/draw/color.h>
+#include <lh/core/draw/span.h>
 #include <lh/core/draw/target.h>
 #include <lh/core/memory.h>
 
@@ -76,6 +77,25 @@ BENCHMARK(BM_draw_target_fill_blend)
     ->Args({480, 320})
     ->Args({110, 12})
     ->Args({16, 16});
+
+/* The span kernel alone: one row of range(0) pixels blended with a translucent
+   colour, the way a fill walks the target. */
+static void
+BM_draw_span_blend(benchmark::State &state)
+{
+    std::vector<lh_byte_t> pixels(
+        static_cast<std::size_t>(screen_width * screen_height * LH_DRAW_COLOR_PACKED_SIZE));
+    const lh_usize_t count = static_cast<lh_usize_t>(state.range(0));
+    for (auto _ : state)
+    {
+        lh_draw_span_blend(pixels.data(), count, 0x00000080U);
+        benchmark::DoNotOptimize(pixels.data());
+        benchmark::ClobberMemory();
+    }
+    state.SetBytesProcessed(state.iterations() * state.range(0) * LH_DRAW_COLOR_PACKED_SIZE);
+}
+
+BENCHMARK(BM_draw_span_blend)->Arg(1)->Arg(2)->Arg(3)->Arg(4)->Arg(16)->Arg(110)->Arg(480);
 
 /* One row of range(0) pixels, the way a fill walks the target. */
 static void

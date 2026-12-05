@@ -6,6 +6,7 @@
 #include <lh/core/draw/color.h>
 
 #include <lh/core/bit/endian.h>
+#include <lh/core/bit/lanes.h>
 #include <lh/core/numeric/mul.h>
 
 lh_u8_t
@@ -106,30 +107,16 @@ lh_draw_color_blend_over(lh_u32_t dst, lh_u32_t src)
        most 255 * 255, so it stays inside its lane and nothing spills into the
        next one. The whole colour is then mixed with two multiplies and no
        division, where four calls of ::lh_draw_color_mix_channel take eight
-       multiplies and four divisions by 255. */
-    lh_u64_t source = lh_cast_static(lh_u64_t, src);
-    source = lh_bit_and(lh_bit_or(source, lh_bit_shl(source, 16)), 0x0000FFFF0000FFFFULL);
-    source = lh_bit_and(lh_bit_or(source, lh_bit_shl(source, 8)), 0x00FF00FF00FF00FFULL);
-    /* The alpha mixes like a channel whose source value is opaque. */
-    source = lh_bit_or(source, 0xFFULL);
-    lh_u64_t target = lh_cast_static(lh_u64_t, dst);
-    target = lh_bit_and(lh_bit_or(target, lh_bit_shl(target, 16)), 0x0000FFFF0000FFFFULL);
-    target = lh_bit_and(lh_bit_or(target, lh_bit_shl(target, 8)), 0x00FF00FF00FF00FFULL);
-
+       multiplies and four divisions by 255. The lanes are the bricks of
+       lh/core/bit/lanes.h, the same ones lh/core/draw/span.h mixes a whole row
+       of pixels with. */
     const lh_u64_t alpha = lh_cast_static(lh_u64_t, lh_draw_color_get_alpha(src));
-    const lh_u64_t mixed =
-        source * alpha + target * (lh_cast_static(lh_u64_t, LH_DRAW_COLOR_OPAQUE) - alpha);
+    /* The alpha mixes like a channel whose source value is opaque, and it is
+       lane 0: the lowest byte of `0xRRGGBBAA`. */
+    const lh_u64_t source = lh_bit_or(lh_bit_lanes_widen_u32(src), 0xFFULL);
+    const lh_u64_t target = lh_bit_lanes_widen_u32(dst);
+    const lh_u64_t lanes = lh_bit_lanes_div_255_round(
+        source * alpha + target * (lh_cast_static(lh_u64_t, LH_DRAW_COLOR_OPAQUE) - alpha));
 
-    /* `(mixed + 127) / 255` in every lane at once, without dividing: for a
-       value below 65536 that is `(t + (t >> 8)) >> 8` with `t = mixed + 128`,
-       and a lane of `mixed + 128` is at most 65153, so it cannot carry. */
-    const lh_u64_t t = mixed + 0x0080008000800080ULL;
-    const lh_u64_t rounded = t + lh_bit_and(lh_bit_shr(t, 8), 0x00FF00FF00FF00FFULL);
-    const lh_u64_t lanes = lh_bit_and(lh_bit_shr(rounded, 8), 0x00FF00FF00FF00FFULL);
-
-    /* The lanes back into four bytes: `0xRRGGBBAA` again. */
-    const lh_u64_t pairs =
-        lh_bit_and(lh_bit_or(lanes, lh_bit_shr(lanes, 8)), 0x0000FFFF0000FFFFULL);
-    return lh_cast_static(lh_u32_t,
-                          lh_bit_and(lh_bit_or(pairs, lh_bit_shr(pairs, 16)), 0xFFFFFFFFULL));
+    return lh_bit_lanes_narrow_u32(lanes);
 }

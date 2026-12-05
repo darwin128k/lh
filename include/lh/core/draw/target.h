@@ -126,9 +126,10 @@ lh_draw_target_fill_span(lh_draw_target_t *self, lh_math_scalar_t x, lh_math_sca
 
 /**
  * @brief Blend @p color over @p width pixels from (@p x, @p y) to the right
- *        (::lh_draw_color_blend_over).
+ *        (::lh_draw_span_blend).
  *
- * The fast form: the span is not checked and must lie inside the bounds.
+ * The fast form: the span is not checked and must lie inside the bounds. A
+ * width of 0 or less draws nothing.
  */
 lh_void
 lh_draw_target_blend_span(lh_draw_target_t *self, lh_math_scalar_t x, lh_math_scalar_t y,
