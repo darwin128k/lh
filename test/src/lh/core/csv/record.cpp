@@ -20,21 +20,6 @@ text(lh_str_view_t v)
     return std::string(lh_str_view_get_data(&v), lh_str_view_get_size(&v));
 }
 
-lh_str_view_t
-view_of(const std::string &s)
-{
-    lh_str_view_t v;
-    if (s.empty())
-    {
-        lh_str_view_init_empty(&v);
-    }
-    else
-    {
-        lh_str_view_init_by_size(&v, s.data(), s.size());
-    }
-    return v;
-}
-
 } // namespace
 
 TEST(csv_record, make_and_text)
@@ -110,9 +95,9 @@ TEST(csv_record, finds_a_column_by_name)
     const lh_csv_record_t header =
         lh_csv_record_make(lh_str_view_lit("name,\"country code\",value"));
     lh_usize_t index = 99U;
-    const lh_str_view_t code = view_of("country code");
-    const lh_str_view_t value = view_of("value");
-    const lh_str_view_t missing = view_of("missing");
+    const lh_str_view_t code = lh_str_view_lit("country code");
+    const lh_str_view_t value = lh_str_view_lit("value");
+    const lh_str_view_t missing = lh_str_view_lit("missing");
 
     ASSERT_TRUE(lh_csv_record_try_find_field(&header, &code, &index));
     EXPECT_EQ(index, 1U);
@@ -128,8 +113,8 @@ TEST(csv_record, finds_a_column_whose_name_holds_a_doubled_quote)
 {
     const lh_csv_record_t header = lh_csv_record_make(lh_str_view_lit("\"a\"\"b\",c"));
     lh_usize_t index = 99U;
-    const lh_str_view_t name = view_of("a\"b");
-    const lh_str_view_t as_written = view_of("a\"\"b");
+    const lh_str_view_t name = lh_str_view_lit("a\"b");
+    const lh_str_view_t as_written = lh_str_view_lit("a\"\"b");
 
     ASSERT_TRUE(lh_csv_record_try_find_field(&header, &name, &index));
     EXPECT_EQ(index, 0U);
@@ -141,8 +126,8 @@ TEST(csv_record, find_field_checks_the_try_result)
 {
     const lh_csv_record_t header = lh_csv_record_make(lh_str_view_lit("a,b"));
     lh_usize_t index = 0U;
-    const lh_str_view_t name = view_of("a");
-    const lh_str_view_t missing = view_of("z");
+    const lh_str_view_t name = lh_str_view_lit("a");
+    const lh_str_view_t missing = lh_str_view_lit("z");
 
     lh_csv_record_find_field(&header, &name, &index);
     EXPECT_EQ(index, 0U);
@@ -163,7 +148,7 @@ TEST(csv_record_death, rejects_null_references)
     const lh_csv_record_t record = lh_csv_record_make(lh_str_view_lit("a,b"));
     lh_csv_field_t field;
     lh_usize_t index = 0U;
-    const lh_str_view_t name = view_of("a");
+    const lh_str_view_t name = lh_str_view_lit("a");
 
     LH_EXPECT_DEATH(lh_csv_record_get_text(nullptr));
     LH_EXPECT_DEATH(lh_csv_record_set_text(nullptr, name));

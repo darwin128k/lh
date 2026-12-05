@@ -35,6 +35,9 @@ view_of(const std::string &s)
     return v;
 }
 
+lh_str_view_t
+view_of(const std::string &&) = delete;
+
 /* Every field of `csv`, read to the end of the text. */
 std::vector<std::string>
 fields_of(const std::string &csv)

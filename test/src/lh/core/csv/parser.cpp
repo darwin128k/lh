@@ -35,6 +35,9 @@ view_of(const std::string &s)
     return v;
 }
 
+lh_str_view_t
+view_of(const std::string &&) = delete;
+
 /* Every record of `csv`, as written, without its line break. */
 std::vector<std::string>
 records_of(const std::string &csv)
@@ -162,8 +165,8 @@ TEST(csv_parser, hands_out_records_whose_fields_can_be_read)
     lh_csv_field_t field;
     lh_usize_t name_column = 0U;
     lh_usize_t value_column = 0U;
-    const lh_str_view_t name = view_of("name");
-    const lh_str_view_t value = view_of("value");
+    const lh_str_view_t name = lh_str_view_lit("name");
+    const lh_str_view_t value = lh_str_view_lit("value");
 
     lh_csv_parser_init(&parser, view_of(csv));
 

@@ -19,21 +19,6 @@ text(lh_str_view_t v)
     return std::string(lh_str_view_get_data(&v), lh_str_view_get_size(&v));
 }
 
-lh_str_view_t
-view_of(const std::string &s)
-{
-    lh_str_view_t v;
-    if (s.empty())
-    {
-        lh_str_view_init_empty(&v);
-    }
-    else
-    {
-        lh_str_view_init_by_size(&v, s.data(), s.size());
-    }
-    return v;
-}
-
 /* A quoted field whose raw text is `a""b""c`: the value is `a"b"c`. */
 lh_csv_field_t
 escaped_field()
@@ -180,8 +165,8 @@ TEST(csv_field, unescape_checks_the_try_result)
 TEST(csv_field, equals_compares_values_not_text_as_written)
 {
     const lh_csv_field_t field = escaped_field();
-    const lh_str_view_t value = view_of("a\"b\"c");
-    const lh_str_view_t other = view_of("a\"\"b\"\"c");
+    const lh_str_view_t value = lh_str_view_lit("a\"b\"c");
+    const lh_str_view_t other = lh_str_view_lit("a\"\"b\"\"c");
 
     EXPECT_TRUE(lh_csv_field_equals(&field, &value, lh_bool_false));
     EXPECT_FALSE(lh_csv_field_equals(&field, &other, lh_bool_false));
@@ -190,9 +175,9 @@ TEST(csv_field, equals_compares_values_not_text_as_written)
 TEST(csv_field, equals_reads_a_field_that_needs_no_unescaping)
 {
     const lh_csv_field_t field = lh_csv_field_make(lh_str_view_lit("Name"), lh_bool_true);
-    const lh_str_view_t same = view_of("Name");
-    const lh_str_view_t lower = view_of("name");
-    const lh_str_view_t other = view_of("Nam");
+    const lh_str_view_t same = lh_str_view_lit("Name");
+    const lh_str_view_t lower = lh_str_view_lit("name");
+    const lh_str_view_t other = lh_str_view_lit("Nam");
 
     EXPECT_TRUE(lh_csv_field_equals(&field, &same, lh_bool_false));
     EXPECT_FALSE(lh_csv_field_equals(&field, &lower, lh_bool_false));
@@ -203,9 +188,9 @@ TEST(csv_field, equals_reads_a_field_that_needs_no_unescaping)
 TEST(csv_field, equals_rejects_a_value_that_ends_before_the_field)
 {
     const lh_csv_field_t field = escaped_field();
-    const lh_str_view_t shorter = view_of("a\"b\"");
-    const lh_str_view_t longer = view_of("a\"b\"c\"");
-    const lh_str_view_t no_quote = view_of("a\"bc");
+    const lh_str_view_t shorter = lh_str_view_lit("a\"b\"");
+    const lh_str_view_t longer = lh_str_view_lit("a\"b\"c\"");
+    const lh_str_view_t no_quote = lh_str_view_lit("a\"bc");
 
     EXPECT_FALSE(lh_csv_field_equals(&field, &shorter, lh_bool_false));
     EXPECT_FALSE(lh_csv_field_equals(&field, &longer, lh_bool_false));
