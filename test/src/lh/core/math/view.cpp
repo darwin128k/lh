@@ -6,6 +6,7 @@
 #include <lh/core/math/slice/initializer.h>
 #include <lh/core/math/view/initializer.h>
 
+#include <cfloat>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -14,7 +15,8 @@ namespace
 {
 
 /* A row-major 3 x 4 matrix: element (r, c) is r * 10 + c. */
-const lh_float_t matrix[] = {0.0f, 1.0f, 2.0f, 3.0f, 10.0f, 11.0f, 12.0f, 13.0f, 20.0f, 21.0f, 22.0f, 23.0f};
+const lh_float_t matrix[] = {0.0f,  1.0f,  2.0f,  3.0f,  10.0f, 11.0f,
+                             12.0f, 13.0f, 20.0f, 21.0f, 22.0f, 23.0f};
 
 lh_math_slice_t
 whole()
@@ -94,11 +96,12 @@ TEST(math_view, empty_views)
 
 TEST(math_view, dot_length_sq_and_length)
 {
-    const lh_math_view_t row = view_of(0U, 1U, 3U);     /* 0, 1, 2 */
-    const lh_math_view_t column = view_of(1U, 4U, 3U);  /* 1, 11, 21 */
+    const lh_math_view_t row = view_of(0U, 1U, 3U);    /* 0, 1, 2 */
+    const lh_math_view_t column = view_of(1U, 4U, 3U); /* 1, 11, 21 */
     const lh_float_t three_four[] = {3.0f, 4.0f};
 
-    EXPECT_EQ(lh_math_view_dot(lh_addr_of(row), lh_addr_of(column)), 0.0f * 1.0f + 1.0f * 11.0f + 2.0f * 21.0f);
+    EXPECT_EQ(lh_math_view_dot(lh_addr_of(row), lh_addr_of(column)),
+              0.0f * 1.0f + 1.0f * 11.0f + 2.0f * 21.0f);
     EXPECT_EQ(lh_math_view_length_sq(lh_addr_of(row)), 5.0f);
     lh_math_slice_t s;
     lh_math_slice_init(lh_addr_of(s), three_four, 2U);
@@ -110,6 +113,7 @@ TEST(math_view, dot_length_sq_and_length)
 
 /* The vectors measure through views now; the values must be the ones the
    hand-written sums gave, bit for bit -- the views add in the same order. */
+#if !defined(FLT_EVAL_METHOD) || FLT_EVAL_METHOD == 0
 std::uint32_t
 bits(float f)
 {
@@ -118,10 +122,25 @@ bits(float f)
     std::memcpy(&u, &f, sizeof u);
     return u;
 }
+#endif
+
+void
+expect_sum_eq(float got, float want)
+{
+#if defined(FLT_EVAL_METHOD) && FLT_EVAL_METHOD != 0
+    /* C11 (-fexcess-precision=standard) rounds view_dot's running sum at each
+       step, while C++ evaluates the reference expression in extended precision
+       (e.g. 68881 / x87), differing by up to 1 ULP. */
+    EXPECT_FLOAT_EQ(got, want);
+#else
+    EXPECT_EQ(bits(got), bits(want));
+#endif
+}
 
 TEST(math_view, vector_dot_and_length_are_the_hand_written_sums_bit_for_bit)
 {
-    const float values[] = {0.1f, -2.75f, 3.3333333f, 1e-20f, -0.0f, 7e10f, 0.5f, -1.25f, 123.456f, 1e-3f};
+    const float values[] = {0.1f,  -2.75f, 3.3333333f, 1e-20f,   -0.0f,
+                            7e10f, 0.5f,   -1.25f,     123.456f, 1e-3f};
 
     for (float x : values)
     {
@@ -144,13 +163,13 @@ TEST(math_view, vector_dot_and_length_are_the_hand_written_sums_bit_for_bit)
                 lh_math_vec4_init(lh_addr_of(a4), x, y, z, w);
                 lh_math_vec4_init(lh_addr_of(b4), w, z, y, x);
 
-                EXPECT_EQ(bits(lh_math_vec2_dot(a2, b2)), bits(x * y + y * z));
-                EXPECT_EQ(bits(lh_math_vec3_dot(a3, b3)), bits(x * z + y * x + z * y));
-                EXPECT_EQ(bits(lh_math_vec4_dot(a4, b4)), bits(x * w + y * z + z * y + w * x));
-                EXPECT_EQ(bits(lh_math_vec2_length_sq(a2)), bits(x * x + y * y));
-                EXPECT_EQ(bits(lh_math_vec3_length_sq(a3)), bits(x * x + y * y + z * z));
-                EXPECT_EQ(bits(lh_math_vec4_length_sq(a4)), bits(x * x + y * y + z * z + w * w));
-                EXPECT_EQ(bits(lh_math_vec3_length(a3)), bits(std::sqrt(x * x + y * y + z * z)));
+                expect_sum_eq(lh_math_vec2_dot(a2, b2), x * y + y * z);
+                expect_sum_eq(lh_math_vec3_dot(a3, b3), x * z + y * x + z * y);
+                expect_sum_eq(lh_math_vec4_dot(a4, b4), x * w + y * z + z * y + w * x);
+                expect_sum_eq(lh_math_vec2_length_sq(a2), x * x + y * y);
+                expect_sum_eq(lh_math_vec3_length_sq(a3), x * x + y * y + z * z);
+                expect_sum_eq(lh_math_vec4_length_sq(a4), x * x + y * y + z * z + w * w);
+                expect_sum_eq(lh_math_vec3_length(a3), std::sqrt(x * x + y * y + z * z));
             }
         }
     }

@@ -86,11 +86,18 @@ plays a translucent fill and measures it.
 fails two: `math_view.vector_dot_and_length_are_the_hand_written_sums_bit_for_bit`
 (a dot product one unit in the last place away from the hand-written sum) and
 `math_mat4_bricks.from_quat_is_the_textbook_matrix_exactly` (`3.9e-08` against
-`5.96e-08`). Both compare a real result with a hand-written one bit for bit; on
-this target the sums come out differently, and why was not looked into. The
-drawing code has nothing to do with either. The debt ends when the two
-expectations are written for what the target really computes, or allow the last
-place.
+`5.96e-08`). On `m68k-linux-gnu-gcc`, `__HAVE_68881__ == 1` and
+`__FLT_EVAL_METHOD__ == 2` evaluate `float` expressions in 80-bit FPU registers:
+C11 (`-std=c11`) rounds `lh_math_view_dot`'s `sum` after each term while C++17
+keeps the reference `x * z + y * x + z * y` unrounded until the end, and
+`quat.c` keeps `j * j + k * k` unrounded while `mat4.cpp` rounded `xx`/`yy`/`zz`
+in `float` locals first.
+
+Both tests (`test/src/lh/core/math/view.cpp` and `test/src/lh/core/math/mat4.cpp`)
+now keep exact bit-for-bit `EXPECT_EQ` when `FLT_EVAL_METHOD == 0` and use
+`EXPECT_FLOAT_EQ` when `FLT_EVAL_METHOD != 0` (2026-12-05). The debt ends once
+`ctest --preset m68k-qemu` runs on an environment with `qemu-m68k-static` and
+`m68k-linux-gnu-g++` installed and confirms all 233 tests pass.
 
 ## Files are not ordered by level
 

@@ -6,6 +6,7 @@
 #include <lh/core/math/mat4/initializer.h>
 #include <lh/core/math/vec4/initializer.h>
 
+#include <cfloat>
 #include <cstddef>
 
 namespace
@@ -25,7 +26,14 @@ expect_vec3_near(lh_math_vec3_t v, lh_float_t x, lh_float_t y, lh_float_t z)
 TEST(mat4, layout_is_sixteen_floats_column_major)
 {
     EXPECT_EQ(sizeof(lh_math_mat4_t), 16 * sizeof(float));
-    const lh_math_mat4_t m = lh_test::out(lh_math_mat4_from_translation, ([&]() { lh_math_vec3_t _v; lh_math_vec3_init(lh_addr_of(_v), 7, 8, 9); return _v; })());
+    const lh_math_mat4_t m = lh_test::out(lh_math_mat4_from_translation,
+                                          (
+                                              [&]()
+                                              {
+                                                  lh_math_vec3_t _v;
+                                                  lh_math_vec3_init(lh_addr_of(_v), 7, 8, 9);
+                                                  return _v;
+                                              })());
     // OpenGL's layout: the translation sits in elements 12, 13, 14.
     const float *f = reinterpret_cast<const float *>(&m);
     EXPECT_FLOAT_EQ(f[12], 7.0f);
@@ -36,53 +44,166 @@ TEST(mat4, layout_is_sixteen_floats_column_major)
 
 TEST(mat4, translation_moves_points_not_directions)
 {
-    const lh_math_mat4_t t = lh_test::out(lh_math_mat4_from_translation, ([&]() { lh_math_vec3_t _v; lh_math_vec3_init(lh_addr_of(_v), 1, 2, 3); return _v; })());
-    expect_vec3_near(lh_test::out(lh_math_mat4_transform_point, t, ([&]() { lh_math_vec3_t _v; lh_math_vec3_init(lh_addr_of(_v), 10, 20, 30); return _v; })()), 11, 22, 33);
-    expect_vec3_near(lh_test::out(lh_math_mat4_transform_dir, t, ([&]() { lh_math_vec3_t _v; lh_math_vec3_init(lh_addr_of(_v), 10, 20, 30); return _v; })()), 10, 20, 30);
+    const lh_math_mat4_t t = lh_test::out(lh_math_mat4_from_translation,
+                                          (
+                                              [&]()
+                                              {
+                                                  lh_math_vec3_t _v;
+                                                  lh_math_vec3_init(lh_addr_of(_v), 1, 2, 3);
+                                                  return _v;
+                                              })());
+    expect_vec3_near(lh_test::out(lh_math_mat4_transform_point, t,
+                                  (
+                                      [&]()
+                                      {
+                                          lh_math_vec3_t _v;
+                                          lh_math_vec3_init(lh_addr_of(_v), 10, 20, 30);
+                                          return _v;
+                                      })()),
+                     11, 22, 33);
+    expect_vec3_near(lh_test::out(lh_math_mat4_transform_dir, t,
+                                  (
+                                      [&]()
+                                      {
+                                          lh_math_vec3_t _v;
+                                          lh_math_vec3_init(lh_addr_of(_v), 10, 20, 30);
+                                          return _v;
+                                      })()),
+                     10, 20, 30);
 }
 
 TEST(mat4, scale)
 {
-    const lh_math_mat4_t s = lh_test::out(lh_math_mat4_from_scale, ([&]() { lh_math_vec3_t _v; lh_math_vec3_init(lh_addr_of(_v), 2, 3, -1); return _v; })());
-    expect_vec3_near(lh_test::out(lh_math_mat4_transform_point, s, ([&]() { lh_math_vec3_t _v; lh_math_vec3_init(lh_addr_of(_v), 1, 1, 1); return _v; })()), 2, 3, -1);
+    const lh_math_mat4_t s =
+        lh_test::out(lh_math_mat4_from_scale, (
+                                                  [&]()
+                                                  {
+                                                      lh_math_vec3_t _v;
+                                                      lh_math_vec3_init(lh_addr_of(_v), 2, 3, -1);
+                                                      return _v;
+                                                  })());
+    expect_vec3_near(lh_test::out(lh_math_mat4_transform_point, s,
+                                  (
+                                      [&]()
+                                      {
+                                          lh_math_vec3_t _v;
+                                          lh_math_vec3_init(lh_addr_of(_v), 1, 1, 1);
+                                          return _v;
+                                      })()),
+                     2, 3, -1);
 }
 
 TEST(mat4, from_quat_matches_quat_rotate)
 {
-    const lh_math_quat_t q =
-        lh_test::out(lh_math_quat_from_axis_angle, lh_test::out(lh_math_vec3_normalize, ([&]() { lh_math_vec3_t _v; lh_math_vec3_init(lh_addr_of(_v), -1, 2, 0.5f); return _v; })()), 1.3f);
+    const lh_math_quat_t q = lh_test::out(
+        lh_math_quat_from_axis_angle,
+        lh_test::out(lh_math_vec3_normalize, (
+                                                 [&]()
+                                                 {
+                                                     lh_math_vec3_t _v;
+                                                     lh_math_vec3_init(lh_addr_of(_v), -1, 2, 0.5f);
+                                                     return _v;
+                                                 })()),
+        1.3f);
     const lh_math_mat4_t m = lh_test::out(lh_math_mat4_from_quat, q);
     lh_math_vec3_t v;
 
     lh_math_vec3_init(lh_addr_of(v), 0.4f, -2, 5);
     const lh_math_vec3_t expected = lh_test::out(lh_math_quat_rotate, q, v);
-    expect_vec3_near(lh_test::out(lh_math_mat4_transform_dir, m, v), lh_math_vec3_get_x(&expected), lh_math_vec3_get_y(&expected), lh_math_vec3_get_z(&expected));
+    expect_vec3_near(lh_test::out(lh_math_mat4_transform_dir, m, v), lh_math_vec3_get_x(&expected),
+                     lh_math_vec3_get_y(&expected), lh_math_vec3_get_z(&expected));
 }
 
 TEST(mat4, mul_applies_right_operand_first)
 {
     // Scale, then rotate a quarter turn about z, then move.
-    const lh_math_mat4_t s = lh_test::out(lh_math_mat4_from_scale, ([&]() { lh_math_vec3_t _v; lh_math_vec3_init(lh_addr_of(_v), 2, 2, 2); return _v; })());
-    const lh_math_mat4_t r =
-        lh_test::out(lh_math_mat4_from_quat, lh_test::out(lh_math_quat_from_axis_angle, ([&]() { lh_math_vec3_t _v; lh_math_vec3_init(lh_addr_of(_v), 0, 0, 1); return _v; })(), k_pi / 2));
-    const lh_math_mat4_t t = lh_test::out(lh_math_mat4_from_translation, ([&]() { lh_math_vec3_t _v; lh_math_vec3_init(lh_addr_of(_v), 10, 0, 0); return _v; })());
-    const lh_math_mat4_t trs = lh_test::out(lh_math_mat4_mul, t, lh_test::out(lh_math_mat4_mul, r, s));
+    const lh_math_mat4_t s =
+        lh_test::out(lh_math_mat4_from_scale, (
+                                                  [&]()
+                                                  {
+                                                      lh_math_vec3_t _v;
+                                                      lh_math_vec3_init(lh_addr_of(_v), 2, 2, 2);
+                                                      return _v;
+                                                  })());
+    const lh_math_mat4_t r = lh_test::out(
+        lh_math_mat4_from_quat, lh_test::out(lh_math_quat_from_axis_angle,
+                                             (
+                                                 [&]()
+                                                 {
+                                                     lh_math_vec3_t _v;
+                                                     lh_math_vec3_init(lh_addr_of(_v), 0, 0, 1);
+                                                     return _v;
+                                                 })(),
+                                             k_pi / 2));
+    const lh_math_mat4_t t = lh_test::out(lh_math_mat4_from_translation,
+                                          (
+                                              [&]()
+                                              {
+                                                  lh_math_vec3_t _v;
+                                                  lh_math_vec3_init(lh_addr_of(_v), 10, 0, 0);
+                                                  return _v;
+                                              })());
+    const lh_math_mat4_t trs =
+        lh_test::out(lh_math_mat4_mul, t, lh_test::out(lh_math_mat4_mul, r, s));
     // (1,0,0) -> (2,0,0) -> (0,2,0) -> (10,2,0)
-    expect_vec3_near(lh_test::out(lh_math_mat4_transform_point, trs, ([&]() { lh_math_vec3_t _v; lh_math_vec3_init(lh_addr_of(_v), 1, 0, 0); return _v; })()), 10, 2, 0);
+    expect_vec3_near(lh_test::out(lh_math_mat4_transform_point, trs,
+                                  (
+                                      [&]()
+                                      {
+                                          lh_math_vec3_t _v;
+                                          lh_math_vec3_init(lh_addr_of(_v), 1, 0, 0);
+                                          return _v;
+                                      })()),
+                     10, 2, 0);
 }
 
 TEST(mat4, identity_is_neutral)
 {
-    const lh_math_mat4_t m = lh_test::out(lh_math_mat4_from_translation, ([&]() { lh_math_vec3_t _v; lh_math_vec3_init(lh_addr_of(_v), 1, 2, 3); return _v; })());
-    EXPECT_TRUE(lh_math_mat4_near(lh_test::out(lh_math_mat4_mul, m, lh_test::out(lh_math_mat4_identity)), m, 0.0f));
-    EXPECT_TRUE(lh_math_mat4_near(lh_test::out(lh_math_mat4_mul, lh_test::out(lh_math_mat4_identity), m), m, 0.0f));
+    const lh_math_mat4_t m = lh_test::out(lh_math_mat4_from_translation,
+                                          (
+                                              [&]()
+                                              {
+                                                  lh_math_vec3_t _v;
+                                                  lh_math_vec3_init(lh_addr_of(_v), 1, 2, 3);
+                                                  return _v;
+                                              })());
+    EXPECT_TRUE(lh_math_mat4_near(
+        lh_test::out(lh_math_mat4_mul, m, lh_test::out(lh_math_mat4_identity)), m, 0.0f));
+    EXPECT_TRUE(lh_math_mat4_near(
+        lh_test::out(lh_math_mat4_mul, lh_test::out(lh_math_mat4_identity), m), m, 0.0f));
 }
 
 TEST(mat4, transpose)
 {
-    const lh_math_mat4_t m =
-        lh_test::out(lh_math_mat4_from_columns, ([&]() { lh_math_vec4_t _v; lh_math_vec4_init(lh_addr_of(_v), 1, 2, 3, 4); return _v; })(), ([&]() { lh_math_vec4_t _v; lh_math_vec4_init(lh_addr_of(_v), 5, 6, 7, 8); return _v; })(),
-                             ([&]() { lh_math_vec4_t _v; lh_math_vec4_init(lh_addr_of(_v), 9, 10, 11, 12); return _v; })(), ([&]() { lh_math_vec4_t _v; lh_math_vec4_init(lh_addr_of(_v), 13, 14, 15, 16); return _v; })());
+    const lh_math_mat4_t m = lh_test::out(lh_math_mat4_from_columns,
+                                          (
+                                              [&]()
+                                              {
+                                                  lh_math_vec4_t _v;
+                                                  lh_math_vec4_init(lh_addr_of(_v), 1, 2, 3, 4);
+                                                  return _v;
+                                              })(),
+                                          (
+                                              [&]()
+                                              {
+                                                  lh_math_vec4_t _v;
+                                                  lh_math_vec4_init(lh_addr_of(_v), 5, 6, 7, 8);
+                                                  return _v;
+                                              })(),
+                                          (
+                                              [&]()
+                                              {
+                                                  lh_math_vec4_t _v;
+                                                  lh_math_vec4_init(lh_addr_of(_v), 9, 10, 11, 12);
+                                                  return _v;
+                                              })(),
+                                          (
+                                              [&]()
+                                              {
+                                                  lh_math_vec4_t _v;
+                                                  lh_math_vec4_init(lh_addr_of(_v), 13, 14, 15, 16);
+                                                  return _v;
+                                              })());
     const lh_math_mat4_t t = lh_test::out(lh_math_mat4_transpose, m);
     const lh_math_vec4_t c0 = lh_test::out(lh_math_mat4_get_column, &t, 0U);
     const lh_math_vec4_t c2 = lh_test::out(lh_math_mat4_get_column, &t, 2U);
@@ -96,30 +217,85 @@ TEST(mat4, transpose)
 TEST(mat4, inverse_of_a_general_matrix)
 {
     // Full rank, no special structure, so every cofactor term matters.
-    const lh_math_mat4_t m =
-        lh_test::out(lh_math_mat4_from_columns, ([&]() { lh_math_vec4_t _v; lh_math_vec4_init(lh_addr_of(_v), 2, 1, 0, 1); return _v; })(), ([&]() { lh_math_vec4_t _v; lh_math_vec4_init(lh_addr_of(_v), -1, 3, 2, 0); return _v; })(),
-                             ([&]() { lh_math_vec4_t _v; lh_math_vec4_init(lh_addr_of(_v), 0, 1, 4, -2); return _v; })(), ([&]() { lh_math_vec4_t _v; lh_math_vec4_init(lh_addr_of(_v), 1, 0, 1, 3); return _v; })());
+    const lh_math_mat4_t m = lh_test::out(lh_math_mat4_from_columns,
+                                          (
+                                              [&]()
+                                              {
+                                                  lh_math_vec4_t _v;
+                                                  lh_math_vec4_init(lh_addr_of(_v), 2, 1, 0, 1);
+                                                  return _v;
+                                              })(),
+                                          (
+                                              [&]()
+                                              {
+                                                  lh_math_vec4_t _v;
+                                                  lh_math_vec4_init(lh_addr_of(_v), -1, 3, 2, 0);
+                                                  return _v;
+                                              })(),
+                                          (
+                                              [&]()
+                                              {
+                                                  lh_math_vec4_t _v;
+                                                  lh_math_vec4_init(lh_addr_of(_v), 0, 1, 4, -2);
+                                                  return _v;
+                                              })(),
+                                          (
+                                              [&]()
+                                              {
+                                                  lh_math_vec4_t _v;
+                                                  lh_math_vec4_init(lh_addr_of(_v), 1, 0, 1, 3);
+                                                  return _v;
+                                              })());
     lh_math_mat4_t inv;
     ASSERT_TRUE(lh_math_mat4_inverse(m, &inv));
-    EXPECT_TRUE(lh_math_mat4_near(lh_test::out(lh_math_mat4_mul, m, inv), lh_test::out(lh_math_mat4_identity), k_eps));
-    EXPECT_TRUE(lh_math_mat4_near(lh_test::out(lh_math_mat4_mul, inv, m), lh_test::out(lh_math_mat4_identity), k_eps));
+    EXPECT_TRUE(lh_math_mat4_near(lh_test::out(lh_math_mat4_mul, m, inv),
+                                  lh_test::out(lh_math_mat4_identity), k_eps));
+    EXPECT_TRUE(lh_math_mat4_near(lh_test::out(lh_math_mat4_mul, inv, m),
+                                  lh_test::out(lh_math_mat4_identity), k_eps));
 }
 
 TEST(mat4, inverse_undoes_a_transform)
 {
-    const lh_math_mat4_t m = lh_test::out(lh_math_mat4_mul, lh_test::out(lh_math_mat4_from_translation, ([&]() { lh_math_vec3_t _v; lh_math_vec3_init(lh_addr_of(_v), 5, -3, 2); return _v; })()),
-        lh_test::out(lh_math_mat4_from_quat, lh_test::out(lh_math_quat_from_axis_angle, ([&]() { lh_math_vec3_t _v; lh_math_vec3_init(lh_addr_of(_v), 0, 1, 0); return _v; })(), 0.9f)));
+    const lh_math_mat4_t m = lh_test::out(
+        lh_math_mat4_mul,
+        lh_test::out(lh_math_mat4_from_translation, (
+                                                        [&]()
+                                                        {
+                                                            lh_math_vec3_t _v;
+                                                            lh_math_vec3_init(lh_addr_of(_v), 5, -3,
+                                                                              2);
+                                                            return _v;
+                                                        })()),
+        lh_test::out(lh_math_mat4_from_quat, lh_test::out(lh_math_quat_from_axis_angle,
+                                                          (
+                                                              [&]()
+                                                              {
+                                                                  lh_math_vec3_t _v;
+                                                                  lh_math_vec3_init(lh_addr_of(_v),
+                                                                                    0, 1, 0);
+                                                                  return _v;
+                                                              })(),
+                                                          0.9f)));
     lh_math_mat4_t inv;
     ASSERT_TRUE(lh_math_mat4_inverse(m, &inv));
     lh_math_vec3_t p;
 
     lh_math_vec3_init(lh_addr_of(p), 1, 2, 3);
-    expect_vec3_near(lh_test::out(lh_math_mat4_transform_point, inv, lh_test::out(lh_math_mat4_transform_point, m, p)), 1, 2, 3);
+    expect_vec3_near(lh_test::out(lh_math_mat4_transform_point, inv,
+                                  lh_test::out(lh_math_mat4_transform_point, m, p)),
+                     1, 2, 3);
 }
 
 TEST(mat4, singular_matrix_has_no_inverse)
 {
-    const lh_math_mat4_t flat = lh_test::out(lh_math_mat4_from_scale, ([&]() { lh_math_vec3_t _v; lh_math_vec3_init(lh_addr_of(_v), 1, 0, 1); return _v; })());
+    const lh_math_mat4_t flat =
+        lh_test::out(lh_math_mat4_from_scale, (
+                                                  [&]()
+                                                  {
+                                                      lh_math_vec3_t _v;
+                                                      lh_math_vec3_init(lh_addr_of(_v), 1, 0, 1);
+                                                      return _v;
+                                                  })());
     lh_math_mat4_t out = lh_test::out(lh_math_mat4_identity);
     EXPECT_FALSE(lh_math_mat4_inverse(flat, &out));
     EXPECT_TRUE(lh_math_mat4_near(out, lh_test::out(lh_math_mat4_identity), 0.0f)); // untouched
@@ -173,9 +349,17 @@ TEST(math_mat4_bricks, from_quat_is_the_textbook_matrix_exactly)
     for (unsigned i = 0; i < 3; ++i)
     {
         const lh_math_vec4_t c = lh_test::out(lh_math_mat4_get_column, &m, i);
+#if defined(FLT_EVAL_METHOD) && FLT_EVAL_METHOD != 0
+        /* C11 leaves j*j + k*k in extended precision in quat.c, whereas storing
+           xx/yy/zz as float locals rounds before adding (1 ULP on 68881 / x87). */
+        EXPECT_FLOAT_EQ(lh_math_vec4_get_x(&c), want[i][0]);
+        EXPECT_FLOAT_EQ(lh_math_vec4_get_y(&c), want[i][1]);
+        EXPECT_FLOAT_EQ(lh_math_vec4_get_z(&c), want[i][2]);
+#else
         EXPECT_EQ(lh_math_vec4_get_x(&c), want[i][0]);
         EXPECT_EQ(lh_math_vec4_get_y(&c), want[i][1]);
         EXPECT_EQ(lh_math_vec4_get_z(&c), want[i][2]);
+#endif
         EXPECT_EQ(lh_math_vec4_get_w(&c), 0.0f);
     }
 }
