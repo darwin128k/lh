@@ -9,6 +9,7 @@
 #include <lh/core/bit/lanes.h>
 #include <lh/core/draw/color.h>
 #include <lh/core/memory/word.h>
+#include <lh/core/numeric/mul.h>
 #include <lh/config.h>
 
 #if LH_LIBRARY_OPTION_SIMD_HAVE_SSE2
@@ -94,7 +95,43 @@ lh_void
 lh_draw_span_blend(lh_byte_ptr pixels, lh_usize_t count, lh_u32_t color)
 {
     lh_assert_runtime_ref(pixels);
+    if (count == 0U || lh_draw_color_get_alpha(color) == 0U)
+    {
+        return;
+    }
 
+#if LH_COMPILER_ARCH < LH_COMPILER_ARCH_64 && !LH_LIBRARY_OPTION_SIMD_HAVE_SSE2
+    /* On 8/16/32-bit CPUs without 64-bit hardware multiply (such as the 68000),
+       64-bit lane products lower to a libgcc helper call per pixel. Blending the
+       four channels directly in 16-bit arithmetic via lh_numeric_mul_u16_full
+       and lh_bit_lanes_div_255_rounded_u16 emits native mulu.w + shifts with the
+       exact same bit-for-bit rounding and no 64-bit math. */
+    const lh_u16_t alpha = lh_cast_static(lh_u16_t, lh_draw_color_get_alpha(color));
+    const lh_u16_t weight = lh_cast_static(lh_u16_t, LH_DRAW_COLOR_OPAQUE) - alpha;
+    const lh_u16_t rounding = 0x0080U;
+    const lh_u16_t src_r = lh_cast_static(
+        lh_u16_t, lh_numeric_mul_u16_full(lh_draw_color_get_red(color), alpha) + rounding);
+    const lh_u16_t src_g = lh_cast_static(
+        lh_u16_t, lh_numeric_mul_u16_full(lh_draw_color_get_green(color), alpha) + rounding);
+    const lh_u16_t src_b = lh_cast_static(
+        lh_u16_t, lh_numeric_mul_u16_full(lh_draw_color_get_blue(color), alpha) + rounding);
+    const lh_u16_t src_a =
+        lh_cast_static(lh_u16_t, lh_numeric_mul_u16_full(LH_DRAW_COLOR_OPAQUE, alpha) + rounding);
+
+    lh_byte_ptr pixel = pixels;
+    for (lh_usize_t done = 0U; done < count; ++done)
+    {
+        pixel[0] = lh_bit_lanes_div_255_rounded_u16(
+            lh_cast_static(lh_u16_t, src_r + lh_numeric_mul_u16_full(pixel[0], weight)));
+        pixel[1] = lh_bit_lanes_div_255_rounded_u16(
+            lh_cast_static(lh_u16_t, src_g + lh_numeric_mul_u16_full(pixel[1], weight)));
+        pixel[2] = lh_bit_lanes_div_255_rounded_u16(
+            lh_cast_static(lh_u16_t, src_b + lh_numeric_mul_u16_full(pixel[2], weight)));
+        pixel[3] = lh_bit_lanes_div_255_rounded_u16(
+            lh_cast_static(lh_u16_t, src_a + lh_numeric_mul_u16_full(pixel[3], weight)));
+        pixel = lh_ptr_add_by_offset(lh_byte_t, pixel, LH_DRAW_COLOR_PACKED_SIZE);
+    }
+#else
     /* The source's share of the mix, once for the whole span: its four channels
        as 16-bit lanes in memory order, each already multiplied by the alpha. The
        alpha channel mixes like a channel whose source is opaque, so the source's
@@ -109,7 +146,7 @@ lh_draw_span_blend(lh_byte_ptr pixels, lh_usize_t count, lh_u32_t color)
 
     lh_usize_t done = 0U;
 
-#if LH_LIBRARY_OPTION_SIMD_HAVE_SSE2
+#    if LH_LIBRARY_OPTION_SIMD_HAVE_SSE2
     if (m_sse2 == LH_DRAW_SPAN_SSE2_UNKNOWN)
     {
         m_sse2 = lh_cpu_simd_has_sse2() ? LH_DRAW_SPAN_SSE2_YES : LH_DRAW_SPAN_SSE2_NO;
@@ -118,7 +155,7 @@ lh_draw_span_blend(lh_byte_ptr pixels, lh_usize_t count, lh_u32_t color)
     {
         done = lh_draw_span_blend_sse2(pixels, count, source, weight);
     }
-#endif /* LH_LIBRARY_OPTION_SIMD_HAVE_SSE2 */
+#    endif /* LH_LIBRARY_OPTION_SIMD_HAVE_SSE2 */
 
     /* The pixels a vector step left over, and every pixel on a CPU without it. */
     lh_byte_ptr pixel = lh_ptr_add_by_offset(lh_byte_t, pixels, done * LH_DRAW_COLOR_PACKED_SIZE);
@@ -128,4 +165,5 @@ lh_draw_span_blend(lh_byte_ptr pixels, lh_usize_t count, lh_u32_t color)
         lh_memory_store_u32(pixel, lh_bit_lanes_narrow_u32(lh_bit_lanes_div_255_round(mixed)));
         pixel = lh_ptr_add_by_offset(lh_byte_t, pixel, LH_DRAW_COLOR_PACKED_SIZE);
     }
+#endif
 }

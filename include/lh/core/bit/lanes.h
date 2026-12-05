@@ -95,6 +95,24 @@ lh_bit_lanes_div_255_round(lh_u64_t lanes)
     return lh_bit_and(lh_bit_shr(rounded, 8), 0x00FF00FF00FF00FFULL);
 }
 
+/**
+ * @brief Divide a pre-rounded 16-bit lane (`x + 128`, at most `65153`) by 255.
+ *
+ * Scalar single-lane counterpart to ::lh_bit_lanes_div_255_round for targets
+ * without wide 64-bit arithmetic (where a 16-bit `(t + (t >> 8)) >> 8` stays
+ * in word registers with no 64-bit helper calls).
+ *
+ * @param rounded Sum of the unscaled 8-bit weighted product and `0x80` (`<= 65153`).
+ * @return Rounded 8-bit result in `[0, 255]`.
+ */
+LH_ATTRIBUTE_FORCE_INLINE
+lh_u8_t
+lh_bit_lanes_div_255_rounded_u16(lh_u16_t rounded)
+{
+    const lh_u16_t sum = lh_cast_static(lh_u16_t, rounded + lh_bit_shr(rounded, 8));
+    return lh_cast_static(lh_u8_t, lh_bit_shr(sum, 8));
+}
+
 LH_COMPILER_EXTERN_C_END
 
 #endif /* LH_BIT_LANES_H */

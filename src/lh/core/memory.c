@@ -149,20 +149,31 @@ lh_memory_set_pattern(lh_ptr dst, lh_usize_t dst_size, const lh_ptr src, lh_usiz
                                                      : lh_memory_load_usize(src);
             const lh_usize_t rep = tile * repeat;
 
-            while (n > 0U && ((lh_ptr_to_uaddr(out) & (w - 1U)) != 0U || phase != 0U))
+            while (n > 0U && (lh_ptr_to_uaddr(out) & (w - 1U)) != 0U)
             {
                 lh_ptr_deref(out++) = s[phase];
-                phase = lh_math_add_one(phase);
-                if (phase == src_size)
-                {
-                    phase = 0;
-                }
+                phase = (phase + 1U) & (src_size - 1U);
                 --n;
+            }
+
+            lh_usize_t aligned_rep = rep;
+            if (phase != 0U && n >= w)
+            {
+                /* Destination alignment can leave a non-zero pattern phase
+                 * (e.g. a 4-byte fill starting at addr % 4 == 2), so rotate
+                 * the repeated word by phase once rather than staying in the
+                 * byte peel loop for the entire span. */
+                lh_byte_t rotated[sizeof(lh_usize_t)];
+                for (lh_usize_t i = 0U; i < w; ++i)
+                {
+                    rotated[i] = s[(phase + i) & (src_size - 1U)];
+                }
+                aligned_rep = lh_memory_load_usize(rotated);
             }
 
             while (n >= w)
             {
-                lh_memory_word_store(out, rep);
+                lh_memory_word_store(out, aligned_rep);
                 out += w;
                 n -= w;
             }
@@ -170,11 +181,7 @@ lh_memory_set_pattern(lh_ptr dst, lh_usize_t dst_size, const lh_ptr src, lh_usiz
             while (n > 0U)
             {
                 lh_ptr_deref(out++) = s[phase];
-                phase = lh_math_add_one(phase);
-                if (phase == src_size)
-                {
-                    phase = 0;
-                }
+                phase = (phase + 1U) & (src_size - 1U);
                 --n;
             }
 

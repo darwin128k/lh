@@ -161,6 +161,44 @@ TEST(memory_set_pattern, matches_reference_for_every_size)
     }
 }
 
+TEST(memory_set_pattern, matches_reference_for_unaligned_offsets)
+{
+    const lh_usize_t pattern_sizes[] = {1U, 2U, 4U, 8U};
+    for (lh_usize_t m : pattern_sizes)
+    {
+        lh_byte_t pat[8];
+        for (lh_usize_t i = 0U; i < m; ++i)
+        {
+            pat[i] = static_cast<lh_byte_t>(0x80U + i);
+        }
+        for (lh_usize_t offset = 0U; offset < 8U; ++offset)
+        {
+            for (lh_usize_t n = 1U; n <= 40U; ++n)
+            {
+                alignas(16) lh_byte_t raw[64];
+                for (auto &c : raw)
+                {
+                    c = 0xEEU;
+                }
+                lh_byte_t *dst = raw + offset;
+                const lh_ptr end = lh_memory_set_pattern(dst, n, pat, m);
+                ASSERT_EQ(end, static_cast<lh_ptr>(dst + n))
+                    << "m=" << m << " offset=" << offset << " n=" << n;
+                for (lh_usize_t i = 0U; i < n; ++i)
+                {
+                    ASSERT_EQ(dst[i], pat[i % m])
+                        << "m=" << m << " offset=" << offset << " n=" << n << " i=" << i;
+                }
+                if (offset > 0U)
+                {
+                    ASSERT_EQ(raw[offset - 1U], 0xEEU);
+                }
+                ASSERT_EQ(dst[n], 0xEEU);
+            }
+        }
+    }
+}
+
 TEST(memory_set_pattern, returns_null_when_dst_size_zero)
 {
     lh_byte_t dst[1] = {1};

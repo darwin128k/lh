@@ -105,6 +105,26 @@ lh_draw_color_is_opaque(lh_u32_t color)
 lh_u32_t
 lh_draw_color_blend_over(lh_u32_t dst, lh_u32_t src)
 {
+#if LH_COMPILER_ARCH < LH_COMPILER_ARCH_64
+    /* Same rounding as the 64-bit lane path below, without invoking __muldi3 on
+       8/16/32-bit CPUs that have no 64-bit hardware multiply. */
+    const lh_u16_t alpha = lh_cast_static(lh_u16_t, lh_draw_color_get_alpha(src));
+    const lh_u16_t weight = lh_cast_static(lh_u16_t, LH_DRAW_COLOR_OPAQUE) - alpha;
+    const lh_u16_t rounding = 0x0080U;
+    const lh_u8_t red = lh_bit_lanes_div_255_rounded_u16(lh_cast_static(
+        lh_u16_t, lh_numeric_mul_u16_full(lh_draw_color_get_red(src), alpha) +
+                      lh_numeric_mul_u16_full(lh_draw_color_get_red(dst), weight) + rounding));
+    const lh_u8_t green = lh_bit_lanes_div_255_rounded_u16(lh_cast_static(
+        lh_u16_t, lh_numeric_mul_u16_full(lh_draw_color_get_green(src), alpha) +
+                      lh_numeric_mul_u16_full(lh_draw_color_get_green(dst), weight) + rounding));
+    const lh_u8_t blue = lh_bit_lanes_div_255_rounded_u16(lh_cast_static(
+        lh_u16_t, lh_numeric_mul_u16_full(lh_draw_color_get_blue(src), alpha) +
+                      lh_numeric_mul_u16_full(lh_draw_color_get_blue(dst), weight) + rounding));
+    const lh_u8_t out_alpha = lh_bit_lanes_div_255_rounded_u16(lh_cast_static(
+        lh_u16_t, lh_numeric_mul_u16_full(LH_DRAW_COLOR_OPAQUE, alpha) +
+                      lh_numeric_mul_u16_full(lh_draw_color_get_alpha(dst), weight) + rounding));
+    return lh_draw_color_from_channels(red, green, blue, out_alpha);
+#else
     /* Four 16-bit lanes, one per channel: a channel's share of the mix is at
        most 255 * 255, so it stays inside its lane and nothing spills into the
        next one. The whole colour is then mixed with two multiplies and no
@@ -121,4 +141,5 @@ lh_draw_color_blend_over(lh_u32_t dst, lh_u32_t src)
         source * alpha + target * (lh_cast_static(lh_u64_t, LH_DRAW_COLOR_OPAQUE) - alpha));
 
     return lh_bit_lanes_narrow_u32(lanes);
+#endif
 }

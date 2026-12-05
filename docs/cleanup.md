@@ -57,29 +57,6 @@ occlusion → backend — has no host path in lh yet, so no frame of the engine
 goes through it. The debt ends when the piece player or a host of its own
 plays the fills through it.
 
-## The speed fixes of 2026-12-04 and the translucent span have no timing on the 68000
-
-`lh_memory_set_pattern`'s repeated-word path, `lh_draw_color_blend_over`'s four
-lanes, the word-wide `lh/core/bit/endian.h` and `lh_draw_span_blend` were
-measured on the i7-3770K; the 68000 is big-endian (the pack/unpack words are not
-reversed there) and takes no unaligned word access (the loads and stores of
-`lh/core/memory/word.h` become byte accesses), so each has a different code path
-there. Since 2026-12-04 the Mega Drive stand (`bench/megadrive/compare.c`,
-BlastEm 1.0.0) plays the cards scene through the first and the third, and the two
-roots found on it — the array's push and the map cell's store — are measured
-there too (`docs/design/drawing.md`, section 10, item 8).
-
-What has run on a 68000 since 2026-12-05: the GoogleTest suites `lh_test_bit`
-and `lh_test_draw` under `cmake --preset m68k-qemu` (m68k-linux-gnu 11.4,
-qemu-m68k-static) — big-endian, 32-bit, `lh_draw_span_blend` on its scalar
-path. All pass, the span against the single-colour blend for every alpha, every
-width, every offset inside a 16-byte block and every value a lane can take.
-
-What has not run: a translucent fill through the Mega Drive stand (it has no
-translucent fill, so the blend has no cycle count on the 68000), and the
-cartridge build itself (`LH_BUILD_TESTS=OFF`). The debt ends when the stand
-plays a translucent fill and measures it.
-
 ## Two real-number tests do not hold on the 68000
 
 `ctest --preset m68k-qemu` passes 231 of the 233 tests of `lh_test_math` and

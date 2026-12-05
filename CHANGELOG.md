@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **68000 / 32-bit root speedups & Mega Drive translucent stand (`bench/megadrive/blend.c`)**:
+  - Added `lh_bit_lanes_div_255_rounded_u16` (`lh/core/bit/lanes.h`) and added
+    a `LH_COMPILER_ARCH < LH_COMPILER_ARCH_64` 16-bit `lh_numeric_mul_u16_full`
+    (`mulu.w`) path in `lh_draw_span_blend` (`src/lh/core/draw/span.c`) and
+    `lh_draw_color_blend_over` (`src/lh/core/draw/color.c`), eliminating
+    `__muldi3` libgcc calls on 68000 (bit-identical rounding).
+  - Fixed `lh_memory_set_pattern` (`src/lh/core/memory.c`) phase-rotation when
+    aligning non-word-aligned buffers (`dst % 4 != 0`) so 4-byte pixel patterns
+    always enter `lh_memory_word_store` instead of falling back to per-byte loops.
+  - Added `bench/megadrive/blend.c` (`blend.gdb`): measured `110 x 96` fills
+    on 68000 in BlastEm 1.0.0 (5 runs: opaque `175 → 15` frames / `45,862 → 4,059`
+    scanlines; `lh_draw_span_blend` `914 → 251` frames / `239,494 → 65,856`
+    scanlines; `lh_draw_color_blend_over` `512 → 268` frames / `134,357 → 70,249`
+    scanlines; `lh_draw_machine_play` + `lh_draw_target_backend_t` over
+    `lh_memory_heap_t` `1087 → 267` frames / `284,794 → 69,969` scanlines).
 - **Centralized config validation & shared requirement guard (`lh/config/check.h`, `lh/config/require.h`)**:
   - Moved the remaining brick-side configuration check (`LH_LIBRARY_OPTION_SIMD_HAVE_AESNI`)
     out of `lh/core/crypto/rijndael.h` into `lh/config/check.h` and expanded

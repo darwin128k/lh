@@ -563,5 +563,31 @@ every speed tool is added only with the numbers before and after.
      `frames_full` `22 → 20`, `frames_full_list` `30 → 26`; `compare`
      pixel path `22 → 19` / `18 → 17`) and `320x224` (`frames_fill`
      `50 → 49`).
+   - **Translucent fill & pattern alignment on 68000 (`bench/megadrive/blend.c`, 2026-12-05)** —
+     a new BlastEm stand fills a `110 x 96` (`42,240`-byte) `lh_draw_target_t` in
+     Mega Drive Work RAM (5 runs each, NTSC frames / scanlines via VBlank count +
+     HV phase):
+     1. `lh_memory_set_pattern` (`src/lh/core/memory.c`) previously required both
+        `(addr & (w - 1)) == 0` AND `phase == 0` before entering the aligned
+        word-store loop; on a 2-byte aligned buffer (`0x00ff084a` in `.bss`), a
+        4-byte pixel fill could never zero both modulo 4 simultaneously and spent
+        every row in byte stores (`175` frames / `45,862` lines). Aligning `out`
+        by address alone and rotating `rep` by `phase` once per row cuts the
+        opaque 5-run fill to **`15` frames / `4,059` lines** (`~11.3x` faster).
+     2. `lh_draw_span_blend` (`src/lh/core/draw/span.c`) and
+        `lh_draw_color_blend_over` (`src/lh/core/draw/color.c`) used 64-bit
+        lane products (`__muldi3` in libgcc on 68000), taking `914` frames
+        (`239,494` lines) for `lh_draw_span_blend` vs `512` frames (`134,357`
+        lines) for pixel-by-pixel `lh_draw_color_blend_over`. On
+        `LH_COMPILER_ARCH < LH_COMPILER_ARCH_64`, computing the four channels in
+        16-bit arithmetic via `lh_numeric_mul_u16_full` (`mulu.w`) and
+        `lh_bit_lanes_div_255_rounded_u16` (`lh/core/bit/lanes.h`) eliminates
+        `__muldi3` completely, cutting the 5-run `110 x 96` translucent fill to
+        **`251` frames / `65,856` lines** (`3.64x`), pixel-by-pixel to
+        **`268` frames / `70,249` lines** (`1.91x`), and end-to-end
+        `lh_draw_machine_play` through `lh_draw_target_backend_t` over
+        `lh_memory_heap_t` (opaque + translucent) from `1087` frames
+        (`284,794` lines) to **`267` frames / `69,969` lines** (`4.07x`, `0`
+        pixel mismatches).
 9. Entities on top: the flat tree, onPaint, the damage journal, input.
 10. Styles and themes (section 7), when the owner returns to them.
