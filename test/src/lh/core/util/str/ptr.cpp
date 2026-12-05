@@ -550,6 +550,51 @@ TEST(str_raw_rcompare_by_ignore_case, returns_null_when_suffix_folds_equal)
     EXPECT_TRUE(lh_null_eq(lh_str_ptr_rcompare_by_ignore_case(lhs, 3, rhs, 3)));
 }
 
+/* -- empty operands ------------------------------------------------------- */
+
+/* A buffer is asserted only for the characters it is asked for: a side of size 0 is
+ * never read, so an empty string view (a null data pointer) is a valid operand. */
+TEST(str_raw_compare, zero_size_is_equal_whatever_the_pointers)
+{
+    const lh_char_t a[] = {'a'};
+    const lh_char_t b[] = {'b'};
+
+    for (lh_bool_t ignore_case : {lh_bool_false, lh_bool_true})
+    {
+        EXPECT_TRUE(lh_null_eq(lh_str_ptr_compare(a, 0, b, 0, ignore_case)));
+        EXPECT_TRUE(lh_null_eq(lh_str_ptr_compare(lh_null, 0, b, 0, ignore_case)));
+        EXPECT_TRUE(lh_null_eq(lh_str_ptr_compare(a, 0, lh_null, 0, ignore_case)));
+        EXPECT_TRUE(lh_null_eq(lh_str_ptr_compare(lh_null, 0, lh_null, 0, ignore_case)));
+        /* One empty side against a non-empty one compares no characters. */
+        EXPECT_TRUE(lh_null_eq(lh_str_ptr_compare(a, 0, b, 1, ignore_case)));
+        EXPECT_TRUE(lh_null_eq(lh_str_ptr_compare(a, 1, b, 0, ignore_case)));
+    }
+}
+
+TEST(str_raw_rcompare, zero_size_is_equal_whatever_the_pointers)
+{
+    const lh_char_t a[] = {'a'};
+    const lh_char_t b[] = {'b'};
+
+    for (lh_bool_t ignore_case : {lh_bool_false, lh_bool_true})
+    {
+        EXPECT_TRUE(lh_null_eq(lh_str_ptr_rcompare(a, 0, b, 0, ignore_case)));
+        EXPECT_TRUE(lh_null_eq(lh_str_ptr_rcompare(lh_null, 0, b, 0, ignore_case)));
+        EXPECT_TRUE(lh_null_eq(lh_str_ptr_rcompare(a, 0, lh_null, 0, ignore_case)));
+        EXPECT_TRUE(lh_null_eq(lh_str_ptr_rcompare(lh_null, 0, lh_null, 0, ignore_case)));
+        EXPECT_TRUE(lh_null_eq(lh_str_ptr_rcompare(a, 0, b, 1, ignore_case)));
+        EXPECT_TRUE(lh_null_eq(lh_str_ptr_rcompare(a, 1, b, 0, ignore_case)));
+    }
+}
+
+TEST(str_raw_equals_by_size, two_empty_views_are_equal)
+{
+    for (lh_bool_t ignore_case : {lh_bool_false, lh_bool_true})
+    {
+        EXPECT_TRUE(lh_str_ptr_equals_by_size(lh_null, 0, lh_null, 0, ignore_case));
+    }
+}
+
 /* -- rfind_by_ignore_case -------------------------------------------------- */
 
 TEST(str_raw_rfind_by_ignore_case, finds_last_needle)

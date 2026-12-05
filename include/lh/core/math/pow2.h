@@ -1,12 +1,11 @@
 /**
- * @file scale.h
- * @brief `2^shift` as ::lh_real_t: the scale an IBM System/360 mantissa needs.
+ * @file pow2.h
+ * @brief `2^shift` as ::lh_real_t: the factor a binary mantissa is scaled by.
  *
- * A SAS XPORT v5 number is a 24-bit integer mantissa times a power of sixteen,
- * and a power of sixteen is a power of two with an even exponent
- * (::lh_xpt_ibm_get_shift). This brick is that power of two, built by
- * multiplying by two in a loop: no libm, no `ldexp`, and no `double` literal
- * that would pull the software path into a single-precision image.
+ * A binary floating point number is a mantissa times a power of two, and this
+ * brick is that power of two, built by multiplying by two in a loop: no libm,
+ * no `ldexp`, and no `double` literal that would pull the software path into a
+ * single-precision image.
  *
  * With ::LH_REAL_DOUBLE every product is a power of two inside the normal
  * range, so nothing is rounded. With ::LH_REAL_FLOAT the scale stays exact only
@@ -14,16 +13,16 @@
  * `float` has the low bits of its mantissa rounded away, and a shift beyond
  * that range gives a zero or an infinity instead of a number.
  *
- * By the rules of the library a power of two for ::lh_real_t belongs in
- * `lh/core/math`; this is the brick's own kernel until that one exists.
- *
  * It owns nothing and allocates nothing. It is the scale
- * ::lh_xpt_ibm_get_value multiplies its mantissa by, and the reason that
- * function needs no `ldexp`.
+ * ::lh_xpt_ibm_get_value multiplies an IBM System/360 mantissa by, and the
+ * reason that function needs no `ldexp`.
+ *
+ * Only with ::LH_REAL_ENABLED: a build with ::LH_REAL_NONE has no ::lh_real_t,
+ * and the whole brick is left out of it.
  */
 
-#ifndef LH_XPT_SCALE_H
-#define LH_XPT_SCALE_H
+#ifndef LH_MATH_POW2_H
+#define LH_MATH_POW2_H
 
 #include <lh/core/real.h>
 
@@ -50,10 +49,10 @@ LH_COMPILER_EXTERN_C_BEGIN
  *          `lh_math_abs(INT_MIN)` is undefined.
  */
 lh_real_t
-lh_xpt_scale_pow2(lh_sint_t shift);
+lh_math_pow2_real(lh_sint_t shift);
 
 LH_COMPILER_EXTERN_C_END
 
 #endif /* LH_REAL_ENABLED */
 
-#endif /* LH_XPT_SCALE_H */
+#endif /* LH_MATH_POW2_H */

@@ -20,6 +20,7 @@
 #include <lh/core/bit/swar.h>
 #include <lh/core/memory/word.h>
 #include <lh/core/util/memory.h>
+#include <lh/core/util/return.h>
 
 #if LH_LIBRARY_OPTION_MEMORY_STD_BACKEND_LIBC
 #    include <string.h>
@@ -741,6 +742,9 @@ lh_memory_std_compare_dispatch(const lh_ptr lhs, const lh_ptr rhs, lh_usize_t n)
 const lh_ptr
 lh_memory_std_compare(const lh_ptr lhs, const lh_ptr rhs, lh_usize_t n)
 {
+    /* Nothing to read: equal, whatever the pointers are — an empty view has a null begin. */
+    lh_return_if(lh_math_is_zero(n), lh_null);
+
     lh_assert_runtime_ref(lhs);
     lh_assert_runtime_ref(rhs);
 
@@ -769,6 +773,9 @@ lh_memory_std_compare(const lh_ptr lhs, const lh_ptr rhs, lh_usize_t n)
 const lh_ptr
 lh_memory_std_compare(const lh_ptr lhs, const lh_ptr rhs, lh_usize_t n)
 {
+    /* Nothing to read: equal, whatever the pointers are — an empty view has a null begin. */
+    lh_return_if(lh_math_is_zero(n), lh_null);
+
     lh_assert_runtime_ref(lhs);
     lh_assert_runtime_ref(rhs);
 
@@ -813,6 +820,9 @@ lh_memory_std_rcompare_dispatch(const lh_ptr lhs, const lh_ptr rhs, lh_usize_t n
 const lh_ptr
 lh_memory_std_rcompare(const lh_ptr lhs, const lh_ptr rhs, lh_usize_t n)
 {
+    /* Nothing to read: equal, whatever the pointers are — an empty view has a null begin. */
+    lh_return_if(lh_math_is_zero(n), lh_null);
+
     lh_assert_runtime_ref(lhs);
     lh_assert_runtime_ref(rhs);
 
@@ -841,6 +851,9 @@ lh_memory_std_rcompare(const lh_ptr lhs, const lh_ptr rhs, lh_usize_t n)
 const lh_ptr
 lh_memory_std_rcompare(const lh_ptr lhs, const lh_ptr rhs, lh_usize_t n)
 {
+    /* Nothing to read: equal, whatever the pointers are — an empty view has a null begin. */
+    lh_return_if(lh_math_is_zero(n), lh_null);
+
     lh_assert_runtime_ref(lhs);
     lh_assert_runtime_ref(rhs);
 
@@ -852,13 +865,22 @@ lh_memory_std_rcompare(const lh_ptr lhs, const lh_ptr rhs, lh_usize_t n)
 const lh_ptr
 lh_memory_std_find(const lh_ptr lhs, lh_usize_t lhs_size, const lh_ptr rhs, lh_usize_t rhs_size)
 {
-    lh_assert_runtime_ref(lhs);
-    lh_assert_runtime_ref(rhs);
-
-    if (rhs_size == 0U || lhs_size < rhs_size)
+    /* A pointer is checked only for the bytes it is asked for: an empty span has
+     * nothing to read, and an empty view carries a null begin. */
+    if (lh_math_is_positive(lhs_size))
     {
-        return lh_null;
+        lh_assert_runtime_ref(lhs);
     }
+    if (lh_math_is_positive(rhs_size))
+    {
+        lh_assert_runtime_ref(rhs);
+    }
+
+    /* An empty needle matches at offset 0 of any haystack (glibc memmem); a haystack
+     * shorter than the needle holds no match. */
+    lh_return_if(lh_math_is_zero(rhs_size), lhs);
+    lh_return_if(lh_math_lt(lhs_size, rhs_size), lh_null);
+
     lh_byte_cptr hay = lh_ptr_ccast(lh_byte_t, lhs);
     lh_byte_cptr needle = lh_ptr_ccast(lh_byte_t, rhs);
     if (rhs_size == 1U)
@@ -878,13 +900,22 @@ lh_memory_std_find(const lh_ptr lhs, lh_usize_t lhs_size, const lh_ptr rhs, lh_u
 const lh_ptr
 lh_memory_std_rfind(const lh_ptr lhs, lh_usize_t lhs_size, const lh_ptr rhs, lh_usize_t rhs_size)
 {
-    lh_assert_runtime_ref(lhs);
-    lh_assert_runtime_ref(rhs);
-
-    if (rhs_size == 0U || lhs_size < rhs_size)
+    /* A pointer is checked only for the bytes it is asked for: an empty span has
+     * nothing to read, and an empty view carries a null begin. */
+    if (lh_math_is_positive(lhs_size))
     {
-        return lh_null;
+        lh_assert_runtime_ref(lhs);
     }
+    if (lh_math_is_positive(rhs_size))
+    {
+        lh_assert_runtime_ref(rhs);
+    }
+
+    /* Same contract as ::lh_memory_std_find: an empty needle matches at offset 0
+     * (the only position it can match), a haystack shorter than the needle holds none. */
+    lh_return_if(lh_math_is_zero(rhs_size), lhs);
+    lh_return_if(lh_math_lt(lhs_size, rhs_size), lh_null);
+
     lh_byte_cptr hay = lh_ptr_ccast(lh_byte_t, lhs);
     lh_byte_cptr needle = lh_ptr_ccast(lh_byte_t, rhs);
 #if LH_LIBRARY_OPTION_SIMD_HAVE_SSE2

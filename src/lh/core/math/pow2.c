@@ -1,9 +1,9 @@
 /**
- * @file scale.c
+ * @file pow2.c
  * @brief `2^shift` as ::lh_real_t, built by multiplying by two.
  */
 
-#include <lh/core/xpt/scale.h>
+#include <lh/core/math/pow2.h>
 
 #if LH_REAL_ENABLED
 
@@ -12,7 +12,7 @@
 #    include <lh/core/math/ops.h>
 
 lh_real_t
-lh_xpt_scale_pow2(lh_sint_t shift)
+lh_math_pow2_real(lh_sint_t shift)
 {
     const lh_bool_t negative = lh_cast_static(lh_bool_t, lh_math_is_negative(shift));
     lh_real_t result = 1.0f;

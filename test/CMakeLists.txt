@@ -289,6 +289,7 @@ set(LH_TEST_MATH_SOURCES
         ${LH_TEST_SRC_PATH}/lh/core/math/rescale.cpp
         ${LH_TEST_SRC_PATH}/lh/core/math/fit.cpp
         ${LH_TEST_SRC_PATH}/lh/core/math/scalar/centre.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/math/pow2.cpp
 )
 list(APPEND LH_TEST_MATH_SOURCES ${LH_TEST_MATH_FLOAT_SOURCES} ${LH_TEST_MATH_FPU_SOURCES})
 lh_add_test_core(lh_test_math ${LH_TEST_MATH_SOURCES})
@@ -638,7 +639,6 @@ lh_add_test_core(lh_test_csv
 # lh/core/xpt: a SAS XPORT v5 dataset read out of memory, and the IBM float in a cell.
 lh_add_test_core(lh_test_xpt
         ${LH_TEST_SRC_PATH}/lh/core/xpt.cpp
-        ${LH_TEST_SRC_PATH}/lh/core/xpt/scale.cpp
         ${LH_TEST_SRC_PATH}/lh/core/xpt/ibm.cpp
         ${LH_TEST_SRC_PATH}/lh/core/xpt/text.cpp
         ${LH_TEST_SRC_PATH}/lh/core/xpt/header.cpp
@@ -661,10 +661,12 @@ lh_add_test_core(lh_test_xlsx
 # codec, so that one test comes with LH_LIBRARY_OPTION_COMPRESS.
 set(LH_TEST_ZIP_SOURCES
         ${LH_TEST_SRC_PATH}/lh/core/zip.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/zip/central.cpp
         ${LH_TEST_SRC_PATH}/lh/core/zip/eocd.cpp
         ${LH_TEST_SRC_PATH}/lh/core/zip/descriptor.cpp
         ${LH_TEST_SRC_PATH}/lh/core/zip/entry.cpp
         ${LH_TEST_SRC_PATH}/lh/core/zip/extra.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/zip/local.cpp
 )
 if (LH_LIBRARY_OPTION_COMPRESS)
     list(APPEND LH_TEST_ZIP_SOURCES ${LH_TEST_SRC_PATH}/lh/core/zip/inflate.cpp)

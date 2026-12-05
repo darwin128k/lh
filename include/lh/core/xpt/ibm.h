@@ -7,7 +7,7 @@
  * seven, the next three hold a 24-bit mantissa, and the remaining four are
  * zero. The value is `mantissa * 16^(exponent - 64) / 2^24`, which is
  * `mantissa * 2^(4 * (exponent - 70))` — ::lh_xpt_ibm_get_value computes it
- * through ::lh_xpt_scale_pow2, so nothing here calls libm.
+ * through ::lh_math_pow2_real, so nothing here calls libm.
  *
  * A cell whose first byte is `.` holds no value at all: it is the missing
  * value SAS writes for a blank observation, and ::lh_xpt_ibm_is_missing is

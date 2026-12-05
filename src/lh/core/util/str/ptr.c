@@ -482,8 +482,16 @@ const lh_str_ptr
 lh_str_ptr_compare_by_ignore_case(const lh_str_ptr str, lh_usize_t str_size, const lh_str_ptr src,
                                   lh_usize_t src_size)
 {
-    lh_assert_runtime_ref(str);
-    lh_assert_runtime_ref(src);
+    /* A pointer is checked only for the bytes it is asked for: an empty string view
+     * carries a null data pointer and has nothing to fold. */
+    if (lh_math_is_positive(str_size))
+    {
+        lh_assert_runtime_ref(str);
+    }
+    if (lh_math_is_positive(src_size))
+    {
+        lh_assert_runtime_ref(src);
+    }
 
     const lh_usize_t n = lh_math_min(str_size, src_size);
     for (lh_usize_t i = 0; i < n; ++i)
@@ -500,8 +508,16 @@ const lh_str_ptr
 lh_str_ptr_rcompare_by_ignore_case(const lh_str_ptr str, lh_usize_t str_size, const lh_str_ptr src,
                                    lh_usize_t src_size)
 {
-    lh_assert_runtime_ref(str);
-    lh_assert_runtime_ref(src);
+    /* A pointer is checked only for the bytes it is asked for: an empty string view
+     * carries a null data pointer and has nothing to fold. */
+    if (lh_math_is_positive(str_size))
+    {
+        lh_assert_runtime_ref(str);
+    }
+    if (lh_math_is_positive(src_size))
+    {
+        lh_assert_runtime_ref(src);
+    }
 
     const lh_usize_t n = lh_math_min(str_size, src_size);
     for (lh_usize_t k = 0; k < n; ++k)

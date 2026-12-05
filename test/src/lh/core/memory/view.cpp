@@ -233,6 +233,42 @@ TEST(memory_view_raw_search_and_compare, delegate_to_raw_operations)
     EXPECT_EQ(lh_memory_view_rcompare(&hay_view, &needle_view), p(hay + 4));
 }
 
+TEST(memory_view_empty_operands, answer_instead_of_dying)
+{
+    const unsigned char buf[4] = {1, 2, 3, 4};
+    lh_memory_view_t empty;
+    lh_memory_view_t hay = view(p(buf), p(buf + 4));
+    lh_memory_view_t needle = view(p(buf), p(buf + 2));
+
+    /* The uninitialized empty view: a null begin and no bytes. */
+    lh_memory_view_init_empty(lh_addr_of(empty));
+
+    /* Search: an empty haystack holds no non-empty needle. */
+    EXPECT_EQ(lh_memory_view_find(&empty, &needle), lh_null);
+    EXPECT_EQ(lh_memory_view_rfind(&empty, &needle), lh_null);
+    EXPECT_EQ(lh_memory_view_find_by_size(&empty, p(buf), 2), lh_null);
+    EXPECT_EQ(lh_memory_view_rfind_by_size(&empty, p(buf), 2), lh_null);
+
+    /* An empty needle matches at offset 0 of any haystack, the empty one included —
+     * there the answer is the haystack's own null begin. */
+    EXPECT_EQ(lh_memory_view_find(&hay, &empty), p(buf));
+    EXPECT_EQ(lh_memory_view_rfind(&hay, &empty), p(buf));
+    EXPECT_EQ(lh_memory_view_find_by_size(&hay, lh_null, 0), p(buf));
+    EXPECT_EQ(lh_memory_view_rfind_by_size(&hay, lh_null, 0), p(buf));
+    EXPECT_EQ(lh_memory_view_find(&empty, &empty), lh_null);
+    EXPECT_EQ(lh_memory_view_rfind(&empty, &empty), lh_null);
+
+    /* Compare: nothing to read, so equal whatever the begins are. */
+    EXPECT_EQ(lh_memory_view_compare(&empty, &empty), lh_null);
+    EXPECT_EQ(lh_memory_view_rcompare(&empty, &empty), lh_null);
+    EXPECT_EQ(lh_memory_view_compare(&empty, &needle), lh_null);
+    EXPECT_EQ(lh_memory_view_rcompare(&empty, &needle), lh_null);
+    EXPECT_EQ(lh_memory_view_compare(&hay, &empty), lh_null);
+    EXPECT_EQ(lh_memory_view_rcompare(&hay, &empty), lh_null);
+    EXPECT_EQ(lh_memory_view_compare_by_size(&hay, lh_null, 0), lh_null);
+    EXPECT_EQ(lh_memory_view_rcompare_by_size(&hay, lh_null, 0), lh_null);
+}
+
 TEST(memory_view_mutation, clears_assigns_sets_and_initializes)
 {
     const unsigned char buf[8] = {};
@@ -299,7 +335,10 @@ TEST(memory_view_empty_range, reports_zero_size_and_no_containment)
     EXPECT_FALSE(overlaps_span(&empty, p(buf), p(buf + 1)));
     EXPECT_TRUE(lh_memory_view_is_multiple_of(&empty, 4));
     EXPECT_EQ(lh_memory_view_find_by_size(&empty, p(buf), span_size(p(buf), p(buf + 1))), lh_null);
-    EXPECT_EQ(lh_memory_view_find_by_size(&other, p(buf + 1), span_size(p(buf + 1), p(buf + 1))), lh_null);
+    /* An empty needle matches at offset 0: the answer is the begin of the haystack,
+     * `other` here — not the needle pointer. */
+    EXPECT_EQ(lh_memory_view_find_by_size(&other, p(buf + 1), span_size(p(buf + 1), p(buf + 1))), p(buf));
+    EXPECT_EQ(lh_memory_view_rfind_by_size(&other, p(buf + 1), span_size(p(buf + 1), p(buf + 1))), p(buf));
 
     lh_memory_view_t taken = lh_test::out(take_first_span, p(buf), p(buf), 0);
     EXPECT_TRUE(is_span(&taken, p(buf), p(buf)));

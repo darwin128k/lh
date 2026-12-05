@@ -840,23 +840,6 @@ TEST(memory_std_compare_death, both_null)
     LH_EXPECT_DEATH(lh_memory_std_compare(lh_null, lh_null, 1));
 }
 
-TEST(memory_std_compare_death, null_lhs_zero_bytes)
-{
-    lh_byte_t b[] = {1};
-    LH_EXPECT_DEATH(lh_memory_std_compare(lh_null, b, 0));
-}
-
-TEST(memory_std_compare_death, null_rhs_zero_bytes)
-{
-    lh_byte_t a[] = {1};
-    LH_EXPECT_DEATH(lh_memory_std_compare(a, lh_null, 0));
-}
-
-TEST(memory_std_compare_death, both_null_zero_bytes)
-{
-    LH_EXPECT_DEATH(lh_memory_std_compare(lh_null, lh_null, 0));
-}
-
 TEST(memory_std_rcompare_death, null_lhs)
 {
     lh_byte_t b[] = {1};
@@ -874,24 +857,55 @@ TEST(memory_std_rcompare_death, both_null)
     LH_EXPECT_DEATH(lh_memory_std_rcompare(lh_null, lh_null, 1));
 }
 
-TEST(memory_std_rcompare_death, null_lhs_zero_bytes)
+TEST(memory_std_find_death, null_haystack_with_bytes)
 {
-    lh_byte_t b[] = {1};
-    LH_EXPECT_DEATH(lh_memory_std_rcompare(lh_null, b, 0));
+    const lh_byte_t needle[] = {1};
+    LH_EXPECT_DEATH(lh_memory_std_find(lh_null, 1, needle, 1));
 }
 
-TEST(memory_std_rcompare_death, null_rhs_zero_bytes)
+TEST(memory_std_find_death, null_needle_with_bytes)
 {
-    lh_byte_t a[] = {1};
-    LH_EXPECT_DEATH(lh_memory_std_rcompare(a, lh_null, 0));
+    const lh_byte_t hay[] = {1};
+    LH_EXPECT_DEATH(lh_memory_std_find(hay, 1, lh_null, 1));
 }
 
-TEST(memory_std_rcompare_death, both_null_zero_bytes)
+TEST(memory_std_rfind_death, null_haystack_with_bytes)
 {
-    LH_EXPECT_DEATH(lh_memory_std_rcompare(lh_null, lh_null, 0));
+    const lh_byte_t needle[] = {1};
+    LH_EXPECT_DEATH(lh_memory_std_rfind(lh_null, 1, needle, 1));
+}
+
+TEST(memory_std_rfind_death, null_needle_with_bytes)
+{
+    const lh_byte_t hay[] = {1};
+    LH_EXPECT_DEATH(lh_memory_std_rfind(hay, 1, lh_null, 1));
 }
 
 #endif /* LH_TEST_EXPECT_DEATH_ENABLED */
+
+/* A pointer is asserted only for the bytes it is asked for: zero bytes are never
+ * read, so an empty span with a null begin is a valid operand and compares equal. */
+TEST(memory_std_compare, zero_bytes_is_equal_whatever_the_pointers)
+{
+    lh_byte_t a[] = {1};
+    lh_byte_t b[] = {2};
+
+    EXPECT_TRUE(lh_null_eq(lh_memory_std_compare(a, b, 0)));
+    EXPECT_TRUE(lh_null_eq(lh_memory_std_compare(lh_null, b, 0)));
+    EXPECT_TRUE(lh_null_eq(lh_memory_std_compare(a, lh_null, 0)));
+    EXPECT_TRUE(lh_null_eq(lh_memory_std_compare(lh_null, lh_null, 0)));
+}
+
+TEST(memory_std_rcompare, zero_bytes_is_equal_whatever_the_pointers)
+{
+    lh_byte_t a[] = {1};
+    lh_byte_t b[] = {2};
+
+    EXPECT_TRUE(lh_null_eq(lh_memory_std_rcompare(a, b, 0)));
+    EXPECT_TRUE(lh_null_eq(lh_memory_std_rcompare(lh_null, b, 0)));
+    EXPECT_TRUE(lh_null_eq(lh_memory_std_rcompare(a, lh_null, 0)));
+    EXPECT_TRUE(lh_null_eq(lh_memory_std_rcompare(lh_null, lh_null, 0)));
+}
 
 TEST(memory_std_xor, combines_into_third_buffer_and_returns_end)
 {
@@ -1054,13 +1068,48 @@ TEST(memory_std_find, first_and_last_match_but_middle_differs)
     EXPECT_EQ(lh_memory_std_find(hay.data(), hay.size(), needle, 4), static_cast<const lh_ptr>(&hay[190]));
 }
 
-TEST(memory_std_find, empty_or_oversized_needle_is_null)
+TEST(memory_std_find, oversized_needle_is_null_and_empty_needle_matches_at_zero)
 {
     const lh_byte_t hay[] = {'a', 'b', 'c'};
     const lh_byte_t needle[] = {'a', 'b', 'c', 'd'};
-    EXPECT_TRUE(lh_null_eq(lh_memory_std_find(hay, 3, needle, 0)));
     EXPECT_TRUE(lh_null_eq(lh_memory_std_find(hay, 3, needle, 4)));
     EXPECT_EQ(lh_memory_std_find(hay, 3, needle, 3), static_cast<const lh_ptr>(hay));
+    /* An empty needle matches at offset 0 of any haystack (glibc memmem). */
+    EXPECT_EQ(lh_memory_std_find(hay, 3, needle, 0), static_cast<const lh_ptr>(hay));
+    EXPECT_EQ(lh_memory_std_find(hay, 3, lh_null, 0), static_cast<const lh_ptr>(hay));
+}
+
+TEST(memory_std_find, empty_haystack_answers_instead_of_dying)
+{
+    const lh_byte_t needle[] = {'a'};
+
+    /* An empty haystack with a null begin holds no non-empty needle... */
+    EXPECT_TRUE(lh_null_eq(lh_memory_std_find(lh_null, 0, needle, 1)));
+    EXPECT_TRUE(lh_null_eq(lh_memory_std_find(lh_null, 0, needle, 3)));
+    /* ...and an empty needle in it matches at offset 0, which is the null begin. */
+    EXPECT_TRUE(lh_null_eq(lh_memory_std_find(lh_null, 0, lh_null, 0)));
+    EXPECT_TRUE(lh_null_eq(lh_memory_std_find(lh_null, 0, needle, 0)));
+}
+
+TEST(memory_std_rfind, oversized_needle_is_null_and_empty_needle_matches_at_zero)
+{
+    const lh_byte_t hay[] = {'a', 'b', 'c'};
+    const lh_byte_t needle[] = {'a', 'b', 'c', 'd'};
+    EXPECT_TRUE(lh_null_eq(lh_memory_std_rfind(hay, 3, needle, 4)));
+    EXPECT_EQ(lh_memory_std_rfind(hay, 3, needle, 3), static_cast<const lh_ptr>(hay));
+    /* Same contract as find: an empty needle matches at offset 0. */
+    EXPECT_EQ(lh_memory_std_rfind(hay, 3, needle, 0), static_cast<const lh_ptr>(hay));
+    EXPECT_EQ(lh_memory_std_rfind(hay, 3, lh_null, 0), static_cast<const lh_ptr>(hay));
+}
+
+TEST(memory_std_rfind, empty_haystack_answers_instead_of_dying)
+{
+    const lh_byte_t needle[] = {'a'};
+
+    EXPECT_TRUE(lh_null_eq(lh_memory_std_rfind(lh_null, 0, needle, 1)));
+    EXPECT_TRUE(lh_null_eq(lh_memory_std_rfind(lh_null, 0, needle, 3)));
+    EXPECT_TRUE(lh_null_eq(lh_memory_std_rfind(lh_null, 0, lh_null, 0)));
+    EXPECT_TRUE(lh_null_eq(lh_memory_std_rfind(lh_null, 0, needle, 0)));
 }
 
 } // namespace

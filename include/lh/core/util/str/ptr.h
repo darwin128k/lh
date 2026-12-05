@@ -353,13 +353,24 @@ lh_str_ptr_set(lh_str_ptr str, lh_usize_t size, lh_char_t ch);
  * Same idea as ::lh_str_ptr_compare with @c ignore_case ::lh_bool_true,
  * but always uses the folding path. Not full Unicode string case fold for UTF-8.
  *
- * @param str      First buffer (::lh_runtime_check_ref).
+ * A buffer is checked only for the characters it is asked for: a side of size 0
+ * is never read and never checked, so two empty string views compare equal
+ * whatever their data pointers are — an empty view carries a null one.
+ *
+ * @param str      First buffer; required to be non-null only while @p str_size
+ *                 is greater than 0.
  * @param str_size Length of @p str in characters.
- * @param src      Second buffer (::lh_runtime_check_ref).
+ * @param src      Second buffer; required to be non-null only while @p src_size
+ *                 is greater than 0.
  * @param src_size Length of @p src in characters.
  *
  * @return Pointer to the first differing character in @p str under folding,
- *         or ::lh_null if all compared positions match.
+ *         or ::lh_null if all compared positions match — the empty comparison
+ *         included.
+ *
+ * @fails ::lh_runtime_error_code_null_pointer
+ *        @p str is ::lh_null while @p str_size is greater than 0, or @p src is
+ *        ::lh_null while @p src_size is greater than 0.
  *
  * @see lh_str_ptr_compare
  * @see lh_char_fold_case
@@ -374,13 +385,23 @@ lh_str_ptr_compare_by_ignore_case(const lh_str_ptr str, lh_usize_t str_size, con
  *
  * Same idea as ::lh_str_ptr_rcompare with @c ignore_case ::lh_bool_true.
  *
- * @param str      First buffer (::lh_runtime_check_ref).
+ * A buffer is checked only for the characters it is asked for: a side of size 0
+ * is never read and never checked, so two empty string views compare equal
+ * whatever their data pointers are — an empty view carries a null one.
+ *
+ * @param str      First buffer; required to be non-null only while @p str_size
+ *                 is greater than 0.
  * @param str_size Length of @p str in characters.
- * @param src      Second buffer (::lh_runtime_check_ref).
+ * @param src      Second buffer; required to be non-null only while @p src_size
+ *                 is greater than 0.
  * @param src_size Length of @p src in characters.
  *
  * @return Pointer into @p str at the first suffix mismatch under folding,
- *         or ::lh_null if the window matches.
+ *         or ::lh_null if the window matches — the empty window included.
+ *
+ * @fails ::lh_runtime_error_code_null_pointer
+ *        @p str is ::lh_null while @p str_size is greater than 0, or @p src is
+ *        ::lh_null while @p src_size is greater than 0.
  *
  * @see lh_str_ptr_rcompare
  * @see lh_char_fold_case
@@ -537,6 +558,12 @@ lh_str_ptr_rfind_by_ignore_case(const lh_str_ptr str, lh_usize_t str_size, const
 /**
  * @brief Compare the overlapping prefix of @p str and @p src (forward).
  *
+ * Both branches compare min(@p str_size, @p src_size) characters and check a
+ * pointer only for the characters it is asked for, so two empty string views
+ * compare equal whatever their data pointers are — an empty view carries a null
+ * one, and ::lh_str_view_equals on two empty views answers instead of ending
+ * the process.
+ *
  * @param str          First buffer.
  * @param str_size     Length of @p str in characters.
  * @param src          Second buffer.
@@ -545,7 +572,12 @@ lh_str_ptr_rfind_by_ignore_case(const lh_str_ptr str, lh_usize_t str_size, const
  *                     ::lh_bool_true → ::lh_str_ptr_compare_by_ignore_case.
  *
  * @return Pointer to the first differing character in @p str,
- *         or ::lh_null if the compared prefixes match.
+ *         or ::lh_null if the compared prefixes match — the empty comparison
+ *         included.
+ *
+ * @fails ::lh_runtime_error_code_null_pointer
+ *        @p str is ::lh_null while @p str_size is greater than 0, or @p src is
+ *        ::lh_null while @p src_size is greater than 0.
  *
  * @see lh_memory_compare
  * @see lh_str_ptr_compare_by_ignore_case
@@ -557,6 +589,10 @@ lh_str_ptr_compare(const lh_str_ptr str, lh_usize_t str_size, const lh_str_ptr s
 /**
  * @brief Compare the overlapping suffix of @p str and @p src (from the ends).
  *
+ * Both branches compare min(@p str_size, @p src_size) characters and check a
+ * pointer only for the characters it is asked for, so two empty string views
+ * compare equal whatever their data pointers are.
+ *
  * @param str          First buffer.
  * @param str_size     Length of @p str in characters.
  * @param src          Second buffer.
@@ -565,7 +601,11 @@ lh_str_ptr_compare(const lh_str_ptr str, lh_usize_t str_size, const lh_str_ptr s
  *                     ::lh_bool_true → ::lh_str_ptr_rcompare_by_ignore_case.
  *
  * @return Pointer to the first differing character in the suffix window in @p str,
- *         or ::lh_null if that window matches.
+ *         or ::lh_null if that window matches — the empty window included.
+ *
+ * @fails ::lh_runtime_error_code_null_pointer
+ *        @p str is ::lh_null while @p str_size is greater than 0, or @p src is
+ *        ::lh_null while @p src_size is greater than 0.
  *
  * @see lh_memory_rcompare
  * @see lh_str_ptr_rcompare_by_ignore_case

@@ -198,12 +198,16 @@ lh_memory_std_xor(lh_ptr dst, const lh_ptr lhs, const lh_ptr rhs, lh_usize_t n);
 /**
  * @brief Compare @p n bytes at @p lhs and @p rhs from the start toward higher addresses.
  *
+ * A pointer is checked only for the bytes it is asked for: with @p n equal to 0
+ * nothing is read and nothing is checked, so two empty spans compare equal whatever
+ * their pointers are — an empty ::lh_memory_view_t carries a null begin.
+ *
  * @param lhs First buffer.
  * @param rhs Second buffer.
  * @param n Number of bytes to compare.
  *
  * @return Pointer to the first differing byte in @p lhs if a difference exists; otherwise
- *         ::lh_null if all @p n bytes are equal.
+ *         ::lh_null if all @p n bytes are equal — @p n equal to 0 included.
  *
  * Example usage:
  * @code{.c}
@@ -212,6 +216,9 @@ lh_memory_std_xor(lh_ptr dst, const lh_ptr lhs, const lh_ptr rhs, lh_usize_t n);
  * const lh_ptr diff = lh_memory_std_compare(a, b, 4);
  * // diff points to a[2] (value 9)
  * @endcode
+ *
+ * @fails ::lh_runtime_error_code_null_pointer
+ *        @p lhs or @p rhs is ::lh_null while @p n is greater than 0.
  */
 const lh_ptr
 lh_memory_std_compare(const lh_ptr lhs, const lh_ptr rhs, lh_usize_t n);
@@ -219,12 +226,16 @@ lh_memory_std_compare(const lh_ptr lhs, const lh_ptr rhs, lh_usize_t n);
 /**
  * @brief Compare @p n bytes at @p lhs and @p rhs from the end toward lower addresses.
  *
+ * A pointer is checked only for the bytes it is asked for: with @p n equal to 0
+ * nothing is read and nothing is checked, so two empty spans compare equal whatever
+ * their pointers are — an empty ::lh_memory_view_t carries a null begin.
+ *
  * @param lhs First buffer.
  * @param rhs Second buffer.
  * @param n Number of bytes to compare (the compared window is the last @p n bytes of each span).
  *
  * @return Pointer to the differing byte in @p lhs when scanning from the tail; ::lh_null if all
- *         @p n bytes match pairwise from both ends inward.
+ *         @p n bytes match pairwise from both ends inward — @p n equal to 0 included.
  *
  * Example usage:
  * @code{.c}
@@ -233,6 +244,9 @@ lh_memory_std_compare(const lh_ptr lhs, const lh_ptr rhs, lh_usize_t n);
  * const lh_ptr diff = lh_memory_std_rcompare(a, b, 4);
  * // diff points to a[3] (last byte differs first when comparing from the end)
  * @endcode
+ *
+ * @fails ::lh_runtime_error_code_null_pointer
+ *        @p lhs or @p rhs is ::lh_null while @p n is greater than 0.
  */
 const lh_ptr
 lh_memory_std_rcompare(const lh_ptr lhs, const lh_ptr rhs, lh_usize_t n);
@@ -248,13 +262,22 @@ lh_memory_std_rcompare(const lh_ptr lhs, const lh_ptr rhs, lh_usize_t n);
  * Reads only inside the @p lhs_size bytes — unlike lh_memory_scan, this needs
  * a real haystack length.
  *
+ * An empty needle matches at offset 0 of any haystack, the empty haystack
+ * included: the answer is @p lhs itself, the semantics of glibc's `memmem`.
+ * For an empty haystack that is a null pointer, which reads the same as "not
+ * found" — tell the two apart by the sizes you passed in.
+ * A pointer is checked only for the bytes it is asked for: a span of size 0 is
+ * never read and never checked, so an empty view (a null begin) is a valid
+ * operand here.
+ *
  * @param lhs Haystack.
  * @param lhs_size Haystack size in bytes.
  * @param rhs Needle.
  * @param rhs_size Needle size in bytes.
  *
- * @return Pointer to the first match inside @p lhs; ::lh_null when there is none,
- *         when @p rhs_size is 0, or when @p rhs_size exceeds @p lhs_size.
+ * @return Pointer to the first match inside @p lhs; @p lhs itself when
+ *         @p rhs_size is 0; ::lh_null when there is none or when @p rhs_size
+ *         exceeds @p lhs_size.
  *
  * Example usage:
  * @code{.c}
@@ -262,6 +285,10 @@ lh_memory_std_rcompare(const lh_ptr lhs, const lh_ptr rhs, lh_usize_t n);
  * const lh_ptr p = lh_memory_std_find(text, 19, "brown", 5);
  * // p == text + 10
  * @endcode
+ *
+ * @fails ::lh_runtime_error_code_null_pointer
+ *        @p lhs is ::lh_null while @p lhs_size is greater than 0, or @p rhs is
+ *        ::lh_null while @p rhs_size is greater than 0.
  */
 const lh_ptr
 lh_memory_std_find(const lh_ptr lhs, lh_usize_t lhs_size, const lh_ptr rhs, lh_usize_t rhs_size);
@@ -274,13 +301,22 @@ lh_memory_std_find(const lh_ptr lhs, lh_usize_t lhs_size, const lh_ptr rhs, lh_u
  * candidate toward the start, 16 bytes at a time with SSE2 where available.
  * The middle is compared only when both ends match.
  *
+ * Same empty-needle contract as ::lh_memory_std_find: an empty needle matches at
+ * offset 0 of any haystack, so the answer is @p lhs itself, and a pointer is
+ * checked only for the bytes it is asked for.
+ *
  * @param lhs Haystack.
  * @param lhs_size Haystack size in bytes.
  * @param rhs Needle.
  * @param rhs_size Needle size in bytes.
  *
- * @return Pointer to the last match inside @p lhs; ::lh_null when there is none,
- *         when @p rhs_size is 0, or when @p rhs_size exceeds @p lhs_size.
+ * @return Pointer to the last match inside @p lhs; @p lhs itself when
+ *         @p rhs_size is 0; ::lh_null when there is none or when @p rhs_size
+ *         exceeds @p lhs_size.
+ *
+ * @fails ::lh_runtime_error_code_null_pointer
+ *        @p lhs is ::lh_null while @p lhs_size is greater than 0, or @p rhs is
+ *        ::lh_null while @p rhs_size is greater than 0.
  */
 const lh_ptr
 lh_memory_std_rfind(const lh_ptr lhs, lh_usize_t lhs_size, const lh_ptr rhs, lh_usize_t rhs_size);

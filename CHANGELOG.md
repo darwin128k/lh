@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`lh/core/memory/std.h`: a pointer is asserted only for the bytes it is asked
+  for.** `lh_memory_std_compare` / `lh_memory_std_rcompare` with `n == 0` report
+  "equal" whatever the pointers are, and `lh_memory_std_find` /
+  `lh_memory_std_rfind` assert a pointer only while its own size is greater than
+  0: an empty view (`lh_memory_view_init_empty`, `lh_str_view_empty`) carries a
+  null begin, and comparing two of them or searching in one used to end the
+  process (`0xC0000005`) instead of answering. An empty needle matches at offset
+  0 of any haystack, the empty one included — the semantics of glibc's `memmem`,
+  so both `find` and `rfind` answer the haystack itself — and an empty haystack
+  holds no non-empty needle. `lh_str_ptr_compare_by_ignore_case` /
+  `lh_str_ptr_rcompare_by_ignore_case` follow the same rule, so
+  `lh_str_view_equals` on two empty views answers `lh_bool_true` for both
+  `ignore_case` values. A null pointer with a size greater than 0 still ends the
+  process. Tests in `lh_test_memory` and `lh_test_util`.
+- **`lh/core/math/pow2.h`: `2^shift` as `lh_real_t` now lives in math.**
+  `lh_math_pow2_real` is the kernel `lh_xpt_ibm_get_value` scales an IBM
+  System/360 mantissa by; `lh_xpt_scale_pow2` (`lh/core/xpt/scale.h`) is gone
+  and the decoder calls the math brick. The values are the old ones bit for
+  bit: 641 shifts and 2567 cells, in a `float` and in a `double` build. Tests
+  in `lh_test_math`.
 - **`lh/core/bit/lanes.h`: the four 16-bit lanes of a 64-bit word.** The bytes of
   a 32-bit value spread into four lanes (`lh_bit_lanes_widen_u32`), packed back
   (`lh_bit_lanes_narrow_u32`) and divided by 255 rounded to nearest
@@ -143,7 +163,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   number, so `lh_xpt_scan_variable_kind` decides from the data: printable ASCII
   in the first `LH_XPT_KIND_SCAN_COUNT` (50) observations is text, anything else
   is a number. What needs a real type — `lh_xpt_get_number`,
-  `lh_xpt_ibm_get_value`, `lh_xpt_scale_pow2` — is `lh_real_t` behind
+  `lh_xpt_ibm_get_value`, `lh_math_pow2_real` — is `lh_real_t` behind
   `LH_REAL_ENABLED`; the rest of the brick builds without floating point. Tests
   in `lh_test_xpt`.
 - **`lh/core/zip`: the ZIP container** — the members of an archive as views

@@ -326,15 +326,20 @@ lh_memory_view_is_begin_aligned(const lh_memory_view_t *self, lh_usize_t align);
 /**
  * @brief Find the first occurrence of <tt>[data, data + size)</tt> inside @p self.
  *
- * The brick the view-operand form is built on.
+ * The brick the view-operand form is built on. The search itself is
+ * ::lh_memory_std_find, so an empty needle matches at offset 0 of any view —
+ * an empty one included, where the answer is the view's own (possibly null)
+ * begin and therefore reads like "not found". An empty view holds no non-empty
+ * needle.
  *
  * @param self Valid view.
  * @param data First byte of the other range.
  * @param size Number of bytes in the other range.
- * @return Pointer to the first match, or ::lh_null when no match exists.
+ * @return Pointer to the first match; the begin of @p self when @p size is 0;
+ *         ::lh_null when no match exists.
  *
  * @fails ::lh_runtime_error_code_null_pointer
- *        @p self or @p data is ::lh_null.
+ *        @p self is ::lh_null, or @p data is ::lh_null while @p size is greater than 0.
  * @fails ::lh_runtime_error_code_invalid_range
  *        @p self is not valid.
  */
@@ -344,15 +349,18 @@ lh_memory_view_find_by_size(const lh_memory_view_t *self, const lh_ptr data, lh_
 /**
  * @brief Find the last occurrence of <tt>[data, data + size)</tt> inside @p self.
  *
- * The brick the view-operand form is built on.
+ * The brick the view-operand form is built on. Same empty-needle contract as
+ * ::lh_memory_view_find_by_size: an empty needle matches at offset 0, the only
+ * position it can match, so the answer is the begin of @p self.
  *
  * @param self Valid view.
  * @param data First byte of the other range.
  * @param size Number of bytes in the other range.
- * @return Pointer to the last match, or ::lh_null when no match exists.
+ * @return Pointer to the last match; the begin of @p self when @p size is 0;
+ *         ::lh_null when no match exists.
  *
  * @fails ::lh_runtime_error_code_null_pointer
- *        @p self or @p data is ::lh_null.
+ *        @p self is ::lh_null, or @p data is ::lh_null while @p size is greater than 0.
  * @fails ::lh_runtime_error_code_invalid_range
  *        @p self is not valid.
  */
@@ -362,16 +370,19 @@ lh_memory_view_rfind_by_size(const lh_memory_view_t *self, const lh_ptr data, lh
 /**
  * @brief Compare @p self with <tt>[data, data + size)</tt> up to the smaller size.
  *
- * The brick the view-operand form is built on.
+ * The brick the view-operand form is built on. The comparison itself is
+ * ::lh_memory_std_compare: when the smaller size is 0 nothing is read and no
+ * pointer is checked, so two empty views compare equal whatever their begins are.
  *
  * @param self Valid view.
  * @param data First byte of the other range.
  * @param size Number of bytes in the other range.
  * @return Pointer to the first differing byte in @p self, or ::lh_null when
- *         the compared bytes are equal.
+ *         the compared bytes are equal — the empty comparison included.
  *
  * @fails ::lh_runtime_error_code_null_pointer
- *        @p self or @p data is ::lh_null.
+ *        @p self is ::lh_null, or @p data is ::lh_null while the compared size
+ *        is greater than 0.
  * @fails ::lh_runtime_error_code_invalid_range
  *        @p self is not valid.
  */
@@ -381,16 +392,19 @@ lh_memory_view_compare_by_size(const lh_memory_view_t *self, const lh_ptr data, 
 /**
  * @brief Compare suffixes of @p self and <tt>[data, data + size)</tt>.
  *
- * The brick the view-operand form is built on.
+ * The brick the view-operand form is built on. The comparison itself is
+ * ::lh_memory_std_rcompare: when the smaller size is 0 nothing is read and no
+ * pointer is checked, so two empty views compare equal whatever their begins are.
  *
  * @param self Valid view.
  * @param data First byte of the other range.
  * @param size Number of bytes in the other range.
  * @return Pointer to the differing byte in @p self, or ::lh_null when the
- *         compared suffixes are equal.
+ *         compared suffixes are equal — the empty comparison included.
  *
  * @fails ::lh_runtime_error_code_null_pointer
- *        @p self or @p data is ::lh_null.
+ *        @p self is ::lh_null, or @p data is ::lh_null while the compared size
+ *        is greater than 0.
  * @fails ::lh_runtime_error_code_invalid_range
  *        @p self is not valid.
  */
@@ -552,11 +566,15 @@ lh_memory_view_is_aligned(const lh_memory_view_t *self, lh_usize_t align);
 /**
  * @brief Find the first occurrence of @p other inside @p self.
  *
- * Both operands are interpreted as half-open views.
+ * Both operands are interpreted as half-open views. An empty needle view matches
+ * at offset 0 of any haystack view — an empty one included, where the answer is
+ * the haystack's own (possibly null) begin and therefore reads like "not found".
+ * An empty haystack view holds no non-empty needle.
  *
  * @param self  Valid view used as the haystack.
  * @param other Valid view used as the needle.
- * @return Pointer to the first match, or ::lh_null when no match exists.
+ * @return Pointer to the first match; the begin of @p self when @p other is
+ *         empty; ::lh_null when no match exists.
  *
  * @fails ::lh_runtime_error_code_null_pointer
  *        @p self or @p other is ::lh_null.
@@ -569,11 +587,14 @@ lh_memory_view_find(const lh_memory_view_t *self, const lh_memory_view_t *other)
 /**
  * @brief Find the last occurrence of @p other inside @p self.
  *
- * Both operands are interpreted as half-open views.
+ * Both operands are interpreted as half-open views. Same empty-needle contract as
+ * ::lh_memory_view_find: an empty needle view matches at offset 0, so the answer
+ * is the begin of @p self.
  *
  * @param self  Valid view used as the haystack.
  * @param other Valid view used as the needle.
- * @return Pointer to the last match, or ::lh_null when no match exists.
+ * @return Pointer to the last match; the begin of @p self when @p other is
+ *         empty; ::lh_null when no match exists.
  *
  * @fails ::lh_runtime_error_code_null_pointer
  *        @p self or @p other is ::lh_null.
@@ -586,12 +607,14 @@ lh_memory_view_rfind(const lh_memory_view_t *self, const lh_memory_view_t *other
 /**
  * @brief Compare @p self with @p other.
  *
- * Both operands are interpreted as half-open views.
+ * Both operands are interpreted as half-open views. When the smaller view is
+ * empty nothing is read and no begin is checked, so two empty views compare
+ * equal whatever their begins are.
  *
  * @param self  Valid left-hand view.
  * @param other Valid right-hand view.
  * @return Pointer to the first differing byte in @p self, or ::lh_null when
- *         the compared bytes are equal.
+ *         the compared bytes are equal — the empty comparison included.
  *
  * @fails ::lh_runtime_error_code_null_pointer
  *        @p self or @p other is ::lh_null.
@@ -604,12 +627,14 @@ lh_memory_view_compare(const lh_memory_view_t *self, const lh_memory_view_t *oth
 /**
  * @brief Compare suffixes of @p self and @p other.
  *
- * Both operands are interpreted as half-open views.
+ * Both operands are interpreted as half-open views. When the smaller view is
+ * empty nothing is read and no begin is checked, so two empty views compare
+ * equal whatever their begins are.
  *
  * @param self  Valid left-hand view.
  * @param other Valid right-hand view.
  * @return Pointer to the differing byte in @p self, or ::lh_null when the
- *         compared suffixes are equal.
+ *         compared suffixes are equal — the empty comparison included.
  *
  * @fails ::lh_runtime_error_code_null_pointer
  *        @p self or @p other is ::lh_null.

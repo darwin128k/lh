@@ -9,9 +9,9 @@
 #include <lh/core/bit/ops.h>
 #include <lh/core/char/map.h>
 #include <lh/core/math/ops.h>
+#include <lh/core/math/pow2.h>
 #include <lh/core/real.h>
 #include <lh/core/util/char.h>
-#include <lh/core/xpt/scale.h>
 
 lh_bool_t
 lh_xpt_ibm_is_missing(const lh_byte_ptr cell)
@@ -58,7 +58,7 @@ lh_xpt_ibm_get_value(const lh_byte_ptr cell)
 {
     lh_assert_runtime_ref(cell);
     const lh_real_t mantissa = lh_cast_static(lh_real_t, lh_xpt_ibm_get_mantissa(cell));
-    const lh_real_t scaled = mantissa * lh_xpt_scale_pow2(lh_xpt_ibm_get_shift(cell));
+    const lh_real_t scaled = mantissa * lh_math_pow2_real(lh_xpt_ibm_get_shift(cell));
     return lh_xpt_ibm_is_negative(cell) ? -scaled : scaled;
 }
 
