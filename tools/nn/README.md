@@ -18,7 +18,7 @@
 | файл | что делает |
 |---|---|
 | `tools/fetch_nhanes.ps1` | скачивает публичные XPT-файлы CDC (public domain) и кодовые книги |
-| `src/xpt.c`, `src/xpt.h` | ридер SAS XPORT v5: заголовки, NAMESTR, данные в формате IBM 360 |
+| XPORT читается кирпичом `lh/core/xpt` | с 05.12.2026 собственного ридера SAS XPORT v5 в `nn` нет: заголовки, NAMESTR и числа IBM 360 разбирает библиотека |
 | `src/prepare.c` | сводит DEMO/BMX/BP/CBC/GLU/TCHOL/BIOPRO в `out/table.csv` по SEQN, приводит единицы к единицам eva; альбумин (г/л, шаг 0,1) и щелочная фосфатаза (ед/л) добавлены в самый конец таблицы |
 | `src/nn.c`, `src/nn.h` | ядро сети: MLP 3→16→16→2, tanh, Адам, MSE и квантильный (pinball) лосс |
 | `src/train_norms.c` | обучение: квантили по возрастным полосам (5 лет) и полу → сглаживание сетью |
@@ -89,7 +89,7 @@
 | `tools/openox_spo2.c` | спаривает SpO₂ пульсоксиметра с SaO₂ артериальной крови в одной пробе (OpenOximetry), отбрасывает пробы с SaO₂ < 95 %, печатает процентили и смещение прибора; свой CSV-парсер, потому что в `bloodgas.csv` имена колонок повторяются |
 | `tools/fetch_world_bank.ps1` | качает открытые данные World Bank (api.worldbank.org, без ключа): справочник стран, десять панелей показателей за 1990–2025 и точечные проверки; API троттлит, поэтому пауза и повторы |
 | `tools/read_wb_json.c` | свой разбор JSON World Bank в CSV: панель показателя (`iso3,date,value`) и справочник стран; `null` отличается от нуля, `\uXXXX` раскрывается в UTF-8 |
-| `tools/wb_csv.h` | CSV по правилам RFC 4180: имена стран и регионов содержат запятые («Bahamas, The», «Middle East, North Africa»), без кавычек строка распадается на лишние поля и страна теряет доходную группу |
+| `tools/wb_csv.h` | запись CSV по правилам RFC 4180; чтение с 05.12.2026 — кирпич `lh/core/csv`. Имена стран и регионов содержат запятые («Bahamas, The», «Middle East, North Africa»), без кавычек строка распадается на лишние поля и страна теряет доходную группу |
 | `tools/build_world_panel.c` | сводная панель стран (страна × год × 10 показателей) и полнота: сколько стран имеют значение показателя в каждом году; ноль отличается от «данных нет» |
 | `tools/emit_eva_world_country.c` | выгружает страну мира в дерево eva (данные): код, имя, столица, регион, доходная группа и десять показателей вместе с годом измерения каждого; год 0 — «не измерено» |
 | `tools/measure_nhanes_disease.c` | болезни настоящих людей: распространённость каждой болезни по полу и возрастным полосам (NHANES MCQ/DIQ/BPQ, три цикла) и проверка подписи — среднее измерения у больных и у здоровых; подпись есть у диабета, гипертонии и болезни печени |
@@ -761,7 +761,7 @@ out/check_eva_day.exe out/day_probe_states.csv out/day_probe_drift.csv \
 Или по шагам:
 
 ```sh
-gcc -O2 -std=c99 -Isrc src/xpt.c src/prepare.c -o prepare.exe
+gcc -O2 -std=c99 -I../../include -I../../build/include src/prepare.c ../../build/liblh.a -o prepare.exe
 prepare.exe data/nhanes out/table.csv
 gcc -O2 -std=c99 -Isrc src/nn.c src/train_norms.c -o train_norms.exe
 train_norms.exe out/table.csv out

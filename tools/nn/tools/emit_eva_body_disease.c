@@ -61,7 +61,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "../src/xpt.h"
+#include <lh/core/memory/allocator.h>
+#include <lh/core/memory/view.h>
+#include <lh/core/str/view.h>
+#include <lh/core/xpt.h>
+
+#include "../src/xpt_file.h"
 
 #define MAX_PEOPLE 40000
 #define MAX_CYCLES 3
@@ -211,22 +216,30 @@ find_person(long seqn)
  * @return Индекс переменной или -1.
  */
 static int
-find_var(const xpt_t *xpt, const char *name)
+find_var(const xpt_file_t *xpt, const char *name)
 {
-    int index = xpt_var_index(xpt, name);
+    const int        exact     = xpt_find_var(&xpt->xpt, name);
+    const lh_usize_t count     = lh_xpt_get_variable_count(&xpt->xpt);
+    const size_t     name_size = strlen(name);
 
-    if (index >= 0)
+    if (exact >= 0)
     {
-        return index;
+        return exact;
     }
-    for (int i = 0; i < xpt->nvars; ++i)
+    for (lh_usize_t i = 0; i < count; ++i)
     {
-        const char *have = xpt->vars[i].name;
-        int         same = 1;
+        const lh_xpt_variable_t *var  = lh_xpt_try_get_variable(&xpt->xpt, i);
+        const lh_str_view_t      have = lh_xpt_variable_get_name(var);
+        const char              *data = lh_str_view_get_data(&have);
+        int                      same = 1;
 
-        for (int k = 0; name[k] != 0 || have[k] != 0; ++k)
+        if (lh_str_view_get_size(&have) != (lh_usize_t) name_size)
         {
-            if (toupper((unsigned char) name[k]) != toupper((unsigned char) have[k]))
+            continue;
+        }
+        for (size_t k = 0; k < name_size; ++k)
+        {
+            if (toupper((unsigned char) name[k]) != toupper((unsigned char) data[k]))
             {
                 same = 0;
                 break;
@@ -234,7 +247,7 @@ find_var(const xpt_t *xpt, const char *name)
         }
         if (same)
         {
-            return i;
+            return (int) i;
         }
     }
     return -1;
@@ -268,16 +281,16 @@ file_exists(const char *path)
 static int
 read_demo(const char *path)
 {
-    xpt_t xpt;
-    int   seqn;
-    int   age;
-    int   sex;
+    xpt_file_t xpt;
+    int        seqn;
+    int        age;
+    int        sex;
 
     if (!file_exists(path))
     {
         return 1;
     }
-    if (xpt_open(&xpt, path) == 0)
+    if (xpt_file_open(&xpt, path) == 0)
     {
         fprintf(stderr, "emit_eva_body_disease: не открылся %s\n", path);
         return 1;
@@ -285,7 +298,7 @@ read_demo(const char *path)
     seqn = find_var(&xpt, "SEQN");
     age  = find_var(&xpt, "RIDAGEYR");
     sex  = find_var(&xpt, "RIAGENDR");
-    for (long row = 0; row < xpt.nobs; ++row)
+    for (long row = 0; row < xpt_rows(&xpt); ++row)
     {
         person_t *person;
         int       missing = 0;
@@ -295,12 +308,12 @@ read_demo(const char *path)
             break;
         }
         person       = &g_people[g_people_count];
-        person->seqn = (long) xpt_get_num(&xpt, row, seqn, &missing);
-        person->age  = (int) xpt_get_num(&xpt, row, age, &missing);
-        person->sex  = (int) xpt_get_num(&xpt, row, sex, &missing);
+        person->seqn = (long) xpt_number(&xpt.xpt, row, seqn, &missing);
+        person->age  = (int) xpt_number(&xpt.xpt, row, age, &missing);
+        person->sex  = (int) xpt_number(&xpt.xpt, row, sex, &missing);
         ++g_people_count;
     }
-    xpt_close(&xpt);
+    xpt_file_close(&xpt);
     return 0;
 }
 
@@ -315,16 +328,16 @@ read_demo(const char *path)
 static int
 read_condition(const char *path, const char *var, int bit)
 {
-    xpt_t xpt;
-    int   index;
-    int   seqn;
-    int   answered = 0;
+    xpt_file_t xpt;
+    int        index;
+    int        seqn;
+    int        answered = 0;
 
     if (!file_exists(path))
     {
         return 0;
     }
-    if (xpt_open(&xpt, path) == 0)
+    if (xpt_file_open(&xpt, path) == 0)
     {
         return 0;
     }
@@ -332,18 +345,18 @@ read_condition(const char *path, const char *var, int bit)
     seqn  = find_var(&xpt, "SEQN");
     if (index < 0 || seqn < 0)
     {
-        xpt_close(&xpt);
+        xpt_file_close(&xpt);
         return 0;
     }
-    for (long row = 0; row < xpt.nobs; ++row)
+    for (long row = 0; row < xpt_rows(&xpt); ++row)
     {
         int    missing = 0;
         int    person_index;
         double answer;
         long   seqn_value;
 
-        seqn_value = (long) xpt_get_num(&xpt, row, seqn, &missing);
-        answer     = xpt_get_num(&xpt, row, index, &missing);
+        seqn_value = (long) xpt_number(&xpt.xpt, row, seqn, &missing);
+        answer     = xpt_number(&xpt.xpt, row, index, &missing);
         if (missing)
         {
             continue;
@@ -360,7 +373,7 @@ read_condition(const char *path, const char *var, int bit)
             g_people[person_index].combo |= bit;
         }
     }
-    xpt_close(&xpt);
+    xpt_file_close(&xpt);
     return answered;
 }
 
@@ -377,35 +390,35 @@ read_condition(const char *path, const char *var, int bit)
 static int
 read_value(const char *path, const char *var, double factor, slot_t slot, unsigned has_bit)
 {
-    xpt_t xpt;
-    int   index;
-    int   seqn;
-    int   counted = 0;
+    xpt_file_t xpt;
+    int        index;
+    int        seqn;
+    int        counted = 0;
 
     if (!file_exists(path))
     {
         return 0;
     }
-    if (xpt_open(&xpt, path) == 0)
+    if (xpt_file_open(&xpt, path) == 0)
     {
         return 0;
     }
     index = find_var(&xpt, var);
     seqn  = find_var(&xpt, "SEQN");
-    if (index < 0 || seqn < 0 || xpt_var_is_char(&xpt, index))
+    if (index < 0 || seqn < 0 || xpt_is_char(&xpt.xpt, index))
     {
-        xpt_close(&xpt);
+        xpt_file_close(&xpt);
         return 0;
     }
-    for (long row = 0; row < xpt.nobs; ++row)
+    for (long row = 0; row < xpt_rows(&xpt); ++row)
     {
         int    missing = 0;
         int    person_index;
         double raw;
         long   seqn_value;
 
-        seqn_value = (long) xpt_get_num(&xpt, row, seqn, &missing);
-        raw        = xpt_get_num(&xpt, row, index, &missing);
+        seqn_value = (long) xpt_number(&xpt.xpt, row, seqn, &missing);
+        raw        = xpt_number(&xpt.xpt, row, index, &missing);
         if (missing)
         {
             continue;
@@ -425,7 +438,7 @@ read_value(const char *path, const char *var, double factor, slot_t slot, unsign
         g_people[person_index].has |= has_bit;
         ++counted;
     }
-    xpt_close(&xpt);
+    xpt_file_close(&xpt);
     return counted;
 }
 
@@ -469,25 +482,25 @@ static int
 read_pressure(const char *path, const char *prefix, int readings, double minimum, slot_t slot,
               unsigned has_bit)
 {
-    xpt_t xpt;
-    int   seqn;
-    int   counted = 0;
+    xpt_file_t xpt;
+    int        seqn;
+    int        counted = 0;
 
     if (!file_exists(path))
     {
         return 0;
     }
-    if (xpt_open(&xpt, path) == 0)
+    if (xpt_file_open(&xpt, path) == 0)
     {
         return 0;
     }
     seqn = find_var(&xpt, "SEQN");
     if (seqn < 0)
     {
-        xpt_close(&xpt);
+        xpt_file_close(&xpt);
         return 0;
     }
-    for (long row = 0; row < xpt.nobs; ++row)
+    for (long row = 0; row < xpt_rows(&xpt); ++row)
     {
         int    missing = 0;
         int    person_index;
@@ -497,7 +510,7 @@ read_pressure(const char *path, const char *prefix, int readings, double minimum
         int    all    = 0;
         long   seqn_value;
 
-        seqn_value = (long) xpt_get_num(&xpt, row, seqn, &missing);
+        seqn_value = (long) xpt_number(&xpt.xpt, row, seqn, &missing);
         if (missing)
         {
             continue;
@@ -510,11 +523,11 @@ read_pressure(const char *path, const char *prefix, int readings, double minimum
 
             snprintf(name, sizeof name, "%s%d", prefix, i);
             index = find_var(&xpt, name);
-            if (index < 0 || xpt_var_is_char(&xpt, index))
+            if (index < 0 || xpt_is_char(&xpt.xpt, index))
             {
                 continue;
             }
-            value = xpt_get_num(&xpt, row, index, &missing);
+            value = xpt_number(&xpt.xpt, row, index, &missing);
             if (missing || value <= 0.0)
             {
                 continue;
@@ -551,7 +564,7 @@ read_pressure(const char *path, const char *prefix, int readings, double minimum
         g_people[person_index].has |= has_bit;
         ++counted;
     }
-    xpt_close(&xpt);
+    xpt_file_close(&xpt);
     return counted;
 }
 
@@ -678,7 +691,7 @@ main(int argc, char **argv)
     static unsigned long totals[SEX_COUNT][BAND_COUNT];
     static int          known_mask[SEX_COUNT][BAND_COUNT];
     static int          pool_index[DISEASE_COUNT][MAX_PEOPLE];
-    int                 pool_count[DISEASE_COUNT];
+    int                 pool_count[DISEASE_COUNT] = { 0, 0, 0 };
     static const var_t glucose_vars[2]  = { { "LBDGLUSI", 1.0 }, { "LBXGLU", 1.0 / 18.016 } };
     static const var_t hba1c_vars[1]    = { { "LBXGH", 1.0 } };
     static const var_t insulin_vars[2]  = { { "LBDINSI", 1.0 }, { "LBXIN", 6.945 } };

@@ -6,6 +6,11 @@
 # where the rule links them. The optimisation level is left to the build type,
 # so a Debug tree stays debuggable; nothing else about the tools is changed.
 #
+# Two kinds of target leave that description, on purpose: the tools whose rules
+# in the Makefile cannot compile the file as written (`build_eicu_hazard`, see
+# below), and the tools that read XPORT or CSV — since 2026-12-05 they read
+# through lh/core/xpt and lh/core/csv and link the library.
+#
 # What is not built here, and why:
 #
 #   * the eight tools that link `libeva.a` (`check_eva_day`, `check_eva_norms`,
@@ -26,19 +31,29 @@ if (MSVC)
     message(FATAL_ERROR "tools/nn is built the way its Makefile builds it (gcc or clang); MSVC has no -std=c99")
 endif ()
 
+# The tools that read XPORT ask the brick for a number (lh_xpt_try_get_number),
+# which exists only with a real type: a library built with
+# LH_LIBRARY_OPTION_REAL=NONE has no lh_real_t at all. FLOAT builds, but the
+# numbers then come out as float where nn read them as double.
+if (LH_LIBRARY_OPTION_REAL STREQUAL "NONE")
+    message(FATAL_ERROR "tools/nn reads XPORT through lh/core/xpt and needs "
+            "LH_LIBRARY_OPTION_REAL to be DOUBLE or FLOAT (got NONE)")
+endif ()
+
 set(NN_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
 set(NN_TOOLS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/tools)
 
 find_package(ZLIB QUIET)
 
-# nn_add_tool(<name> [M] [Z] [SRC] <sources...>)
+# nn_add_tool(<name> [M] [Z] [SRC] [LH] <sources...>)
 #
 # M   — link libm, as a rule with `-lm` does
 # Z   — link zlib, as a rule with `-lz` does; skipped with a warning when zlib
 #       is not found
 # SRC — add src/ to the include path, as a rule with `-I $(SRC)` does
+# LH  — link the library: the tool reads through a brick of lh
 function(nn_add_tool name)
-    set(options M Z SRC)
+    set(options M Z SRC LH)
     cmake_parse_arguments(NN "${options}" "" "" ${ARGN})
 
     if (NN_Z AND NOT ZLIB_FOUND)
@@ -58,12 +73,15 @@ function(nn_add_tool name)
     if (NN_Z)
         target_link_libraries(lh_nn_${name} PRIVATE ZLIB::ZLIB)
     endif ()
+    if (NN_LH)
+        target_link_libraries(lh_nn_${name} PRIVATE lh)
+    endif ()
 endfunction()
 
 # --- src/: the four binaries of the pipeline itself -----------------------------
 
-nn_add_tool(prepare SRC ${NN_SRC_DIR}/xpt.c ${NN_SRC_DIR}/prepare.c)
-nn_add_tool(dump SRC ${NN_SRC_DIR}/xpt.c ${NN_SRC_DIR}/dump.c)
+nn_add_tool(prepare LH ${NN_SRC_DIR}/prepare.c)
+nn_add_tool(dump LH ${NN_SRC_DIR}/dump.c)
 nn_add_tool(train_norms SRC ${NN_SRC_DIR}/nn.c ${NN_SRC_DIR}/train_norms.c)
 
 # --- tools/: one target per rule of the Makefile that needs nothing from eva -----
@@ -105,11 +123,12 @@ nn_add_tool(emit_eva_dynamics Z SRC ${NN_TOOLS_DIR}/emit_eva_dynamics.c)
 
 nn_add_tool(check_sleep_edf ${NN_TOOLS_DIR}/check_sleep_edf.c)
 
-# The readers of the formats lh has bricks for: XPORT and CSV, as the pipeline
-# reads them today — through nn's own readers, not through lh/core/xpt or
-# lh/core/csv.
-nn_add_tool(measure_nhanes_disease ${NN_SRC_DIR}/xpt.c ${NN_TOOLS_DIR}/measure_nhanes_disease.c)
-nn_add_tool(emit_eva_body_disease ${NN_SRC_DIR}/xpt.c ${NN_TOOLS_DIR}/emit_eva_body_disease.c)
+# The readers of the formats lh has bricks for. Since 2026-12-05 they read
+# through lh/core/xpt and lh/core/csv: nn's own XPORT reader and its CSV reader
+# are gone, and these targets link the library. `read_wb_json` writes CSV and
+# reads none, so it links nothing.
+nn_add_tool(measure_nhanes_disease LH ${NN_TOOLS_DIR}/measure_nhanes_disease.c)
+nn_add_tool(emit_eva_body_disease M LH ${NN_TOOLS_DIR}/emit_eva_body_disease.c)
 nn_add_tool(read_wb_json ${NN_TOOLS_DIR}/read_wb_json.c)
-nn_add_tool(build_world_panel ${NN_TOOLS_DIR}/build_world_panel.c)
-nn_add_tool(emit_eva_world_country M ${NN_TOOLS_DIR}/emit_eva_world_country.c)
+nn_add_tool(build_world_panel LH ${NN_TOOLS_DIR}/build_world_panel.c)
+nn_add_tool(emit_eva_world_country M LH ${NN_TOOLS_DIR}/emit_eva_world_country.c)

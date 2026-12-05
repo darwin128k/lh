@@ -16,11 +16,15 @@
  * Зачем год и страна рядом: у разных стран данные за разные годы (крупные
  * страны перестают публиковать раньше мелких), и год измерения — часть
  * значения. Показывать это надо, а не прятать.
+ *
+ * CSV читает кирпич lh/core/csv, пишет поля - wb_csv.h.
  */
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include <lh/core/csv.h>
 
 #include "wb_csv.h"
 
@@ -87,6 +91,132 @@ find_country(const char *iso3)
 }
 
 /**
+ * @brief Прочитать файл целиком.
+ *
+ * Запись CSV может занимать несколько строк, поэтому текст читается целиком,
+ * а не построчно.
+ *
+ * @param path Файл.
+ * @param out_size Сколько байт в файле.
+ * @return Текст файла с NUL в конце; NULL, если файл не прочитан.
+ */
+static char *
+read_text(const char *path, long *out_size)
+{
+    FILE *file = fopen(path, "rb");
+    char *buffer;
+    long  size;
+
+    if (file == NULL)
+    {
+        fprintf(stderr, "build_world_panel: не могу открыть %s\n", path);
+        return NULL;
+    }
+    fseek(file, 0, SEEK_END);
+    size = ftell(file);
+    rewind(file);
+    buffer = (char *) malloc((size_t) size + 1U);
+    if (buffer == NULL || fread(buffer, 1, (size_t) size, file) != (size_t) size)
+    {
+        free(buffer);
+        fclose(file);
+        return NULL;
+    }
+    fclose(file);
+    buffer[size] = 0;
+    *out_size = size;
+    return buffer;
+}
+
+/**
+ * @brief Пропустить строку с браком и продолжить разбор со следующей.
+ *
+ * Кирпич останавливается на первой ошибке разбора; строка теряется целиком,
+ * как её терял прежний разбор.
+ *
+ * @param parser Разборщик.
+ */
+static void
+skip_bad_record(lh_csv_parser_t *parser)
+{
+    lh_csv_reader_t *reader = lh_csv_parser_get_reader_mut(parser);
+    lh_str_cursor_t *cursor = lh_csv_reader_get_cursor_mut(reader);
+
+    lh_csv_reader_set_pending(reader, lh_bool_false);
+    while (!lh_str_cursor_is_end(cursor) && !lh_csv_reader_is_record_end(reader))
+    {
+        lh_str_cursor_advance(cursor, 1U);
+    }
+    lh_csv_reader_skip_record_end(reader);
+    lh_csv_reader_set_error(reader, lh_csv_error_none);
+}
+
+/**
+ * @brief Следующая запись файла; строка с браком пропускается.
+ *
+ * @param parser Разборщик.
+ * @param record Куда положить запись.
+ * @return lh_bool_true, если запись есть.
+ */
+static lh_bool_t
+next_record(lh_csv_parser_t *parser, lh_csv_record_t *record)
+{
+    while (!lh_csv_parser_next(parser, record))
+    {
+        if (!lh_csv_parser_has_error(parser))
+        {
+            return lh_bool_false;
+        }
+        skip_bad_record(parser);
+    }
+    return lh_bool_true;
+}
+
+/**
+ * @brief Скопировать значение поля в буфер.
+ *
+ * Кавычки снимает кирпич, удвоенная кавычка раскрывается; слишком длинное
+ * значение обрезается по размеру буфера.
+ *
+ * @param field Поле.
+ * @param trim Убирать ли пробелы по краям.
+ * @param out Буфер.
+ * @param size Размер буфера.
+ */
+static void
+field_text(const lh_csv_field_t *field, lh_bool_t trim, char *out, size_t size)
+{
+    lh_str_view_t  text = lh_csv_field_get_text(field);
+    lh_csv_field_t value;
+    lh_usize_t     written = 0U;
+    size_t         length;
+
+    if (trim)
+    {
+        lh_str_view_trim(&text);
+    }
+    out[0] = 0;
+    if (size < 2U)
+    {
+        return;
+    }
+    value = lh_csv_field_make(text, lh_csv_field_is_quoted(field));
+    if (lh_csv_field_needs_unescape(&value)
+        && lh_csv_field_try_unescape(&value, out, (lh_usize_t) (size - 1U), &written))
+    {
+        out[written] = 0;
+        return;
+    }
+    length = (size_t) lh_str_view_get_size(&text);
+    if (length > size - 1U)
+    {
+        length = size - 1U;
+    }
+    memcpy(out, lh_str_view_get_data(&text), length);
+    out[length] = 0;
+}
+
+/**
  * @brief Прочитать справочник стран.
  *
  * @param path Файл справочника.
@@ -95,32 +225,47 @@ find_country(const char *iso3)
 static int
 read_countries(const char *path)
 {
-    FILE *file = fopen(path, "r");
-    char  line[1024];
+    long            size = 0;
+    char           *buffer = read_text(path, &size);
+    lh_str_view_t   text;
+    lh_csv_parser_t parser;
+    lh_csv_record_t record;
 
-    if (file == NULL)
+    if (buffer == NULL)
     {
-        fprintf(stderr, "build_world_panel: не могу открыть %s\n", path);
         return 1;
     }
-    if (fgets(line, sizeof(line), file) == NULL)
+    if (size == 0)
     {
-        fclose(file);
+        free(buffer);
         return 1;
     }
-    while (fgets(line, sizeof(line), file) != NULL)
+    lh_str_view_init_by_size(&text, buffer, (lh_usize_t) size);
+    lh_str_view_skip_bom(&text);
+    lh_csv_parser_init(&parser, text);
+    /* Первая строка - заголовок: имена колонок. */
+    if (!lh_csv_parser_next(&parser, &record) && lh_csv_parser_has_error(&parser))
     {
-        char fields[7][MAX_TEXT];
-        int  count;
+        skip_bad_record(&parser);
+    }
+    while (next_record(&parser, &record))
+    {
+        char       fields[7][MAX_TEXT];
+        lh_usize_t count = lh_csv_record_get_field_count(&record);
 
-        count = wb_csv_split(line, (char *) fields, MAX_TEXT, 7);
-        if (count < 7 || g_country_count >= MAX_COUNTRIES)
+        if (count < 7U || g_country_count >= MAX_COUNTRIES)
         {
             continue;
         }
         for (int i = 0; i < 7; ++i)
         {
-            wb_trim(fields[i]);
+            lh_csv_field_t field;
+
+            fields[i][0] = 0;
+            if (lh_csv_record_try_get_field(&record, (lh_usize_t) i, &field))
+            {
+                field_text(&field, lh_bool_true, fields[i], sizeof fields[i]);
+            }
         }
         if (fields[0][0] == 0 || fields[2][0] == 0)
         {
@@ -141,7 +286,7 @@ read_countries(const char *path)
         snprintf(country->longitude, sizeof country->longitude, "%.31s", fields[6]);
         ++g_country_count;
     }
-    fclose(file);
+    free(buffer);
     return 0;
 }
 
@@ -155,31 +300,72 @@ read_countries(const char *path)
 static int
 read_panel(const char *path, int indicator)
 {
-    FILE *file = fopen(path, "r");
-    char  line[512];
-    int   rows = 0;
+    long            size = 0;
+    char           *buffer = read_text(path, &size);
+    lh_str_view_t   text;
+    lh_csv_parser_t parser;
+    lh_csv_record_t record;
+    int             rows = 0;
 
-    if (file == NULL)
+    if (buffer == NULL)
     {
-        fprintf(stderr, "build_world_panel: не могу открыть %s\n", path);
         return 1;
     }
-    if (fgets(line, sizeof(line), file) == NULL)
+    if (size == 0)
     {
-        fclose(file);
+        free(buffer);
         return 1;
     }
-    while (fgets(line, sizeof(line), file) != NULL)
+    lh_str_view_init_by_size(&text, buffer, (lh_usize_t) size);
+    lh_str_view_skip_bom(&text);
+    lh_csv_parser_init(&parser, text);
+    /* Первая строка - заголовок: имена колонок. */
+    if (!lh_csv_parser_next(&parser, &record) && lh_csv_parser_has_error(&parser))
     {
-        char   iso3[16];
-        char   date[16];
-        char   value[64];
-        int    year;
-        int    index;
-        double number;
+        skip_bad_record(&parser);
+    }
+    while (next_record(&parser, &record))
+    {
+        char           iso3[16];
+        char           date[16];
+        char           value[64];
+        lh_csv_field_t field;
+        lh_str_view_t  number;
+        int            year;
+        int            index;
+        double         parsed;
 
+        iso3[0] = 0;
+        date[0] = 0;
         value[0] = 0;
-        if (sscanf(line, "%15[^,],%15[^,],%63s", iso3, date, value) < 3)
+        if (lh_csv_record_get_field_count(&record) < 3U)
+        {
+            continue;
+        }
+        /* Пустое значение - не значение: данных за год нет. */
+        if (!lh_csv_record_try_get_field(&record, 2U, &field))
+        {
+            continue;
+        }
+        number = lh_csv_field_get_text(&field);
+        lh_str_view_trim(&number);
+        if (lh_str_view_is_empty(&number))
+        {
+            continue;
+        }
+        if (lh_csv_record_try_get_field(&record, 0U, &field))
+        {
+            field_text(&field, lh_bool_false, iso3, sizeof iso3);
+        }
+        if (lh_csv_record_try_get_field(&record, 1U, &field))
+        {
+            field_text(&field, lh_bool_false, date, sizeof date);
+        }
+        if (lh_csv_record_try_get_field(&record, 2U, &field))
+        {
+            field_text(&field, lh_bool_false, value, sizeof value);
+        }
+        if (iso3[0] == 0 || date[0] == 0)
         {
             continue;
         }
@@ -193,12 +379,12 @@ read_panel(const char *path, int indicator)
         {
             continue;
         }
-        number = atof(value);
-        g_values[index][year - FIRST_YEAR][indicator] = number;
+        parsed = atof(value);
+        g_values[index][year - FIRST_YEAR][indicator] = parsed;
         g_has[index][year - FIRST_YEAR][indicator] = 1;
         ++rows;
     }
-    fclose(file);
+    free(buffer);
     fprintf(stderr, "build_world_panel: %s — значений %d\n", path, rows);
     return 0;
 }

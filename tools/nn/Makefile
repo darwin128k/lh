@@ -32,6 +32,13 @@ EVA_DYNAMICS   ?= $(EVA_DIR)/src/eva/body/dynamics/data.c
 EVA_DYNAMICS_MAP ?= $(EVA_DIR)/src/eva/body/dynamics/map/data.c
 EVA_DISEASE    ?= $(EVA_DIR)/src/eva/body/disease/data.c
 
+# С 05.12.2026 nn читает XPORT и CSV через кирпичи lh (lh/core/xpt и
+# lh/core/csv), поэтому правилам ниже нужны заголовки и архив библиотеки.
+# Пути даны от каталога tools/nn, где лежит этот Makefile.
+LH_DIR ?= ../..
+LH_INC ?= -I $(LH_DIR)/include -I $(LH_DIR)/build/include
+LH_LIB ?= $(LH_DIR)/build/liblh.a
+
 BINARIES := prepare.exe dump.exe train_norms.exe norms_check.exe
 
 .PHONY: all fetch prepare train check emit verify emit_people verify_people \
@@ -139,11 +146,11 @@ $(OUT)/check_eva_day.exe: tools/check_eva_day.c $(EVA_BUILD)/libeva.a
 $(OUT):
 	mkdir -p $(OUT)
 
-prepare.exe: $(SRC)/xpt.c $(SRC)/xpt.h $(SRC)/prepare.c
-	$(CC) $(CFLAGS) -I $(SRC) $(SRC)/xpt.c $(SRC)/prepare.c -o $@
+prepare.exe: $(SRC)/prepare.c
+	$(CC) $(CFLAGS) $(LH_INC) $(SRC)/prepare.c $(LH_LIB) -o $@
 
-dump.exe: $(SRC)/xpt.c $(SRC)/xpt.h $(SRC)/dump.c
-	$(CC) $(CFLAGS) -I $(SRC) $(SRC)/xpt.c $(SRC)/dump.c -o $@
+dump.exe: $(SRC)/dump.c
+	$(CC) $(CFLAGS) $(LH_INC) $(SRC)/dump.c $(LH_LIB) -o $@
 
 train_norms.exe: $(SRC)/nn.c $(SRC)/nn.h $(SRC)/train_norms.c
 	$(CC) $(CFLAGS) -I $(SRC) $(SRC)/nn.c $(SRC)/train_norms.c -o $@
@@ -526,8 +533,8 @@ $(OUT)/probe_eicu_dynamics.exe $(OUT)/emit_eva_dynamics.exe $(OUT)/check_eva_dyn
 measure_disease: $(OUT)/measure_nhanes_disease.exe
 	$(OUT)/measure_nhanes_disease.exe data/nhanes > $(OUT)/disease_report.txt
 
-$(OUT)/measure_nhanes_disease.exe: tools/measure_nhanes_disease.c $(SRC)/xpt.c $(SRC)/xpt.h
-	$(CC) $(CFLAGS) tools/measure_nhanes_disease.c $(SRC)/xpt.c -o $@
+$(OUT)/measure_nhanes_disease.exe: tools/measure_nhanes_disease.c
+	$(CC) $(CFLAGS) $(LH_INC) tools/measure_nhanes_disease.c $(LH_LIB) -o $@
 
 # ---------------------------------------------------------------------------
 # Выгрузка в дерево eva: болезни человека - совместная распространённость по
@@ -537,8 +544,8 @@ emit_disease: $(OUT)/emit_eva_body_disease.exe | $(OUT)
 	$(OUT)/emit_eva_body_disease.exe $(DATA) $(EVA_DISEASE) $(OUT)/disease_pool.csv \
 		> $(OUT)/disease_emit.log
 
-$(OUT)/emit_eva_body_disease.exe: tools/emit_eva_body_disease.c $(SRC)/xpt.c $(SRC)/xpt.h | $(OUT)
-	$(CC) $(CFLAGS) tools/emit_eva_body_disease.c $(SRC)/xpt.c -o $@
+$(OUT)/emit_eva_body_disease.exe: tools/emit_eva_body_disease.c | $(OUT)
+	$(CC) $(CFLAGS) $(LH_INC) tools/emit_eva_body_disease.c $(LH_LIB) -lm -o $@
 
 # ---------------------------------------------------------------------------
 # Слой мира: страна по данным World Bank (открытый API, без ключа и без
@@ -572,7 +579,7 @@ world_panel: $(OUT)/build_world_panel.exe $(OUT)/wb_countries.csv $(WB_PANELS)
 		$(OUT)/world_panel.csv $(OUT)/world_completeness.csv
 
 $(OUT)/build_world_panel.exe: tools/build_world_panel.c tools/wb_csv.h | $(OUT)
-	$(CC) $(CFLAGS) tools/build_world_panel.c -o $@
+	$(CC) $(CFLAGS) $(LH_INC) tools/build_world_panel.c $(LH_LIB) -o $@
 
 # Выгрузка в дерево eva: страна, регион, доходная группа, показатели.
 emit_world: $(OUT)/emit_eva_world_country.exe $(OUT)/wb_countries.csv $(WB_PANELS)
@@ -581,4 +588,4 @@ emit_world: $(OUT)/emit_eva_world_country.exe $(OUT)/wb_countries.csv $(WB_PANEL
 		$(EVA_DIR)/src/eva/world/income/data.c $(EVA_DIR)/src/eva/world/indicator/data.c
 
 $(OUT)/emit_eva_world_country.exe: tools/emit_eva_world_country.c tools/wb_csv.h | $(OUT)
-	$(CC) $(CFLAGS) tools/emit_eva_world_country.c -o $@ -lm
+	$(CC) $(CFLAGS) $(LH_INC) tools/emit_eva_world_country.c $(LH_LIB) -o $@ -lm

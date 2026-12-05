@@ -40,7 +40,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "xpt.h"
+#include <lh/core/memory/allocator.h>
+#include <lh/core/memory/view.h>
+#include <lh/core/str/view.h>
+#include <lh/core/xpt.h>
+
+#include "xpt_file.h"
 
 #define MAX_PEOPLE 200000
 
@@ -123,22 +128,22 @@ find_person(int seqn)
 }
 
 static int
-seqn_of(const xpt_t *x, long row)
+seqn_of(const xpt_file_t *x, long row)
 {
-    const int var = xpt_var_index(x, "SEQN");
+    const int var = xpt_find_var(&x->xpt, "SEQN");
     int       missing = 0;
 
     if (var < 0)
     {
         return -1;
     }
-    return (int) xpt_get_num(x, row, var, &missing);
+    return (int) xpt_number(&x->xpt, row, var, &missing);
 }
 
 static double
-num_of(const xpt_t *x, long row, const char *name, int *present)
+num_of(const xpt_file_t *x, long row, const char *name, int *present)
 {
-    const int var = xpt_var_index(x, name);
+    const int var = xpt_find_var(&x->xpt, name);
     int       missing = 0;
     double    value;
 
@@ -150,13 +155,13 @@ num_of(const xpt_t *x, long row, const char *name, int *present)
     {
         return 0.0;
     }
-    if (xpt_var_is_char(x, var))
+    if (xpt_is_char(&x->xpt, var))
     {
         /* Символьную переменную числом не считаем: так в данных 2021-2023
            лейкоциты превращались в нули. */
         return 0.0;
     }
-    value = xpt_get_num(x, row, var, &missing);
+    value = xpt_number(&x->xpt, row, var, &missing);
     if (!missing && present != NULL)
     {
         *present = 1;
@@ -169,7 +174,7 @@ num_of(const xpt_t *x, long row, const char *name, int *present)
  * доступные. Нулевые замеры — неудачные измерения, они в счёт не идут.
  */
 static double
-mean_readings(const xpt_t *x, long row, const char *prefix, int count, int *present)
+mean_readings(const xpt_file_t *x, long row, const char *prefix, int count, int *present)
 {
     double sum = 0.0;
     int    n = 0;
@@ -217,12 +222,12 @@ mean_readings(const xpt_t *x, long row, const char *prefix, int count, int *pres
 }
 
 static int
-open_file(xpt_t *x, const char *dir, const char *suffix, const char *name, int cycle)
+open_file(xpt_file_t *x, const char *dir, const char *suffix, const char *name, int cycle)
 {
     char path[512];
 
     snprintf(path, sizeof(path), "%s/%s_%s.xpt", dir, name, suffix);
-    if (!xpt_open(x, path))
+    if (!xpt_file_open(x, path))
     {
         fprintf(stderr, "prepare: нет файла %s\n", path);
         return 0;
@@ -234,13 +239,13 @@ open_file(xpt_t *x, const char *dir, const char *suffix, const char *name, int c
 static void
 load_cycle(const char *dir, const char *suffix, int cycle)
 {
-    xpt_t     x;
-    person_t *p;
+    xpt_file_t x;
+    person_t  *p;
 
     /* DEMO: SEQN, возраст, пол. */
     if (open_file(&x, dir, suffix, "DEMO", cycle))
     {
-        for (long r = 0; r < x.nobs; ++r)
+        for (long r = 0; r < xpt_rows(&x); ++r)
         {
             const int seqn = seqn_of(&x, r);
             int       ok = 0;
@@ -278,13 +283,13 @@ load_cycle(const char *dir, const char *suffix, int cycle)
                 p->mask |= F_EXMON;
             }
         }
-        xpt_close(&x);
+        xpt_file_close(&x);
     }
 
     /* BMX: рост, вес, BMI. */
     if (open_file(&x, dir, suffix, "BMX", cycle))
     {
-        for (long r = 0; r < x.nobs; ++r)
+        for (long r = 0; r < xpt_rows(&x); ++r)
         {
             const int idx = find_person(seqn_of(&x, r));
             int       ok = 0;
@@ -314,13 +319,13 @@ load_cycle(const char *dir, const char *suffix, int cycle)
                 p->mask |= F_BMI;
             }
         }
-        xpt_close(&x);
+        xpt_file_close(&x);
     }
 
     /* Давление: BPX (замеры 1..4) или BPXO (осциллометрия 1..3). */
     if (open_file(&x, dir, suffix, "BPX", cycle))
     {
-        for (long r = 0; r < x.nobs; ++r)
+        for (long r = 0; r < xpt_rows(&x); ++r)
         {
             const int idx = find_person(seqn_of(&x, r));
             int       ok = 0;
@@ -356,11 +361,11 @@ load_cycle(const char *dir, const char *suffix, int cycle)
                 p->mask |= F_HR;
             }
         }
-        xpt_close(&x);
+        xpt_file_close(&x);
     }
     else if (open_file(&x, dir, suffix, "BPXO", cycle))
     {
-        for (long r = 0; r < x.nobs; ++r)
+        for (long r = 0; r < xpt_rows(&x); ++r)
         {
             const int idx = find_person(seqn_of(&x, r));
             int       ok = 0;
@@ -391,13 +396,13 @@ load_cycle(const char *dir, const char *suffix, int cycle)
                 p->mask |= F_HR;
             }
         }
-        xpt_close(&x);
+        xpt_file_close(&x);
     }
 
     /* CBC: гемоглобин, эритроциты, лейкоциты, тромбоциты. */
     if (open_file(&x, dir, suffix, "CBC", cycle))
     {
-        for (long r = 0; r < x.nobs; ++r)
+        for (long r = 0; r < xpt_rows(&x); ++r)
         {
             const int idx = find_person(seqn_of(&x, r));
             int       ok = 0;
@@ -447,13 +452,13 @@ load_cycle(const char *dir, const char *suffix, int cycle)
                 p->mask |= F_PLT;
             }
         }
-        xpt_close(&x);
+        xpt_file_close(&x);
     }
 
     /* GLU: глюкоза натощак, ммоль/л. */
     if (open_file(&x, dir, suffix, "GLU", cycle))
     {
-        for (long r = 0; r < x.nobs; ++r)
+        for (long r = 0; r < xpt_rows(&x); ++r)
         {
             const int idx = find_person(seqn_of(&x, r));
             int       ok = 0;
@@ -476,13 +481,13 @@ load_cycle(const char *dir, const char *suffix, int cycle)
                 p->mask |= F_GLU;
             }
         }
-        xpt_close(&x);
+        xpt_file_close(&x);
     }
 
     /* TCHOL: общий холестерин, ммоль/л. */
     if (open_file(&x, dir, suffix, "TCHOL", cycle))
     {
-        for (long r = 0; r < x.nobs; ++r)
+        for (long r = 0; r < xpt_rows(&x); ++r)
         {
             const int idx = find_person(seqn_of(&x, r));
             int       ok = 0;
@@ -505,13 +510,13 @@ load_cycle(const char *dir, const char *suffix, int cycle)
                 p->mask |= F_CHOL;
             }
         }
-        xpt_close(&x);
+        xpt_file_close(&x);
     }
 
     /* BIOPRO: креатинин сыворотки, мкмоль/л. */
     if (open_file(&x, dir, suffix, "BIOPRO", cycle))
     {
-        for (long r = 0; r < x.nobs; ++r)
+        for (long r = 0; r < xpt_rows(&x); ++r)
         {
             const int idx = find_person(seqn_of(&x, r));
             int       ok = 0;
@@ -586,13 +591,13 @@ load_cycle(const char *dir, const char *suffix, int cycle)
                 p->mask |= F_ALKP;
             }
         }
-        xpt_close(&x);
+        xpt_file_close(&x);
     }
 
     /* GHB: гликированный гемоглобин, %. */
     if (open_file(&x, dir, suffix, "GHB", cycle))
     {
-        for (long r = 0; r < x.nobs; ++r)
+        for (long r = 0; r < xpt_rows(&x); ++r)
         {
             const int idx = find_person(seqn_of(&x, r));
             int       ok = 0;
@@ -610,7 +615,7 @@ load_cycle(const char *dir, const char *suffix, int cycle)
                 p->mask |= F_HBA1C;
             }
         }
-        xpt_close(&x);
+        xpt_file_close(&x);
     }
 
     /* INS: инсулин, пмоль/л. В NHANES есть готовая переводная величина
@@ -618,7 +623,7 @@ load_cycle(const char *dir, const char *suffix, int cycle)
      * (1 мкЕД/мл = 6,945 пмоль/л). */
     if (open_file(&x, dir, suffix, "INS", cycle))
     {
-        for (long r = 0; r < x.nobs; ++r)
+        for (long r = 0; r < xpt_rows(&x); ++r)
         {
             const int idx = find_person(seqn_of(&x, r));
             int       ok = 0;
@@ -641,13 +646,13 @@ load_cycle(const char *dir, const char *suffix, int cycle)
                 p->mask |= F_INSU;
             }
         }
-        xpt_close(&x);
+        xpt_file_close(&x);
     }
 
     /* VID: 25-OH витамин D (D2+D3), нмоль/л. */
     if (open_file(&x, dir, suffix, "VID", cycle))
     {
-        for (long r = 0; r < x.nobs; ++r)
+        for (long r = 0; r < xpt_rows(&x); ++r)
         {
             const int idx = find_person(seqn_of(&x, r));
             int       ok = 0;
@@ -669,13 +674,13 @@ load_cycle(const char *dir, const char *suffix, int cycle)
                 p->mask |= F_VITD;
             }
         }
-        xpt_close(&x);
+        xpt_file_close(&x);
     }
 
     /* TFR: трансферриновый рецептор, мг/л - показатель запасов железа. */
     if (open_file(&x, dir, suffix, "TFR", cycle))
     {
-        for (long r = 0; r < x.nobs; ++r)
+        for (long r = 0; r < xpt_rows(&x); ++r)
         {
             const int idx = find_person(seqn_of(&x, r));
             int       ok = 0;
@@ -693,7 +698,7 @@ load_cycle(const char *dir, const char *suffix, int cycle)
                 p->mask |= F_TFR;
             }
         }
-        xpt_close(&x);
+        xpt_file_close(&x);
     }
 }
 
