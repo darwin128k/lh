@@ -70,6 +70,10 @@
 /* The queue: at least one piece, at least one blank's budget, so a blank
    takes a whole queue of small pieces at once. */
 #define BUFFER_BYTES (PIECE_BYTES > DMA_BUDGET ? PIECE_BYTES : DMA_BUDGET)
+/* read_back_picture() reads the whole screen's tiles into piece_buffer. */
+#define PICTURE_BYTES                                                                              \
+    (LH_OS_SYSTEM_MEGADRIVE_SCREEN_TILES * LH_OS_SYSTEM_MEGADRIVE_TILES_TILE_PACKED_SIZE)
+#define PICTURE_BUFFER_BYTES (BUFFER_BYTES > PICTURE_BYTES ? BUFFER_BYTES : PICTURE_BYTES)
 #define QUEUE_PIECES 64U
 #define ARENA_BYTES 8192U
 
@@ -126,7 +130,7 @@ const lh_u32_t colors[LH_OS_SYSTEM_MEGADRIVE_CRAM_LINE_COLORS] = {
 const lh_u32_t titles[3] = {0x2060C0FFU, 0xC04020FFU, 0x20A040FFU};
 
 /* The pixel path's tiles, and the picture read back from VRAM into them. */
-lh_u16_t piece_buffer[BUFFER_BYTES / 2];
+lh_u16_t piece_buffer[PICTURE_BUFFER_BYTES / 2];
 /* The map path's plane's map in RAM, and the map read back from VRAM into
    it. */
 lh_u16_t map_cells[LH_OS_SYSTEM_MEGADRIVE_DRAW_MAP_CELLS];
