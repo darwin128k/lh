@@ -6,7 +6,7 @@
  * The chain is the one every backend gets — canvas, display list, machine,
  * backend contract, reference rasterizer into a memory target — at the size
  * the budget names (480 x 320). The scene is the one the Mega Drive benches
- * play (bench/megadrive/cards.c): the background, then one chunk per card, a
+ * play (bench/megadrive/compare.c): the background, then one chunk per card, a
  * card being a shadow, a body, a title bar and an icon.
  *
  * The layers are measured apart: recording the list (the canvas), the machine

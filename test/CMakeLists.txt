@@ -566,11 +566,11 @@ lh_add_test_core(lh_test_draw
 )
 
 # The Mega Drive's pieces that can run on any machine (src/lh/os/system/megadrive/):
-# the tile layout, the screen's numbering of its tiles and the colours of CRAM.
-# vdp.c only compiles here: the tests never call what touches the ports.
+# the tile, the colours of CRAM, the tileset, the upload's budget fields and the
+# map backend's cells. screen.c and vdp.c only compile here: the tests never
+# call what touches the ports.
 lh_add_test_core(lh_test_megadrive
         ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/tiles.cpp
-        ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/screen.cpp
         ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/color.cpp
         ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/tileset.cpp
         ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/upload.cpp

@@ -435,6 +435,14 @@ every speed tool is added only with the numbers before and after.
    picture's tiles and the tileset's tiles both want the first tiles of VRAM.
    That is why both are in the tree for now and the cartridge picks one
    (`docs/cleanup.md`).
+
+   **Cut 2026-12-07 (owner): the pixel path is gone.** `draw.h`, `draw.c` and
+   `draw/fields.h` were removed, `tiles` was trimmed to what the tileset uses,
+   `screen` to its constants and `screen_fill`, and the `cards` stand with
+   them; `compare.c` is now a map-path-only stand that checks the map read
+   back from VRAM against frozen expected cells (`docs/design/megadrive.md`,
+   slice S1). The numbers above stay as the record of what both paths
+   measured.
 7. **Speed of what exists, on the host (2026-12-04).** No new primitive and no
    change of scheme: what was already there was measured, and the slow roots
    were fixed. i7-3770K, GCC 16.1 `-O3` with LTO, the reference rasterizer

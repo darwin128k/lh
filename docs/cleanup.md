@@ -16,20 +16,6 @@ readers, and its BIFF8 `.xls` reader was never ported. The debt ends when a
 caller inside lh reads ZIP and XLSX through the bricks — or when the rule is
 changed to accept an external project as the first user.
 
-## The Mega Drive has two drawing backends, and only one of them can be
-
-`src/lh/os/system/megadrive/draw.h` draws the screen cell by cell, into 35 KB
-of tiles; `src/lh/os/system/megadrive/draw/map.h` draws it into a plane's map,
-4 KB of cells naming solid tiles. Both are in the tree since 2026-12-04, both
-are measured (`docs/design/drawing.md`, section 10, step 6b.3), and a
-cartridge may use either — but not both: the picture's tiles and the tileset's
-tiles both want the first tiles of VRAM, and the map can only name one of them.
-The rules say there are no parallel implementations; the two share their root
-(the `upload` brick, the DMA in vertical blank) and the pixel path is the one to
-be cut, but which of them a cartridge uses is the owner's decision. The debt
-ends when the map path is the only one in the tree, or when the pixel path is
-the only one.
-
 ## `lh/core/csv`, `lh/core/xpt` and `lh/core/xlsx` include headers twice
 
 `python tools/check-includes.py` reports 28 redundant includes in the code that

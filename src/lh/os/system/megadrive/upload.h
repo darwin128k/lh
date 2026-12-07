@@ -15,8 +15,7 @@
  * once, a run that does not waits for the next blank, which starts a new
  * budget. Waiting for a blank is the only thing that costs a frame.
  *
- * Every upload to VRAM goes through this brick: the tiles of a piece
- * (lh/os/system/megadrive/draw.h), the solid tiles of a tileset
+ * Every upload to VRAM goes through this brick: the solid tiles of a tileset
  * (lh/os/system/megadrive/tileset.h), the map of a plane
  * (lh/os/system/megadrive/draw/map.h).
  */

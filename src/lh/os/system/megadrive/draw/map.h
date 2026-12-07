@@ -9,8 +9,7 @@
  * one colour is not drawn pixel by pixel: the cells it covers are given the
  * index of the tile of that colour (lh/os/system/megadrive/tileset.h), and the
  * map goes to VRAM by DMA in vertical blank (lh/os/system/megadrive/upload.h).
- * A frame of 1120 cells is 4096 bytes of map — one upload — where the pixel
- * path (lh/os/system/megadrive/draw.h) sends 35 KB of tiles in five blanks.
+ * A frame of 1120 cells is 4096 bytes of map — one upload.
  *
  * It fills LH's backend contract (lh/core/draw/backend.h), so the machine
  * plays a list into it as into any other backend:

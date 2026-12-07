@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Mega Drive: the pixel drawing backend is cut (`src/lh/os/system/megadrive/`)**:
+  - **Breaking:** removed the pixel-path backend `lh_os_system_megadrive_draw_*`
+    (`draw.h`, `draw.c`, `draw/fields.h`) by the owner's decision of 2026-12-07;
+    `lh_os_system_megadrive_draw_map_*` (`draw/map.h`) is the only drawing
+    backend, and the "two backends" debt in `docs/cleanup.md` is paid.
+  - **Breaking:** `tiles` is now the 4-bit tile alone — `LH_OS_SYSTEM_MEGADRIVE_TILES_TILE_SIZE`,
+    `LH_OS_SYSTEM_MEGADRIVE_TILES_TILE_PACKED_SIZE` and
+    `lh_os_system_megadrive_tiles_get_pair`; the tile buffer, its fills, offsets
+    and orders are gone with `tiles/fields.h` and `tiles/order.h`.
+  - **Breaking:** `screen` keeps its constants and `lh_os_system_megadrive_screen_fill`;
+    `lh_os_system_megadrive_screen_get_tile_index`, `_get_tile_address` and
+    `_map` are gone.
+  - Removed the `cards` stand (`bench/megadrive/cards.c`, `cards.gdb`) and made
+    `bench/megadrive/compare.c` a map-path-only stand: three lists, the map read
+    back from VRAM and checked against frozen expected cells (`expected_cards`,
+    `expected_grid`, `expected_label`), with `cells_differing_*` and the first
+    differing cell for a debugger. `LH_MEGADRIVE_PIECE_WIDTH` / `_HEIGHT` stay:
+    the stand still builds its piece from them.
+  - Tests: `lh_test_megadrive` lost `screen.cpp` and the parts of `tiles.cpp`
+    whose subject is gone. Host `ctest`: 31 of 31 pass; the Mega Drive ROMs link
+    (`cmake --build --preset megadrive`). **Measured in BlastEm 1.0.0** (H40, NTSC,
+    a 320 x 8 piece, five runs on 2026-12-07): the cards scene 8 frames, the same
+    scene on the grid 8, one changed label 2, and 0 of 1120 cells differ from the
+    expectation in every phase.
 - **Cleanup of `lh/core/math` and `lh/core/memory`**:
   - Added `<lh/core/math/float.h>` umbrella for `lh/core/math/float/*` and
     included it along with `<lh/core/math/pow2.h>` in `<lh/core/math.h>`.

@@ -691,7 +691,6 @@ if (LH_PLATFORM STREQUAL "megadrive")
     list(APPEND LH_LIB_SOURCES
             ${LH_LIB_SRC_PATH}/os/system/megadrive/color.c
             ${LH_LIB_SRC_PATH}/os/system/megadrive/cram.c
-            ${LH_LIB_SRC_PATH}/os/system/megadrive/draw.c
             ${LH_LIB_SRC_PATH}/os/system/megadrive/draw/map.c
             ${LH_LIB_SRC_PATH}/os/system/megadrive/frame.c
             ${LH_LIB_SRC_PATH}/os/system/megadrive/screen.c
