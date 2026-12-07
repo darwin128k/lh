@@ -11,9 +11,11 @@
  *
  * ::lh_xlsx_item_append_text appends the text of an item to a string the
  * caller owns: every `<t>` directly inside the item, and every `<t>` inside its
- * `<r>` runs, in the order they are written. Anything else in the item — the
- * `<rPr>` formatting of a run, the `<rPh>` phonetic guide Excel writes for
- * East Asian text — is not text of the string and is not appended.
+ * `<r>` runs, in the order they are written. A `<t>` may hold its characters as
+ * text, as a CDATA section or as both in a row — all of it is the string
+ * (::lh_xlsx_node_append_content). Anything else in the item — the `<rPr>`
+ * formatting of a run, the `<rPh>` phonetic guide Excel writes for East Asian
+ * text — is not text of the string and is not appended.
  *
  * Nothing is allocated here beyond what the caller's string grows by, and
  * nothing is copied twice: the text is appended straight from the tree, which
