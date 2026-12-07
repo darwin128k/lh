@@ -179,10 +179,17 @@ lh_str_ptr_format_real_fixed(lh_real_t value, lh_usize_t decimals, lh_str_ptr st
         }
         if (carry)
         {
-            /* 9.99 -> 10.0: one more digit on the left. */
-            lh_memory_std_move(digits + 1, digits, count);
+            /* 9.99 -> 10.0: one more digit on the left. keep < count <=
+               LH_REAL_GRISU_DIGITS_MAX, so at most LH_REAL_GRISU_DIGITS_MAX - 1
+               bytes move and digits + 1 + that stays inside the buffer. Saying
+               the bound here lets the compiler see it: without it GCC 16 warns
+               that the reverse copy writes before `digits`. */
+            const lh_usize_t shifted =
+                lh_math_min(count, lh_math_sub_one(LH_REAL_GRISU_DIGITS_MAX));
+
+            lh_memory_std_move(digits + 1, digits, shifted);
             digits[0] = lh_char_map_digit_1;
-            count = lh_math_add_one(count);
+            count = lh_math_add_one(shifted);
             point = lh_math_add_one(point);
         }
     }
