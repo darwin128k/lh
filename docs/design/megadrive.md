@@ -602,6 +602,37 @@ hoisting the bounds, walking the fills once instead of once a cell, and telling 
 key instead of by their bytes. None of that is measured here, and the stand does not say it cannot
 be done: it says the straightforward way is two orders of magnitude over the budget.
 
+**Step 3 — what a play written for speed would cost — measured 2026-12-07.**
+`bench/megadrive/exact_fast.c` does the same work as `exact.c` with the four things a competent
+implementation would do otherwise: the fills are walked once for the scene and their pieces appended
+to the cells they touch, the insets are read once a piece, the pictures are told apart by a key folded
+from the cell's pieces (a 256-slot open-addressed table, 386 confirms, none wrong), and a solid cell
+names the tileset's tile without a picture. Five runs, 84 counters, identical to the unit; the sums
+were re-derived from the stand's own log.
+
+| | today | `exact.c` | `exact_fast.c` |
+|---|---|---|---|
+| play | 3 frames / 818 lines | 366 / 95,906 | **52 / 13,613** |
+| flush | 1 / 213 | 2 / 493 | 2 / 518 |
+| frame | 4 / 1,031 | 368 / 96,399 | **54 / 14,131** |
+
+The work the play adds is 6,032,000 cycles — 12,360 lines, about 47 frames — against the six frames
+of room, about 767,000 cycles: **7.8 times over**, 5,385 cycles a cell where about 685 are available.
+The four optimizations bought 7.7× (46,470,868 → 6,032,000). The phases are the piece lists
+(2,309,216 cycles, 38.3 %), collect and paint (2,223,200, 36.9 %), the look-up (1,038,240, 17.2 %),
+the 76 tiles (296,704, 4.9 %) and the map cells (164,640, 2.7 %); one reading around the whole loop
+gives 6,099,024, 1.10 % apart. RAM is not the limit: 30,082 bytes of the 64 KB, 21,890 without the
+pictures.
+
+Two further steps are estimated, not measured: hoisting the column insets out of the piece walk
+(about 900,000 cycles) and trusting the key instead of painting and confirming (about 1,800,000).
+Even with both, about 3.3 million cycles remain — four times the room. What is left is mostly calls:
+the memory kernels are out-of-line on the 68000 (`lh_memory_std_set.isra.0`, 210 bytes), so a paint
+pays a call a row.
+
+So the slice's answer: exact edges do not fit the budget of ten frames in any of the three shapes
+measured, and what is left is not a constant factor away from it.
+
 Done when either 0 of 1120 cells differ from the expectation, or the owner accepts the
 rounded-out edges and `draw/map.h`'s stated limits stay as the contract.
 
