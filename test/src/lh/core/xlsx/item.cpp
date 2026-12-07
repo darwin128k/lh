@@ -71,6 +71,15 @@ TEST(xlsx_item, rich_text_runs_are_joined_in_order)
     EXPECT_EQ(item_text("<si><t>a</t><r><t/></r><r><t>b</t></r></si>"), "ab");
 }
 
+TEST(xlsx_item, cdata_and_text_in_one_run_are_one_string)
+{
+    EXPECT_EQ(item_text("<si><t><![CDATA[cdata]]></t></si>"), "cdata");
+    EXPECT_EQ(item_text("<si><t>a<![CDATA[b]]>c</t></si>"), "abc");
+    EXPECT_EQ(item_text("<si><r><t><![CDATA[x]]></t></r><r><t>y</t></r></si>"), "xy");
+    /* A CDATA section that is not inside a <t> is not the string. */
+    EXPECT_EQ(item_text("<si><![CDATA[loose]]><t>t</t></si>"), "t");
+}
+
 TEST(xlsx_item, what_is_not_the_text_of_the_item_is_left_out)
 {
     /* The phonetic guide Excel writes for East Asian text is not the string. */

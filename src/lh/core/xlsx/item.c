@@ -18,7 +18,7 @@ lh_xlsx_item_append_text(lh_str_t *out, const lh_web_xml_node_t *item)
     {
         if (lh_xlsx_node_is_element(child, lh_str_view_lit("t")))
         {
-            lh_str_append_view(out, lh_xlsx_node_get_content(child));
+            lh_xlsx_node_append_content(out, child);
         }
         else if (lh_xlsx_node_is_element(child, lh_str_view_lit("r")))
         {
@@ -27,7 +27,7 @@ lh_xlsx_item_append_text(lh_str_t *out, const lh_web_xml_node_t *item)
             {
                 if (lh_xlsx_node_is_element(part, lh_str_view_lit("t")))
                 {
-                    lh_str_append_view(out, lh_xlsx_node_get_content(part));
+                    lh_xlsx_node_append_content(out, part);
                 }
             }
         }

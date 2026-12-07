@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Fixed `lh/os/sql/sqlite.h`**: it used `lh_config_require` before including
+  `<lh/config/require.h>`, so the header did not compile with
+  `LH_LIBRARY_OPTION_SQL_SQLITE` on.
+- **`lh/core/xlsx`: a CDATA section is character data**:
+  - `lh_xlsx_node_get_content` (`lh/core/xlsx/node.h`) now takes the first text
+    child *or* CDATA section, so `<t><![CDATA[a]]></t>` reads as `a` instead of
+    nothing.
+  - Added `lh_xlsx_node_is_character_data` and `lh_xlsx_node_append_content`
+    (same header): the second joins every text node and CDATA section of a node
+    in order, and `lh_xlsx_item_append_text` uses it for each `<t>`, so a run
+    that mixes them is one string.
+
 - **Cleanup of `lh/core/math` and `lh/core/memory`**:
   - Added `<lh/core/math/float.h>` umbrella for `lh/core/math/float/*` and
     included it along with `<lh/core/math/pow2.h>` in `<lh/core/math.h>`.

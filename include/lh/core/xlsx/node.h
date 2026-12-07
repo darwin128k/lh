@@ -44,6 +44,21 @@ lh_bool_t
 lh_xlsx_node_is_element(const lh_web_xml_node_t *node, lh_str_view_t name);
 
 /**
+ * @brief True when @p node is character data: a text node or a CDATA section.
+ *
+ * Both are the characters an element holds — `<t>a</t>` and
+ * `<t><![CDATA[a]]></t>` say the same thing, and a writer of a workbook part is
+ * free to use either. Elements, comments, processing instructions and doctypes
+ * are not character data.
+ *
+ * @param node Node of a tree; must not be ::lh_null.
+ * @return ::lh_bool_true when @p node is a text node or a CDATA section,
+ *         ::lh_bool_false otherwise.
+ */
+lh_bool_t
+lh_xlsx_node_is_character_data(const lh_web_xml_node_t *node);
+
+/**
  * @brief The first child of @p node that is an element named exactly @p name.
  *
  * @param node Node whose children are searched; must not be ::lh_null.
@@ -56,15 +71,17 @@ lh_xlsx_node_find_child(const lh_web_xml_node_t *node, lh_str_view_t name);
 
 /**
  * @brief The character data directly inside @p node: the text of its first
- *        text child.
+ *        character-data child (::lh_xlsx_node_is_character_data).
  *
- * `<v>12</v>` holds `12`, `<t/>` and `<v></v>` hold nothing. Elements,
- * comments and CDATA sections inside @p node are not part of it, and what
- * follows the first text child is not either.
+ * `<v>12</v>` holds `12`, `<t/>` and `<v></v>` hold nothing, and
+ * `<t><![CDATA[12]]></t>` holds `12` as well. Elements, comments and
+ * processing instructions inside @p node are not part of it, and what follows
+ * the first character-data child is not either: a node that mixes several of
+ * them is joined by ::lh_xlsx_node_append_content.
  *
  * @param node Node to read; must not be ::lh_null.
  * @return A view into the tree (references already decoded by the XML reader),
- *         empty when @p node holds no text.
+ *         empty when @p node holds no character data.
  */
 lh_str_view_t
 lh_xlsx_node_get_content(const lh_web_xml_node_t *node);
@@ -80,6 +97,29 @@ lh_xlsx_node_get_content(const lh_web_xml_node_t *node);
  */
 lh_str_view_t
 lh_xlsx_node_find_child_content(const lh_web_xml_node_t *node, lh_str_view_t name);
+
+/**
+ * @brief Append every character-data child of @p node to @p out, in order.
+ *
+ * Text nodes and CDATA sections are both character data
+ * (::lh_xlsx_node_is_character_data), so `<t>a<![CDATA[b]]>c</t>` appends
+ * `abc`; elements, comments and processing instructions append nothing. This is
+ * what a string of a workbook wants, where ::lh_xlsx_node_get_content would
+ * hand back the first piece only.
+ *
+ * Nothing is allocated beyond what @p out grows by, and the characters are
+ * copied straight from the tree, which must outlive the call.
+ *
+ * @param out  String to append to; must not be ::lh_null. It must be
+ *             initialized, and it owns whatever it grows by.
+ * @param node Node to read; must not be ::lh_null. Borrowed: @p out copies the
+ *             characters it wants.
+ *
+ * @fails ::lh_runtime_error_code_memory_not_allocated
+ *        @p out could not grow, as for any lh string.
+ */
+lh_void
+lh_xlsx_node_append_content(lh_str_t *out, const lh_web_xml_node_t *node);
 
 /**
  * @brief The value of the attribute @p name of @p node.
