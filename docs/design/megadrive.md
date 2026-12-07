@@ -97,10 +97,10 @@ something against the chip — they are checked in the emulator by `ports.c`.
 The budgets (`drawing.md` section 9): a changed label within **one** frame, the first full frame
 within **ten**.
 
-| Scene | Pixel path (history) | Map path, piece 320 x 224 | Map path, the stand's 320 x 8 | Cells that differ |
+| Scene | Pixel path (history) | Map path, piece 320 x 224 (history) | Map path, measured now | Cells that differ |
 |---|---|---|---|---|
-| cards, full frame | 17 frames | 5 frames | 7 frames | 462 of 1120 |
-| cards on the 8-pixel grid, full frame | 14 frames | 5 frames | 7 frames | 0 of 1120 |
+| cards, full frame | 17 frames | 5 frames | 4 frames | 462 of 1120 |
+| cards on the 8-pixel grid, full frame | 14 frames | 5 frames | 3 frames | 0 of 1120 |
 | one changed label | 2 frames | 2 frames | 1 frame | 0 |
 
 The full frame is inside its budget on the map path, and so is the label: it costs one frame. The
@@ -110,11 +110,14 @@ only numbers that matter.
 
 The 320 x 224 column was measured with a piece as large as the screen (`drawing.md` step 6b.3),
 before the stands' frame-counter read was corrected in S3: every `frames_*` in it is one frame and
-262 lines high, and it has not been measured again. The stand's own piece (320 x 8), measured with
-a settled read, gives 7 / 7 / 1 frames, five runs identical, 0 cells differing.
+262 lines high, and it has not been measured again. The "measured now" column is the stands as
+they have been since S3b — no piece at all, the frame entering the map backend directly — and gives
+4 / 3 / 1 frames, five runs identical, 0 cells differing on the grid and on the label. The full
+frame has six frames of room against its budget of ten.
 
-What the label still pays is not a frame but a wait: its play crosses a blank start, so the flush
-waits for the next blank. S3 says what removing that wait would take.
+What the label used to pay was not a frame but a wait: its play crossed a blank start and the flush
+waited for the next blank. S3b removed it — the flush runs in the blank the play ended in — and the
+label now costs 82 lines instead of 282.
 
 The two-backends debt of `docs/cleanup.md` is paid: the pixel path is cut. `lh/core/draw/occlusion.h`
 still has no host path in LH, so no frame of the engine goes through it.
@@ -534,6 +537,39 @@ This is where the 462 cells live. The hybrid of 2026-12-04 was tried and rolled 
 (`drawing.md` step 6b.2): it kept pixels for the cells an edge crosses and colour for the rest,
 and lost — 22 frames against 17, because 216 DMAs replaced 40. Whatever is tried here is
 measured against that, and against the map path's 5 frames.
+
+**Step 1 — what exact edges would cost — measured 2026-12-07.** `bench/megadrive/fidelity.c`
+plays the cards scene the way `compare.c` does and counts, cell by cell, the picture the list asks
+for — the fills read from the stored list by the reader and placed by the state, the two bricks the
+machine itself uses — against the map the backend really left. Five runs, 42 counters, identical to
+the unit; every number below was also re-derived from the stand's own dumps.
+
+- **Coverage.** Of the 1,120 cells, 658 are one solid colour and 462 are more than one; none is left
+  uncovered. The map the backend left differs from the picture in the same 462 cells, counted from
+  the other side.
+- **Tiles.** Exactness needs 83 different 8 x 8 pictures, 76 of them not solid: 47 with two colours,
+  23 with three, 6 with four. Those 76 serve all 462 cells; 36 are needed by exactly one cell and 61
+  by three or fewer.
+- **Upload.** A blank offers 33 lines once the five-line margin is off, which is a run of 6,224
+  bytes. The 76 tiles are 2,432 bytes — 13 lines, one blank, and they still go at once from any line
+  up to 20 of a blank. Together with the plane's map (4,096 bytes today) a frame would send 6,528
+  bytes, which needs 35 lines: more than a blank has. Cut into runs a blank takes, that is two
+  blanks; by the upload's own part rule it is one.
+- **The pairs do not help.** A pair — a colour and the part of a cell it covers — costs 81 tiles
+  instead of 76 and still leaves 63 of the 462 cells undrawn (57 need two pairs, 6 need three),
+  because a cell names one tile.
+- **Today.** The same scene costs 3 frames / 817 lines for the play and 1 frame / 214 lines for the
+  flush: 4 frames / 1,031 lines together.
+
+So the send fits the budget of ten frames: the tiles take one blank, and one more if they go in the
+same frame as the map. **What is not measured is the play** — choosing the tile of a cell and
+building 76 tiles in RAM. That work decides whether the six frames of room against the budget are
+enough, and it is step 2.
+
+Open: a transfer larger than a blank's lines is not cut by the lines
+(`docs/cleanup.md`, "`lh_os_system_megadrive_upload_get_part` cuts by the budget alone"). The tiles of
+this slice would be the first such run: the stand measures `map_tile_goes_at_once` 0 against
+`map_tile_blanks` 1.
 
 Done when either 0 of 1120 cells differ from the expectation, or the owner accepts the
 rounded-out edges and `draw/map.h`'s stated limits stay as the contract.

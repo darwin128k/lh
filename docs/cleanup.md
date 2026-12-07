@@ -75,3 +75,50 @@ names their prefix, 1418 of them (`src/lh/core/array.c` 6, `src/lh/core/date.c`
 what it flags is the order in the file, not the levels. Nine files of the web
 parsers also report a cycle in the call graph, which no order removes. The debt
 ends when `order-levels.py` has sorted the files that report places.
+
+## The Mega Drive stands each carry the play sequence and the scene
+
+`bench/megadrive/label.c`, `compare.c`, `probe.c` and `fidelity.c` each record the
+cards scene themselves and each wait for the beam their own way: `grid_card_rect`,
+`card_rect`, `title_rect`, `record_grid`, `record_cards`, `set_up_screen`,
+`wait_vblank_end`, `wait_beam_line`, `play_start_line` and `elapsed_scanlines` are
+written out three or four times. The rules ask for one implementation of a thing
+and not one per caller, so what a stand repeats is a local copy of a kernel. The
+stands are the only caller of the sequence today, and each copy is compiled into
+its own ROM — which is why the same play measures 57 lines in `label.c` and 71 in
+`probe.c` (`docs/design/megadrive.md`, S3b).
+
+The debt ends when the frame host (S5) owns the sequence — begin, play, flush,
+wait for the blank — and the stands call it, or when the parts the stands share
+move into one bench source that every ROM links.
+
+## `lh_os_system_megadrive_frame_get_count` is defined by a test
+
+`frame.c` writes the 68000's status register in assembly and does not compile on
+a host, and `upload.c` reads the frame counter twice to tell one blank from the
+next (`upload_reserve`). `test/src/lh/os/system/megadrive/upload.cpp` therefore
+defines the function itself, so that the upload's test links; nothing calls it,
+because `reserve` waits for a blank at a port and no host test reaches it. A
+test file that defines a library function is a workaround, not a design: the
+upload asks the world a question the host cannot answer.
+
+The debt ends when the upload takes the blank's identity from its caller instead
+of reading a counter that has no host build, or when `frame.c` gets a host path.
+
+## `lh_os_system_megadrive_upload_get_part` cuts by the budget alone
+
+`lh_os_system_megadrive_upload_reserve` refuses a run that cannot end before the
+blank does — `bytes × 38 ≤ lines_left × budget` — only when the beam is already
+in a blank. When it waits for a blank instead, it marks the whole run as sent in
+that blank and asks nothing again; and `send` cuts the transfer with `get_part`,
+which knows the budget and not the lines. A run of more than 6,224 bytes — the 33
+lines a blank offers once the five-line margin is off — is therefore one part and
+overruns the blank it waited for. Nothing in the tree sends such a run today: the
+map's flush is 4,096 bytes, 22 lines. The tiles of S4 would be the first: the map
+and the tiles together are 6,528 bytes, 35 lines, and `bench/megadrive/fidelity.c`
+measures it — `map_tile_blanks` 1 by the part rule, `map_tile_lines_blanks` 2 by
+the lines, `map_tile_goes_at_once` 0.
+
+The debt ends when `get_part` cuts by what a blank's lines take as well, so that
+every run `reserve` is asked for fits in a blank from its first line, and a test
+covers a run larger than a blank.
