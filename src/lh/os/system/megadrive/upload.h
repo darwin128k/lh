@@ -23,6 +23,7 @@
 #ifndef LH_SRC_OS_SYSTEM_MEGADRIVE_UPLOAD_H
 #define LH_SRC_OS_SYSTEM_MEGADRIVE_UPLOAD_H
 
+#include <lh/core/bool.h>
 #include <lh/core/compiler/extern/c.h>
 #include <lh/core/ptr.h>
 #include <lh/core/size.h>
@@ -68,6 +69,43 @@ lh_os_system_megadrive_upload_set_used(lh_os_system_megadrive_upload_t *self, lh
  */
 lh_void
 lh_os_system_megadrive_upload_init(lh_os_system_megadrive_upload_t *self, lh_usize_t budget);
+
+/**
+ * @brief Bytes of the next part of a transfer of @p bytes: what one vertical
+ *        blank can take, or the whole transfer when it is smaller than that.
+ *
+ * A transfer larger than a blank's budget is sent in parts of the budget, one
+ * blank each; a transfer that fits is one part. Nothing is checked: a budget
+ * of zero gives a part of zero bytes, and a caller that loops on parts would
+ * never end, so the budget has to be positive.
+ *
+ * @param self  The upload.
+ * @param bytes Bytes left to send; positive.
+ * @return The smaller of @p bytes and the budget.
+ */
+lh_usize_t
+lh_os_system_megadrive_upload_get_part(const lh_os_system_megadrive_upload_t *self,
+                                       lh_usize_t bytes);
+
+/**
+ * @brief Whether the vertical blank being filled still has @p bytes of its
+ *        budget left.
+ *
+ * What ::lh_os_system_megadrive_upload_reserve asks before it sends without
+ * waiting for the next blank: the bytes already sent in this blank plus
+ * @p bytes, against the budget. The beam may have left the blank without the
+ * upload knowing — it waits only when it has to — so a true answer is what
+ * the budget allows, never more than what the blank still has.
+ *
+ * @param self  The upload.
+ * @param bytes Bytes the caller wants to send.
+ * @return `lh_bool_true` when @p bytes fit in what is left of the budget;
+ *         `lh_bool_false` otherwise, including when the bytes used already
+ *         exceed the budget.
+ */
+lh_bool_t
+lh_os_system_megadrive_upload_has_room(const lh_os_system_megadrive_upload_t *self,
+                                       lh_usize_t bytes);
 
 /**
  * @brief Make room in vertical blank for @p bytes of DMA: wait for the next

@@ -101,6 +101,12 @@ lh_os_system_megadrive_draw_map_get_cell(const lh_byte_t *cells, lh_usize_t cell
     return lh_bit_unpack_be16_aligned(lh_ptr_add_by_offset(const lh_void, cells, cell * 2U));
 }
 
+lh_usize_t
+lh_os_system_megadrive_draw_map_get_flush_bytes(const lh_os_system_megadrive_draw_map_t *self)
+{
+    return lh_os_system_megadrive_draw_map_get_cell_count(self) * 2U;
+}
+
 lh_void
 lh_os_system_megadrive_draw_map_init(lh_os_system_megadrive_draw_map_t *self, lh_byte_t *cells,
                                      lh_usize_t cell_count, lh_u16_t plane_address,
@@ -169,7 +175,7 @@ lh_os_system_megadrive_draw_map_flush(lh_os_system_megadrive_draw_map_t *self)
     lh_os_system_megadrive_upload_send(lh_os_system_megadrive_draw_map_get_upload_mut(self),
                                        lh_os_system_megadrive_draw_map_get_cells(self),
                                        lh_os_system_megadrive_draw_map_get_plane_address(self),
-                                       lh_os_system_megadrive_draw_map_get_cell_count(self) * 2U);
+                                       lh_os_system_megadrive_draw_map_get_flush_bytes(self));
 }
 
 lh_void

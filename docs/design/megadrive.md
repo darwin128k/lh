@@ -4,8 +4,8 @@ Status: design — the plan of slices (2026-12-07). This page is the cartridge s
 [drawing.md](drawing.md): what turns LH's display list into a picture on a Sega Mega Drive, in
 what order the remaining work is done, and how each step is measured.
 
-Q1 is answered (owner, 2026-12-07): **only the map path stays**, and slice S1 is done — the
-pixel path is out of the tree.
+Q1 is answered (owner, 2026-12-07): **only the map path stays**, and slices S1 and S2 are done —
+the pixel path is out of the tree and the map backend's chain is under test.
 
 ## 1. What this page decides, and what it does not
 
@@ -69,7 +69,7 @@ reset, the vblank counter), `rom.ld` (4 MB of ROM, 64 KB of RAM), `memory.c` (th
 `LH_MEGADRIVE_PIECE_WIDTH` / `_HEIGHT`, 320 x 8 by default, a multiple of 8; no backend source
 reads it, only `compare.c` does.
 
-The stands, `bench/megadrive/` — three ROMs whose results are `volatile` globals read by gdb
+The stands, `bench/megadrive/` — four ROMs whose results are `volatile` globals read by gdb
 (`gdb-multiarch … -ex "target remote | blastem <x>.bin -D" -x <x>.gdb`, break at `_halt`):
 
 | Stand | Measures |
@@ -77,12 +77,15 @@ The stands, `bench/megadrive/` — three ROMs whose results are `volatile` globa
 | `dma.c` | how many bytes fit one vertical blank |
 | `compare.c` | the map backend alone: three lists (cards, the same scene on the grid, one changed label), the map read back from VRAM and checked against frozen expected cells |
 | `blend.c` | a 110 x 96 target in Work RAM: opaque pattern fill, span blend, pixel blend, a whole play |
+| `ports.c` | the port half of the chain against a real VDP: CRAM, the tileset, a transfer of three budgets, `screen_fill`, a map flush — each read back from the chip |
 
-The tests: `lh_test_megadrive` (`test/CMakeLists.txt:571`) covers the tile, the CRAM colours, the
-tileset, the upload's budget fields and the map backend's cells. It does not cover what touches
-the ports: `cram.c` and `frame.c` are in no test target at all, and `upload_reserve` /
-`upload_send`, `tileset_send`, `screen_fill` and `draw_map_flush` have no test. `screen.c` and
-`vdp.c` are compiled into the test target and never called.
+The tests: `lh_test_megadrive` (`test/CMakeLists.txt:571`, 26 tests) covers the tile, the CRAM
+colours and the byte address of a colour, the tileset, the upload's budget fields and the parts it
+cuts a transfer into, the VDP's status bits and command builders, and the map backend's cells and
+flush size. What it cannot reach, the comment above the target now says: `frame.c` writes the
+68000's status register in assembly and does not compile on a host, and the port functions of
+`cram.c`, `screen.c`, `upload.c`, `vdp.c` and `draw/map.c` only mean something against the chip —
+they are checked in the emulator by `ports.c`.
 
 ## 4. Where it stands against the budgets
 
@@ -189,23 +192,49 @@ Left over: the throwaway generator of the tables (`build-test/gen_expected_cells
 in a build directory — whether it is kept as a tool or only its provenance comment stays is the
 owner's call.
 
-### S2 — The backend under test
+### S2 — The backend under test — done 2026-12-07
 
-Goal: the port-touching half of the map backend is no longer untested. (The stand itself now runs
-in BlastEm with no differing cell — S1.)
+Goal: every public function of the map backend's chain has a test, and whatever cannot run on the
+host says so instead of being silently absent.
 
-Two ways, and the code decides which fits where:
+The arithmetic was split out of the port functions as public bricks, and the port writes got a
+stand of their own:
 
-- **Split the arithmetic from the ports.** What only computes — how `upload` cuts a transfer
-  into budget-sized pieces, how `tileset` builds its tiles and indexes, how the map backend
-  turns a rectangle into cells — becomes public bricks a host test can call. This is the way
-  step 8 of `drawing.md` took for the roots, and the tests run in `ctest`.
-- **Run the rest in the emulator.** What only makes sense against a real VDP (a DMA inside a
-  blank, the order of a flush) is asserted in a ROM and read through gdb, the way the stands
-  already report.
+| Brick | File | What it took out |
+|---|---|---|
+| `lh_os_system_megadrive_upload_get_part` | `upload.h` | the `min(bytes, budget)` cut inside `upload_send` |
+| `lh_os_system_megadrive_upload_has_room` | `upload.h` | the "does it still fit in this blank" test inside `upload_reserve` — and it cannot overflow, where `used + bytes <= budget` could |
+| `lh_os_system_megadrive_draw_map_get_flush_bytes` | `draw/map.h` | `cell_count * 2` inside `draw_map_flush` |
+| `lh_os_system_megadrive_cram_get_address` | `cram.h` | `index * 2` inside `cram_write_colors` |
+| `lh_os_system_megadrive_vdp_get_cram_read_command` | `vdp.h` | new: the read side of the CRAM command, what reads back the colours that were written |
 
-Done when every public function of the map backend has a test, and the ones that cannot run on the
-host say so in the test target's comment instead of being silently absent.
+`tileset` needed no split — `build` and `get_tile_index` were already tested, and `tileset_send`
+is pure delegation.
+
+Host tests, `lh_test_megadrive` from 15 to 26 tests: `vdp.cpp` (new — the status bits and the
+command builders), `cram.cpp` (new), `upload.cpp` (the parts a transfer is cut into, what a blank
+has left, an over-budget blank has room for nothing), `draw_map.cpp` (a flush is two bytes a cell).
+`cram.c` joined the test target, and the comment above the target now states what is absent and
+why.
+
+The emulator stand `bench/megadrive/ports.c` (`ports.gdb`, its own ROM) does what only means
+something against the chip: writes a CRAM line and three colours at an index that is not zero,
+sends the tileset, sends a 20 000-byte transfer (three budgets), fills a plane through the data
+port, draws a rectangle and flushes the map — each read back from the VDP and counted. That covers
+`cram_write_colors`, `tileset_send`, `upload_reserve` / `upload_send`, `screen_fill`,
+`draw_map_flush` and the VDP's own reads, writes and DMA.
+
+Verified: host `ctest` 31 of 31; the four ROMs link; `clang-format --dry-run -Werror` clean on
+every changed file. `compare`, five runs in BlastEm 1.0.0: `frames_cards_map` 8,
+`frames_grid_map` 8, `frames_label_map` 2, `cells_differing_*` 0 — unchanged from S1. `ports`,
+five runs: every differing count 0, `upload_frames` 3, `flush_bytes` 4096, identical in all five.
+
+Still without a test of its own: `frame.c`. Its two functions are a read of the counter the
+startup's vertical blank handler keeps, and a write of the 68000's status register in assembly —
+the file does not compile on a host. Every stand counts frames through the former.
+
+Not run: `check-layout.py`, `check-includes.py`, `check-decls.py`, `check-extern-c.py` and
+`check-levels.py` live in the Authum repository and are not in this workspace.
 
 ### S3 — The label inside one frame
 
@@ -276,6 +305,9 @@ the room of section 2 is enough for a real screen — the question the proving g
   (`drawing.md` section 4).
 - The root is fixed, not the caller: a local copy of a kernel "because it is faster here" is not
   allowed (`AGENTS.md`, section 0).
+- A stand's run is over when the last value is in its log, not when gdb exits: BlastEm answers
+  gdb's kill with a modal "vKill is not implemented" dialog and neither process dies, so the run
+  is stopped by killing both (`build-megadrive/run-stand-5.sh` does it).
 
 ## 8. What this page does not do
 

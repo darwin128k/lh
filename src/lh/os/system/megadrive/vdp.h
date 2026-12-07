@@ -105,6 +105,17 @@ lh_u32_t
 lh_os_system_megadrive_vdp_get_cram_write_command(lh_u16_t address);
 
 /**
+ * @brief The command that selects CRAM @p address (`0..0x7F`, even) for
+ *        reading: code `0b1000`, the read side of
+ *        ::lh_os_system_megadrive_vdp_get_cram_write_command.
+ *
+ * What a host reads back the colours it wrote with, to check them (a bench, a
+ * test on the console).
+ */
+lh_u32_t
+lh_os_system_megadrive_vdp_get_cram_read_command(lh_u16_t address);
+
+/**
  * @brief The command that makes the data port write VSRAM (vertical scroll)
  *        from @p address on.
  *

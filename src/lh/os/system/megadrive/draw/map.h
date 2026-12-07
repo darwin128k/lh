@@ -141,6 +141,18 @@ lh_u16_t
 lh_os_system_megadrive_draw_map_get_cell(const lh_byte_t *cells, lh_usize_t cell);
 
 /**
+ * @brief Bytes one flush sends: the whole plane's map, two bytes a cell.
+ *
+ * What ::lh_os_system_megadrive_draw_map_flush hands to the upload, and the
+ * size of the run the VDP receives.
+ *
+ * @param self The backend's context.
+ * @return Twice the number of cells the map holds.
+ */
+lh_usize_t
+lh_os_system_megadrive_draw_map_get_flush_bytes(const lh_os_system_megadrive_draw_map_t *self);
+
+/**
  * @brief Set @p self up to draw into @p cells: the plane's map in RAM, empty
  *        of everything but the backdrop.
  *

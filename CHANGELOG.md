@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Mega Drive: the map backend's port half is under test (`src/lh/os/system/megadrive/`, `bench/megadrive/ports.c`)**:
+  - Split the arithmetic out of the port functions as public bricks:
+    `lh_os_system_megadrive_upload_get_part` and `lh_os_system_megadrive_upload_has_room`
+    (`upload.h`), `lh_os_system_megadrive_draw_map_get_flush_bytes` (`draw/map.h`),
+    `lh_os_system_megadrive_cram_get_address` (`cram.h`). `upload_reserve` now asks
+    `has_room`, which cannot overflow where `used + bytes <= budget` could.
+  - Added `lh_os_system_megadrive_vdp_get_cram_read_command` (`vdp.h`): the read side
+    of the CRAM command, what reads back the colours that were written.
+  - Tests in `lh_test_megadrive` (15 → 26): `vdp.cpp` (new — the status bits and the
+    command builders), `cram.cpp` (new), `upload.cpp` (+3 — the parts a transfer is cut
+    into and what a blank has left), `draw_map.cpp` (+1 — a flush is two bytes a cell).
+    `cram.c` joins the test target, and the comment above it now says what is absent and
+    why: `frame.c` writes the 68000's status register in assembly and does not compile on
+    a host, and the port functions are checked in the emulator.
+  - Added the stand `bench/megadrive/ports.c` (`ports.gdb`, its ROM): a CRAM line and
+    three colours at an index that is not zero, the tileset, a transfer of three budgets,
+    `screen_fill` and a map flush, each read back from the VDP. **Measured in BlastEm
+    1.0.0**, five runs: every differing count 0, `upload_frames` 3, `flush_bytes` 4096;
+    `compare` unchanged at 8 / 8 / 2 frames and 0 of 1120 cells differing. Host `ctest`:
+    31 of 31.
 - **Mega Drive: the pixel drawing backend is cut (`src/lh/os/system/megadrive/`)**:
   - **Breaking:** removed the pixel-path backend `lh_os_system_megadrive_draw_*`
     (`draw.h`, `draw.c`, `draw/fields.h`) by the owner's decision of 2026-12-07;

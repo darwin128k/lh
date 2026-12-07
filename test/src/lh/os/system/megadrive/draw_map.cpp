@@ -171,6 +171,17 @@ TEST(megadrive_draw_map, a_later_rectangle_wins)
     EXPECT_EQ(s.cell(1, 1), 7u);
 }
 
+TEST(megadrive_draw_map, a_flush_sends_two_bytes_a_cell)
+{
+    screen s;
+
+    EXPECT_EQ(lh_os_system_megadrive_draw_map_get_flush_bytes(&s.map),
+              LH_OS_SYSTEM_MEGADRIVE_DRAW_MAP_CELLS * 2U);
+
+    lh_os_system_megadrive_draw_map_set_cell_count(&s.map, 1120U);
+    EXPECT_EQ(lh_os_system_megadrive_draw_map_get_flush_bytes(&s.map), 2240u);
+}
+
 TEST(megadrive_draw_map, the_backend_fills_the_contract)
 {
     lh_draw_backend_t backend;

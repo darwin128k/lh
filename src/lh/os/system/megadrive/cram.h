@@ -21,6 +21,19 @@
 LH_COMPILER_EXTERN_C_BEGIN
 
 /**
+ * @brief The byte address of CRAM colour @p index: what a command to the VDP
+ *        names it by.
+ *
+ * CRAM is 64 words, so the colour @p index sits two bytes in for each colour
+ * before it. Nothing is checked: an index past the 64 colours of CRAM wraps.
+ *
+ * @param index The colour, below 64.
+ * @return The byte address, `index * 2`.
+ */
+lh_u16_t
+lh_os_system_megadrive_cram_get_address(lh_u16_t index);
+
+/**
  * @brief Write @p count colours into CRAM from colour @p index on.
  *
  * Writes through the data port: the VDP's auto-increment must be 2.
