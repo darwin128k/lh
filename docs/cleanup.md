@@ -104,21 +104,3 @@ upload asks the world a question the host cannot answer.
 
 The debt ends when the upload takes the blank's identity from its caller instead
 of reading a counter that has no host build, or when `frame.c` gets a host path.
-
-## `lh_os_system_megadrive_upload_get_part` cuts by the budget alone
-
-`lh_os_system_megadrive_upload_reserve` refuses a run that cannot end before the
-blank does — `bytes × 38 ≤ lines_left × budget` — only when the beam is already
-in a blank. When it waits for a blank instead, it marks the whole run as sent in
-that blank and asks nothing again; and `send` cuts the transfer with `get_part`,
-which knows the budget and not the lines. A run of more than 6,224 bytes — the 33
-lines a blank offers once the five-line margin is off — is therefore one part and
-overruns the blank it waited for. Nothing in the tree sends such a run today: the
-map's flush is 4,096 bytes, 22 lines. The tiles of S4 would be the first: the map
-and the tiles together are 6,528 bytes, 35 lines, and `bench/megadrive/fidelity.c`
-measures it — `map_tile_blanks` 1 by the part rule, `map_tile_lines_blanks` 2 by
-the lines, `map_tile_goes_at_once` 0.
-
-The debt ends when `get_part` cuts by what a blank's lines take as well, so that
-every run `reserve` is asked for fits in a blank from its first line, and a test
-covers a run larger than a blank.

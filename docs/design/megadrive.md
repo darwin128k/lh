@@ -117,7 +117,7 @@ frame has six frames of room against its budget of ten.
 
 What the label used to pay was not a frame but a wait: its play crossed a blank start and the flush
 waited for the next blank. S3b removed it — the flush runs in the blank the play ended in — and the
-label now costs 82 lines instead of 282.
+label now costs 85 lines instead of 282.
 
 The two-backends debt of `docs/cleanup.md` is paid: the pixel path is cut. `lh/core/draw/occlusion.h`
 still has no host path in LH, so no frame of the engine goes through it.
@@ -232,7 +232,7 @@ stand of their own:
 
 | Brick | File | What it took out |
 |---|---|---|
-| `lh_os_system_megadrive_upload_get_part` | `upload.h` | the `min(bytes, budget)` cut inside `upload_send` |
+| `lh_os_system_megadrive_upload_get_part` | `upload.h` | the `min(bytes, blank run)` cut inside `upload_send` |
 | `lh_os_system_megadrive_upload_has_room` | `upload.h` | the "does it still fit in this blank" test inside `upload_reserve` — and it cannot overflow, where `used + bytes <= budget` could |
 | `lh_os_system_megadrive_draw_map_get_flush_bytes` | `draw/map.h` | `cell_count * 2` inside `draw_map_flush` |
 | `lh_os_system_megadrive_cram_get_address` | `cram.h` | `index * 2` inside `cram_write_colors` |
@@ -486,16 +486,24 @@ the play and the flush measured apart — **met**. `frames_label_map` is 1, not 
 first wrote down: the frame counter counts blank starts, and the blank the flush needs begins after
 the play, so one step of the counter is the floor at this length and zero frames is not reachable.
 What the slice took out is the wait: 282 → 82 lines for the play and the flush together, 204 → 25
-lines for the flush alone.
+lines for the flush alone. Cutting a transfer by the lines a blank has left (2026-12-07,
+`lh_os_system_megadrive_upload_get_blank_run`) took three lines back — 85 and 28 — and the frame
+counter still says one frame.
 
 Measured in BlastEm, five runs each, identical within every stand. `label`: the grid control 3
-frames / 769 lines; the label 1 / 82, of which the play 0 / 57 and the flush 1 / 25;
+frames / 769 lines; the label 1 / 85, of which the play 0 / 57 and the flush 1 / 28;
 `label_start_line` 163, `flush_start_phase` 260, `cells_changed_label` 8; a flush called two lines
-into a blank 0 / 23, the same flush after a read of the status port and of the budget 0 / 24, a
+into a blank 0 / 25, the same flush after a read of the status port and of the budget 0 / 25, a
 flush called from the first line of the active display 1 / 245. `compare`: 4 / 3 / 1 frames, every
-`cells_differing_*` 0. `ports`: every differing count 0, `upload_frames` 3, `flush_bytes` 4096.
+`cells_differing_*` 0. `ports`: every differing count 0, `upload_frames` 4, `flush_bytes` 4096.
 `probe`: the list is 793 bytes, 13 chunks and 49 commands, of which the label's damage draws 2
 chunks and 5 commands.
+
+The flush figures were 82 / 25 and 23 / 24 until the transfer was cut by the lines a blank has left
+(2026-12-07): the run of a blank is computed once a part, and that costs three lines of a flush
+whose start sits two lines before the blank. The three lines are the price of the cut; a
+formulation that asked the rule of the lines first lost the frame (2 frames / 344 lines), because
+the rule's overflow check divides by the budget.
 
 What the measurement says about the length of a play — the slice's real finding:
 
@@ -553,23 +561,19 @@ the unit; every number below was also re-derived from the stand's own dumps.
 - **Upload.** A blank offers 33 lines once the five-line margin is off, which is a run of 6,224
   bytes. The 76 tiles are 2,432 bytes — 13 lines, one blank, and they still go at once from any line
   up to 20 of a blank. Together with the plane's map (4,096 bytes today) a frame would send 6,528
-  bytes, which needs 35 lines: more than a blank has. Cut into runs a blank takes, that is two
-  blanks; by the upload's own part rule it is one.
+  bytes, which needs 35 lines: more than a blank has, so it is two runs and two blanks. The upload
+  cuts a transfer by that run (`lh_os_system_megadrive_upload_get_blank_run`) — until 2026-12-07 it
+  cut by the budget alone, which would have sent the 6,528 bytes as one run.
 - **The pairs do not help.** A pair — a colour and the part of a cell it covers — costs 81 tiles
   instead of 76 and still leaves 63 of the 462 cells undrawn (57 need two pairs, 6 need three),
   because a cell names one tile.
-- **Today.** The same scene costs 3 frames / 817 lines for the play and 1 frame / 214 lines for the
+- **Today.** The same scene costs 3 frames / 816 lines for the play and 1 frame / 215 lines for the
   flush: 4 frames / 1,031 lines together.
 
 So the send fits the budget of ten frames: the tiles take one blank, and one more if they go in the
 same frame as the map. **What is not measured is the play** — choosing the tile of a cell and
 building 76 tiles in RAM. That work decides whether the six frames of room against the budget are
 enough, and it is step 2.
-
-Open: a transfer larger than a blank's lines is not cut by the lines
-(`docs/cleanup.md`, "`lh_os_system_megadrive_upload_get_part` cuts by the budget alone"). The tiles of
-this slice would be the first such run: the stand measures `map_tile_goes_at_once` 0 against
-`map_tile_blanks` 1.
 
 Done when either 0 of 1120 cells differ from the expectation, or the owner accepts the
 rounded-out edges and `draw/map.h`'s stated limits stay as the contract.

@@ -131,17 +131,42 @@ lh_void
 lh_os_system_megadrive_upload_init(lh_os_system_megadrive_upload_t *self, lh_usize_t budget);
 
 /**
- * @brief Bytes of the next part of a transfer of @p bytes: what one vertical
- *        blank can take, or the whole transfer when it is smaller than that.
+ * @brief The largest run a vertical blank takes from its first line: the most
+ *        bytes for which ::lh_os_system_megadrive_upload_has_room_in_lines
+ *        holds with every line a blank offers
+ *        (::lh_os_system_megadrive_upload_get_lines_left at phase `0`).
  *
- * A transfer larger than a blank's budget is sent in parts of the budget, one
- * blank each; a transfer that fits is one part. Nothing is checked: a budget
- * of zero gives a part of zero bytes, and a caller that loops on parts would
- * never end, so the budget has to be positive.
+ * The blank's rule turned around: `bytes * 38 <= lines_left * budget` is
+ * `bytes <= lines_left * budget / 38`. What
+ * ::lh_os_system_megadrive_upload_get_part cuts a transfer by, and what
+ * ::lh_os_system_megadrive_upload_reserve requires of a run it is asked for.
+ * Pure: it reads no port and keeps no state.
+ *
+ * A blank takes its whole budget only at its very first line, and the margin
+ * keeps five lines back, so the run is smaller than the budget: 6224 of 7168
+ * bytes in H40, NTSC. A budget whose product with the lines does not fit
+ * ::lh_usize_t gives `0`, like the rule it is built on.
+ *
+ * @param self The upload; its budget is the blank's.
+ * @return The largest run a blank takes from its first line.
+ */
+lh_usize_t
+lh_os_system_megadrive_upload_get_blank_run(const lh_os_system_megadrive_upload_t *self);
+
+/**
+ * @brief Bytes of the next part of a transfer of @p bytes: what one vertical
+ *        blank takes from its first line
+ *        (::lh_os_system_megadrive_upload_get_blank_run), or the whole transfer
+ *        when it is smaller than that.
+ *
+ * A transfer larger than that run is sent in parts of the run, one blank each;
+ * a transfer that fits is one part. Nothing is checked: a budget too small for
+ * a single line gives a part of zero bytes, and a caller that loops on parts
+ * would never end, so the budget has to be positive.
  *
  * @param self  The upload.
  * @param bytes Bytes left to send; positive.
- * @return The smaller of @p bytes and the budget.
+ * @return The smaller of @p bytes and the blank's run.
  */
 lh_usize_t
 lh_os_system_megadrive_upload_get_part(const lh_os_system_megadrive_upload_t *self,
@@ -256,13 +281,22 @@ lh_os_system_megadrive_upload_get_latest_phase(const lh_os_system_megadrive_uplo
  * The vertical blank interrupt must be on
  * (::lh_os_system_megadrive_frame_enable): the blank is identified by the
  * frame counter it starts.
+ *
+ * The run has to fit in what a blank has left at its first line
+ * (::lh_os_system_megadrive_upload_get_blank_run), and that is checked: a
+ * larger run is not cut here but refused
+ * (::lh_runtime_error_code_out_of_range), because a blank the upload waited
+ * for takes it at its first line and nothing asks again.
+ * ::lh_os_system_megadrive_upload_send cuts a transfer into such runs before it
+ * reserves them.
  */
 lh_void
 lh_os_system_megadrive_upload_reserve(lh_os_system_megadrive_upload_t *self, lh_usize_t bytes);
 
 /**
  * @brief Send @p bytes from @p source to VRAM @p address by DMA in vertical
- *        blank, in parts of at most the budget.
+ *        blank, in parts of at most what a blank takes from its first line
+ *        (::lh_os_system_megadrive_upload_get_blank_run).
  *
  * @param self    The upload.
  * @param source  Word-aligned RAM.

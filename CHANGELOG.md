@@ -53,6 +53,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     flags compared the phase alone and a whole frame leaves the phase ahead. The stand now asks
     `window_wrapped` (the phase falling back, or a whole frame elapsed) and repeats the command step
     8 times: 4,356 cycles, no wrap.
+- **Mega Drive: a transfer is cut by the lines a blank has left (`src/lh/os/system/megadrive/{upload.h,upload.c}`, `test/src/lh/os/system/megadrive/upload.cpp`, `bench/megadrive/fidelity.c`)**:
+  - New `lh_os_system_megadrive_upload_get_blank_run`: the largest run a vertical blank takes from
+    its first line — 6,224 of the 7,168 bytes of a budget, the 33 lines a blank offers once
+    `LH_OS_SYSTEM_MEGADRIVE_UPLOAD_LINES_MARGIN` (5) is off.
+  - **Breaking:** `lh_os_system_megadrive_upload_get_part` cuts a transfer by that run and not by
+    the budget alone, and `lh_os_system_megadrive_upload_reserve` checks that the run it is asked
+    for fits in it (`lh_runtime_error_code_out_of_range`). Until now a run of more than 6,224 bytes
+    was one part: the blank the upload waited for took it at its first line and nothing asked
+    again, so it could run past the blank into the active display. Nothing in the tree sent such a
+    run — the map's flush is 4,096 bytes, 22 lines — but the tiles S4 would add make the map and
+    the tiles together 6,528 bytes, 35 lines.
+  - A transfer of three budgets (21,504 bytes, `bench/megadrive/ports.c`) now takes four runs
+    instead of three.
+  - Tests: `lh_test_megadrive` 44 → 48 in total; `upload.cpp` holds the run of a blank, its
+    agreement with `has_room_in_lines` at the boundary, the parts a transfer larger than a blank is
+    cut into, and the death test of `reserve`. Host `ctest`: 31 of 31 pass; the Mega Drive ROMs
+    link.
+  - **Measured in BlastEm 1.0.0**, five runs each, identical within every stand: `label` — the label
+    1 frame / 85 lines (82 before), of which the play 0 / 57 and the flush 1 / 28 (25 before), a
+    flush called two lines into a blank 0 / 25 (23 before) and the same after a read of the status
+    port and of the budget 0 / 25 (24 before); `fidelity` — every count unchanged but
+    `map_tile_blanks` 1 → 2, which now agrees with `map_tile_lines_blanks`, and the play and the
+    flush of the scene moved a line between them (816 / 215, 1,031 together); `ports` — every
+    differing count 0, `upload_frames` 3 → 4, `flush_bytes` 4096; `compare` and `probe` unchanged.
+  - The three lines the cut takes from a flush are the price of computing the run of a blank once a
+    part: the flush of the label starts two lines before the blank, and a formulation that asked the
+    rule of the lines first lost the frame (2 frames / 344 lines), because the rule's overflow check
+    divides by the budget.
 - **Mega Drive: the vertical blank is read from the beam, not from the status flag (`src/lh/os/system/megadrive/{vdp.h,vdp.c,upload.c}`, `bench/megadrive/*`)**:
   - Status bit 3 is the latched vertical-interrupt flag: the VDP sets it when the blank starts and
     **clears it when the status register is read**. It is a latch for the interrupt, not a level

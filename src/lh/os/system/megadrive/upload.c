@@ -62,10 +62,26 @@ lh_os_system_megadrive_upload_init(lh_os_system_megadrive_upload_t *self, lh_usi
 }
 
 lh_usize_t
+lh_os_system_megadrive_upload_get_blank_run(const lh_os_system_megadrive_upload_t *self)
+{
+    const lh_usize_t lines =
+        lh_cast_static(lh_usize_t, lh_os_system_megadrive_upload_get_lines_left(0U));
+    const lh_usize_t budget = lh_os_system_megadrive_upload_get_budget(self);
+    /* The product is asked with the lines as the multiplier: the overflow
+       check divides by its second operand, and 33 lines are a constant where
+       the budget is not — a software division on the 68000. */
+    if (lh_interval_closed_is_mul_overflow(budget, lines, 0, LH_USIZE_T_MAX))
+    {
+        return 0U;
+    }
+    return lh_math_div(lh_math_mul(lines, budget), LH_OS_SYSTEM_MEGADRIVE_VDP_VBLANK_LINES);
+}
+
+lh_usize_t
 lh_os_system_megadrive_upload_get_part(const lh_os_system_megadrive_upload_t *self,
                                        lh_usize_t bytes)
 {
-    return lh_math_min(bytes, lh_os_system_megadrive_upload_get_budget(self));
+    return lh_math_min(bytes, lh_os_system_megadrive_upload_get_blank_run(self));
 }
 
 lh_bool_t
@@ -135,6 +151,12 @@ lh_os_system_megadrive_upload_get_latest_phase(const lh_os_system_megadrive_uplo
 lh_void
 lh_os_system_megadrive_upload_reserve(lh_os_system_megadrive_upload_t *self, lh_usize_t bytes)
 {
+    /* A blank the upload waits for takes the run at its first line, so the run
+       has to fit in what a blank has left there. */
+    lh_runtime_check_ifn(lh_math_le(bytes, lh_os_system_megadrive_upload_get_blank_run(self)),
+                         lh_runtime_error_code_out_of_range,
+                         "the run does not fit in what is left of a vertical blank");
+
     /* The blank the upload waits for when it does not send at once. */
     lh_u32_t next = 0U;
     if (lh_os_system_megadrive_vdp_is_beam_in_vblank(lh_os_system_megadrive_vdp_get_hv_counter()))

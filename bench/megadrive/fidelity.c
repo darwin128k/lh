@@ -52,7 +52,7 @@
  * bytes a tile (lh/os/system/megadrive/tiles.h) — and what the upload's own
  * rule makes of them (lh/os/system/megadrive/upload.h): `tile_blanks`, the
  * blanks the upload's part rule cuts the transfer into, `tile_lines_blanks`,
- * the blanks it takes when it is cut into runs a blank's lines can hold,
+ * the blanks it takes when it is cut by the run of a blank itself,
  * `tile_lines`, the lines of a blank the whole run needs, and
  * `tile_latest_phase`, the last line of a blank at which it still goes at
  * once (`tile_goes_at_once` is 0 when no line of a blank takes it). The same
@@ -207,8 +207,8 @@ volatile lh_usize_t cells_differing_today;
 volatile lh_usize_t max_colors_in_cell;
 
 /* What the tiles would cost to send, by the upload's own rule. `*_blanks`
-   cuts the transfer by the upload's part rule, `*_lines_blanks` into runs a
-   blank's lines take; `*_lines` is the lines of a blank the whole run needs
+   cuts the transfer by the upload's part rule, `*_lines_blanks` by the run of
+   a blank itself; `*_lines` is the lines of a blank the whole run needs
    and `*_goes_at_once` says whether any line of a blank takes it at all. */
 volatile lh_u32_t blank_lines;
 volatile lh_usize_t blank_run_bytes;
@@ -780,24 +780,6 @@ count_scene(const lh_os_system_megadrive_draw_map_t *map_backend,
     }
 }
 
-/* The largest run a blank takes at its first line: the most bytes for which
- * the upload's own rule holds with every line of the blank left
- * (::lh_os_system_megadrive_upload_get_lines_left). A transfer larger than
- * this has to be sent in more than one blank.
- */
-lh_usize_t
-largest_run_of_blank(const lh_os_system_megadrive_upload_t *upload)
-{
-    const lh_u32_t lines_left = lh_os_system_megadrive_upload_get_lines_left(0U);
-    lh_usize_t bytes = lh_os_system_megadrive_upload_get_budget(upload);
-    while (bytes > 0U &&
-           !lh_os_system_megadrive_upload_has_room_in_lines(upload, bytes, lines_left))
-    {
-        --bytes;
-    }
-    return bytes;
-}
-
 /* The blanks a transfer of @p bytes takes when it goes in runs of at most
  * @p run bytes: one run a blank, the rest in the next.
  */
@@ -913,12 +895,14 @@ main(lh_void)
     lh_os_system_megadrive_upload_init(&upload, DMA_BUDGET);
 
     /* A blank offers `blank_lines` lines once the margin is off, so it takes a
-       run of at most `blank_run_bytes`; the upload's own part rule
-       (::lh_os_system_megadrive_upload_get_part) cuts by the budget alone,
-       which is what `*_blanks` counts, and `*_lines_blanks` counts the blanks
-       when the transfer is cut into runs a blank's lines take. */
+       run of at most `blank_run_bytes`
+       (::lh_os_system_megadrive_upload_get_blank_run); the upload's own part
+       rule (::lh_os_system_megadrive_upload_get_part) cuts by that run, which
+       is what `*_blanks` counts, and `*_lines_blanks` counts the same transfer
+       cut by the run itself — the two agree as long as the part rule cuts by
+       the lines of a blank. */
     blank_lines = lh_os_system_megadrive_upload_get_lines_left(0U);
-    blank_run_bytes = largest_run_of_blank(&upload);
+    blank_run_bytes = lh_os_system_megadrive_upload_get_blank_run(&upload);
 
     tile_bytes = pictures_non_solid * LH_OS_SYSTEM_MEGADRIVE_TILES_TILE_PACKED_SIZE;
     tile_blanks =
