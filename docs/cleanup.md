@@ -78,11 +78,12 @@ ends when `order-levels.py` has sorted the files that report places.
 
 ## The Mega Drive stands each carry the play sequence and the scene
 
-`bench/megadrive/label.c`, `compare.c`, `probe.c` and `fidelity.c` each record the
-cards scene themselves and each wait for the beam their own way: `grid_card_rect`,
-`card_rect`, `title_rect`, `record_grid`, `record_cards`, `set_up_screen`,
-`wait_vblank_end`, `wait_beam_line`, `play_start_line` and `elapsed_scanlines` are
-written out three or four times. The rules ask for one implementation of a thing
+`bench/megadrive/label.c`, `compare.c`, `probe.c`, `fidelity.c` and `exact.c` each
+record the cards scene themselves and each wait for the beam their own way:
+`grid_card_rect`, `card_rect`, `title_rect`, `record_grid`, `record_cards`,
+`set_up_screen`, `collect_fills`, `collect_pieces`, `paint_picture`, `piece_key`,
+`wait_vblank_end`, `wait_beam_line`, `play_start_line` and `elapsed_scanlines`
+are written out three, four or five times. The rules ask for one implementation of a thing
 and not one per caller, so what a stand repeats is a local copy of a kernel. The
 stands are the only caller of the sequence today, and each copy is compiled into
 its own ROM — which is why the same play measures 57 lines in `label.c` and 71 in
@@ -104,3 +105,15 @@ upload asks the world a question the host cannot answer.
 
 The debt ends when the upload takes the blank's identity from its caller instead
 of reading a counter that has no host build, or when `frame.c` gets a host path.
+
+## A stand packs an 8 x 8 picture into a tile
+
+`bench/megadrive/exact.c` writes a cell's 8 x 8 picture into the 32 bytes the VDP
+reads — 8 rows of 4 bytes, two pixels of 4 bits each, the left pixel in the high
+nibble — because `lh/os/system/megadrive/tiles.h` only packs two pixels of the
+same index. The engine draws whole cells today, so nothing in it asks for the
+picture of a cell, and a brick with no caller would be a brick for its own sake.
+
+The debt ends when an exact-edge backend needs the picture of a cell: the packing
+then moves into `tiles.h` beside `lh_os_system_megadrive_tiles_get_pair`, and the
+stand calls it.

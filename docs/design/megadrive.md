@@ -575,6 +575,33 @@ same frame as the map. **What is not measured is the play** — choosing the til
 building 76 tiles in RAM. That work decides whether the six frames of room against the budget are
 enough, and it is step 2.
 
+**Step 2 — what the play would cost — measured 2026-12-07.** `bench/megadrive/exact.c` does in RAM, for
+every one of the 1,120 cells, the work an exact-edge play would have to do — the pieces of the cell,
+its 8 x 8 picture, the tile the cell names, the tiles that are not solid built into a buffer — and
+measures the four phases apart, the way `probe.c` measures the bricks of a play. Five runs, 68
+counters, identical to the unit; the sums were re-derived from the stand's own log.
+
+| | today | with exact edges |
+|---|---|---|
+| play | 3 frames / 818 lines | 366 frames / 95,906 lines |
+| flush | 1 frame / 213 lines | 2 frames / 493 lines |
+| frame | 4 frames / 1,031 lines | **368 frames / 96,399 lines** |
+
+The flush side is what step 1 predicted: the tiles and the map together take two blanks. The play
+is not: 46.5 million cycles, 85.8 % of it in collecting the pieces of a cell and painting its
+picture, 13.3 % in looking the picture up, 0.6 % in building the 76 tiles and 0.3 % in writing the
+map cells. The count of the scene agrees with step 1 to the unit — 658 solid cells, 462 mixed, 76
+tiles, 2,432 bytes, and the 76 tiles serve exactly the 462 cells. The four phases add up to 46,470,868
+cycles and one reading around the whole loop gives 46,258,496, 0.46 % apart.
+
+**The number is an upper bound of this implementation, not a floor.** The paint loop calls the
+pieces' accessors once a pixel, every cell scans all 49 fills for the ones that touch it, and the
+look-up is a linear search that compares 64 bytes a picture. A play that fits the six frames of room
+would have to bring 41,491 cycles a cell down to about 685 — sixty times less — which means
+hoisting the bounds, walking the fills once instead of once a cell, and telling pictures apart by a
+key instead of by their bytes. None of that is measured here, and the stand does not say it cannot
+be done: it says the straightforward way is two orders of magnitude over the budget.
+
 Done when either 0 of 1120 cells differ from the expectation, or the owner accepts the
 rounded-out edges and `draw/map.h`'s stated limits stay as the contract.
 
