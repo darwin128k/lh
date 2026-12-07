@@ -29,9 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Breaking:** `LH_OS_SYSTEM_MEGADRIVE_VDP_STATUS_VBLANK` →
     `LH_OS_SYSTEM_MEGADRIVE_VDP_STATUS_VINT`, and `lh_os_system_megadrive_vdp_is_vblank` →
     `lh_os_system_megadrive_vdp_is_vint_flag_set`; the old names said the bit was a beam position.
-  - Tests: `lh_test_megadrive` 26 → 30 (9 in `vdp.cpp`): the V-counter jump, the blank boundaries,
-    the phase values, and an exhaustive check that the blank predicate agrees with `v >= 0xE0` over
-    every V value the counter can hold. Host `ctest` 31 of 31.
+  - Tests: `lh_test_megadrive` 26 → 30 in total, `vdp.cpp` now holding 9 of them: the V-counter
+    jump, the blank boundaries, the phase values, and an exhaustive check that the blank predicate
+    agrees with `v >= 0xE0` over every V value the counter can hold. Host `ctest` 31 of 31.
   - **Measured in BlastEm 1.0.0**, five runs each, identical within every stand: `compare` and
     `ports` unchanged; `label` — the whole-play figures unchanged (grid 7 / 1853, label 1 / 282,
     record 0 / 49, flush 1 / 204), two sub-window line counts moved by one (`lines_label_cells`
@@ -60,8 +60,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - On the cartridge `memcpy` **is** `lh_memory_std_copy_words`
     (`cmake/platform/megadrive/memory.c`), so every compiler-emitted struct copy paid for the
     defect. **Measured in BlastEm 1.0.0** (`bench/megadrive/probe.c`, harness 132 cycles): a
-    20-byte copy with the source two bytes off a word boundary 1603 → 1140 cycles;
-    `lh_array_push_back` of one fill 1967 → 1275.
+    20-byte copy with the source two bytes off a word boundary 1603 → 1153 cycles;
+    `lh_array_push_back` of one fill 1967 → 1274.
   - Tests: two new GoogleTests in `test/src/lh/core/memory/std.cpp` — every size against every
     mismatched offset pair, and that `copy_words` hands over only mismatched pairs.
     `lh_test_memory` 319 tests; host `ctest` 31 of 31.
@@ -76,12 +76,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     each brick in cycles.
   - **Measured in BlastEm 1.0.0** (H40, NTSC, a 320 x 8 piece, five runs identical in every stand):
     `label` — the grid scene 7 frames / 1853 lines, the label **1 frame / 282 lines**, record
-    0 / 49, cells 0 / 26, flush 1 / 204, a flush called inside a blank 0 / 22, a flush called from
-    the first line of active display 1 / 246; 3 fills recorded, 8 cells changed. `compare` —
+    0 / 49, cells 0 / 25, flush 1 / 204, a flush called inside a blank 0 / 22, a flush called from
+    the first line of active display 1 / 245; 3 fills recorded, 8 cells changed. `compare` —
     7 / 7 / 1 frames and 0 of 1120 cells differing in every phase. `ports` — every differing count
     0, `upload_frames` 3, `flush_bytes` 4096. Host `ctest` 31 of 31.
   - **The label was inside its one-frame budget all along** — the "two frames" was the counter.
-    What it still pays is the wait for the next blank: record and cells end 75 lines into a
+    What it still pays is the wait for the next blank: record and cells end 74 lines into a
     38-line blank. Removing that wait needs an index of chunks in the list format, a damage-driven
     upload (Q5) and a way for an upload to know which blank it is in — decisions, not roots. See
     `docs/design/megadrive.md`, slice S3.

@@ -152,7 +152,7 @@ not this page's work.
 label is 8 cells — 16 bytes instead of 4096, and a tenth of a line instead of 22. S3 measured what
 that buys. It takes the DMA out of the blank's budget, and it removes a second blocker: a small
 upload still fits in a blank whose budget is already half used, where a second 4 KB run does not.
-It does not touch the record phase, which is 75 lines against a 14-line budget.
+It does not touch the record and cells phases, which are 74 lines against a 16-line budget.
 
 ## 6. The slices
 
@@ -276,10 +276,10 @@ Honest numbers, BlastEm 1.0.0, H40 NTSC, a 320 x 8 piece, five runs identical in
 | grid scene, whole play (control) | 7 | 1853 |
 | **label, whole play** | **1** | **282** |
 | machine → converter → recorder of ready fills | 0 | 49 |
-| piece player → map cells | 0 | 26 |
+| piece player → map cells | 0 | 25 |
 | flush (whole-map DMA and any wait) | 1 | 204 |
 | flush called inside a blank | 0 | 22 |
-| flush called from the first line of active display | 1 | 246 |
+| flush called from the first line of active display | 1 | 245 |
 
 Three fills are recorded and 8 cells change. `compare`: `frames_cards_map` 7,
 `frames_grid_map` 7, `frames_label_map` 1, `cells_differing_cards` / `_grid` / `_label` all 0.
@@ -288,11 +288,12 @@ Three fills are recorded and 8 cells change. `compare`: `frames_cards_map` 7,
 What the numbers say:
 
 - **The label is inside its budget.** 282 lines and one blank start crossed. What it still pays
-  is not a frame but a wait: record and cells take 75 lines and the blank lasts 38, so the flush
+  is not a frame but a wait: record and cells take 74 lines and the blank lasts 38, so the flush
   waits about 182 lines for the next one.
 - **The flush is sound.** Called inside a blank it goes at once — 0 frames, 22 lines, five runs.
   `upload_reserve` goes inside the scanline it waited for; the 284-line figure was the counter.
-- **The record phase is 49 lines, not 311**, and 44% of it is the walk over chunk headers.
+- **The record phase is 49 lines, not 311**, and 46% of it is the walk over chunk headers and their
+  ink tests.
 
 The root that was fixed, and what it was worth:
 
@@ -307,7 +308,7 @@ a mismatched pair to a new public brick, `lh_memory_std_copy_mismatched`
 byte at a time when they do not; it is `LH_ATTRIBUTE_NO_INLINE` so `copy_words` stays small enough
 to inline. `copy_bytes`'s non-x86 branch now delegates to `copy_words` instead of duplicating the
 tiers. Measured (probe, harness 132): a 20-byte copy with the source two bytes off a word boundary
-1603 → **1140** cycles; `lh_array_push_back` of one fill 1967 → **1275**. The one-byte-off case is
+1603 → **1153** cycles; `lh_array_push_back` of one fill 1967 → **1274**. The one-byte-off case is
 1759 cycles — its window used to wrap, because the repetitions were calibrated for the aligned
 path, which is about three times cheaper; it is a real number now. **The label did not move**: the
 record window went 62 → 63 lines and the whole play stayed at 281. Tests: two new GoogleTests in
@@ -372,24 +373,26 @@ and its per-brick cycle figures are 1 to 6% higher, because the windows now star
 later — a temporary experiment that put the probe's own wait back on the status port restored the
 old figures exactly.
 
-Where the record phase goes (probe, one active-display window, 30,159 cycles = 63 lines):
+Where the record phase goes (probe, one active-display window, 30,153 cycles = 63 lines). Every row
+is a figure the stand printed, less the 132-cycle harness; the command read is derived from the
+whole-list walk, which reads 13 headers and 49 commands in 58,408 cycles:
 
 | part | cycles | share |
 |---|---|---|
-| 13 chunk headers (818 − 132 each) | 8,918 | 30% |
-| 13 ink tests (447 − 132 each) | 4,095 | 14% |
-| 5 command reads (≈828 each) | 4,140 | 14% |
-| 5 × (measure 536 + intersection 516) | 5,260 | 17% |
-| 3 × converter fill (1767 − 132) | 4,905 | 16% |
-| machine loop, reader init, `begin` / `end` | ≈2,840 | 9% |
+| 13 chunk headers (851 − 132 each) | 9,347 | 31% |
+| 13 ink tests (469 − 132 each) | 4,381 | 15% |
+| 5 command reads (≈834 each, derived) | 4,170 | 14% |
+| 5 commands measured and cut (`try_run_command`, 1,178 − 132 each) | 5,230 | 17% |
+| 3 fills converted and pushed (1,789 − 132 each) | 4,971 | 16% |
+| not attributed: machine loop, reader init, chunk skip, `begin` / `end` | ≈2,054 | 7% |
 
-The 13 headers and their ink tests are 44% of the phase, and 11 of those 13 chunks are never
+The 13 headers and their ink tests are 46% of the phase, and 11 of those 13 chunks are never
 drawn: the label's damage (80, 72, 64, 8) meets 2 chunks and 5 commands of a 793-byte list of 13
 chunks and 49 commands. The bricks themselves are honest — the 68000 code of
 `lh_draw_reader_try_read_chunk` has no division, no 64-bit arithmetic and no un-folded getter
-chain (818 cycles for a 12-byte header, 132 of them the harness), and `lh_math_rect_intersects`
-is 40 instructions (447 cycles). The cost is structural: the list format has no index, so a chunk
-that will be skipped still costs its header.
+chain (851 cycles for a 12-byte header, 132 of them the harness), and `lh_math_rect_intersects`
+is 40 instructions, 469 cycles measured. The cost is structural: the list format has no index, so a
+chunk that will be skipped still costs its header.
 
 What would actually reach the target is therefore not a root but three decisions:
 
