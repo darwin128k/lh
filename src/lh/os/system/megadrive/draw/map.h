@@ -29,7 +29,10 @@
  * cell is a word, so the buffer is aligned to two bytes, and the cells are
  * written as 16-bit words (lh_bit_pack_be16_aligned).
  *
- * What this backend cannot do, it says:
+ * What this backend cannot do, it says — and these limits are the contract, not a
+ * gap waiting to be filled: a caller may rely on them, and exact edges off the
+ * grid are not planned (`docs/design/megadrive.md`, S4, closed 2026-12-07; the
+ * three stands `bench/megadrive/{fidelity,exact,exact_fast}.c` measure why).
  *
  * - a rectangle off the cell grid is rounded out: the cells it covers are
  *   whole cells, so a shape off the grid (a soft shadow, a rounded corner, a
