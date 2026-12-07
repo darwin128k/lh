@@ -8,13 +8,14 @@ the entry is removed with it.
 
 The rules say lh itself is the first user of every brick. Four came over from
 `nn` on 2026-12-04. The `nn` pipeline now lives in its own project and takes
-lh as a dependency (`lib/lh`, as `eva` does): its XPORT, CSV and JSON readers
-went through `lh/core/xpt`, `lh/core/csv` and `lh/core/web/json` on 2026-12-05,
-but those callers are outside lh. The other two bricks still have no user at
-all: `nn`'s ZIP and XLSX tools (`zip_*.c`, `xlsx_rows.c`) carry their own
-readers, and its BIFF8 `.xls` reader was never ported. The debt ends when a
-caller inside lh reads ZIP and XLSX through the bricks — or when the rule is
-changed to accept an external project as the first user.
+lh as a dependency (`lib/lh`, a git submodule pinned at `84bdf08a`, as `eva`
+does): its XPORT, CSV and JSON readers went through `lh/core/xpt`,
+`lh/core/csv` and `lh/core/web/json` on 2026-12-05, and its ZIP and XLSX tools
+(`zip_list.c`, `zip_extract.c`, `xlsx_rows.c`) through `lh/core/zip`,
+`lh/core/web/xml` and `lh/core/xlsx` on 2026-12-06 and 2026-12-07 — but those
+callers are outside lh. Its BIFF8 `.xls` reader was never ported. The debt ends
+when a caller inside lh reads ZIP and XLSX through the bricks — or when the
+rule is changed to accept an external project as the first user.
 
 ## The Mega Drive has two drawing backends, and only one of them can be
 
