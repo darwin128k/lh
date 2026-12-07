@@ -6,8 +6,10 @@ what order the remaining work is done, and how each step is measured.
 
 Q1 is answered (owner, 2026-12-07): **only the map path stays**. Slices S1 and S2 are done — the
 pixel path is out of the tree and the map backend's chain is under test. S3 is measured: the
-label was inside its one-frame budget all along, and what remains is the wait for a blank, which
-is three decisions rather than a root (section 6, S3).
+label was inside its one-frame budget all along. Q2–Q5 are answered (owner, 2026-12-07, section 5):
+the wait for a blank is not a root, and not the index or Q5 — the upload must know which blank it
+is in, a transfer must fit in the lines that blank has left, and the play must be started so that
+it ends inside one (section 6, S3b).
 
 ## 1. What this page decides, and what it does not
 
@@ -133,26 +135,41 @@ What the answer cost, and what it settled:
 - the stands lost their second path: `cards.c` is deleted, and `compare.c` checks the map against
   frozen expected cells instead of against the pixel path.
 
-**Q2 — Where does a frame enter the backend?** Today the machine plays the list into a recorder
-of ready fills and a piece player replays them piece by piece — ~3227 cycles a fill, ~30% of a
-map-path frame. Playing the list straight into the map backend takes that out. The entry point is
-the host's choice, and S1 deliberately left the stand's mechanism as it was.
+**Q2 — Where does a frame enter the backend? Answered 2026-12-07 (owner): straight into the map
+backend.** The composition is the one `draw/map.h` already documents — `machine -> converter
+(palette: colour -> index) -> this backend` — and nothing in `lh/core` or in the Mega Drive backend
+has to change for it. The recorder of ready fills and the piece player are the stands' choice, not
+the tree's: no source under `src/lh/os/system/megadrive` reads `lh_draw_pieces_*`; the readers are
+`bench/megadrive/{compare,probe,label}.c` and the core tests. What it takes out of the probe's
+window of 42,859 cycles: the piece player whole — 11,318 cycles, 24 lines — and the push of three
+fills into the array, 3 × 1,142 = 3,426 cycles. The cells phase stops being a phase: the map
+backend draws its cells inside the play. One condition: the backend has no `begin` slot (`draw/map.h`
+fills one slot), so it does not know the damage and its round-out to whole cells can leave the
+frame's region; S3b gives it a `begin` that keeps the cell-aligned damage.
 
-**Q3 — Do pieces stay?** The piece size is a parameter no backend source reads, and the only
-reader left is `compare.c`. On the map path a flush is one 4 KB DMA of the whole map, and a piece
-is a part of a screen uploaded on its own. With the pixel path cut, the question is whether the
-map path ever uploads a part of the map — and that is Q5.
+**Q3 — Do pieces stay? Answered 2026-12-07 (owner): in the core, out of the map path.** Pieces
+exist for a backend that keeps a piece — memory, the processor's cache, threads. The map backend
+keeps the whole map in RAM and sends it in one DMA, so pieces do not apply to it, and after Q2 the
+stands stop using them too. `lh_draw_pieces_*` and its tests stay: a general mechanism, not a debt.
+`LH_MEGADRIVE_PIECE_WIDTH` / `_HEIGHT` (`cmake/platform/megadrive/megadrive.cmake`) lose their last
+reader and go.
 
-**Q4 — Which budget first, and which scene next?** The label (2 → 1 frame) or the full frame's
-fidelity off the grid; and the next bench scene of `drawing.md` section 9 (a list scrolled by 8
-pixels) or rounded corners and text — the last two need primitives in `lh/core/draw` and are
-not this page's work.
+**Q4 — Which budget first, and which scene next? Answered 2026-12-07 (owner): no budget is
+violated, so fidelity next — and the scrolled list after it.** The label costs 1 frame against a
+budget of 1, the full frame 7 against 10; the only wrong thing is the picture, 462 of 1120 cells
+(S4). The label's wait is a price, not a budget breach, and S3b removes it cheaply, so S3b goes
+first and S4 follows; S4 may also go first, S3b does not depend on it. The next bench scene is
+`drawing.md` section 9's list scrolled by 8 pixels (S6): the scene where damage and "what changed"
+become real, and it needs no new primitive. Rounded corners and text need primitives in
+`lh/core/draw` and are not this page's work.
 
-**Q5 — A damage-driven upload of the map.** It cuts the 4 KB DMA down to the damaged cells: a
-label is 8 cells — 16 bytes instead of 4096, and a tenth of a line instead of 22. S3 measured what
-that buys. It takes the DMA out of the blank's budget, and it removes a second blocker: a small
-upload still fits in a blank whose budget is already half used, where a second 4 KB run does not.
-It does not touch the record and cells phases, which are 74 lines against a 16-line budget.
+**Q5 — A damage-driven upload of the map. Answered 2026-12-07 (owner): yes, after S4 — and not for
+the wait.** The wait does not need it (S3b). What it buys: slack — 16 bytes instead of 4096 is a
+tenth of a line instead of 22, so a flush may start anywhere in a blank instead of no later than
+line 18; and budget — a small run fits in a blank whose budget is half used, where a second 4 KB
+run does not. What it costs: the map backend keeps a journal of the cells it writes, and `flush`
+sends ranges (VRAM address = plane + 2 × cell, one run per contiguous stretch of a row). It does
+not touch the record and cells phases, which are 74 lines against a 16-line budget.
 
 ## 6. The slices
 
@@ -161,8 +178,8 @@ numbers go into `drawing.md` and `CHANGELOG.md`.
 
 ### S0 — The decisions of section 5
 
-No code. Q1 is answered; Q2–Q5 are open, and their answers fix which of S2–S7 apply and in
-which order.
+No code. Q1–Q5 are answered (2026-12-07); their answers fixed which of S2–S7 apply and in which
+order.
 
 ### S1 — Cut the pixel path — done 2026-12-07
 
@@ -394,12 +411,26 @@ chain (851 cycles for a 12-byte header, 132 of them the harness), and `lh_math_r
 is 40 instructions, 469 cycles measured. The cost is structural: the list format has no index, so a
 chunk that will be skipped still costs its header.
 
-What would actually reach the target is therefore not a root but three decisions:
+What would actually reach the target is therefore not a root, and not the three decisions this
+slice first assumed. The budget of "record + cells ≤ 16 lines" was derived from where the stands
+start the play — blank line 2. But the play writes only RAM: nothing touches VRAM before the
+flush. A play may start in the active display and end inside a blank, so its length is not what
+decides the wait. What decides it:
 
-- **an index of chunks in the list format**, so the machine does not read 11 headers to skip them;
-- **Q5**, uploading only the damaged cells — 16 bytes instead of 4096, which takes the DMA out of
-  the blank's budget and removes the stale-budget blocker;
-- **how an upload identifies the blank it is in**, which the stale `used` needs.
+- **the upload must know which blank it is in.** `used` is reset only when `reserve` itself waits
+  (`upload.c`), so after the grid play `has_room(4096)` is false whatever the beam does, and the
+  label's flush waits a frame even from inside a blank;
+- **a transfer must fit in the lines the blank has left.** `upload.h` already promises that "a run
+  that fits in what is left of the blank goes at once"; `reserve` asks only whether the beam is in
+  a blank and whether the budget has room. The rule is `bytes × 38 ≤ lines_left × budget`: 4096 ×
+  38 / 7168 = 21.7, the 22 lines the stand measures for a flush inside a blank;
+- **the play is started so that it ends inside a blank.** A label play of 74 lines must end by
+  blank line 18, so it starts 56 lines before the blank starts — line 168 of the frame — and the
+  flush then runs in the same frame: 0 frames crossed, about 96 lines instead of 1 frame and 282.
+
+An index of chunks and Q5 are not needed for any of that. The index shortens a play — 11 of 13
+chunks cost 11,616 cycles to be skipped — which matters when a play no longer fits in a frame, the
+full frame, and is measured after Q2. Q5 gives the slack that makes the start point unimportant.
 
 Open and unverified:
 
@@ -410,17 +441,45 @@ Open and unverified:
 - `get_beam_line` is not injective over a frame (the V counter repeats `0xE5..0xEA`), so a
   sub-window figure whose endpoint lands in the first pass can be wrong by up to six lines, and
   the stands' `wrapped_*` flags inherit that.
-- Whether a transfer must fit in what is left of the blank is still undecided. The bricks make it
-  answerable; `upload_reserve` still asks only whether the beam is in a blank and whether the
-  budget has room.
+- Whether a transfer must fit in what is left of the blank is decided (S3b): the bricks make it
+  computable, and `upload_reserve` will ask it.
+- That a play may run in the active display follows from the code — nothing writes VRAM before the
+  flush — but has not been measured; S3b measures it.
 
 Done when `frames_label_map` is 1 in five runs with no differing cell — **met**, and met by the
 measurement being corrected rather than by the engine being changed. Removing the wait itself is
-not this slice's lever; it is the three decisions above.
+not this slice's lever; it is S3b.
 
 Verified: host `ctest` 31 of 31; the six ROMs link; `clang-format --dry-run -Werror` clean on
 every changed file; five runs each of `label`, `compare`, `ports` and `probe`, identical in every
 run; no `blastem` or `gdb-multiarch` process left.
+
+### S3b — The flush goes in the blank the play ends in — next
+
+Goal: a changed label costs no frame: the flush runs in the blank the play ended in.
+
+Three things, in this order:
+
+1. **The upload knows its blank.** `used` belongs to the blank the beam is in. A blank's identity
+   is the frame counter read once the blank has run two lines — the counter lags a frame inside the
+   first cycles of a blank, the root S3 already fixed in the stands — and a blank that is not the
+   one counted starts at `used = 0`. Tests: a fresh blank takes a whole budget, the same blank does
+   not take it twice.
+2. **A transfer fits in the lines that are left.** `reserve` refuses a run that cannot end before
+   the blank does, by `bytes × 38 ≤ lines_left × budget`, and waits for the next blank instead.
+   `get_vblank_phase` and `get_beam_line` can step back five lines at the V counter's repeat, so
+   "lines left" needs a monotone source: the largest phase seen since the blank started, or a
+   margin of five lines. With the margin a 4 KB flush must start no later than blank line 11.
+3. **The stands start the play so that it ends inside a blank**, and — Q2 — enter the map backend
+   directly: `machine -> converter -> map backend`, with a `begin` slot that keeps the
+   cell-aligned damage. The recorder of fills and the piece player leave the map path, and
+   `LH_MEGADRIVE_PIECE_WIDTH` / `_HEIGHT` go with them.
+
+Done when `frames_label_map` is 0 in five runs with no differing cell, and the play and the flush
+are measured inside one frame.
+
+Open: the frame host will need a bound for a play's length, not a measurement — five identical
+runs are not a bound; the five-line margin of "lines left" is not checked on hardware.
 
 ### S4 — The full frame off the grid
 
