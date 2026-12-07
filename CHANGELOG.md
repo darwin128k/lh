@@ -178,6 +178,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     expectation in every phase. The three frame counts were read inside the frame
     counter's lag window and are one frame high each; with the read corrected the same
     stands give 7 / 7 / 1.
+- **Fixed `-Wstringop-overflow` in `lh_str_ptr_format_real_fixed`**: the carry
+  that shifts the digits right (`9.995` -> `10.00`) now moves at most
+  `LH_REAL_GRISU_DIGITS_MAX - 1` bytes, so GCC 16 no longer warns that the
+  reverse copy writes before `digits` when a tool is linked against the LTO
+  archive. The text it writes is unchanged.
 - **Fixed `lh/os/sql/sqlite.h`**: it used `lh_config_require` before including
   `<lh/config/require.h>`, so the header did not compile with
   `LH_LIBRARY_OPTION_SQL_SQLITE` on.
