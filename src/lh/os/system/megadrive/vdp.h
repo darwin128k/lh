@@ -256,6 +256,24 @@ lh_os_system_megadrive_vdp_get_vsram_write_command(lh_u16_t address);
 lh_void lh_os_system_megadrive_vdp_wait_vblank_start(lh_void);
 
 /**
+ * @brief Wait until the vertical blank has run @p phase lines: the beam's
+ *        line counted from the start of the blank is @p phase or more.
+ *
+ * The wait reads the HV counter, which no read clears, so it means the same
+ * thing whatever was read before it. It returns at once when the blank has
+ * already run @p phase lines, and at once when the beam is in the active
+ * display — whose lines count from the start of the blank too
+ * (::lh_os_system_megadrive_vdp_get_vblank_phase), so it is past every phase a
+ * blank has. It never returns while the beam is inside a blank that has not
+ * run @p phase lines yet.
+ *
+ * @param phase Lines of the blank to wait for, `0..261`; `0` waits for
+ *              nothing.
+ */
+lh_void
+lh_os_system_megadrive_vdp_wait_vblank_phase(lh_u32_t phase);
+
+/**
  * @brief Copy @p words 16-bit words from 68000 memory at @p source to VRAM
  *        @p address by DMA.
  *

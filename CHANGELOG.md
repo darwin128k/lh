@@ -7,6 +7,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Mega Drive: the flush goes in the blank the play ended in (`src/lh/os/system/megadrive/{upload.h,upload.c,upload/fields.h,draw/map.h,draw/map.c,draw/map/fields.h,vdp.h,vdp.c,frame.h}`, `bench/megadrive/*`, `cmake/platform/megadrive/megadrive.cmake`)**:
+  - The upload knows which blank its bytes belong to: `lh_os_system_megadrive_upload_get_blank` /
+    `_set_blank` name the blank (`LH_OS_SYSTEM_MEGADRIVE_UPLOAD_BLANK_NONE` is none), a blank that
+    is not the one counted starts at `used = 0`, and
+    `lh_os_system_megadrive_upload_try_get_latest_phase` — with its checked form
+    `_get_latest_phase` — gives the last line of a blank at which a run of a given size still goes
+    at once.
+  - A transfer must fit in the lines the blank has left:
+    `lh_os_system_megadrive_upload_get_lines_left` keeps
+    `LH_OS_SYSTEM_MEGADRIVE_UPLOAD_LINES_MARGIN` (5) lines back for the V counter's repeat,
+    `lh_os_system_megadrive_upload_has_room_in_lines` asks the rule `bytes × 38 ≤ lines_left ×
+    budget`, and `lh_os_system_megadrive_upload_reserve` refuses a run that cannot end before the
+    blank does and waits for the next blank instead. A 4 KB flush must start no later than blank
+    line 11.
+  - `lh_os_system_megadrive_vdp_wait_vblank_phase` waits for a line of a blank, and
+    `LH_OS_SYSTEM_MEGADRIVE_FRAME_SETTLED_PHASE` (2) names the line from which the frame counter
+    is no longer a frame behind the beam.
+  - **Breaking:** the frame enters the map backend directly — `machine -> converter -> map backend`
+    — and the backend has a `begin` slot (`lh_os_system_megadrive_draw_map_begin`) that keeps the
+    damage in whole cells. `lh_os_system_megadrive_draw_map_try_get_cells` is the brick that rounds
+    a rectangle out to the cells it touches, and `fill_rect` writes only the cells inside the
+    frame's damage (`lh_os_system_megadrive_draw_map_get_damage`).
+  - **Breaking:** removed `LH_MEGADRIVE_PIECE_WIDTH` / `_HEIGHT` and their CMake options: with the
+    frame entering the map backend directly, no stand builds a piece any more.
+  - Tests: `lh_test_megadrive` 30 → 44 in total; `upload.cpp` holds the blank, the lines left,
+    `reserve` and its death test, `draw_map.cpp` the cells a rectangle covers, the damage and the
+    clipping. Host `ctest`: 31 of 31 pass; the Mega Drive ROMs link.
+  - **Measured in BlastEm 1.0.0**, five runs each, identical within every stand: `label` — the grid
+    control 3 frames / 769 lines, the label 1 / 82 (the play 0 / 57, the flush 1 / 25), started at
+    line 163 with the flush called at blank phase 260, 8 cells changed; `compare` — 4 / 3 / 1 frames,
+    every `cells_differing_*` 0; `ports` — every differing count 0, `upload_frames` 3,
+    `flush_bytes` 4096. The wait the slice removes: 282 → 82 lines for the play and the flush
+    together, 204 → 25 lines for the flush alone. `frames_label_map` is 1 and cannot be 0 at this
+    length: the frame counter counts blank starts, and the blank the flush needs begins after the
+    play.
+  - What the measurement says about the length of a play is written down in
+    `docs/design/megadrive.md` (S3b): the same play takes 57 lines in `label.c` and 71 in
+    `probe.c`, which is the compiler's doing — `label.elf` inlines the whole chain into
+    `lh_draw_machine_play`, `probe.elf` keeps the bricks out of line because the stand measures
+    them through `volatile` pointers. `LABEL_PLAY_LINES` is the stand's own number, not a bound,
+    and a play that crosses the start of a blank pays for the level-6 interrupt (71 → 77 lines).
+  - Fixed in `bench/megadrive/probe.c`: a window that ran past a whole frame read back as a short
+    one — `cycles_per_run_command` was 349 with `wrapped_run_command` = 0, because the `wrapped_*`
+    flags compared the phase alone and a whole frame leaves the phase ahead. The stand now asks
+    `window_wrapped` (the phase falling back, or a whole frame elapsed) and repeats the command step
+    8 times: 4,356 cycles, no wrap.
 - **Mega Drive: the vertical blank is read from the beam, not from the status flag (`src/lh/os/system/megadrive/{vdp.h,vdp.c,upload.c}`, `bench/megadrive/*`)**:
   - Status bit 3 is the latched vertical-interrupt flag: the VDP sets it when the blank starts and
     **clears it when the status register is read**. It is a latch for the interrupt, not a level
@@ -122,8 +168,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `bench/megadrive/compare.c` a map-path-only stand: three lists, the map read
     back from VRAM and checked against frozen expected cells (`expected_cards`,
     `expected_grid`, `expected_label`), with `cells_differing_*` and the first
-    differing cell for a debugger. `LH_MEGADRIVE_PIECE_WIDTH` / `_HEIGHT` stay:
-    the stand still builds its piece from them.
+    differing cell for a debugger. `LH_MEGADRIVE_PIECE_WIDTH` / `_HEIGHT` stay for now: the stand
+    still builds its piece from them, until S3b takes the piece player out of the map path.
   - Tests: `lh_test_megadrive` lost `screen.cpp` and the parts of `tiles.cpp`
     whose subject is gone. Host `ctest`: 31 of 31 pass; the Mega Drive ROMs link
     (`cmake --build --preset megadrive`). **Measured in BlastEm 1.0.0** (H40, NTSC,

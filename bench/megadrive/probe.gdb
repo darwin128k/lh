@@ -8,7 +8,7 @@
 #
 # gdb never exits by itself here (BlastEm answers its kill with a modal
 # dialog), so read what the script printed and stop both
-# (build-megadrive/run-stand-5.sh does it: `run-stand-5.sh probe 58`).
+# (build-megadrive/run-stand-5.sh does it: `run-stand-5.sh probe 61`).
 break _halt
 continue
 print list_bytes
@@ -49,31 +49,26 @@ print cycles_per_intersects
 print wrapped_intersects
 print cycles_per_convert
 print wrapped_convert
-print cycles_per_push
-print wrapped_push
+print cycles_per_map_fill
+print wrapped_map_fill
 print cycles_per_converter_fill
 print wrapped_converter_fill
 print cycles_per_run_command
 print wrapped_run_command
-print cycles_record_window
-print lines_record_window
-print wrapped_record_window
-print cycles_cells_window
-print lines_cells_window
-print wrapped_cells_window
-print cycles_record_cells_window
-print lines_record_cells_window
-print wrapped_record_cells_window
+print cycles_play_window
+print lines_play_window
+print wrapped_play_window
+print cycles_play_window_label_line
+print lines_play_window_label_line
+print wrapped_play_window_label_line
 print frames_play_as_stand
 print lines_play_as_stand
 print frames_play_settled
 print lines_play_settled
-print fills_recorded
 print end_phase
 print one_chunk_chunks
 print one_chunk_commands
 print one_chunk_drawn_commands
-print cycles_record_one_chunk
-print lines_record_one_chunk
-print wrapped_record_one_chunk
-print fills_recorded_one_chunk
+print cycles_play_one_chunk
+print lines_play_one_chunk
+print wrapped_play_one_chunk

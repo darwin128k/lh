@@ -16,6 +16,21 @@
 #include <lh/core/compiler/extern/c.h>
 #include <lh/core/ptr.h>
 
+/**
+ * @def LH_OS_SYSTEM_MEGADRIVE_FRAME_SETTLED_PHASE
+ * @brief Lines a vertical blank has to run before the frame counter has
+ *        caught up with the beam.
+ *
+ * The level-6 interrupt is raised by the start of a blank and takes cycles to
+ * run, so a count read in the first cycles of a blank is one frame behind the
+ * beam and every figure taken from it is a frame too long. Two lines into the
+ * blank it has run. A host that reads the counter inside a blank waits for
+ * this phase first
+ * (::lh_os_system_megadrive_vdp_wait_vblank_phase); the price is two lines of
+ * the blank's 38.
+ */
+#define LH_OS_SYSTEM_MEGADRIVE_FRAME_SETTLED_PHASE 2U
+
 LH_COMPILER_EXTERN_C_BEGIN
 
 /**

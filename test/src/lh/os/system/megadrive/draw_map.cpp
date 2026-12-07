@@ -1,7 +1,8 @@
 /**
  * @file draw_map.cpp
  * @brief The Mega Drive's map backend: a rectangle of one colour is a cell of
- *        the plane's map naming a solid tile.
+ *        the plane's map naming a solid tile, and a frame draws nothing
+ *        outside the cells its damage covers.
  */
 
 #include <gtest/gtest.h>
@@ -64,6 +65,13 @@ struct screen
     {
         const lh_math_rect_t r = rect(x, y, w, h);
         lh_os_system_megadrive_draw_map_fill_rect(&map, &r, color);
+    }
+
+    void
+    begin(lh_math_scalar_t x, lh_math_scalar_t y, lh_math_scalar_t w, lh_math_scalar_t h)
+    {
+        const lh_math_rect_t r = rect(x, y, w, h);
+        lh_os_system_megadrive_draw_map_begin(&map, &r);
     }
 
     lh_u16_t
@@ -189,5 +197,79 @@ TEST(megadrive_draw_map, the_backend_fills_the_contract)
     lh_os_system_megadrive_draw_map_init_backend(&backend);
 
     EXPECT_TRUE(lh_draw_backend_is_complete(&backend));
+    EXPECT_EQ(lh_draw_backend_get_begin(&backend), &lh_os_system_megadrive_draw_map_begin);
     EXPECT_EQ(lh_draw_backend_get_fill_rect(&backend), &lh_os_system_megadrive_draw_map_fill_rect);
+}
+
+TEST(megadrive_draw_map, the_cells_a_rectangle_covers_are_its_own_brick)
+{
+    lh_math_rect_t cells;
+    const lh_math_rect_t inside = rect(2, 2, 6, 6);
+    const lh_math_rect_t across = rect(9, 9, 8, 8);
+    const lh_math_rect_t half_out = rect(-8, -8, 16, 16);
+    const lh_math_rect_t out = rect(-16, -16, 4, 4);
+    const lh_math_rect_t past = rect(320, 0, 16, 16);
+    const lh_math_rect_t empty = rect(8, 8, 0, 8);
+
+    EXPECT_TRUE(lh_os_system_megadrive_draw_map_try_get_cells(&inside, &cells));
+    EXPECT_EQ(lh_math_rect_get_x(&cells), 0);
+    EXPECT_EQ(lh_math_rect_get_y(&cells), 0);
+    EXPECT_EQ(lh_math_rect_get_width(&cells), 1);
+    EXPECT_EQ(lh_math_rect_get_height(&cells), 1);
+
+    EXPECT_TRUE(lh_os_system_megadrive_draw_map_try_get_cells(&across, &cells));
+    EXPECT_EQ(lh_math_rect_get_x(&cells), 1);
+    EXPECT_EQ(lh_math_rect_get_y(&cells), 1);
+    EXPECT_EQ(lh_math_rect_get_width(&cells), 2);
+    EXPECT_EQ(lh_math_rect_get_height(&cells), 2);
+
+    /* Half of it is left of the screen: one cell, the one it reaches. */
+    EXPECT_TRUE(lh_os_system_megadrive_draw_map_try_get_cells(&half_out, &cells));
+    EXPECT_EQ(lh_math_rect_get_x(&cells), 0);
+    EXPECT_EQ(lh_math_rect_get_y(&cells), 0);
+    EXPECT_EQ(lh_math_rect_get_width(&cells), 1);
+    EXPECT_EQ(lh_math_rect_get_height(&cells), 1);
+
+    lh_math_rect_init(&cells, 7, 7, 7, 7);
+    EXPECT_FALSE(lh_os_system_megadrive_draw_map_try_get_cells(&out, &cells));
+    EXPECT_FALSE(lh_os_system_megadrive_draw_map_try_get_cells(&past, &cells));
+    EXPECT_FALSE(lh_os_system_megadrive_draw_map_try_get_cells(&empty, &cells));
+    EXPECT_EQ(lh_math_rect_get_x(&cells), 7);
+}
+
+TEST(megadrive_draw_map, a_frame_draws_nothing_outside_its_damage)
+{
+    screen s;
+
+    s.begin(8, 16, 16, 16);
+    s.fill(0, 0, 320, 224, 5U);
+
+    EXPECT_EQ(s.cell(1, 2), 5u);
+    EXPECT_EQ(s.cell(2, 3), 5u);
+    EXPECT_EQ(s.cell(0, 2), 0u);
+    EXPECT_EQ(s.cell(3, 2), 0u);
+    EXPECT_EQ(s.cell(1, 1), 0u);
+    EXPECT_EQ(s.cell(1, 4), 0u);
+}
+
+TEST(megadrive_draw_map, a_damage_off_the_grid_covers_the_cells_it_touches)
+{
+    screen s;
+
+    s.begin(2, 2, 6, 6);
+    s.fill(0, 0, 16, 16, 5U);
+
+    EXPECT_EQ(s.cell(0, 0), 5u);
+    EXPECT_EQ(s.cell(1, 0), 0u);
+    EXPECT_EQ(s.cell(0, 1), 0u);
+}
+
+TEST(megadrive_draw_map, a_frame_that_redraws_nothing_draws_nothing)
+{
+    screen s;
+
+    s.begin(-16, -16, 4, 4);
+    s.fill(0, 0, 16, 16, 5U);
+
+    EXPECT_EQ(s.cell(0, 0), 0u);
 }

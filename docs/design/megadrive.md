@@ -69,9 +69,7 @@ The build is one preset — `cmake --preset megadrive` (`m68k-elf`, Release,
 `LH_LIBRARY_OPTION_OS=OFF`, `ATOMIC=CRITICAL`, `REAL=NONE`, `LH_PLATFORM=megadrive`) — and
 `lh_megadrive_add_rom(name)` in `cmake/platform/megadrive/`: `crt0.s` (vectors, SEGA header,
 reset, the vblank counter), `rom.ld` (4 MB of ROM, 64 KB of RAM), `memory.c` (the C library's
-`mem*` delegating to `lh_memory_std_*`). The piece size is a CMake option,
-`LH_MEGADRIVE_PIECE_WIDTH` / `_HEIGHT`, 320 x 8 by default, a multiple of 8; no backend source
-reads it, only `compare.c` does.
+`mem*` delegating to `lh_memory_std_*`).
 
 The stands, `bench/megadrive/` — six ROMs whose results are `volatile` globals read by gdb
 (`gdb-multiarch … -ex "target remote | blastem <x>.bin -D" -x <x>.gdb`, break at `_halt`):
@@ -85,10 +83,11 @@ The stands, `bench/megadrive/` — six ROMs whose results are `volatile` globals
 | `label.c` | one changed label by phase: frames and scanlines for the record, the cells and the flush |
 | `probe.c` | the list's shape and the cost of each brick in cycles, measured inside one active-display window and without the frame counter |
 
-The tests: `lh_test_megadrive` (`test/CMakeLists.txt:571`, 30 tests) covers the tile, the CRAM colours
-and the byte address of a colour, the tileset, the upload's budget fields and the parts it
-cuts a transfer into, the VDP's status bits and command builders, the beam's line from the HV
-counter, and the map backend's cells and flush size. What it cannot reach, the comment above the
+The tests: `lh_test_megadrive` (`test/CMakeLists.txt:571`, 44 tests) covers the tile, the CRAM colours
+and the byte address of a colour, the tileset, the upload's budget fields, the blank its bytes belong
+to, the lines a blank has left and `reserve`, the VDP's status bits and command builders, the beam's
+line from the HV counter, and the map backend's cells, its cell-aligned damage and flush size. What
+it cannot reach, the comment above the
 target now says: `frame.c` writes the 68000's status register in assembly and does not compile on a
 host, and the port functions of `cram.c`, `screen.c`, `upload.c`, `vdp.c` and `draw/map.c` only mean
 something against the chip — they are checked in the emulator by `ports.c`.
@@ -151,8 +150,8 @@ frame's region; S3b gives it a `begin` that keeps the cell-aligned damage.
 exist for a backend that keeps a piece — memory, the processor's cache, threads. The map backend
 keeps the whole map in RAM and sends it in one DMA, so pieces do not apply to it, and after Q2 the
 stands stop using them too. `lh_draw_pieces_*` and its tests stay: a general mechanism, not a debt.
-`LH_MEGADRIVE_PIECE_WIDTH` / `_HEIGHT` (`cmake/platform/megadrive/megadrive.cmake`) lose their last
-reader and go.
+`LH_MEGADRIVE_PIECE_WIDTH` / `_HEIGHT` (`cmake/platform/megadrive/megadrive.cmake`) lost their last
+reader and went in S3b.
 
 **Q4 — Which budget first, and which scene next? Answered 2026-12-07 (owner): no budget is
 violated, so fidelity next — and the scrolled list after it.** The label costs 1 frame against a
@@ -424,9 +423,12 @@ decides the wait. What decides it:
   that fits in what is left of the blank goes at once"; `reserve` asks only whether the beam is in
   a blank and whether the budget has room. The rule is `bytes × 38 ≤ lines_left × budget`: 4096 ×
   38 / 7168 = 21.7, the 22 lines the stand measures for a flush inside a blank;
-- **the play is started so that it ends inside a blank.** A label play of 74 lines must end by
-  blank line 18, so it starts 56 lines before the blank starts — line 168 of the frame — and the
-  flush then runs in the same frame: 0 frames crossed, about 96 lines instead of 1 frame and 282.
+- **the play is started so that the flush has the blank it needs.** S3b measured it: the label play
+  takes 57 lines and starts at line 163 of the frame, so it ends two lines before the blank starts;
+  the flush is called there, waits for the blank's first line and runs its 22 lines in it. That is
+  82 lines and one blank start crossed, instead of 282 lines and two. Zero frames is not reachable
+  at this length: the frame counter counts blank starts, and the blank the flush needs begins after
+  the play.
 
 An index of chunks and Q5 are not needed for any of that. The index shortens a play — 11 of 13
 chunks cost 11,616 cycles to be skipped — which matters when a play no longer fits in a frame, the
@@ -441,10 +443,11 @@ Open and unverified:
 - `get_beam_line` is not injective over a frame (the V counter repeats `0xE5..0xEA`), so a
   sub-window figure whose endpoint lands in the first pass can be wrong by up to six lines, and
   the stands' `wrapped_*` flags inherit that.
-- Whether a transfer must fit in what is left of the blank is decided (S3b): the bricks make it
-  computable, and `upload_reserve` will ask it.
+- Whether a transfer must fit in what is left of the blank is decided and built (S3b): the bricks
+  make it computable, and `upload_reserve` asks it.
 - That a play may run in the active display follows from the code — nothing writes VRAM before the
-  flush — but has not been measured; S3b measures it.
+  flush — and S3b measured it: the label play runs from line 163 to line 220, inside the active
+  display, and the flush that follows it goes in the blank after it.
 
 Done when `frames_label_map` is 1 in five runs with no differing cell — **met**, and met by the
 measurement being corrected rather than by the engine being changed. Removing the wait itself is
@@ -454,7 +457,7 @@ Verified: host `ctest` 31 of 31; the six ROMs link; `clang-format --dry-run -Wer
 every changed file; five runs each of `label`, `compare`, `ports` and `probe`, identical in every
 run; no `blastem` or `gdb-multiarch` process left.
 
-### S3b — The flush goes in the blank the play ends in — next
+### S3b — The flush goes in the blank the play ends in — done 2026-12-07
 
 Goal: a changed label costs no frame: the flush runs in the blank the play ended in.
 
@@ -470,16 +473,57 @@ Three things, in this order:
    `get_vblank_phase` and `get_beam_line` can step back five lines at the V counter's repeat, so
    "lines left" needs a monotone source: the largest phase seen since the blank started, or a
    margin of five lines. With the margin a 4 KB flush must start no later than blank line 11.
-3. **The stands start the play so that it ends inside a blank**, and — Q2 — enter the map backend
-   directly: `machine -> converter -> map backend`, with a `begin` slot that keeps the
-   cell-aligned damage. The recorder of fills and the piece player leave the map path, and
-   `LH_MEGADRIVE_PIECE_WIDTH` / `_HEIGHT` go with them.
+3. **The stands start the play so that the flush has the blank it needs**, and — Q2 — enter the map
+   backend directly: `machine -> converter -> map backend`, with a `begin` slot that keeps the
+   cell-aligned damage. The recorder of fills and the piece player left the map path, and
+   `LH_MEGADRIVE_PIECE_WIDTH` / `_HEIGHT` went with them.
 
-Done when `frames_label_map` is 0 in five runs with no differing cell, and the play and the flush
-are measured inside one frame.
+Done when the flush no longer waits a frame for its blank and no cell differs, in five runs, with
+the play and the flush measured apart — **met**. `frames_label_map` is 1, not the 0 this slice
+first wrote down: the frame counter counts blank starts, and the blank the flush needs begins after
+the play, so one step of the counter is the floor at this length and zero frames is not reachable.
+What the slice took out is the wait: 282 → 82 lines for the play and the flush together, 204 → 25
+lines for the flush alone.
 
-Open: the frame host will need a bound for a play's length, not a measurement — five identical
-runs are not a bound; the five-line margin of "lines left" is not checked on hardware.
+Measured in BlastEm, five runs each, identical within every stand. `label`: the grid control 3
+frames / 769 lines; the label 1 / 82, of which the play 0 / 57 and the flush 1 / 25;
+`label_start_line` 163, `flush_start_phase` 260, `cells_changed_label` 8; a flush called two lines
+into a blank 0 / 23, the same flush after a read of the status port and of the budget 0 / 24, a
+flush called from the first line of the active display 1 / 245. `compare`: 4 / 3 / 1 frames, every
+`cells_differing_*` 0. `ports`: every differing count 0, `upload_frames` 3, `flush_bytes` 4096.
+`probe`: the list is 793 bytes, 13 chunks and 49 commands, of which the label's damage draws 2
+chunks and 5 commands.
+
+What the measurement says about the length of a play — the slice's real finding:
+
+- **A play's length is a property of the compilation, not only of the list.** The same play of the
+  same list over the same damage takes 57 lines in `label.c` and 71 in `probe.c`. Not the beam: 71
+  from the first line of the active display, 77 from line 163. Not the state of the map: 71 after a
+  play of the whole scene, 71 after the tileset is sent. Not the form of the call: 71 through a
+  `volatile` pointer and 71 called directly. The compiler: in `label.elf` the whole chain is inlined
+  into `lh_draw_machine_play`, 1,604 bytes, and `try_run_command`, `try_run_chunk`,
+  `reader_try_read_chunk`, `reader_try_read_command`, `math_rect_intersects` and `try_play` have no
+  symbol at all; in `probe.elf` they are separate functions, because the stand measures them
+  through `volatile` pointers and takes their addresses. The difference is 6,840 cycles, 14 lines.
+- **`LABEL_PLAY_LINES 72U` is the stand's own number, not a bound.** It is 57 plus a 15-line slack.
+  A composition compiled the way `probe.c` is would play 71 to 77 lines, with a slack of one line or
+  none, and `reserve` could refuse its flush and lose the frame.
+- **A play that crosses the start of a blank pays for the level-6 interrupt**: 71 lines from the
+  first line of the active display, 77 from line 163, where the play runs 16 lines into the blank.
+- **A wrapped window can read as a short one.** `probe.c` reported `cycles_per_run_command` = 349
+  with `wrapped_run_command` = 0: 32 repetitions of a step that costs about 4,350 cycles need 285
+  lines, and a window is the 224 lines of the active display, so the block ran past a whole frame.
+  The `wrapped_*` flags compared the phase alone, which is ahead again after a whole frame. The
+  stand now asks `window_wrapped` — the phase falling back, or a whole frame elapsed — and repeats
+  the command step 8 times: 4,356 cycles, no wrap.
+- **The per-brick figures move with the build.** Between two builds of the same tree, differing
+  only in the stand's wrap detector, `cycles_per_header` went 851 → 823 and `cycles_per_map_fill`
+  2,178 → 2,201. They are a property of the compilation as much as of the brick, and every change
+  to the code asks for a new measurement.
+
+Open: the frame host will need a bound for a play's length, not a measurement — two stands already
+disagree by 14 lines about the same play; the five-line margin of "lines left" is not checked on
+hardware.
 
 ### S4 — The full frame off the grid
 

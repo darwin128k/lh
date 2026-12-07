@@ -143,6 +143,16 @@ lh_os_system_megadrive_vdp_wait_vblank_start(lh_void)
 }
 
 lh_void
+lh_os_system_megadrive_vdp_wait_vblank_phase(lh_u32_t phase)
+{
+    while (lh_math_lt(
+        lh_os_system_megadrive_vdp_get_vblank_phase(lh_os_system_megadrive_vdp_get_hv_counter()),
+        phase))
+    {
+    }
+}
+
+lh_void
 lh_os_system_megadrive_vdp_dma_to_vram(const lh_void *source, lh_u16_t address, lh_u16_t words)
 {
     /* The source is given in words; register 23 holds its top 7 bits, its bit 7

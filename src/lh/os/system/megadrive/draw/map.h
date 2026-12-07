@@ -16,6 +16,12 @@
  *
  *     machine -> converter (palette: colour -> index) -> this backend
  *
+ * The machine tells it which region the frame redraws
+ * (::lh_os_system_megadrive_draw_map_begin), and the backend keeps that region
+ * rounded out to whole cells: the machine cuts a primitive to the region in
+ * pixels, and rounding that out again would paint a cell the frame does not
+ * redraw.
+ *
  * The map is the screen, so the backend keeps it in RAM: the host's buffer,
  * one cell per entry, the plane's own order (a row of 64 cells, 32 rows).
  * A cell is two bytes in the VDP's order — the tile index's high byte, then
@@ -62,7 +68,7 @@ struct lh_os_system_megadrive_draw_map
     /** Members: ::lh_os_system_megadrive_draw_map_fields. */
     lh_os_system_megadrive_draw_map_fields(lh_byte_t, lh_usize_t, lh_u16_t,
                                            lh_os_system_megadrive_tileset_t,
-                                           lh_os_system_megadrive_upload_t);
+                                           lh_os_system_megadrive_upload_t, lh_math_rect_t);
 };
 
 /** @copybrief lh_os_system_megadrive_draw_map */
@@ -119,6 +125,17 @@ lh_os_system_megadrive_upload_t *
 lh_os_system_megadrive_draw_map_get_upload_mut(lh_os_system_megadrive_draw_map_t *self);
 
 /**
+ * @brief The cells the frame redraws, in cells: a column, a row, and how many
+ *        of each; the whole screen until `begin` says otherwise.
+ */
+const lh_math_rect_t *
+lh_os_system_megadrive_draw_map_get_damage(const lh_os_system_megadrive_draw_map_t *self);
+
+/** @brief The cells the frame redraws, to change. */
+lh_math_rect_t *
+lh_os_system_megadrive_draw_map_get_damage_mut(lh_os_system_megadrive_draw_map_t *self);
+
+/**
  * @brief The tile @p tile in the cell @p cell of a plane's map in RAM: the
  *        entry's high byte, then its low byte, as VRAM holds it.
  *
@@ -153,6 +170,24 @@ lh_usize_t
 lh_os_system_megadrive_draw_map_get_flush_bytes(const lh_os_system_megadrive_draw_map_t *self);
 
 /**
+ * @brief The cells of the screen the rectangle @p rect covers: the rectangle
+ *        rounded out to whole cells and cut to the screen, counted in cells.
+ *
+ * What a fill is drawn into, and what `begin` keeps as the frame's damage.
+ * Pure: no port, no state, so it is checked on the machine this repository is
+ * developed on (test/src/lh/os/system/megadrive/draw_map.cpp).
+ *
+ * @param rect The rectangle, in pixels, in list coordinates; not null.
+ * @param out  Receives the cells: `x` the first column, `y` the first row,
+ *             `width` and `height` how many of each; unchanged when nothing of
+ *             @p rect is on the screen.
+ * @return ::lh_bool_false when @p rect is empty or lies outside the screen;
+ *         ::lh_bool_true otherwise.
+ */
+lh_bool_t
+lh_os_system_megadrive_draw_map_try_get_cells(const lh_math_rect_t *rect, lh_math_rect_t *out);
+
+/**
  * @brief Set @p self up to draw into @p cells: the plane's map in RAM, empty
  *        of everything but the backdrop.
  *
@@ -176,11 +211,30 @@ lh_os_system_megadrive_draw_map_init(lh_os_system_megadrive_draw_map_t *self, lh
                                      lh_usize_t budget);
 
 /**
+ * @brief The backend's `begin`: a frame redraws the region @p damage, and
+ *        nothing outside the cells that region covers is drawn.
+ *
+ * The region is rounded out to whole cells and cut to the screen
+ * (::lh_os_system_megadrive_draw_map_try_get_cells) and kept as the frame's
+ * damage; a region that lies outside the screen draws nothing. Until the first
+ * `begin` the damage is the whole screen, so a host that draws rectangles
+ * without playing a frame gets what it always got.
+ *
+ * @param context The backend's context; not null.
+ * @param damage  The region the frame redraws, in list coordinates; copied.
+ */
+lh_void
+lh_os_system_megadrive_draw_map_begin(lh_ptr context, const lh_math_rect_t *damage);
+
+/**
  * @brief The backend's `fill_rect`: @p color is a palette index (below 16),
  *        as a converter with a palette gives it.
  *
  * The cells the rectangle covers are given the tile of that colour. The
- * rectangle is rounded out to whole cells, and cut to the screen.
+ * rectangle is rounded out to whole cells, cut to the screen, and cut to the
+ * frame's damage (::lh_os_system_megadrive_draw_map_begin): the machine cuts
+ * a primitive to the damage in pixels, and rounding that out again would paint
+ * a cell the frame does not redraw.
  */
 lh_void
 lh_os_system_megadrive_draw_map_fill_rect(lh_ptr context, const lh_math_rect_t *rect,
@@ -193,7 +247,7 @@ lh_os_system_megadrive_draw_map_fill_rect(lh_ptr context, const lh_math_rect_t *
 lh_void
 lh_os_system_megadrive_draw_map_flush(lh_os_system_megadrive_draw_map_t *self);
 
-/** @brief Fill @p backend with this backend's slot. */
+/** @brief Fill @p backend with this backend's slots: `begin` and `fill_rect`. */
 lh_void
 lh_os_system_megadrive_draw_map_init_backend(lh_draw_backend_t *backend);
 

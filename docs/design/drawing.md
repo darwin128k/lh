@@ -324,8 +324,9 @@ every speed tool is added only with the numbers before and after.
    screen's map: a line of tiles is one DMA, and lines that follow each other
    on the screen too go as one (a piece as tall as the screen by columns, as
    wide as the screen by rows). The host picks the order for the shape of
-   its pieces. The piece size is a CMake option
-   (`LH_MEGADRIVE_PIECE_WIDTH` / `_HEIGHT`). The first bench scene
+   its pieces. The piece size was a CMake option
+   (`LH_MEGADRIVE_PIECE_WIDTH` / `_HEIGHT`), gone since the map path's stands stopped using pieces
+   (`megadrive.md`, S3b). The first bench scene
    (`bench/megadrive/cards.c`: 12 cards of shadow, body, title bar and icon,
    a 793-byte list; no rounded corners or text yet) draws the right picture,
    read back from VRAM, the same for every piece size. Measured in BlastEm,

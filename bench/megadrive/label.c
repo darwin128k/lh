@@ -1,33 +1,29 @@
 /**
  * @file label.c
  * @brief One changed label through the whole map path, measured phase by
- *        phase: machine -> converter -> recorder of ready fills -> piece
- *        player -> map backend -> flush.
+ *        phase: machine -> converter -> map backend -> flush.
  *
- * docs/design/megadrive.md, slice S3: a changed label costs two frames today
- * and the budget is one. A frame is quantized by the vertical blank — a play
- * that ends inside a blank still costs the frame — so this stand reports
- * scanlines as well as frames, the way bench/megadrive/blend.c does: the frame
- * counter and the HV counter around each phase, a scanline being 488 cycles
- * of H40 NTSC.
+ * docs/design/megadrive.md, slice S3b: the play writes only RAM — nothing
+ * touches VRAM before the flush — so a play may start in the active display
+ * and end inside a blank, and the flush then runs in that blank instead of
+ * waiting for the next one. A frame is quantized by the vertical blank, so
+ * this stand reports scanlines as well as frames, the way bench/megadrive/
+ * blend.c does: the frame counter and the HV counter around each phase, a
+ * scanline being 488 cycles of H40 NTSC.
  *
  * The scene is bench/megadrive/compare.c's: the cards scene on the 8-pixel
  * grid, then card 5's title changed — the phase compare.c calls the label. The
  * grid scene is played the way compare.c plays it and reported as a control:
  * a stand that reproduces compare.c's frames for it measures the same path.
  *
- * The label play is measured four times, one inside the other:
+ * The label play is measured twice, one inside the other:
  *
- * - `frames_label_record` / `lines_label_record`: the machine plays the list
- *   over the label's region into the array of ready fills, through the palette
- *   converter. The machine reading the list, the converter turning the colours
- *   and the recorder keeping the fills are one phase; telling them apart would
- *   mean changing the code under test;
- * - `frames_label_cells` / `lines_label_cells`: the piece player replays those
- *   fills into the map backend, which gives the label's cells their tile;
+ * - `frames_label_play` / `lines_label_play`: the machine plays the list over
+ *   the label's region into the map backend, through the palette converter —
+ *   the frame enters the backend directly (docs/design/megadrive.md, Q2);
  * - `frames_label_flush` / `lines_label_flush`: the map goes to VRAM — the
  *   whole plane, 4096 bytes — including any wait for a vertical blank;
- * - `frames_label_map` / `lines_label_map`: the three together.
+ * - `frames_label_map` / `lines_label_map`: the two together.
  *
  * Three flushes are measured on their own as well, each with the upload's
  * budget untouched. The first two are called two lines into a blank, from a
@@ -44,22 +40,23 @@
  * blank two lines into it, and what the budget had used.
  *
  * Every counter read that follows a wait for a blank start is taken two lines
- * into the blank (`wait_blank_settled`): the level-6 interrupt that keeps the
- * frame counter is only raised by the start of a blank, so a count read in its
- * first cycles is one frame behind the beam and every figure taken from it is
- * a frame too long. The price is two lines of the blank's 38 — a play measured
- * here starts two lines into the blank, and `lines_*` counts from there.
+ * into the blank (`lh_os_system_megadrive_frame_get_count` needs the level-6
+ * interrupt to have run): the interrupt is only raised by the start of a
+ * blank, so a count read in its first cycles is one frame behind the beam and
+ * every figure taken from it is a frame too long. A play measured here starts
+ * in the active display, where the counter is not behind the beam at all.
  *
- * Nothing here changes the map path, the recorder or the piece player: the
- * stand only reads the frame counter and the HV counter between the calls the
- * path already makes, and each read costs a handful of cycles. The one state
- * it sets is the upload's budget, untouched again before each of the three
- * flush measurements, so that each of them starts from the same room in a
- * blank; the plays below run with the budget as the path leaves it. The
- * picture is not checked here — compare.c checks the cells against its frozen
- * tables. This stand reports `fills_recorded`, how many fills the machine
- * recorded for the label, and `cells_changed_label`, how many of the screen's
- * cells the label play left different from what was there before it.
+ * Nothing here changes the map path: the stand only reads the frame counter
+ * and the HV counter between the calls the path already makes, and each read
+ * costs a handful of cycles. The one state it sets is the upload's budget,
+ * untouched again before each of the three flush measurements, so that each of
+ * them starts from the same room in a blank; the plays below run with the
+ * budget as the path leaves it. The picture is not checked here — compare.c
+ * checks the cells against its frozen tables. This stand reports
+ * `cells_changed_label`, how many of the screen's cells the label play left
+ * different from what was there before it, `label_start_line` (the line of
+ * the frame the play was started at) and `flush_start_phase` (the line of the
+ * blank the flush was called at).
  *
  * The results stay in RAM for a debugger (label.gdb stops at `_halt`;
  * `volatile`, so link-time optimization keeps what only a debugger reads).
@@ -67,9 +64,8 @@
 
 #include <lh/core/draw/canvas.h>
 #include <lh/core/draw/converter/backend.h>
-#include <lh/core/draw/fill/backend.h>
+#include <lh/core/draw/machine.h>
 #include <lh/core/draw/palette.h>
-#include <lh/core/draw/pieces.h>
 #include <lh/core/memory/heap.h>
 #include <lh/os/system/megadrive/cram.h>
 #include <lh/os/system/megadrive/draw/map.h>
@@ -100,8 +96,33 @@
 #define GRID_TITLE_HEIGHT 8
 #define ICON_SIZE 16
 
-/* The fills of one frame, and room for the indices of one row of pieces. */
-#define FILLS 64U
+/* Lines the label play takes, measured in this stand: the machine reads the
+   list and draws the label's cells — 57 lines from one start line, 58 from
+   another (the two readings of the HV counter fall at different places in a
+   line).
+
+   The play starts so that it ends before the blank its flush runs in:
+   `lh_os_system_megadrive_upload_get_latest_phase` gives the last blank line at
+   which the flush still goes at once, and the play starts that many lines
+   before it. Fifteen lines are added to the measurement, and both ends of that
+   slack are load-bearing:
+
+   - a play that ends late costs a frame: the flush is then called too deep in
+     the blank to fit in the lines it has left, and waits for the next one;
+   - a play that ends in the blank's first lines cannot be measured, because the
+     frame counter lags the beam until the blank has run
+     `LH_OS_SYSTEM_MEGADRIVE_FRAME_SETTLED_PHASE` lines; and a flush called in
+     the V counter's repeat reads up to six lines late, so it can be refused
+     although it would have fitted.
+
+   A play that ends a line or two before the blank meets both: the flush is
+   called just before the blank starts, waits for it, and runs at its first
+   line. No frame is lost, and no reading is ambiguous. */
+#define LABEL_PLAY_LINES 72U
+
+/* Lines the whole cards scene takes: it does not fit in a frame, so its play
+   starts at the first line of the active display and its flush waits. */
+#define GRID_PLAY_LINES 4096U
 
 /* The 16 colours of CRAM line 0, 0xRRGGBBAA; colour 0 is also the backdrop. */
 const lh_u32_t colors[LH_OS_SYSTEM_MEGADRIVE_CRAM_LINE_COLORS] = {
@@ -138,12 +159,14 @@ volatile lh_u32_t frames_grid_map;
 volatile lh_u32_t lines_grid_map;
 volatile lh_u32_t frames_label_map;
 volatile lh_u32_t lines_label_map;
-volatile lh_u32_t frames_label_record;
-volatile lh_u32_t lines_label_record;
-volatile lh_u32_t frames_label_cells;
-volatile lh_u32_t lines_label_cells;
+volatile lh_u32_t frames_label_play;
+volatile lh_u32_t lines_label_play;
 volatile lh_u32_t frames_label_flush;
 volatile lh_u32_t lines_label_flush;
+/* Where the label play was started, and where the flush that follows it was
+   called: the line of the frame, and the line of the blank. */
+volatile lh_u32_t label_start_line;
+volatile lh_u32_t flush_start_phase;
 /* Whether the beam is in the vertical blank right after the wait the stands
    use, and what the upload's budget had used when the flush that follows that
    read was called. */
@@ -155,7 +178,6 @@ volatile lh_u32_t frames_flush_after_read;
 volatile lh_u32_t lines_flush_after_read;
 volatile lh_u32_t frames_flush_wait;
 volatile lh_u32_t lines_flush_wait;
-volatile lh_usize_t fills_recorded;
 volatile lh_usize_t cells_changed_label;
 
 /* Mode 5, 320x224, display, DMA and the vertical blank interrupt on; plane A
@@ -273,19 +295,33 @@ wait_vblank_end(lh_void)
     }
 }
 
-/* Wait until the vertical blank has run two lines. The frame counter is kept
-   by the level-6 interrupt, which the start of a blank only raises (crt0.s,
-   `_vblank`): a count read in the first cycles of a blank is one frame behind
-   the beam, and every figure taken from it is a frame too long. Two lines into
-   the blank the interrupt has run. The price is two lines of the blank's 38:
-   a play measured from here starts two lines into the blank. */
+/* Wait for line @p line of the active display. The beam's line is exact from
+   the first line of the display to its last (the V counter's repeat is inside
+   the blank), so a play can be started at a line the flush can follow. */
 lh_void
-wait_blank_settled(lh_void)
+wait_beam_line(lh_u32_t line)
 {
-    while (lh_os_system_megadrive_vdp_get_vblank_phase(
-               lh_os_system_megadrive_vdp_get_hv_counter()) < 2U)
+    wait_vblank_end();
+    while (lh_math_lt(
+        lh_os_system_megadrive_vdp_get_beam_line(lh_os_system_megadrive_vdp_get_hv_counter()),
+        line))
     {
     }
+}
+
+/* The line of the frame at which a play of @p play_lines must start so that it
+   ends by line @p phase of the blank that follows: the play writes only RAM,
+   so it may start in the active display. A play that does not fit starts at
+   the first line, and its flush waits for the blank after it. */
+lh_u32_t
+play_start_line(lh_u32_t play_lines, lh_u32_t phase)
+{
+    const lh_u32_t latest = LH_OS_SYSTEM_MEGADRIVE_VDP_VBLANK_START_LINE + phase;
+    if (lh_math_ge(play_lines, latest))
+    {
+        return 0U;
+    }
+    return latest - play_lines;
 }
 
 /* Scanlines between two readings of the frame counter and the HV counter. */
@@ -350,26 +386,6 @@ main(lh_void)
     lh_array_t list;
     lh_array_init_by(&list, 1U, &allocator);
     lh_array_reserve(&list, 1024U);
-    lh_array_t fills;
-    lh_array_init_by(&fills, sizeof(lh_draw_fill_t), &allocator);
-    lh_array_reserve(&fills, FILLS);
-    lh_array_t band;
-    lh_array_init_by(&band, sizeof(lh_usize_t), &allocator);
-    lh_array_reserve(&band, FILLS);
-
-    /* The list is played once, through the palette, into the fills; the
-       fills are drawn piece by piece into the backend. */
-    lh_draw_palette_t palette;
-    lh_draw_palette_init(&palette, colors, LH_OS_SYSTEM_MEGADRIVE_CRAM_LINE_COLORS);
-    lh_draw_backend_t fill_backend;
-    lh_draw_fill_backend_init(&fill_backend);
-    lh_draw_converter_t converter;
-    lh_draw_converter_init(&converter, lh_draw_palette_try_convert, &palette, &fill_backend,
-                           &fills);
-    lh_draw_backend_t converter_backend;
-    lh_draw_converter_backend_init(&converter_backend);
-    lh_draw_machine_t machine;
-    lh_draw_machine_init(&machine, &converter_backend, &converter);
 
     /* The map path: the solid tiles the cells name, and the plane's map in
        RAM. */
@@ -386,17 +402,24 @@ main(lh_void)
     lh_draw_backend_t map_table;
     lh_os_system_megadrive_draw_map_init_backend(&map_table);
 
+    /* The frame enters the map backend directly: machine -> converter
+       (palette: colour -> index) -> map backend. */
+    lh_draw_palette_t palette;
+    lh_draw_palette_init(&palette, colors, LH_OS_SYSTEM_MEGADRIVE_CRAM_LINE_COLORS);
+    lh_draw_converter_t converter;
+    lh_draw_converter_init(&converter, lh_draw_palette_try_convert, &palette, &map_table,
+                           &map_backend);
+    lh_draw_backend_t converter_backend;
+    lh_draw_converter_backend_init(&converter_backend);
+    lh_draw_machine_t machine;
+    lh_draw_machine_init(&machine, &converter_backend, &converter);
+
     const lh_math_rect_t screen = rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-    lh_math_size_t cell;
-    lh_math_size_init(&cell, 8, 8);
-    lh_math_size_t piece;
-    lh_math_size_init(&piece, LH_MEGADRIVE_PIECE_WIDTH, LH_MEGADRIVE_PIECE_HEIGHT);
-    lh_math_rect_t region;
 
     /* What one flush costs, three times over. A flush goes at once only when
-       the beam is in a blank and the upload's budget has room, so each of the
-       three starts with the budget untouched; the scene plays below start
-       from the steady state instead, where the budget stays used.
+       the beam is in a blank that has the budget and the lines for it, so each
+       of the three starts with the budget untouched; the scene plays below
+       start from the steady state instead, where the budget stays used.
 
        Each of the three reads its counters from a settled blank (two lines
        in), so `frames_*` is the frames the flush really took and `lines_*` the
@@ -404,7 +427,7 @@ main(lh_void)
     lh_os_system_megadrive_upload_set_used(
         lh_os_system_megadrive_draw_map_get_upload_mut(&map_backend), 0U);
     lh_os_system_megadrive_vdp_wait_vblank_start();
-    wait_blank_settled();
+    lh_os_system_megadrive_vdp_wait_vblank_phase(LH_OS_SYSTEM_MEGADRIVE_FRAME_SETTLED_PHASE);
     lh_u32_t f0 = lh_os_system_megadrive_frame_get_count();
     lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
     lh_os_system_megadrive_draw_map_flush(&map_backend);
@@ -424,7 +447,7 @@ main(lh_void)
     lh_os_system_megadrive_upload_set_used(
         lh_os_system_megadrive_draw_map_get_upload_mut(&map_backend), 0U);
     lh_os_system_megadrive_vdp_wait_vblank_start();
-    wait_blank_settled();
+    lh_os_system_megadrive_vdp_wait_vblank_phase(LH_OS_SYSTEM_MEGADRIVE_FRAME_SETTLED_PHASE);
     vblank_after_wait = lh_cast_static(lh_u32_t, lh_os_system_megadrive_vdp_is_beam_in_vblank(
                                                      lh_os_system_megadrive_vdp_get_hv_counter()));
     upload_used_before_flush = lh_os_system_megadrive_upload_get_used(
@@ -451,18 +474,20 @@ main(lh_void)
     frames_flush_wait = f1 - f0;
     lines_flush_wait = elapsed_scanlines(f0, hv0, f1, hv1);
 
+    /* The last line of a blank at which the flush of the whole plane still
+       goes at once: the upload's own rule, not a number this stand keeps. */
+    const lh_u32_t latest_phase = lh_os_system_megadrive_upload_get_latest_phase(
+        lh_os_system_megadrive_draw_map_get_upload(&map_backend),
+        lh_os_system_megadrive_draw_map_get_flush_bytes(&map_backend));
+
     /* The cards scene on the 8-pixel grid, played the way compare.c plays
-       it: the control. */
+       it: the control. It does not fit in a frame, so it starts at the first
+       line of the active display and its flush waits. */
     record_grid(&list, -1);
-    lh_draw_pieces_try_get_region(&screen, &screen, &cell, &region);
-    lh_os_system_megadrive_vdp_wait_vblank_start();
-    wait_blank_settled();
+    wait_beam_line(play_start_line(GRID_PLAY_LINES, latest_phase));
     f0 = lh_os_system_megadrive_frame_get_count();
     hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
-    lh_array_clear(&fills);
-    lh_draw_machine_play(&machine, lh_array_get_begin(&list), lh_array_get_size(&list), &region);
-    lh_draw_pieces_play_fills(&map_table, &map_backend, lh_array_get_begin(&fills),
-                              lh_array_get_size(&fills), &region, &piece, &band);
+    lh_draw_machine_play(&machine, lh_array_get_begin(&list), lh_array_get_size(&list), &screen);
     lh_os_system_megadrive_draw_map_flush(&map_backend);
     hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
     f1 = lh_os_system_megadrive_frame_get_count();
@@ -470,54 +495,39 @@ main(lh_void)
     lines_grid_map = elapsed_scanlines(f0, hv0, f1, hv1);
 
     /* One label changed: card 5's title, re-recorded, only its rectangle
-       played — compare.c's label phase, with its three steps measured
-       apart. */
+       played — compare.c's label phase, with its two steps measured apart.
+       The play is started so that it ends by the last blank line at which the
+       flush still goes at once: the play writes only RAM. */
     snapshot_cells(&map_backend);
     lh_array_clear(&list);
     record_grid(&list, 5);
     const lh_math_rect_t label = grid_title_rect(5);
-    lh_draw_pieces_try_get_region(&screen, &label, &cell, &region);
-    lh_os_system_megadrive_vdp_wait_vblank_start();
-    wait_blank_settled();
+    const lh_u32_t start_line = play_start_line(LABEL_PLAY_LINES, latest_phase);
+    label_start_line = start_line;
+    wait_beam_line(start_line);
+
+    /* The machine into the map's cells, through the palette converter. */
     const lh_u32_t play_f0 = lh_os_system_megadrive_frame_get_count();
     const lh_u16_t play_hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
-
-    /* The machine into the recorder of ready fills. */
-    const lh_u32_t record_f0 = lh_os_system_megadrive_frame_get_count();
-    const lh_u16_t record_hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
-    lh_array_clear(&fills);
-    lh_draw_machine_play(&machine, lh_array_get_begin(&list), lh_array_get_size(&list), &region);
-    const lh_u16_t record_hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-    const lh_u32_t record_f1 = lh_os_system_megadrive_frame_get_count();
-    frames_label_record = record_f1 - record_f0;
-    lines_label_record = elapsed_scanlines(record_f0, record_hv0, record_f1, record_hv1);
-
-    /* The piece player into the map's cells. */
-    const lh_u32_t cells_f0 = lh_os_system_megadrive_frame_get_count();
-    const lh_u16_t cells_hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
-    lh_draw_pieces_play_fills(&map_table, &map_backend, lh_array_get_begin(&fills),
-                              lh_array_get_size(&fills), &region, &piece, &band);
-    const lh_u16_t cells_hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-    const lh_u32_t cells_f1 = lh_os_system_megadrive_frame_get_count();
-    frames_label_cells = cells_f1 - cells_f0;
-    lines_label_cells = elapsed_scanlines(cells_f0, cells_hv0, cells_f1, cells_hv1);
+    lh_draw_machine_play(&machine, lh_array_get_begin(&list), lh_array_get_size(&list), &label);
+    const lh_u16_t play_hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
+    const lh_u32_t play_f1 = lh_os_system_megadrive_frame_get_count();
+    frames_label_play = play_f1 - play_f0;
+    lines_label_play = elapsed_scanlines(play_f0, play_hv0, play_f1, play_hv1);
 
     /* The flush: the whole map by DMA, and any wait for a blank. */
-    const lh_u32_t flush_f0 = lh_os_system_megadrive_frame_get_count();
-    const lh_u16_t flush_hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
+    flush_start_phase =
+        lh_os_system_megadrive_vdp_get_vblank_phase(lh_os_system_megadrive_vdp_get_hv_counter());
     lh_os_system_megadrive_draw_map_flush(&map_backend);
     const lh_u16_t flush_hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
     const lh_u32_t flush_f1 = lh_os_system_megadrive_frame_get_count();
-    frames_label_flush = flush_f1 - flush_f0;
-    lines_label_flush = elapsed_scanlines(flush_f0, flush_hv0, flush_f1, flush_hv1);
+    frames_label_flush = flush_f1 - play_f1;
+    lines_label_flush = elapsed_scanlines(play_f1, play_hv1, flush_f1, flush_hv1);
 
-    /* The three together. */
-    const lh_u16_t play_hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-    const lh_u32_t play_f1 = lh_os_system_megadrive_frame_get_count();
-    frames_label_map = play_f1 - play_f0;
-    lines_label_map = elapsed_scanlines(play_f0, play_hv0, play_f1, play_hv1);
+    /* The two together. */
+    frames_label_map = flush_f1 - play_f0;
+    lines_label_map = elapsed_scanlines(play_f0, play_hv0, flush_f1, flush_hv1);
 
-    fills_recorded = lh_array_get_size(&fills);
     cells_changed_label = count_cells_changed(&map_backend);
 
     /* Back in crt0.s, which stops at _halt: a debugger breaks there. */

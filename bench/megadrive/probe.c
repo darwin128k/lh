@@ -1,34 +1,43 @@
 /**
  * @file probe.c
- * @brief What the record phase of bench/megadrive/label.c pays for, and how
- *        long it really lasts: the shape of the list the stand plays, the
- *        cycles of every brick the machine walks it with, and the record and
- *        cells phases measured without the frame counter.
+ * @brief What the play of bench/megadrive/label.c pays for, and how long it
+ *        really lasts: the shape of the list the stand plays, the cycles of
+ *        every brick the machine walks it with, and the play measured inside
+ *        one active-display window and without the frame counter.
  *
- * docs/design/megadrive.md, slice S3: the record phase (machine -> converter ->
- * recorder of ready fills) is reported at 311 scanlines for a label that
- * records three fills. This stand answers three questions that the phase table
- * cannot:
+ * docs/design/megadrive.md, slice S3b: the frame enters the map backend
+ * directly (Q2) — machine -> converter -> map backend — so the record and the
+ * cells phases of S3 are one play, and this stand measures that play. It
+ * answers four questions:
  *
  * - **What does the list look like?** The stand records the same scene as
  *   label.c, then walks the stored bytes with the reader alone and counts the
  *   chunks, the commands, and how many of each the machine really reads for the
  *   label's damage (a chunk whose ink misses the damage is skipped by its
  *   header). The first two inks are reported, so a wrong header is visible.
- * - **What does one step of the walk cost?** Every brick of the record path is
- *   called through a `volatile` pointer to the function, many times, inside one
+ * - **What does one step of the walk cost?** Every brick of the play is called
+ *   through a `volatile` pointer to the function, many times, inside one
  *   active-display window, and the elapsed cycles are divided by the number of
  *   calls (docs/design/drawing.md, step 8). A window runs from the first line
  *   of the active display to the next blank; a measurement that wrapped it is
  *   reported as wrapped and is not a number.
- * - **How long does the record phase last?** The frame counter is kept by the
+ * - **How long does the play last?** The frame counter is kept by the
  *   level-6 interrupt, which the start of a blank only raises: a count read in
- *   the first cycles of a blank is one frame behind the beam. A phase that
- *   starts at a blank start and is read that way is a frame too long. The
- *   record and the cells phases are therefore measured inside one window, from
- *   the HV counter alone, and the whole play is counted twice: once the way
- *   label.c counts it, and once from a count read after the interrupt has had
- *   two lines of the blank to run.
+ *   the first cycles of a blank is one frame behind the beam. A play that
+ *   starts at a blank start and is read that way is a frame too long. The play
+ *   is therefore measured inside one window, from the HV counter alone, and
+ *   the whole play with its flush is counted twice: once the way label.c
+ *   counted it before S3b (the count read at once after the wait, inside the
+ *   lag), and once from a count read after the interrupt has had two lines of
+ *   the blank to run.
+ * - **What does the length of a play depend on?** The same play is measured a
+ *   second time from the line label.c starts its play at. That stand reports 57
+ *   lines for it and this one 71: not the beam, and not the state the map is
+ *   in — the compiler made the two plays differently, because the measurements
+ *   here take the addresses of the bricks of the play and keep them out of
+ *   line. Started late, the play runs into the blank that follows the active
+ *   display and the level-6 interrupt runs inside it; the difference between
+ *   the two windows is what crossing the start of a blank costs.
  *
  * A scanline is 488 cycles of H40 NTSC; inside a line the H counter counts in
  * units of two pixels, 171 a line, so the cycles of a window are its lines times
@@ -41,9 +50,9 @@
 #include <lh/core/array.h>
 #include <lh/core/draw/canvas.h>
 #include <lh/core/draw/converter/backend.h>
-#include <lh/core/draw/fill/backend.h>
+#include <lh/core/draw/fill.h>
+#include <lh/core/draw/machine.h>
 #include <lh/core/draw/palette.h>
-#include <lh/core/draw/pieces.h>
 #include <lh/core/draw/reader.h>
 #include <lh/core/memory/heap.h>
 #include <lh/core/memory/std.h>
@@ -79,9 +88,6 @@
 /* H counter units in one line: the counter steps every two pixels. */
 #define H_UNITS_PER_LINE 171U
 
-#define FILLS 64U
-#define PROBE_FILLS 256U
-
 /* How many times each brick is called inside one measuring window. */
 #define REPS_HEADER 2U
 #define REPS_COMMAND 1U
@@ -94,6 +100,16 @@
    (about 59 lines) and the per-copy figure is the same measurement, divided
    by the repetitions the block really made. */
 #define REPS_COPY_OFF_ONE 16U
+
+/* How many times the machine's own command step is called inside one window.
+   One call measures, cuts and fills, which is about four thousand cycles, so
+   ::REPS_SMALL of them need more than the 224 lines a window holds. */
+#define REPS_RUN_COMMAND 8U
+
+/* The line of the frame bench/megadrive/label.c starts its label play at, as
+   that stand reported it (`label_start_line`). The play below is measured from
+   that line as well, to tell what its length depends on. */
+#define LABEL_START_LINE 163U
 
 /* One brick and one copy, measured through the same harness: what the harness
    itself costs per call, and what the memory kernel costs for one fill at the
@@ -156,14 +172,14 @@ volatile lh_s32_t ink1_w;
 volatile lh_s32_t ink1_h;
 volatile lh_u32_t chunk_flags_or;
 
-/* Cycles of one call, each brick of the record path. */
+/* Cycles of one call, each brick of the play. */
 volatile lh_u32_t cycles_per_header;
 volatile lh_u32_t cycles_per_command;
 volatile lh_u32_t cycles_per_measure;
 volatile lh_u32_t cycles_per_intersection;
 volatile lh_u32_t cycles_per_intersects;
 volatile lh_u32_t cycles_per_convert;
-volatile lh_u32_t cycles_per_push;
+volatile lh_u32_t cycles_per_map_fill;
 volatile lh_u32_t cycles_per_converter_fill;
 volatile lh_u32_t cycles_per_run_command;
 volatile lh_u32_t wrapped_header;
@@ -172,37 +188,38 @@ volatile lh_u32_t wrapped_measure;
 volatile lh_u32_t wrapped_intersection;
 volatile lh_u32_t wrapped_intersects;
 volatile lh_u32_t wrapped_convert;
-volatile lh_u32_t wrapped_push;
+volatile lh_u32_t wrapped_map_fill;
 volatile lh_u32_t wrapped_converter_fill;
 volatile lh_u32_t wrapped_run_command;
 
-/* The phases of the label play inside one window, HV counter alone. */
-volatile lh_u32_t cycles_record_window;
-volatile lh_u32_t lines_record_window;
-volatile lh_u32_t wrapped_record_window;
-volatile lh_u32_t cycles_cells_window;
-volatile lh_u32_t lines_cells_window;
-volatile lh_u32_t wrapped_cells_window;
-volatile lh_u32_t cycles_record_cells_window;
-volatile lh_u32_t lines_record_cells_window;
-volatile lh_u32_t wrapped_record_cells_window;
+/* The play of the label inside one window, HV counter alone. */
+volatile lh_u32_t cycles_play_window;
+volatile lh_u32_t lines_play_window;
+volatile lh_u32_t wrapped_play_window;
 
-/* The whole play, counted the way label.c counts it and from a settled read. */
+/* The same play measured once more, from the line bench/megadrive/label.c starts
+   its play at: the two stands report this play at different lengths — 57 lines
+   in label.c, 71 here — and this window shows what a play that crosses the
+   start of a blank pays on top of the play itself. */
+volatile lh_u32_t cycles_play_window_label_line;
+volatile lh_u32_t lines_play_window_label_line;
+volatile lh_u32_t wrapped_play_window_label_line;
+
+/* The whole play, counted the way label.c counted it before S3b and from a
+   settled read. */
 volatile lh_u32_t frames_play_as_stand;
 volatile lh_u32_t lines_play_as_stand;
 volatile lh_u32_t frames_play_settled;
 volatile lh_u32_t lines_play_settled;
-volatile lh_u32_t fills_recorded;
 volatile lh_u32_t end_phase;
 
 /* The same scene as one chunk, for the shape the design does not prescribe. */
 volatile lh_usize_t one_chunk_chunks;
 volatile lh_usize_t one_chunk_commands;
 volatile lh_usize_t one_chunk_drawn_commands;
-volatile lh_u32_t cycles_record_one_chunk;
-volatile lh_u32_t lines_record_one_chunk;
-volatile lh_u32_t wrapped_record_one_chunk;
-volatile lh_u32_t fills_recorded_one_chunk;
+volatile lh_u32_t cycles_play_one_chunk;
+volatile lh_u32_t lines_play_one_chunk;
+volatile lh_u32_t wrapped_play_one_chunk;
 
 /* Mode 5, 320x224, display on, vertical blank interrupt on. */
 const lh_u8_t vdp_registers[] = {0x04, 0x74, 0x30, 0x3C, 0x07, 0x6C, 0x00, 0x00, 0x00, 0x00,
@@ -333,6 +350,69 @@ wait_blank_settled(lh_void)
     }
 }
 
+/* Wait for line @p line of the active display, the way label.c starts its play:
+   the end of a blank first, then the line. */
+lh_void
+wait_beam_line(lh_u32_t line)
+{
+    wait_active_start();
+    while (lh_os_system_megadrive_vdp_get_beam_line(lh_os_system_megadrive_vdp_get_hv_counter()) <
+           line)
+    {
+    }
+}
+
+/* Lines between two readings of the HV counter, across one blank at most. A
+   window that starts in the active display and ends in the blank that follows
+   it is one window: the phase alone would fall back and call it wrapped. */
+lh_u32_t
+elapsed_lines(lh_u16_t hv0, lh_u16_t hv1)
+{
+    const lh_u32_t p0 = lh_os_system_megadrive_vdp_get_vblank_phase(hv0);
+    const lh_u32_t p1 = lh_os_system_megadrive_vdp_get_vblank_phase(hv1);
+    if (p1 >= p0)
+    {
+        return p1 - p0;
+    }
+    return LH_OS_SYSTEM_MEGADRIVE_VDP_LINES_PER_FRAME - p0 + p1;
+}
+
+/* Cycles between two readings of the HV counter: the lines of
+   ::elapsed_lines, and the place inside the line. */
+lh_u32_t
+elapsed_cycles(lh_u16_t hv0, lh_u16_t hv1)
+{
+    return elapsed_lines(hv0, hv1) * CYCLES_PER_LINE +
+           (lh_cast_static(lh_u32_t, hv1 & 0xFFU) * CYCLES_PER_LINE) / H_UNITS_PER_LINE -
+           (lh_cast_static(lh_u32_t, hv0 & 0xFFU) * CYCLES_PER_LINE) / H_UNITS_PER_LINE;
+}
+
+/* True when a window ran a whole frame or more, so that what it measured cannot
+   be told from a shorter run. A window that only crossed into the blank that
+   follows the active display is not wrapped: ::elapsed_lines reads it as it is.
+   The check the stands used before — the phase falling back — misses a window
+   that ran past a whole frame, whose phase is ahead again. */
+lh_bool_t
+frame_wrapped(lh_u16_t hv0, lh_u16_t hv1)
+{
+    return lh_cast_static(lh_bool_t,
+                          elapsed_lines(hv0, hv1) >= LH_OS_SYSTEM_MEGADRIVE_VDP_LINES_PER_FRAME);
+}
+
+/* True when a window that must stay inside the active display left it: the beam
+   ended in the blank that follows the display, which the phase falling back
+   shows, or ran past a whole frame, which only ::frame_wrapped shows. */
+lh_bool_t
+window_wrapped(lh_u16_t hv0, lh_u16_t hv1)
+{
+    if (lh_os_system_megadrive_vdp_get_vblank_phase(hv1) <
+        lh_os_system_megadrive_vdp_get_vblank_phase(hv0))
+    {
+        return lh_bool_true;
+    }
+    return frame_wrapped(hv0, hv1);
+}
+
 /* Scanlines between two readings of the frame counter and the HV counter. */
 lh_u32_t
 elapsed_scanlines(lh_u32_t f0, lh_u16_t hv0, lh_u32_t f1, lh_u16_t hv1)
@@ -416,30 +496,9 @@ main(lh_void)
     lh_array_t list;
     lh_array_init_by(&list, 1U, &allocator);
     lh_array_reserve(&list, 1024U);
-    lh_array_t fills;
-    lh_array_init_by(&fills, sizeof(lh_draw_fill_t), &allocator);
-    lh_array_reserve(&fills, FILLS);
-    lh_array_t band;
-    lh_array_init_by(&band, sizeof(lh_usize_t), &allocator);
-    lh_array_reserve(&band, FILLS);
-    lh_array_t probe_fills;
-    lh_array_init_by(&probe_fills, sizeof(lh_draw_fill_t), &allocator);
-    lh_array_reserve(&probe_fills, PROBE_FILLS);
     lh_array_t one_chunk;
     lh_array_init_by(&one_chunk, 1U, &allocator);
     lh_array_reserve(&one_chunk, 1024U);
-
-    lh_draw_palette_t palette;
-    lh_draw_palette_init(&palette, colors, LH_OS_SYSTEM_MEGADRIVE_CRAM_LINE_COLORS);
-    lh_draw_backend_t fill_backend;
-    lh_draw_fill_backend_init(&fill_backend);
-    lh_draw_converter_t converter;
-    lh_draw_converter_init(&converter, lh_draw_palette_try_convert, &palette, &fill_backend,
-                           &fills);
-    lh_draw_backend_t converter_backend;
-    lh_draw_converter_backend_init(&converter_backend);
-    lh_draw_machine_t machine;
-    lh_draw_machine_init(&machine, &converter_backend, &converter);
 
     /* The map path, as label.c sets it up. */
     lh_os_system_megadrive_tileset_t tileset;
@@ -454,25 +513,33 @@ main(lh_void)
     lh_draw_backend_t map_table;
     lh_os_system_megadrive_draw_map_init_backend(&map_table);
 
+    /* The frame enters the map backend directly: machine -> converter
+       (palette: colour -> index) -> map backend. */
+    lh_draw_palette_t palette;
+    lh_draw_palette_init(&palette, colors, LH_OS_SYSTEM_MEGADRIVE_CRAM_LINE_COLORS);
+    lh_draw_converter_t converter;
+    lh_draw_converter_init(&converter, lh_draw_palette_try_convert, &palette, &map_table,
+                           &map_backend);
+    lh_draw_backend_t converter_backend;
+    lh_draw_converter_backend_init(&converter_backend);
+    lh_draw_machine_t machine;
+    lh_draw_machine_init(&machine, &converter_backend, &converter);
+
     const lh_math_rect_t screen = rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-    lh_math_size_t cell;
-    lh_math_size_init(&cell, 8, 8);
-    lh_math_size_t piece;
-    lh_math_size_init(&piece, LH_MEGADRIVE_PIECE_WIDTH, LH_MEGADRIVE_PIECE_HEIGHT);
 
     record_grid(&list, 5);
+    /* The damage of the play is the label's rectangle itself: the map backend
+       rounds it out to whole cells (::lh_os_system_megadrive_draw_map_begin). */
     const lh_math_rect_t label = grid_title_rect(5);
-    lh_math_rect_t region;
-    lh_draw_pieces_try_get_region(&screen, &label, &cell, &region);
-    damage_x = lh_math_rect_get_x(&region);
-    damage_y = lh_math_rect_get_y(&region);
-    damage_w = lh_math_rect_get_width(&region);
-    damage_h = lh_math_rect_get_height(&region);
+    damage_x = lh_math_rect_get_x(&label);
+    damage_y = lh_math_rect_get_y(&label);
+    damage_w = lh_math_rect_get_width(&label);
+    damage_h = lh_math_rect_get_height(&label);
 
     const lh_byte_t *data = lh_array_get_begin(&list);
     const lh_usize_t size = lh_array_get_size(&list);
 
-    measure_list_shape(data, size, &region);
+    measure_list_shape(data, size, &label);
 
     /* 0. The harness itself: the cheapest brick there is, through the same
        `volatile` pointer and the same loop. A brick's figure below includes
@@ -486,8 +553,7 @@ main(lh_void)
             (lh_void) is_empty(&screen);
         }
         const lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-        if (lh_os_system_megadrive_vdp_get_vblank_phase(hv1) <
-            lh_os_system_megadrive_vdp_get_vblank_phase(hv0))
+        if (window_wrapped(hv0, hv1))
         {
             wrapped_call = 1U;
         }
@@ -516,8 +582,7 @@ main(lh_void)
             (lh_void) copy(target, source_aligned, bytes);
         }
         lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-        if (lh_os_system_megadrive_vdp_get_vblank_phase(hv1) <
-            lh_os_system_megadrive_vdp_get_vblank_phase(hv0))
+        if (window_wrapped(hv0, hv1))
         {
             wrapped_copy_aligned = 1U;
         }
@@ -530,8 +595,7 @@ main(lh_void)
             (lh_void) copy(target, source_off_two, bytes);
         }
         hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-        if (lh_os_system_megadrive_vdp_get_vblank_phase(hv1) <
-            lh_os_system_megadrive_vdp_get_vblank_phase(hv0))
+        if (window_wrapped(hv0, hv1))
         {
             wrapped_copy_off_two = 1U;
         }
@@ -544,8 +608,7 @@ main(lh_void)
             (lh_void) copy(target, source_off_one, bytes);
         }
         hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-        if (lh_os_system_megadrive_vdp_get_vblank_phase(hv1) <
-            lh_os_system_megadrive_vdp_get_vblank_phase(hv0))
+        if (window_wrapped(hv0, hv1))
         {
             wrapped_copy_off_one = 1U;
         }
@@ -568,8 +631,7 @@ main(lh_void)
             }
         }
         const lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-        if (lh_os_system_megadrive_vdp_get_vblank_phase(hv1) <
-            lh_os_system_megadrive_vdp_get_vblank_phase(hv0))
+        if (window_wrapped(hv0, hv1))
         {
             wrapped_header = 1U;
         }
@@ -599,8 +661,7 @@ main(lh_void)
             }
         }
         const lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-        if (lh_os_system_megadrive_vdp_get_vblank_phase(hv1) <
-            lh_os_system_megadrive_vdp_get_vblank_phase(hv0))
+        if (window_wrapped(hv0, hv1))
         {
             wrapped_command = 1U;
         }
@@ -622,8 +683,7 @@ main(lh_void)
             (lh_void) measure(&state, &screen, &placed);
         }
         const lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-        if (lh_os_system_megadrive_vdp_get_vblank_phase(hv1) <
-            lh_os_system_megadrive_vdp_get_vblank_phase(hv0))
+        if (window_wrapped(hv0, hv1))
         {
             wrapped_measure = 1U;
         }
@@ -639,11 +699,10 @@ main(lh_void)
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         for (lh_u32_t r = 0U; r < REPS_SMALL; ++r)
         {
-            (lh_void) cut(&screen, &region, &visible);
+            (lh_void) cut(&screen, &label, &visible);
         }
         const lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-        if (lh_os_system_megadrive_vdp_get_vblank_phase(hv1) <
-            lh_os_system_megadrive_vdp_get_vblank_phase(hv0))
+        if (window_wrapped(hv0, hv1))
         {
             wrapped_intersection = 1U;
         }
@@ -658,11 +717,10 @@ main(lh_void)
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         for (lh_u32_t r = 0U; r < REPS_SMALL; ++r)
         {
-            (lh_void) meets(&screen, &region);
+            (lh_void) meets(&screen, &label);
         }
         const lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-        if (lh_os_system_megadrive_vdp_get_vblank_phase(hv1) <
-            lh_os_system_megadrive_vdp_get_vblank_phase(hv0))
+        if (window_wrapped(hv0, hv1))
         {
             wrapped_intersects = 1U;
         }
@@ -680,156 +738,123 @@ main(lh_void)
             (lh_void) convert(&palette, colors[2], &out);
         }
         const lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-        if (lh_os_system_megadrive_vdp_get_vblank_phase(hv1) <
-            lh_os_system_megadrive_vdp_get_vblank_phase(hv0))
+        if (window_wrapped(hv0, hv1))
         {
             wrapped_convert = 1U;
         }
         cycles_per_convert = (hv_to_cycles(hv1) - hv_to_cycles(hv0)) / REPS_SMALL;
     }
 
-    /* 7. The push of one ready fill into the array. */
+    /* 7. One fill into the map backend: the cells a rectangle covers. */
     {
-        lh_uindex_t (*volatile push)(lh_array_t *, const lh_ptr) = lh_array_push_back;
-        lh_draw_fill_t fill;
-        lh_draw_fill_init(&fill, &region, 2U);
-        lh_array_clear(&probe_fills);
+        lh_void (*volatile fill_rect)(lh_ptr, const lh_math_rect_t *, lh_u32_t) =
+            lh_os_system_megadrive_draw_map_fill_rect;
         wait_active_start();
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         for (lh_u32_t r = 0U; r < REPS_SMALL; ++r)
         {
-            (lh_void) push(&probe_fills, &fill);
+            fill_rect(&map_backend, &label, 2U);
         }
         const lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-        if (lh_os_system_megadrive_vdp_get_vblank_phase(hv1) <
-            lh_os_system_megadrive_vdp_get_vblank_phase(hv0))
+        if (window_wrapped(hv0, hv1))
         {
-            wrapped_push = 1U;
+            wrapped_map_fill = 1U;
         }
-        cycles_per_push = (hv_to_cycles(hv1) - hv_to_cycles(hv0)) / REPS_SMALL;
+        cycles_per_map_fill = (hv_to_cycles(hv1) - hv_to_cycles(hv0)) / REPS_SMALL;
     }
 
-    /* 8. One fill through the converter's backend slot: convert and push. */
+    /* 8. One fill through the converter's backend slot: convert, then hand to
+       the map backend. */
     {
         lh_void (*volatile fill_rect)(lh_ptr, const lh_math_rect_t *, lh_u32_t) =
             lh_draw_converter_backend_fill_rect;
-        lh_array_clear(&fills);
         wait_active_start();
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         for (lh_u32_t r = 0U; r < REPS_SMALL; ++r)
         {
-            fill_rect(&converter, &region, colors[2]);
+            fill_rect(&converter, &label, colors[2]);
         }
         const lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-        if (lh_os_system_megadrive_vdp_get_vblank_phase(hv1) <
-            lh_os_system_megadrive_vdp_get_vblank_phase(hv0))
+        if (window_wrapped(hv0, hv1))
         {
             wrapped_converter_fill = 1U;
         }
         cycles_per_converter_fill = (hv_to_cycles(hv1) - hv_to_cycles(hv0)) / REPS_SMALL;
-        lh_array_clear(&fills);
     }
 
-    /* 9. One fill command run by the machine: measure, cut, hand to the
-       backend. */
+    /* 9. One fill command run by the machine: measure, cut by the damage, hand
+       to the map backend. One call costs about four thousand cycles, so the
+       block is repeated ::REPS_RUN_COMMAND times: ::REPS_SMALL of them need more
+       than the 224 lines a window holds, and a window that runs past a whole
+       frame reads back as a short one. */
     {
         lh_bool_t (*volatile run)(lh_draw_machine_t *, const lh_draw_command_t *) =
             lh_draw_machine_try_run_command;
         lh_draw_command_t command;
         lh_draw_command_init_fill_rect(&command, &screen, colors[2]);
-        lh_array_clear(&fills);
+        lh_draw_machine_set_damage(&machine, &label);
         wait_active_start();
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
-        for (lh_u32_t r = 0U; r < REPS_SMALL; ++r)
+        for (lh_u32_t r = 0U; r < REPS_RUN_COMMAND; ++r)
         {
             (lh_void) run(&machine, &command);
         }
         const lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-        if (lh_os_system_megadrive_vdp_get_vblank_phase(hv1) <
-            lh_os_system_megadrive_vdp_get_vblank_phase(hv0))
+        if (window_wrapped(hv0, hv1))
         {
             wrapped_run_command = 1U;
         }
-        cycles_per_run_command = (hv_to_cycles(hv1) - hv_to_cycles(hv0)) / REPS_SMALL;
-        lh_array_clear(&fills);
+        cycles_per_run_command = (hv_to_cycles(hv1) - hv_to_cycles(hv0)) / REPS_RUN_COMMAND;
     }
 
-    /* 10. The record phase alone, inside one window: the HV counter alone, no
-       frame counter, so no frame of the counter's lag can be in it. */
+    /* 10. The play alone, inside one window: the HV counter alone, no frame
+       counter, so no frame of the counter's lag can be in it. */
     {
         lh_bool_t (*volatile play)(lh_draw_machine_t *, const lh_byte_t *, lh_usize_t,
                                    const lh_math_rect_t *) = lh_draw_machine_try_play;
-        lh_array_clear(&fills);
         wait_active_start();
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
-        (lh_void) play(&machine, data, size, &region);
+        (lh_void) play(&machine, data, size, &label);
         const lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-        if (lh_os_system_megadrive_vdp_get_vblank_phase(hv1) <
-            lh_os_system_megadrive_vdp_get_vblank_phase(hv0))
+        if (window_wrapped(hv0, hv1))
         {
-            wrapped_record_window = 1U;
+            wrapped_play_window = 1U;
         }
-        cycles_record_window = hv_to_cycles(hv1) - hv_to_cycles(hv0);
-        lines_record_window = lh_os_system_megadrive_vdp_get_vblank_phase(hv1) -
-                              lh_os_system_megadrive_vdp_get_vblank_phase(hv0);
-        fills_recorded = lh_cast_static(lh_u32_t, lh_array_get_size(&fills));
+        cycles_play_window = hv_to_cycles(hv1) - hv_to_cycles(hv0);
+        lines_play_window = lh_os_system_megadrive_vdp_get_vblank_phase(hv1) -
+                            lh_os_system_megadrive_vdp_get_vblank_phase(hv0);
     }
 
-    /* 11. The cells phase alone, inside one window, over those fills. */
-    {
-        lh_bool_t (*volatile play_fills)(const lh_draw_backend_t *, lh_ptr, const lh_draw_fill_t *,
-                                         lh_usize_t, const lh_math_rect_t *, const lh_math_size_t *,
-                                         lh_array_t *) = lh_draw_pieces_try_play_fills;
-        wait_active_start();
-        const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
-        (lh_void) play_fills(&map_table, &map_backend, lh_array_get_begin(&fills),
-                             lh_array_get_size(&fills), &region, &piece, &band);
-        const lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-        if (lh_os_system_megadrive_vdp_get_vblank_phase(hv1) <
-            lh_os_system_megadrive_vdp_get_vblank_phase(hv0))
-        {
-            wrapped_cells_window = 1U;
-        }
-        cycles_cells_window = hv_to_cycles(hv1) - hv_to_cycles(hv0);
-        lines_cells_window = lh_os_system_megadrive_vdp_get_vblank_phase(hv1) -
-                             lh_os_system_megadrive_vdp_get_vblank_phase(hv0);
-    }
-
-    /* 12. The two together, inside one window. */
+    /* 10a. The same play from the line label.c starts its play at. Two stands
+       report this play at different lengths — 57 lines in label.c, 71 here,
+       which is not the beam and not the state the map is in, but what the
+       compiler made of the play: in label.c the whole chain is inlined into
+       `lh_draw_machine_play`, here the bricks are called out of line because
+       the measurements above take their addresses. Started late, the play runs
+       into the blank that follows the active display, and the level-6
+       interrupt that keeps the frame counter runs inside it: the difference
+       between this window and the one above is what crossing the start of a
+       blank costs. */
     {
         lh_bool_t (*volatile play)(lh_draw_machine_t *, const lh_byte_t *, lh_usize_t,
                                    const lh_math_rect_t *) = lh_draw_machine_try_play;
-        lh_bool_t (*volatile play_fills)(const lh_draw_backend_t *, lh_ptr, const lh_draw_fill_t *,
-                                         lh_usize_t, const lh_math_rect_t *, const lh_math_size_t *,
-                                         lh_array_t *) = lh_draw_pieces_try_play_fills;
-        lh_array_clear(&fills);
-        wait_active_start();
+        wait_beam_line(LABEL_START_LINE);
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
-        (lh_void) play(&machine, data, size, &region);
-        (lh_void) play_fills(&map_table, &map_backend, lh_array_get_begin(&fills),
-                             lh_array_get_size(&fills), &region, &piece, &band);
+        (lh_void) play(&machine, data, size, &label);
         const lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-        if (lh_os_system_megadrive_vdp_get_vblank_phase(hv1) <
-            lh_os_system_megadrive_vdp_get_vblank_phase(hv0))
-        {
-            wrapped_record_cells_window = 1U;
-        }
-        cycles_record_cells_window = hv_to_cycles(hv1) - hv_to_cycles(hv0);
-        lines_record_cells_window = lh_os_system_megadrive_vdp_get_vblank_phase(hv1) -
-                                    lh_os_system_megadrive_vdp_get_vblank_phase(hv0);
+        wrapped_play_window_label_line = lh_cast_static(lh_u32_t, frame_wrapped(hv0, hv1));
+        cycles_play_window_label_line = elapsed_cycles(hv0, hv1);
+        lines_play_window_label_line = elapsed_lines(hv0, hv1);
     }
 
-    /* 13. The whole play with the flush, counted twice: the way label.c counts
-       it (the count read at once after the wait, inside the lag), and from a
-       count read once the blank has run two lines. */
+    /* 11. The whole play with the flush, counted twice: the way label.c counted
+       it before S3b (the count read at once after the wait, inside the lag),
+       and from a count read once the blank has run two lines. */
     {
         lh_os_system_megadrive_vdp_wait_vblank_start();
         lh_u32_t f0 = lh_os_system_megadrive_frame_get_count();
         lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
-        lh_array_clear(&fills);
-        lh_draw_machine_play(&machine, data, size, &region);
-        lh_draw_pieces_play_fills(&map_table, &map_backend, lh_array_get_begin(&fills),
-                                  lh_array_get_size(&fills), &region, &piece, &band);
+        lh_draw_machine_play(&machine, data, size, &label);
         lh_os_system_megadrive_draw_map_flush(&map_backend);
         lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
         lh_u32_t f1 = lh_os_system_megadrive_frame_get_count();
@@ -838,13 +863,10 @@ main(lh_void)
         end_phase = lh_os_system_megadrive_vdp_get_vblank_phase(hv1);
 
         lh_os_system_megadrive_vdp_wait_vblank_start();
-        wait_blank_settled();
+        lh_os_system_megadrive_vdp_wait_vblank_phase(LH_OS_SYSTEM_MEGADRIVE_FRAME_SETTLED_PHASE);
         f0 = lh_os_system_megadrive_frame_get_count();
         hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
-        lh_array_clear(&fills);
-        lh_draw_machine_play(&machine, data, size, &region);
-        lh_draw_pieces_play_fills(&map_table, &map_backend, lh_array_get_begin(&fills),
-                                  lh_array_get_size(&fills), &region, &piece, &band);
+        lh_draw_machine_play(&machine, data, size, &label);
         lh_os_system_megadrive_draw_map_flush(&map_backend);
         hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
         f1 = lh_os_system_megadrive_frame_get_count();
@@ -852,8 +874,8 @@ main(lh_void)
         lines_play_settled = elapsed_scanlines(f0, hv0, f1, hv1);
     }
 
-    /* 14. The same scene recorded as one chunk: what the per-card shape buys,
-       measured the same way as the record phase above. */
+    /* 12. The same scene recorded as one chunk: what the per-card shape buys,
+       measured the same way as the play above. */
     {
         record_grid_one_chunk(&one_chunk, 5);
         const lh_byte_t *one_data = lh_array_get_begin(&one_chunk);
@@ -868,7 +890,7 @@ main(lh_void)
         while (lh_draw_reader_try_read_chunk(&reader, &header))
         {
             const lh_bool_t draws =
-                lh_math_rect_intersects(lh_draw_chunk_header_get_ink(&header), &region);
+                lh_math_rect_intersects(lh_draw_chunk_header_get_ink(&header), &label);
             ++chunks;
             lh_draw_command_t command;
             while (lh_draw_reader_try_read_command(&reader, &command))
@@ -886,20 +908,17 @@ main(lh_void)
 
         lh_bool_t (*volatile play)(lh_draw_machine_t *, const lh_byte_t *, lh_usize_t,
                                    const lh_math_rect_t *) = lh_draw_machine_try_play;
-        lh_array_clear(&fills);
         wait_active_start();
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
-        (lh_void) play(&machine, one_data, one_size, &region);
+        (lh_void) play(&machine, one_data, one_size, &label);
         const lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
-        if (lh_os_system_megadrive_vdp_get_vblank_phase(hv1) <
-            lh_os_system_megadrive_vdp_get_vblank_phase(hv0))
+        if (window_wrapped(hv0, hv1))
         {
-            wrapped_record_one_chunk = 1U;
+            wrapped_play_one_chunk = 1U;
         }
-        cycles_record_one_chunk = hv_to_cycles(hv1) - hv_to_cycles(hv0);
-        lines_record_one_chunk = lh_os_system_megadrive_vdp_get_vblank_phase(hv1) -
-                                 lh_os_system_megadrive_vdp_get_vblank_phase(hv0);
-        fills_recorded_one_chunk = lh_cast_static(lh_u32_t, lh_array_get_size(&fills));
+        cycles_play_one_chunk = hv_to_cycles(hv1) - hv_to_cycles(hv0);
+        lines_play_one_chunk = lh_os_system_megadrive_vdp_get_vblank_phase(hv1) -
+                               lh_os_system_megadrive_vdp_get_vblank_phase(hv0);
     }
 
     return 0;
