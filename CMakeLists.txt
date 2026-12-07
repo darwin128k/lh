@@ -693,6 +693,7 @@ if (LH_PLATFORM STREQUAL "megadrive")
             ${LH_LIB_SRC_PATH}/os/system/megadrive/cram.c
             ${LH_LIB_SRC_PATH}/os/system/megadrive/draw/map.c
             ${LH_LIB_SRC_PATH}/os/system/megadrive/frame.c
+            ${LH_LIB_SRC_PATH}/os/system/megadrive/frame/host.c
             ${LH_LIB_SRC_PATH}/os/system/megadrive/screen.c
             ${LH_LIB_SRC_PATH}/os/system/megadrive/tiles.c
             ${LH_LIB_SRC_PATH}/os/system/megadrive/tileset.c

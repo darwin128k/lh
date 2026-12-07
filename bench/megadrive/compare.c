@@ -59,13 +59,10 @@
 
 #include <lh/core/bit/endian.h>
 #include <lh/core/draw/canvas.h>
-#include <lh/core/draw/converter/backend.h>
-#include <lh/core/draw/machine.h>
-#include <lh/core/draw/palette.h>
 #include <lh/core/math/ops.h>
 #include <lh/os/system/megadrive/cram.h>
-#include <lh/os/system/megadrive/draw/map.h>
 #include <lh/os/system/megadrive/frame.h>
+#include <lh/os/system/megadrive/frame/host.h>
 #include <lh/os/system/megadrive/screen.h>
 #include <lh/os/system/megadrive/tiles.h>
 #include <lh/os/system/megadrive/tileset.h>
@@ -798,40 +795,31 @@ main(lh_void)
                                         DMA_BUDGET);
     lh_os_system_megadrive_tileset_build(&tileset);
     lh_os_system_megadrive_tileset_send(&tileset);
-    lh_os_system_megadrive_draw_map_t map_backend;
-    lh_os_system_megadrive_draw_map_init(&map_backend, (lh_byte_t *)map_cells,
-                                         LH_OS_SYSTEM_MEGADRIVE_DRAW_MAP_CELLS, PLANE_ADDRESS,
-                                         &tileset, DMA_BUDGET);
-    lh_draw_backend_t map_table;
-    lh_os_system_megadrive_draw_map_init_backend(&map_table);
-
-    /* The frame enters the map backend directly: machine -> converter
-       (palette: colour -> index) -> map backend. */
-    lh_draw_palette_t palette;
-    lh_draw_palette_init(&palette, colors, LH_OS_SYSTEM_MEGADRIVE_CRAM_LINE_COLORS);
-    lh_draw_converter_t converter;
-    lh_draw_converter_init(&converter, lh_draw_palette_try_convert, &palette, &map_table,
-                           &map_backend);
-    lh_draw_backend_t converter_backend;
-    lh_draw_converter_backend_init(&converter_backend);
-    lh_draw_machine_t machine;
-    lh_draw_machine_init(&machine, &converter_backend, &converter);
+    /* The frame host owns the whole chain: the map backend, the table of its
+       slots, the palette, the converter, the table of the converter's slots
+       and the machine. The frame enters the map backend directly: machine ->
+       converter (palette: colour -> index) -> map backend. */
+    lh_os_system_megadrive_frame_host_t host;
+    lh_os_system_megadrive_frame_host_init(
+        &host, (lh_byte_t *)map_cells, LH_OS_SYSTEM_MEGADRIVE_DRAW_MAP_CELLS, PLANE_ADDRESS,
+        &tileset, colors, LH_OS_SYSTEM_MEGADRIVE_CRAM_LINE_COLORS, DMA_BUDGET);
 
     const lh_math_rect_t screen = rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
     /* The last line of a blank at which the flush of the whole plane still
        goes at once: the upload's own rule, not a number this stand keeps. */
     const lh_u32_t latest_phase = lh_os_system_megadrive_upload_get_latest_phase(
-        lh_os_system_megadrive_draw_map_get_upload(&map_backend),
-        lh_os_system_megadrive_draw_map_get_flush_bytes(&map_backend));
+        lh_os_system_megadrive_draw_map_get_upload(
+            lh_os_system_megadrive_frame_host_get_map(&host)),
+        lh_os_system_megadrive_frame_host_get_flush_bytes(&host));
 
     /* The cards scene. */
     record(&list, -1);
     const lh_usize_t list_size = lh_array_get_size(&list);
     wait_beam_line(play_start_line(SCENE_PLAY_LINES, latest_phase));
     lh_u32_t start = lh_os_system_megadrive_frame_get_count();
-    lh_draw_machine_play(&machine, lh_array_get_begin(&list), list_size, &screen);
-    lh_os_system_megadrive_draw_map_flush(&map_backend);
+    lh_os_system_megadrive_frame_host_play(&host, lh_array_get_begin(&list), list_size, &screen);
+    lh_os_system_megadrive_frame_host_flush(&host);
     frames_cards_map = lh_os_system_megadrive_frame_get_count() - start;
     read_back_map();
     cells_differing_cards = count_differing(expected_cards);
@@ -842,8 +830,8 @@ main(lh_void)
     const lh_usize_t grid_size = lh_array_get_size(&list);
     wait_beam_line(play_start_line(SCENE_PLAY_LINES, latest_phase));
     start = lh_os_system_megadrive_frame_get_count();
-    lh_draw_machine_play(&machine, lh_array_get_begin(&list), grid_size, &screen);
-    lh_os_system_megadrive_draw_map_flush(&map_backend);
+    lh_os_system_megadrive_frame_host_play(&host, lh_array_get_begin(&list), grid_size, &screen);
+    lh_os_system_megadrive_frame_host_flush(&host);
     frames_grid_map = lh_os_system_megadrive_frame_get_count() - start;
     read_back_map();
     cells_differing_grid = count_differing(expected_grid);
@@ -858,10 +846,11 @@ main(lh_void)
     label_start_line = start_line;
     wait_beam_line(start_line);
     start = lh_os_system_megadrive_frame_get_count();
-    lh_draw_machine_play(&machine, lh_array_get_begin(&list), lh_array_get_size(&list), &label);
+    lh_os_system_megadrive_frame_host_play(&host, lh_array_get_begin(&list),
+                                           lh_array_get_size(&list), &label);
     flush_start_phase =
         lh_os_system_megadrive_vdp_get_vblank_phase(lh_os_system_megadrive_vdp_get_hv_counter());
-    lh_os_system_megadrive_draw_map_flush(&map_backend);
+    lh_os_system_megadrive_frame_host_flush(&host);
     frames_label_map = lh_os_system_megadrive_frame_get_count() - start;
     read_back_map();
     cells_differing_label = count_differing(expected_label);

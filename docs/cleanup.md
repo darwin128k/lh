@@ -42,7 +42,9 @@ fills cover, and the bench (`bench/src/lh/core/draw/frame.cpp`) is what plays
 it today. The composition it was made for — machine → fill backend → fills →
 occlusion → backend — has no host path in lh yet, so no frame of the engine
 goes through it. The debt ends when the piece player or a host of its own
-plays the fills through it.
+plays the fills through it. The frame host of `megadrive.md` S5 (2026-12-07)
+does not change this: it plays a list through the machine into the map backend,
+and `occlusion` is not in that chain.
 
 ## Two real-number tests do not hold on the 68000
 
@@ -76,7 +78,7 @@ what it flags is the order in the file, not the levels. Nine files of the web
 parsers also report a cycle in the call graph, which no order removes. The debt
 ends when `order-levels.py` has sorted the files that report places.
 
-## The Mega Drive stands each carry the play sequence and the scene
+## The Mega Drive stands each carry the scene and the beam positioning
 
 `bench/megadrive/label.c`, `compare.c`, `probe.c`, `fidelity.c`, `exact.c` and
 `exact_fast.c` each record the cards scene themselves and each wait for the beam
@@ -85,14 +87,23 @@ their own way: `grid_card_rect`, `card_rect`, `title_rect`, `record_grid`,
 `paint_picture`, `piece_key`, `wait_vblank_end`, `wait_beam_line`,
 `play_start_line` and `elapsed_scanlines` are written out three to six times.
 The rules ask for one implementation of a thing
-and not one per caller, so what a stand repeats is a local copy of a kernel. The
-stands are the only caller of the sequence today, and each copy is compiled into
-its own ROM — which is why the same play measures 57 lines in `label.c` and 71 in
-`probe.c` (`docs/design/megadrive.md`, S3b).
+and not one per caller, so what a stand repeats is a local copy of a kernel. Each
+copy is compiled into its own ROM — which is why the same play measures 57 lines
+in `label.c` and 71 in `probe.c` (`docs/design/megadrive.md`, S3b).
 
-The debt ends when the frame host (S5) owns the sequence — begin, play, flush,
-wait for the blank — and the stands call it, or when the parts the stands share
-move into one bench source that every ROM links.
+What the frame host took out (2026-12-07, S5): the chain a frame goes through is
+no longer one of the things a stand wires by hand. `lh/os/system/megadrive/frame/host.h`
+owns the map backend, the table of its slots, the palette, the converter, the
+table of the converter's slots and the machine, and `compare.c`, `label.c` and
+`fidelity.c` call it. What the stands still carry is the scene and the beam
+positioning, and each ROM still compiles its own copy of both. `probe.c` was not
+converted — it measures the bricks out of line, through `volatile` pointers —
+and `exact.c` / `exact_fast.c` stay as S4's record.
+
+The debt ends when the scene and the beam helpers move into one bench source that
+every ROM links. Deferred by the owner on 2026-12-07: the stands' conversion to
+the host had to be measured on its own, so that a change of numbers could be
+attributed to it.
 
 ## `lh_os_system_megadrive_frame_get_count` is defined by a test
 
@@ -106,6 +117,9 @@ upload asks the world a question the host cannot answer.
 
 The debt ends when the upload takes the blank's identity from its caller instead
 of reading a counter that has no host build, or when `frame.c` gets a host path.
+The frame host of S5 (2026-12-07) reads the counter nowhere, so `frame.c` is
+still absent from the test target and the test's definition is still the
+upload's.
 
 ## A stand packs an 8 x 8 picture into a tile, and folds a key
 

@@ -649,16 +649,62 @@ second half:** the limits are the contract, the 462 cells are the map path's ans
 `fidelity.c`, `exact.c` and `exact_fast.c` stay in the tree as the record of why — a later slice
 that wants exact edges starts from those three measurements, not from nothing.
 
-### S5 — A host path for a frame
+### S5 — A host path for a frame — closed 2026-12-07
 
 Goal: a frame is played by an LH brick, not by a bench.
 
-Today the stands own the sequence — begin, play, flush, wait for the blank — and `occlusion.h`
-has no host path because of it. The slice is the frame host: one public entity that owns the
-backend, the converter and the flush, plays a list into a damaged region and reports what it
-uploaded. The stands then measure the brick instead of re-implementing the sequence.
+**What the slice built.** `lh/os/system/megadrive/frame/host.h`: one entity that owns the chain a
+frame goes through — the map backend, the table of its slots, the palette, the converter, the
+table of the converter's slots and the machine — and the flush that sends the plane's map to VRAM.
+`init` takes only what the host does not own (the plane's map in RAM, the cell count, the plane
+address, the tileset, the palette's colours and the DMA budget), so the six objects a stand wired
+by hand became one. The API is two halves: `try_play` / `play` run the machine and touch no port,
+so they mean something on any machine; `flush`, `try_frame` and `frame` send the map by DMA in
+vertical blank. What a frame uploaded is asked of the bricks the host owns — `get_flush_bytes`,
+and `get_map` for the upload's `used`, `blank` and `get_latest_phase`. The host keeps no state of
+its own and reads the frame counter nowhere: a blank's identity needs that blank to have run
+`LH_OS_SYSTEM_MEGADRIVE_FRAME_SETTLED_PHASE` lines, which is the caller's timing, not the host's.
 
-Done when the stands call the brick and the numbers are the same or better.
+**Tests.** `test/src/lh/os/system/megadrive/frame_host.cpp`, 15 cases on the host
+(`lh_test_megadrive` 48 → 63): a list drawn through the host puts the tiles of its colours in the
+cells its fills cover; a rectangle off the grid is rounded out — the S4 contract, asserted as the
+contract; the map starts as the backdrop with nothing sent; a play over a region changes only the
+cells inside it; a fill that misses the damage draws nothing; a colour of the palette becomes its
+own index and a colour outside it the nearest one, a colour that is not mostly opaque is not
+drawn; an empty list draws nothing; a broken list stops and keeps what it drew, and `play` dies
+on it; `get_flush_bytes` is two bytes a cell; the getters hand out the owned members and the
+chain is wired inside the host; the upload holds its budget; two hosts with different palettes
+draw different indices from one list. The port half is not called there: it is the map backend's
+flush and only means something against the VDP.
+
+**Measured 2026-12-07.** The stands that play a frame through the machine call the host —
+`compare.c`, `label.c`, `fidelity.c` — five runs each in BlastEm 1.0.0, one stand at a time:
+
+- `compare` — the whole log identical to the log before the conversion: 4 / 3 / 1 frames, every
+  `cells_differing_*` 0, `label_start_line` 163, `flush_start_phase` 258;
+- `label` — the whole log identical: the grid control 3 / 769, the label 1 / 85 (the play 0 / 57,
+  the flush 1 / 28), the other phases 0 / 25 and 1 / 245, 8 cells changed;
+- `fidelity` — 40 of the 42 counters and all seven memory dumps identical; `lines_cards_play`
+  816 → 821 and `lines_cards_flush` 215 → 210, while `frames_cards_*` stayed 3 / 1 / 4 and
+  `lines_cards_map` stayed 1031. A control run of the stands before the conversion, in the same
+  tree, printed 816 / 215 again, so the conversion moved the split and nothing else. The ±5 is
+  the reading and not the work: the phase of a blank is not monotone — the V counter repeats
+  `0xE5..0xEA`, so the phase steps back five lines at that jump (`vdp.c`, `upload.h`) — and the
+  HV read between the play and the flush fell on the other side of the step. Five lines of extra
+  work would have moved the sum. **Accepted by the owner 2026-12-07** as an artifact of the
+  measurement.
+
+**Left open.** The stands still carry their own scene and their own beam positioning
+(`wait_vblank_end`, `wait_beam_line`, `play_start_line`, `elapsed_scanlines`); moving those into
+one bench source that every ROM links is the other half of the debt in `docs/cleanup.md`,
+deferred by the owner on 2026-12-07 so that the conversion of the stands could be measured alone.
+`probe.c` still measures the bricks out of line, and `exact.c` / `exact_fast.c` stay as S4's
+record. `lh/core/draw/occlusion.h` is not in the host's chain: the map path writes cells, and
+pieces are out of it since Q3.
+
+Done when the stands call the brick and the numbers are the same or better. **Met:** frames,
+picture and the whole cost of a frame are the same; the only difference is the play/flush split
+of `fidelity`, above.
 
 ### S6 — The second bench scene: a list scrolled by 8 pixels
 

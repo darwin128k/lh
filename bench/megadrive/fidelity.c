@@ -73,14 +73,11 @@
  */
 
 #include <lh/core/draw/canvas.h>
-#include <lh/core/draw/converter/backend.h>
-#include <lh/core/draw/machine.h>
-#include <lh/core/draw/palette.h>
 #include <lh/core/memory/heap.h>
 #include <lh/core/memory/std.h>
 #include <lh/os/system/megadrive/cram.h>
-#include <lh/os/system/megadrive/draw/map.h>
 #include <lh/os/system/megadrive/frame.h>
+#include <lh/os/system/megadrive/frame/host.h>
 #include <lh/os/system/megadrive/tiles.h>
 #include <lh/os/system/megadrive/vdp.h>
 
@@ -835,46 +832,39 @@ main(lh_void)
                                         DMA_BUDGET);
     lh_os_system_megadrive_tileset_build(&tileset);
     lh_os_system_megadrive_tileset_send(&tileset);
-    lh_os_system_megadrive_draw_map_t map_backend;
-    lh_os_system_megadrive_draw_map_init(&map_backend, (lh_byte_t *)map_cells,
-                                         LH_OS_SYSTEM_MEGADRIVE_DRAW_MAP_CELLS, PLANE_ADDRESS,
-                                         &tileset, DMA_BUDGET);
-    lh_draw_backend_t map_table;
-    lh_os_system_megadrive_draw_map_init_backend(&map_table);
-
-    /* The frame enters the map backend directly: machine -> converter
-       (palette: colour -> index) -> map backend. */
-    lh_draw_palette_t palette;
-    lh_draw_palette_init(&palette, colors, LH_OS_SYSTEM_MEGADRIVE_CRAM_LINE_COLORS);
-    lh_draw_converter_t converter;
-    lh_draw_converter_init(&converter, lh_draw_palette_try_convert, &palette, &map_table,
-                           &map_backend);
-    lh_draw_backend_t converter_backend;
-    lh_draw_converter_backend_init(&converter_backend);
-    lh_draw_machine_t machine;
-    lh_draw_machine_init(&machine, &converter_backend, &converter);
+    /* The frame host owns the whole chain: the map backend, the table of its
+       slots, the palette, the converter, the table of the converter's slots
+       and the machine. The frame enters the map backend directly: machine ->
+       converter (palette: colour -> index) -> map backend. */
+    lh_os_system_megadrive_frame_host_t host;
+    lh_os_system_megadrive_frame_host_init(
+        &host, (lh_byte_t *)map_cells, LH_OS_SYSTEM_MEGADRIVE_DRAW_MAP_CELLS, PLANE_ADDRESS,
+        &tileset, colors, LH_OS_SYSTEM_MEGADRIVE_CRAM_LINE_COLORS, DMA_BUDGET);
 
     const lh_math_rect_t screen = rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
     /* The cards scene, recorded once: the list the machine plays is the list
        the stand counts. */
     record_cards(&list);
-    collect_fills(lh_array_get_begin(&list), lh_array_get_size(&list), &screen, &palette);
+    collect_fills(lh_array_get_begin(&list), lh_array_get_size(&list), &screen,
+                  lh_os_system_megadrive_frame_host_get_palette_mut(&host));
 
     /* The scene as the map path draws it today, measured the way
        bench/megadrive/label.c measures its phases. The play does not fit in a
        frame, so it starts at the first line of the active display and its
        flush waits for the blank after it. */
     const lh_u32_t latest_phase = lh_os_system_megadrive_upload_get_latest_phase(
-        lh_os_system_megadrive_draw_map_get_upload(&map_backend),
-        lh_os_system_megadrive_draw_map_get_flush_bytes(&map_backend));
+        lh_os_system_megadrive_draw_map_get_upload(
+            lh_os_system_megadrive_frame_host_get_map(&host)),
+        lh_os_system_megadrive_frame_host_get_flush_bytes(&host));
     wait_beam_line(play_start_line(SCENE_PLAY_LINES, latest_phase));
     const lh_u32_t play_f0 = lh_os_system_megadrive_frame_get_count();
     const lh_u16_t play_hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
-    lh_draw_machine_play(&machine, lh_array_get_begin(&list), lh_array_get_size(&list), &screen);
+    lh_os_system_megadrive_frame_host_play(&host, lh_array_get_begin(&list),
+                                           lh_array_get_size(&list), &screen);
     const lh_u16_t play_hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
     const lh_u32_t play_f1 = lh_os_system_megadrive_frame_get_count();
-    lh_os_system_megadrive_draw_map_flush(&map_backend);
+    lh_os_system_megadrive_frame_host_flush(&host);
     const lh_u16_t flush_hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
     const lh_u32_t flush_f1 = lh_os_system_megadrive_frame_get_count();
     frames_cards_play = play_f1 - play_f0;
@@ -886,7 +876,7 @@ main(lh_void)
 
     /* What the picture the list asks for needs, counted against the map the
        backend left. */
-    count_scene(&map_backend, &tileset);
+    count_scene(lh_os_system_megadrive_frame_host_get_map(&host), &tileset);
 
     /* What the tiles would cost to send, by the upload's own rule: the tiles
        that are not solid, the pairs alone, and the tiles together with the
@@ -920,7 +910,7 @@ main(lh_void)
     pair_tile_lines_blanks = blanks_of_runs(pair_tile_bytes, blank_run_bytes);
     pair_tile_lines = lines_of_run(&upload, pair_tile_bytes);
 
-    map_bytes = lh_os_system_megadrive_draw_map_get_flush_bytes(&map_backend);
+    map_bytes = lh_os_system_megadrive_frame_host_get_flush_bytes(&host);
     map_tile_bytes = map_bytes + tile_bytes;
     map_tile_blanks = blanks_of_runs(
         map_tile_bytes, lh_os_system_megadrive_upload_get_part(&upload, map_tile_bytes));

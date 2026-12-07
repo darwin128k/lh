@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Mega Drive: a frame is played by an LH brick (`src/lh/os/system/megadrive/frame/host.{h,c}`, `frame/host/fields.h`, `test/src/lh/os/system/megadrive/frame_host.cpp`, `bench/megadrive/{compare,label,fidelity}.c`, `CMakeLists.txt`, `test/CMakeLists.txt`)**:
+  - New `lh_os_system_megadrive_frame_host_t`: one entity that owns the chain a frame goes through —
+    the map backend, the table of its slots, the palette, the converter, the table of the converter's
+    slots and the machine — and the flush that sends the plane's map to VRAM. `init` takes only what
+    the host does not own; `try_play` / `play` run the machine and touch no port; `flush`,
+    `try_frame` / `frame` send the map by DMA in vertical blank. Level-1 getters hand out the owned
+    members and `get_flush_bytes` says what a flush sends.
+  - The host keeps no state of its own and reads the frame counter nowhere: a blank's identity
+    needs that blank to have run `LH_OS_SYSTEM_MEGADRIVE_FRAME_SETTLED_PHASE` lines, which is the
+    caller's timing, not the host's.
+  - Tests: `lh_test_megadrive` 48 → 63 on the host — a list drawn through the host, the rounded-out
+    rectangle of S4, the backdrop, the damage, the palette's colours, an empty list, a broken list
+    with a death test on `play`, the getters and the chain's wiring, the upload's budget, two
+    palettes. The port half is not called there: it is the map backend's flush.
+  - The stands that play a frame through the machine call the host: `compare.c`, `label.c`,
+    `fidelity.c`. **Measured in BlastEm 1.0.0**, five runs each, one stand at a time: `compare` and
+    `label` identical to their logs before the conversion (4 / 3 / 1 frames and every differing
+    count 0; the label 1 / 85, the grid control 3 / 769); `fidelity` identical in 40 of 42 counters
+    and all seven dumps, with `lines_cards_play` 816 → 821 and `lines_cards_flush` 215 → 210 while
+    the frames and the frame's 1031 lines did not move — the HV read between the play and the flush
+    fell on the other side of the V counter's five-line repeat, accepted by the owner as an
+    artifact of the reading.
+  - Host `ctest`: 31 of 31; the Mega Drive ROMs link; `clang-format --dry-run -Werror` clean on
+    every changed file. The stands still carry their own scene and beam positioning
+    (`docs/cleanup.md`).
 - **Mega Drive: the rounded-out edges are the contract (`src/lh/os/system/megadrive/draw/map.h`, `docs/design/megadrive.md`)**:
   - No API changes. `draw/map.h` now says that the limits it states — a rectangle off the cell
     grid is rounded out to whole cells, a cell holds one colour, nothing is cleared — are the
