@@ -7,6 +7,84 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Mega Drive: the vertical blank is read from the beam, not from the status flag (`src/lh/os/system/megadrive/{vdp.h,vdp.c,upload.c}`, `bench/megadrive/*`)**:
+  - Status bit 3 is the latched vertical-interrupt flag: the VDP sets it when the blank starts and
+    **clears it when the status register is read**. It is a latch for the interrupt, not a level
+    that says where the beam is. `lh_os_system_megadrive_vdp_is_vblank`, `wait_vblank_start`,
+    `upload_reserve` and the stands' `wait_vblank_end` all asked it the beam question anyway, so on
+    real hardware any earlier read of the status port made `upload_reserve` believe the beam had
+    left the blank and wait a whole frame, and the stands' wait for "the first line of the active
+    display" returned at once. BlastEm keeps the bit set across reads, which is why every
+    measurement here looked right.
+  - New public bricks in `vdp.h`, pure functions of an HV word and host-tested:
+    `lh_os_system_megadrive_vdp_get_beam_line` (the beam's line, 0..261, undoing the V counter's
+    jump from `0xEA` back to `0xE5`), `lh_os_system_megadrive_vdp_is_beam_in_vblank`,
+    `lh_os_system_megadrive_vdp_get_vblank_phase`, and the geometry constants
+    `LH_OS_SYSTEM_MEGADRIVE_VDP_LINES_PER_FRAME` (262), `LH_OS_SYSTEM_MEGADRIVE_VDP_VBLANK_START_LINE`
+    (224) and `LH_OS_SYSTEM_MEGADRIVE_VDP_VBLANK_LINES` (38). `upload_reserve` and
+    `wait_vblank_start` now read the beam; the stands' waits and `dma.c`'s fit test go through the
+    same bricks. A limit, documented in the bricks: the V counter **repeats** — `0x00..0xEA` is 235
+    lines and `0xE5..0xFF` is 27, so `0xE5..0xEA` occur twice per frame and one HV word cannot tell
+    the passes apart; `is_beam_in_vblank` stays exact, `get_vblank_phase` can step back five lines.
+  - **Breaking:** `LH_OS_SYSTEM_MEGADRIVE_VDP_STATUS_VBLANK` →
+    `LH_OS_SYSTEM_MEGADRIVE_VDP_STATUS_VINT`, and `lh_os_system_megadrive_vdp_is_vblank` →
+    `lh_os_system_megadrive_vdp_is_vint_flag_set`; the old names said the bit was a beam position.
+  - Tests: `lh_test_megadrive` 26 → 30 (9 in `vdp.cpp`): the V-counter jump, the blank boundaries,
+    the phase values, and an exhaustive check that the blank predicate agrees with `v >= 0xE0` over
+    every V value the counter can hold. Host `ctest` 31 of 31.
+  - **Measured in BlastEm 1.0.0**, five runs each, identical within every stand: `compare` and
+    `ports` unchanged; `label` — the whole-play figures unchanged (grid 7 / 1853, label 1 / 282,
+    record 0 / 49, flush 1 / 204), two sub-window line counts moved by one (`lines_label_cells`
+    26 → 25, `lines_flush_wait` 246 → 245); `probe` — the list shape and every window total
+    unchanged, the per-brick cycle figures 1 to 6% higher because the windows now start a few
+    cycles later, and `cycles_copy_off_one` is a real number for the first time: 1759 cycles, no
+    wrap (its repetitions were calibrated for the aligned path, about three times cheaper).
+  - Not changed, and still the owner's decision: whether a transfer must fit in what is left of
+    the blank. The new bricks make it answerable — in `dma.c` a 4096-byte run takes about 20 of the
+    blank's 38 lines, so it fits only if it starts no later than blank line 18 — but
+    `upload_reserve` still asks only whether the beam is in a blank and whether the budget has room.
+  - Unverified without hardware: that the flag is cleared by a read of the status port, and that
+    the HV predicate and the flag agree at the blank's edges on a real VDP.
+- **Fixed the portable memory kernels' alignment peel (`src/lh/core/memory/std/words.h`, `include/lh/core/memory/std.h`)**:
+  - `lh_memory_std_copy_words` peeled with `(d | s) & (w - 1)` — "both are word-aligned". When
+    the two sides' alignments differ, stepping them together keeps them as far apart as they
+    started, so the peel never ended early and the whole copy ran one byte at a time with the test
+    repeated for every byte. The same defect was in `lh_memory_std_rcopy_bytes`, `_compare_bytes`,
+    `_rcompare_bytes` and `_xor_bytes`.
+  - `copy_words` now tests `(d ^ s) & (w - 1)` — whether a lockstep peel can bring *both* sides
+    to a word boundary — and hands a mismatched pair to the new public brick
+    `lh_memory_std_copy_mismatched`, which walks two bytes at a time while the parities agree and
+    one byte at a time when they do not. It is marked `LH_ATTRIBUTE_NO_INLINE` so `copy_words`
+    stays small enough to inline; `copy_bytes`'s non-x86 branch now delegates to `copy_words`
+    instead of duplicating the three tiers.
+  - On the cartridge `memcpy` **is** `lh_memory_std_copy_words`
+    (`cmake/platform/megadrive/memory.c`), so every compiler-emitted struct copy paid for the
+    defect. **Measured in BlastEm 1.0.0** (`bench/megadrive/probe.c`, harness 132 cycles): a
+    20-byte copy with the source two bytes off a word boundary 1603 → 1140 cycles;
+    `lh_array_push_back` of one fill 1967 → 1275.
+  - Tests: two new GoogleTests in `test/src/lh/core/memory/std.cpp` — every size against every
+    mismatched offset pair, and that `copy_words` hands over only mismatched pairs.
+    `lh_test_memory` 319 tests; host `ctest` 31 of 31.
+- **Mega Drive: one changed label, measured honestly (`bench/megadrive/{label,compare,probe}.c`)**:
+  - `compare.c` and `label.c` took their frame-counter reads inside the lag window of the level-6
+    interrupt that keeps the counter (`crt0.s`, `_vblank`): a read there is one frame behind the
+    beam, and `elapsed_scanlines` turned that into 262 phantom lines and a frame on every figure.
+    Both stands now read two lines into the blank (`wait_blank_settled`), at the price of two lines
+    of the blank's 38; `probe.c` measures inside one active-display window with the HV counter
+    alone and calibrates its own harness.
+  - New stand `bench/megadrive/probe.c` (`probe.gdb`, its ROM): the list's shape and the cost of
+    each brick in cycles.
+  - **Measured in BlastEm 1.0.0** (H40, NTSC, a 320 x 8 piece, five runs identical in every stand):
+    `label` — the grid scene 7 frames / 1853 lines, the label **1 frame / 282 lines**, record
+    0 / 49, cells 0 / 26, flush 1 / 204, a flush called inside a blank 0 / 22, a flush called from
+    the first line of active display 1 / 246; 3 fills recorded, 8 cells changed. `compare` —
+    7 / 7 / 1 frames and 0 of 1120 cells differing in every phase. `ports` — every differing count
+    0, `upload_frames` 3, `flush_bytes` 4096. Host `ctest` 31 of 31.
+  - **The label was inside its one-frame budget all along** — the "two frames" was the counter.
+    What it still pays is the wait for the next blank: record and cells end 75 lines into a
+    38-line blank. Removing that wait needs an index of chunks in the list format, a damage-driven
+    upload (Q5) and a way for an upload to know which blank it is in — decisions, not roots. See
+    `docs/design/megadrive.md`, slice S3.
 - **Mega Drive: the map backend's port half is under test (`src/lh/os/system/megadrive/`, `bench/megadrive/ports.c`)**:
   - Split the arithmetic out of the port functions as public bricks:
     `lh_os_system_megadrive_upload_get_part` and `lh_os_system_megadrive_upload_has_room`
@@ -25,8 +103,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     three colours at an index that is not zero, the tileset, a transfer of three budgets,
     `screen_fill` and a map flush, each read back from the VDP. **Measured in BlastEm
     1.0.0**, five runs: every differing count 0, `upload_frames` 3, `flush_bytes` 4096;
-    `compare` unchanged at 8 / 8 / 2 frames and 0 of 1120 cells differing. Host `ctest`:
-    31 of 31.
+    `compare` unchanged at 8 / 8 / 2 frames and 0 of 1120 cells differing — as the stands read
+    then; the frame-counter read was corrected later and the same stands give 7 / 7 / 1. Host
+    `ctest`: 31 of 31.
 - **Mega Drive: the pixel drawing backend is cut (`src/lh/os/system/megadrive/`)**:
   - **Breaking:** removed the pixel-path backend `lh_os_system_megadrive_draw_*`
     (`draw.h`, `draw.c`, `draw/fields.h`) by the owner's decision of 2026-12-07;
@@ -50,7 +129,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     (`cmake --build --preset megadrive`). **Measured in BlastEm 1.0.0** (H40, NTSC,
     a 320 x 8 piece, five runs on 2026-12-07): the cards scene 8 frames, the same
     scene on the grid 8, one changed label 2, and 0 of 1120 cells differ from the
-    expectation in every phase.
+    expectation in every phase. The three frame counts were read inside the frame
+    counter's lag window and are one frame high each; with the read corrected the same
+    stands give 7 / 7 / 1.
 - **Cleanup of `lh/core/math` and `lh/core/memory`**:
   - Added `<lh/core/math/float.h>` umbrella for `lh/core/math/float/*` and
     included it along with `<lh/core/math/pow2.h>` in `<lh/core/math.h>`.

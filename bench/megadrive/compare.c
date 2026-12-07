@@ -28,6 +28,13 @@
  * into, so the next phase starts from what the DMA put there: a flush that
  * does not arrive shows up as differing cells.
  *
+ * Every phase starts two lines into a vertical blank (`wait_blank_settled`):
+ * the level-6 interrupt that keeps the frame counter is only raised by the
+ * start of a blank, so a count read in its first cycles is one frame behind
+ * the beam and every `frames_*` taken from it is a frame too long. The price
+ * is two lines of the blank's 38 — a play measured here starts two lines into
+ * the blank.
+ *
  * Measured in BlastEm 1.0.0 (H40, NTSC, a 320 x 8 piece, five runs on
  * 2026-12-07): the cards scene takes 8 frames, the same scene on the grid 8,
  * one changed label 2, and no cell differs from the expectation in any phase.
@@ -618,6 +625,21 @@ record_grid(lh_array_t *list, int changed)
     }
 }
 
+/* Wait until the vertical blank has run two lines. The frame counter is kept
+   by the level-6 interrupt, which the start of a blank only raises (crt0.s,
+   `_vblank`): a count read in the first cycles of a blank is one frame behind
+   the beam, and every `frames_*` taken from it is a frame too long. Two lines
+   into the blank the interrupt has run. The price is two lines of the blank's
+   38: a play measured from here starts two lines into the blank. */
+lh_void
+wait_blank_settled(lh_void)
+{
+    while (lh_os_system_megadrive_vdp_get_vblank_phase(
+               lh_os_system_megadrive_vdp_get_hv_counter()) < 2U)
+    {
+    }
+}
+
 lh_void
 set_up_screen(lh_void)
 {
@@ -764,6 +786,7 @@ main(lh_void)
     const lh_usize_t list_size = lh_array_get_size(&list);
     lh_draw_pieces_try_get_region(&screen, &screen, &cell, &region);
     lh_os_system_megadrive_vdp_wait_vblank_start();
+    wait_blank_settled();
     lh_u32_t start = lh_os_system_megadrive_frame_get_count();
     lh_array_clear(&fills);
     lh_draw_machine_play(&machine, lh_array_get_begin(&list), list_size, &region);
@@ -779,6 +802,7 @@ main(lh_void)
     record_grid(&list, -1);
     const lh_usize_t grid_size = lh_array_get_size(&list);
     lh_os_system_megadrive_vdp_wait_vblank_start();
+    wait_blank_settled();
     start = lh_os_system_megadrive_frame_get_count();
     lh_array_clear(&fills);
     lh_draw_machine_play(&machine, lh_array_get_begin(&list), grid_size, &region);
@@ -796,6 +820,7 @@ main(lh_void)
     const lh_math_rect_t label = grid_title_rect(5);
     lh_draw_pieces_try_get_region(&screen, &label, &cell, &region);
     lh_os_system_megadrive_vdp_wait_vblank_start();
+    wait_blank_settled();
     start = lh_os_system_megadrive_frame_get_count();
     lh_array_clear(&fills);
     lh_draw_machine_play(&machine, lh_array_get_begin(&list), lh_array_get_size(&list), &region);

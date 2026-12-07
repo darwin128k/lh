@@ -8,13 +8,15 @@
  *
  * For sizes 512, 1024, ... 16384 bytes, one per frame: wait for the start of
  * vertical blank, read the beam's line, DMA the bytes from a RAM buffer to
- * VRAM, read the line and the status again. A size fits when the status
- * still says vertical blank; the budget is the largest size before the first
- * that does not. The results stay in RAM (`probes`, `probe_count`, `budget`;
- * `volatile`, so link-time optimization keeps them) for a debugger to read
- * (dma.gdb stops at `_halt`);
- * then the screen shows a checkerboard of two tiles, so a person sees the
- * ROM ran.
+ * VRAM, read the line and the status again. A size fits when the beam is still
+ * in the vertical blank when the DMA ends — the HV counter, which no read
+ * clears; the status word is kept beside it only as a record, since reading it
+ * clears the latched vertical-interrupt flag and says nothing about where the
+ * beam is. The budget is the largest size before the first that does not fit.
+ * The results stay in RAM (`probes`, `probe_count`, `budget`; `volatile`, so
+ * link-time optimization keeps them) for a debugger to read (dma.gdb stops at
+ * `_halt`); then the screen shows a checkerboard of two tiles, so a person
+ * sees the ROM ran.
  */
 
 #include <lh/core/util/ptr.h>
@@ -62,7 +64,7 @@ measure(lh_void)
         p->hv_after = lh_os_system_megadrive_vdp_get_hv_counter();
         p->status_after = lh_os_system_megadrive_vdp_get_status();
         probe_count = lh_cast_static(lh_u16_t, n + 1U);
-        fits = fits && lh_os_system_megadrive_vdp_is_vblank(p->status_after);
+        fits = fits && lh_os_system_megadrive_vdp_is_beam_in_vblank(p->hv_after);
         if (fits)
         {
             budget = bytes;

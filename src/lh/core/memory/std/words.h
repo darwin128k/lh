@@ -70,57 +70,9 @@ lh_memory_std_copy_bytes(lh_byte_ptr dst, lh_byte_cptr src, lh_usize_t n)
 
     lh_memory_std_copy_tiny(dst, src, n);
 #else
-    {
-        const lh_usize_t w = sizeof(lh_usize_t);
-
-        if (n >= w && ((lh_ptr_to_uaddr(dst) ^ lh_ptr_to_uaddr(src)) & (w - 1U)) == 0U)
-        {
-            while ((lh_ptr_to_uaddr(dst) & (w - 1U)) != 0U)
-            {
-                lh_ptr_deref(dst++) = lh_ptr_deref(src++);
-                --n;
-            }
-            while (n >= w * 4U)
-            {
-                lh_memory_word_store(dst, lh_memory_word_load(src));
-                lh_memory_word_store(dst + w, lh_memory_word_load(src + w));
-                lh_memory_word_store(dst + w * 2U, lh_memory_word_load(src + w * 2U));
-                lh_memory_word_store(dst + w * 3U, lh_memory_word_load(src + w * 3U));
-                dst += w * 4U;
-                src += w * 4U;
-                n -= w * 4U;
-            }
-            while (n >= w)
-            {
-                lh_memory_word_store(dst, lh_memory_word_load(src));
-                dst += w;
-                src += w;
-                n -= w;
-            }
-        }
-        else if (n >= sizeof(lh_u16_t) &&
-                 ((lh_ptr_to_uaddr(dst) ^ lh_ptr_to_uaddr(src)) & 1U) == 0U)
-        {
-            if ((lh_ptr_to_uaddr(dst) & 1U) != 0U)
-            {
-                lh_ptr_deref(dst++) = lh_ptr_deref(src++);
-                --n;
-            }
-            while (n >= sizeof(lh_u16_t))
-            {
-                lh_memory_word_store_u16(dst, lh_memory_word_load_u16(src));
-                dst += sizeof(lh_u16_t);
-                src += sizeof(lh_u16_t);
-                n -= sizeof(lh_u16_t);
-            }
-        }
-
-        while (n > 0U)
-        {
-            lh_ptr_deref(dst++) = lh_ptr_deref(src++);
-            --n;
-        }
-    }
+    /* No vector unit: ::lh_memory_std_copy_words is the portable kernel, and it
+       is the one place the three alignment tiers are written. */
+    lh_memory_std_copy_words(dst, src, n);
 #endif
 }
 
@@ -267,16 +219,38 @@ lh_memory_std_rcopy_bytes(lh_byte_ptr dst, lh_byte_cptr src, lh_usize_t n)
     {
         const lh_usize_t w = sizeof(lh_usize_t);
 
-        while (n > 0U && ((lh_ptr_to_uaddr(dst + n) | lh_ptr_to_uaddr(src + n)) & (w - 1U)) != 0U)
+        /* The same three tiers as ::lh_memory_std_copy_words, walked from the
+           high end: a byte peel brings both sides to a word boundary only when
+           they already share an alignment, and testing "both are aligned"
+           peels forever when they do not. */
+        if (n >= w && ((lh_ptr_to_uaddr(dst) ^ lh_ptr_to_uaddr(src)) & (w - 1U)) == 0U)
         {
-            --n;
-            dst[n] = src[n];
+            while ((lh_ptr_to_uaddr(dst + n) & (w - 1U)) != 0U)
+            {
+                --n;
+                dst[n] = src[n];
+            }
+            while (n >= w)
+            {
+                n -= w;
+                lh_memory_word_store(dst + n, lh_memory_word_load(src + n));
+            }
         }
-        while (n >= w)
+        else if (n >= sizeof(lh_u16_t) &&
+                 ((lh_ptr_to_uaddr(dst) ^ lh_ptr_to_uaddr(src)) & 1U) == 0U)
         {
-            n -= w;
-            lh_memory_word_store(dst + n, lh_memory_word_load(src + n));
+            if ((lh_ptr_to_uaddr(dst + n) & 1U) != 0U)
+            {
+                --n;
+                dst[n] = src[n];
+            }
+            while (n >= sizeof(lh_u16_t))
+            {
+                n -= sizeof(lh_u16_t);
+                lh_memory_word_store_u16(dst + n, lh_memory_word_load_u16(src + n));
+            }
         }
+
         while (n > 0U)
         {
             --n;
@@ -404,46 +378,78 @@ lh_memory_std_compare_bytes(const lh_ptr lhs, const lh_ptr rhs, lh_usize_t n)
     lh_byte_cptr l = lh_ptr_ccast(lh_byte_t, lhs);
     lh_byte_cptr r = lh_ptr_ccast(lh_byte_t, rhs);
 
-    while (n > 0U && ((lh_ptr_to_uaddr(l) | lh_ptr_to_uaddr(r)) & (w - 1U)) != 0U)
+    /* The same three tiers as ::lh_memory_std_copy_words: the word body runs
+       only when both sides can be brought to a word boundary, which a byte peel
+       can do only when they already share an alignment. Testing "both are
+       aligned" instead (`(l | r) & (w - 1)`) walks the whole range a byte at a
+       time when they do not share one. */
+    if (n >= w && ((lh_ptr_to_uaddr(l) ^ lh_ptr_to_uaddr(r)) & (w - 1U)) == 0U)
     {
-        if (lh_ptr_deref(l) != lh_ptr_deref(r))
+        while ((lh_ptr_to_uaddr(l) & (w - 1U)) != 0U)
         {
-            return l;
+            if (lh_ptr_deref(l) != lh_ptr_deref(r))
+            {
+                return l;
+            }
+            ++l;
+            ++r;
+            --n;
         }
-        ++l;
-        ++r;
-        --n;
+
+        while (n >= w * 2U)
+        {
+            const lh_usize_t a0 = lh_memory_word_load(l);
+            const lh_usize_t b0 = lh_memory_word_load(r);
+            const lh_usize_t a1 = lh_memory_word_load(l + w);
+            const lh_usize_t b1 = lh_memory_word_load(r + w);
+
+            if (a0 != b0)
+            {
+                return lh_memory_std_compare_word_byte(l, r);
+            }
+            if (a1 != b1)
+            {
+                return lh_memory_std_compare_word_byte(l + w, r + w);
+            }
+            l += w * 2U;
+            r += w * 2U;
+            n -= w * 2U;
+        }
+
+        if (n >= w)
+        {
+            if (lh_memory_word_load(l) != lh_memory_word_load(r))
+            {
+                return lh_memory_std_compare_word_byte(l, r);
+            }
+            l += w;
+            r += w;
+            n -= w;
+        }
     }
-
-    while (n >= w * 2U)
+    else if (n >= sizeof(lh_u16_t) && ((lh_ptr_to_uaddr(l) ^ lh_ptr_to_uaddr(r)) & 1U) == 0U)
     {
-        const lh_usize_t a0 = lh_memory_word_load(l);
-        const lh_usize_t b0 = lh_memory_word_load(r);
-        const lh_usize_t a1 = lh_memory_word_load(l + w);
-        const lh_usize_t b1 = lh_memory_word_load(r + w);
+        if ((lh_ptr_to_uaddr(l) & 1U) != 0U)
+        {
+            if (lh_ptr_deref(l) != lh_ptr_deref(r))
+            {
+                return l;
+            }
+            ++l;
+            ++r;
+            --n;
+        }
 
-        if (a0 != b0)
+        while (n >= sizeof(lh_u16_t))
         {
-            return lh_memory_std_compare_word_byte(l, r);
+            if (lh_memory_word_load_u16(l) != lh_memory_word_load_u16(r))
+            {
+                return lh_memory_std_compare_word_byte(l, r);
+            }
+            l += sizeof(lh_u16_t);
+            r += sizeof(lh_u16_t);
+            n -= sizeof(lh_u16_t);
         }
-        if (a1 != b1)
-        {
-            return lh_memory_std_compare_word_byte(l + w, r + w);
-        }
-        l += w * 2U;
-        r += w * 2U;
-        n -= w * 2U;
-    }
-
-    if (n >= w)
-    {
-        if (lh_memory_word_load(l) != lh_memory_word_load(r))
-        {
-            return lh_memory_std_compare_word_byte(l, r);
-        }
-        l += w;
-        r += w;
-        n -= w;
     }
 
     while (n > 0U)
@@ -473,34 +479,59 @@ lh_memory_std_rcompare_bytes(const lh_ptr lhs, const lh_ptr rhs, lh_usize_t n)
         return lh_null;
     }
 
-    while (n > 0U && ((lh_ptr_to_uaddr(l + n) | lh_ptr_to_uaddr(r + n)) & (w - 1U)) != 0U)
+    /* The same three tiers as ::lh_memory_std_compare_bytes, walked from the
+       high end. */
+    if (n >= w && ((lh_ptr_to_uaddr(l) ^ lh_ptr_to_uaddr(r)) & (w - 1U)) == 0U)
     {
-        --n;
-        if (l[n] != r[n])
+        while ((lh_ptr_to_uaddr(l + n) & (w - 1U)) != 0U)
         {
-            return l + n;
+            --n;
+            if (l[n] != r[n])
+            {
+                return l + n;
+            }
+        }
+
+        while (n >= w * 2U)
+        {
+            n -= w * 2U;
+            if (lh_memory_word_load(l + n + w) != lh_memory_word_load(r + n + w))
+            {
+                return lh_memory_std_rcompare_word_byte(l + n + w, r + n + w, w);
+            }
+            if (lh_memory_word_load(l + n) != lh_memory_word_load(r + n))
+            {
+                return lh_memory_std_rcompare_word_byte(l + n, r + n, w);
+            }
+        }
+
+        if (n >= w)
+        {
+            n -= w;
+            if (lh_memory_word_load(l + n) != lh_memory_word_load(r + n))
+            {
+                return lh_memory_std_rcompare_word_byte(l + n, r + n, w);
+            }
         }
     }
-
-    while (n >= w * 2U)
+    else if (n >= sizeof(lh_u16_t) && ((lh_ptr_to_uaddr(l) ^ lh_ptr_to_uaddr(r)) & 1U) == 0U)
     {
-        n -= w * 2U;
-        if (lh_memory_word_load(l + n + w) != lh_memory_word_load(r + n + w))
+        if ((lh_ptr_to_uaddr(l + n) & 1U) != 0U)
         {
-            return lh_memory_std_rcompare_word_byte(l + n + w, r + n + w, w);
+            --n;
+            if (l[n] != r[n])
+            {
+                return l + n;
+            }
         }
-        if (lh_memory_word_load(l + n) != lh_memory_word_load(r + n))
-        {
-            return lh_memory_std_rcompare_word_byte(l + n, r + n, w);
-        }
-    }
 
-    if (n >= w)
-    {
-        n -= w;
-        if (lh_memory_word_load(l + n) != lh_memory_word_load(r + n))
+        while (n >= sizeof(lh_u16_t))
         {
-            return lh_memory_std_rcompare_word_byte(l + n, r + n, w);
+            n -= sizeof(lh_u16_t);
+            if (lh_memory_word_load_u16(l + n) != lh_memory_word_load_u16(r + n))
+            {
+                return lh_memory_std_rcompare_word_byte(l + n, r + n, sizeof(lh_u16_t));
+            }
         }
     }
 
@@ -530,10 +561,30 @@ lh_memory_std_copy_words(lh_ptr dst, const lh_ptr src, lh_usize_t n)
     lh_byte_ptr d = lh_ptr_cast(lh_byte_t, dst);
     lh_byte_cptr s = lh_ptr_ccast(lh_byte_t, src);
 
-    /* Lockstep byte peel until both sit on a word boundary — never touch either
-       through a misaligned word pointer (strict-alignment targets fault on that).
-       Alignment is a mask, not ::lh_math_is_multiple_of: that path is a modulo. */
-    while (n > 0U && ((lh_ptr_to_uaddr(d) | lh_ptr_to_uaddr(s)) & (w - 1U)) != 0U)
+    /* Never touch either side through a misaligned word pointer — a
+       strict-alignment target faults on that — so the word body runs only when a
+       lockstep byte peel can bring *both* sides to a word boundary, and a peel
+       can do that only when they already share an alignment.
+
+       Testing "both are aligned" instead (`(d | s) & (w - 1)`) peels forever
+       when they do not: d and s advance together, their alignments stay as far
+       apart as they started, and the whole copy runs one byte at a time with
+       the test repeated for every byte. On a 68000 a fill pushed into a
+       word-aligned array from a stack slot two bytes off a word boundary took
+       that path for all 20 bytes — 1471 cycles against 464 for the same copy
+       with both sides aligned when this was measured; with the mismatched pair
+       given a brick of its own the same pair measures 1153 against 640, harness
+       included (bench/megadrive/probe.c).
+
+       The mismatched pair is a case of its own, so it is a brick of its own:
+       keeping it out of here keeps this one small enough to inline into the
+       callers that copy by machine word. */
+    if (((lh_ptr_to_uaddr(d) ^ lh_ptr_to_uaddr(s)) & (w - 1U)) != 0U)
+    {
+        return lh_memory_std_copy_mismatched(dst, src, n);
+    }
+
+    while (n > 0U && (lh_ptr_to_uaddr(d) & (w - 1U)) != 0U)
     {
         lh_ptr_deref(d++) = lh_ptr_deref(s++);
         --n;
@@ -545,6 +596,44 @@ lh_memory_std_copy_words(lh_ptr dst, const lh_ptr src, lh_usize_t n)
         d += w;
         s += w;
         n -= w;
+    }
+
+    while (n > 0U)
+    {
+        lh_ptr_deref(d++) = lh_ptr_deref(s++);
+        --n;
+    }
+
+    return lh_ptr_cast(lh_void, d);
+}
+
+/* Kept out of line on purpose: ::lh_memory_std_copy_words is small enough to
+   inline into the callers that copy by machine word only while this body is not
+   part of it, and the two together cost more than the copy they replaced. */
+LH_ATTRIBUTE_NO_INLINE
+lh_ptr
+lh_memory_std_copy_mismatched(lh_ptr dst, const lh_ptr src, lh_usize_t n)
+{
+    lh_byte_ptr d = lh_ptr_cast(lh_byte_t, dst);
+    lh_byte_cptr s = lh_ptr_ccast(lh_byte_t, src);
+
+    /* Two bytes at a time while both sides are even or both odd; one byte at a
+       time when they are not. The peel to an even address is guarded by @p n:
+       a zero-length copy must write nothing. */
+    if (((lh_ptr_to_uaddr(d) ^ lh_ptr_to_uaddr(s)) & 1U) == 0U)
+    {
+        if (n > 0U && (lh_ptr_to_uaddr(d) & 1U) != 0U)
+        {
+            lh_ptr_deref(d++) = lh_ptr_deref(s++);
+            --n;
+        }
+        while (n >= sizeof(lh_u16_t))
+        {
+            lh_memory_word_store_u16(d, lh_memory_word_load_u16(s));
+            d += sizeof(lh_u16_t);
+            s += sizeof(lh_u16_t);
+            n -= sizeof(lh_u16_t);
+        }
     }
 
     while (n > 0U)
@@ -612,20 +701,49 @@ lh_memory_std_xor_bytes(lh_byte_ptr dst, lh_byte_cptr lhs, lh_byte_cptr rhs, lh_
 {
     const lh_usize_t w = sizeof(lh_usize_t);
 
-    while (n > 0U &&
-           ((lh_ptr_to_uaddr(dst) | lh_ptr_to_uaddr(lhs) | lh_ptr_to_uaddr(rhs)) & (w - 1U)) != 0U)
+    /* The same three tiers as ::lh_memory_std_copy_words, over three pointers:
+       a byte peel brings all three to a word boundary only when they already
+       share an alignment, and testing "all three are aligned" peels forever
+       when they do not. */
+    if (n >= w && ((lh_ptr_to_uaddr(dst) ^ lh_ptr_to_uaddr(lhs)) & (w - 1U)) == 0U &&
+        ((lh_ptr_to_uaddr(dst) ^ lh_ptr_to_uaddr(rhs)) & (w - 1U)) == 0U)
     {
-        lh_ptr_deref(dst++) = lh_cast_static(lh_byte_t, lh_ptr_deref(lhs++) ^ lh_ptr_deref(rhs++));
-        --n;
+        while ((lh_ptr_to_uaddr(dst) & (w - 1U)) != 0U)
+        {
+            lh_ptr_deref(dst++) =
+                lh_cast_static(lh_byte_t, lh_ptr_deref(lhs++) ^ lh_ptr_deref(rhs++));
+            --n;
+        }
+        while (n >= w)
+        {
+            lh_memory_word_store(dst, lh_memory_word_load(lhs) ^ lh_memory_word_load(rhs));
+            dst += w;
+            lhs += w;
+            rhs += w;
+            n -= w;
+        }
     }
-    while (n >= w)
+    else if (n >= sizeof(lh_u16_t) && ((lh_ptr_to_uaddr(dst) ^ lh_ptr_to_uaddr(lhs)) & 1U) == 0U &&
+             ((lh_ptr_to_uaddr(dst) ^ lh_ptr_to_uaddr(rhs)) & 1U) == 0U)
     {
-        lh_memory_word_store(dst, lh_memory_word_load(lhs) ^ lh_memory_word_load(rhs));
-        dst += w;
-        lhs += w;
-        rhs += w;
-        n -= w;
+        if ((lh_ptr_to_uaddr(dst) & 1U) != 0U)
+        {
+            lh_ptr_deref(dst++) =
+                lh_cast_static(lh_byte_t, lh_ptr_deref(lhs++) ^ lh_ptr_deref(rhs++));
+            --n;
+        }
+        while (n >= sizeof(lh_u16_t))
+        {
+            const lh_u16_t both = lh_cast_static(lh_u16_t, lh_memory_word_load_u16(lhs) ^
+                                                               lh_memory_word_load_u16(rhs));
+            lh_memory_word_store_u16(dst, both);
+            dst += sizeof(lh_u16_t);
+            lhs += sizeof(lh_u16_t);
+            rhs += sizeof(lh_u16_t);
+            n -= sizeof(lh_u16_t);
+        }
     }
+
     while (n > 0U)
     {
         lh_ptr_deref(dst++) = lh_cast_static(lh_byte_t, lh_ptr_deref(lhs++) ^ lh_ptr_deref(rhs++));

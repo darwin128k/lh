@@ -54,9 +54,13 @@ lh_memory_std_copy(lh_ptr dst, const lh_ptr src, lh_usize_t n);
  *
  * Source and destination must not overlap.
  *
- * Both pointers are stepped in lockstep until each sits on a ::lh_usize_t
- * boundary, so neither is ever read or written through a misaligned pointer —
- * that is the access a strict-alignment target faults on.
+ * The word body runs only when @p dst and @p src share an alignment relative to
+ * ::lh_usize_t: both are then stepped in lockstep to a word boundary, so neither
+ * is ever read or written through a misaligned pointer — that is the access a
+ * strict-alignment target faults on. When the two alignments differ no amount
+ * of lockstep stepping brings them together, so the copy goes to
+ * ::lh_memory_std_copy_mismatched, which walks two bytes at a time while they
+ * share a parity and one byte at a time when they do not.
  *
  * @param dst Start of the destination range (length @p n bytes).
  * @param src Source buffer.
@@ -66,6 +70,29 @@ lh_memory_std_copy(lh_ptr dst, const lh_ptr src, lh_usize_t n);
  */
 lh_ptr
 lh_memory_std_copy_words(lh_ptr dst, const lh_ptr src, lh_usize_t n);
+
+/**
+ * @brief Portable copy for a source and a destination whose alignments relative
+ *        to ::lh_usize_t differ.
+ *
+ * ::lh_memory_std_copy_words cannot run its word body on such a pair: stepping
+ * both pointers together keeps their alignments as far apart as they started,
+ * so neither ever reaches a word boundary. This brick copies them anyway, as
+ * wide as the pair allows: two bytes at a time while both sides are even or both
+ * odd, one byte at a time otherwise. A strict-alignment target never faults on
+ * either step.
+ *
+ * Source and destination must not overlap. Nothing is checked: this is the
+ * kernel behind ::lh_memory_std_copy_words, not a validating entry point.
+ *
+ * @param dst Start of the destination range (length @p n bytes).
+ * @param src Source buffer.
+ * @param n   Number of bytes to copy.
+ *
+ * @return Pointer one past the last byte written (i.e. `dst + n` as an untyped pointer).
+ */
+lh_ptr
+lh_memory_std_copy_mismatched(lh_ptr dst, const lh_ptr src, lh_usize_t n);
 
 /**
  * @brief Portable word-granular fill: writes a repeated ::lh_usize_t pattern.

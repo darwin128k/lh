@@ -64,7 +64,7 @@ lh_os_system_megadrive_upload_reserve(lh_os_system_megadrive_upload_t *self, lh_
 {
     const lh_usize_t used = lh_os_system_megadrive_upload_get_used(self);
     const lh_bool_t fits =
-        lh_os_system_megadrive_vdp_is_vblank(lh_os_system_megadrive_vdp_get_status()) &&
+        lh_os_system_megadrive_vdp_is_beam_in_vblank(lh_os_system_megadrive_vdp_get_hv_counter()) &&
         lh_os_system_megadrive_upload_has_room(self, bytes);
     if (fits)
     {

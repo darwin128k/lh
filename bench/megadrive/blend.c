@@ -28,10 +28,6 @@
 #define RUNS 5
 #define ARENA_BYTES 2048U
 
-/* NTSC active display is 224 lines (0x00..0xDF) followed by vertical blank
-   (0xE0..0xFF, 0x00..0x05 — 262 total lines per frame). */
-#define NTSC_LINES 262U
-
 lh_byte_t target_pixels[TARGET_BYTES];
 lh_byte_t heap_buffer[ARENA_BYTES];
 
@@ -62,21 +58,6 @@ set_up_vdp(lh_void)
 }
 
 lh_u32_t
-hv_to_phase(lh_u16_t hv)
-{
-    /* V counter runs 0x00..0xEA (235 lines), then jumps to 0xE5..0xFF (27 lines)
-       for 262 lines total. VBlank IRQ increments frame_count at V = 0xE0 (line 224),
-       so measuring phase from line 224 makes (frame_count * 262 + phase) monotonic. */
-    const lh_u32_t v = lh_cast_static(lh_u32_t, hv >> 8);
-    const lh_u32_t linear = (v >= 0xE5U) ? (v - 0xE5U + 235U) : v;
-    if (linear >= 224U)
-    {
-        return linear - 224U;
-    }
-    return linear + (NTSC_LINES - 224U);
-}
-
-lh_u32_t
 wait_frame_tick(lh_void)
 {
     const lh_u32_t f = lh_os_system_megadrive_frame_get_count();
@@ -89,8 +70,10 @@ wait_frame_tick(lh_void)
 lh_u32_t
 elapsed_scanlines(lh_u32_t f0, lh_u16_t hv0, lh_u32_t f1, lh_u16_t hv1)
 {
-    const lh_u32_t t0 = f0 * NTSC_LINES + hv_to_phase(hv0);
-    const lh_u32_t t1 = f1 * NTSC_LINES + hv_to_phase(hv1);
+    const lh_u32_t t0 = f0 * LH_OS_SYSTEM_MEGADRIVE_VDP_LINES_PER_FRAME +
+                        lh_os_system_megadrive_vdp_get_vblank_phase(hv0);
+    const lh_u32_t t1 = f1 * LH_OS_SYSTEM_MEGADRIVE_VDP_LINES_PER_FRAME +
+                        lh_os_system_megadrive_vdp_get_vblank_phase(hv1);
     return t1 - t0;
 }
 

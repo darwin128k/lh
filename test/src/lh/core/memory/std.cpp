@@ -1236,6 +1236,74 @@ TEST(memory_std_copy_words, survives_every_pair_of_misalignments)
     }
 }
 
+/* The pair ::lh_memory_std_copy_words hands over: source and destination whose
+   alignments relative to the machine word differ, which no lockstep stepping can
+   bring together. It copies two bytes at a time while both sides share a parity
+   and one byte at a time when they do not, so every pair of offsets and every
+   size has to come out identical to a plain copy. */
+TEST(memory_std_copy_mismatched, matches_a_plain_copy_at_every_size_and_offset)
+{
+    const std::size_t sizes[] = {0, 1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 20, 63, 64, 65, 1000};
+    for (std::size_t n : sizes)
+    {
+        for (int src_off = 0; src_off < 4; ++src_off)
+        {
+            for (int dst_off = 0; dst_off < 4; ++dst_off)
+            {
+                if (src_off == dst_off)
+                {
+                    continue; /* not a mismatched pair: that is copy_words' own */
+                }
+
+                std::vector<lh_byte_t> source(n + 32);
+                for (std::size_t i = 0; i < source.size(); ++i)
+                {
+                    source[i] = static_cast<lh_byte_t>(i * 13 + 5);
+                }
+                std::vector<lh_byte_t> got = source;
+                std::vector<lh_byte_t> expect = source;
+
+                lh_byte_t *src = source.data() + src_off;
+                lh_byte_t *dst = got.data() + 16 + dst_off;
+                const lh_ptr end = lh_memory_std_copy_mismatched(dst, src, n);
+                std::memcpy(expect.data() + 16 + dst_off, source.data() + src_off, n);
+
+                ASSERT_EQ(end, static_cast<lh_ptr>(dst + n))
+                    << "n=" << n << " src_off=" << src_off << " dst_off=" << dst_off;
+                ASSERT_EQ(got, expect)
+                    << "n=" << n << " src_off=" << src_off << " dst_off=" << dst_off;
+            }
+        }
+    }
+}
+
+/* The pairs copy_words sends here are exactly the ones whose alignments differ;
+   every other pair it copies itself, word by word. */
+TEST(memory_std_copy_words, hands_over_only_mismatched_pairs)
+{
+    const std::size_t n = 20;
+    for (int src_off = 0; src_off < 4; ++src_off)
+    {
+        for (int dst_off = 0; dst_off < 4; ++dst_off)
+        {
+            std::vector<lh_byte_t> source(n + 32);
+            for (std::size_t i = 0; i < source.size(); ++i)
+            {
+                source[i] = static_cast<lh_byte_t>(i * 7 + 1);
+            }
+            std::vector<lh_byte_t> got = source;
+            std::vector<lh_byte_t> expect = source;
+
+            lh_byte_t *src = source.data() + src_off;
+            lh_byte_t *dst = got.data() + 16 + dst_off;
+            lh_memory_std_copy_words(dst, src, n);
+            std::memcpy(expect.data() + 16 + dst_off, source.data() + src_off, n);
+
+            ASSERT_EQ(got, expect) << "src_off=" << src_off << " dst_off=" << dst_off;
+        }
+    }
+}
+
 TEST(memory_std_fill_words, zero_word_zeroes_the_range)
 {
     const std::size_t sizes[] = {0, 1, 7, 8, 9, 33, 64, 65, 1000};

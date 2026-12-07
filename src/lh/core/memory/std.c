@@ -8,6 +8,7 @@
  * they use.
  */
 #include <lh/core/memory/std.h>
+#include <lh/core/attribute/no_inline.h>
 #include <lh/core/attribute/unused.h>
 #include <lh/core/assert.h>
 #include <lh/core/byte/ptr.h>
