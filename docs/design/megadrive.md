@@ -44,6 +44,8 @@ core and are not blocked by this page.
 | A one-pixel fill through the clipping path | ~3700 cycles | step 6b.2 |
 | A fill of the cards scene, before the root fixes | ~10 100 cycles, of which the cells ~1750 | step 8 |
 | Recording a fill and replaying it piece by piece | ~3227 cycles a fill, ~30% of a map-path frame | step 8 |
+| A frame of the cards scene, all of its memory from one heap | 5,824 bytes of the 64 KB of RAM | `bench/megadrive/heap.c` (S7) |
+| The stack that frame takes | 1,172 bytes below the top of RAM; 6,854 bytes free above `.bss` | `bench/megadrive/heap.c` (S7) |
 
 The lesson the numbers repeat: **on the 68000 a call costs more than its pixels.** Any plan that
 turns one fill into several calls loses, and lowering the fixed price of a call helps every path,
@@ -72,7 +74,7 @@ The build is one preset — `cmake --preset megadrive` (`m68k-elf`, Release,
 reset, the vblank counter), `rom.ld` (4 MB of ROM, 64 KB of RAM), `memory.c` (the C library's
 `mem*` delegating to `lh_memory_std_*`).
 
-The stands, `bench/megadrive/` — ten ROMs whose results are `volatile` globals read by gdb
+The stands, `bench/megadrive/` — eleven ROMs whose results are `volatile` globals read by gdb
 (`gdb-multiarch … -ex "target remote | blastem <x>.bin -D" -x <x>.gdb`, break at `_halt`):
 
 | Stand | Measures |
@@ -83,10 +85,11 @@ The stands, `bench/megadrive/` — ten ROMs whose results are `volatile` globals
 | `fidelity.c` | the full frame off the grid: the picture the list asks for against the map the backend left, cell by cell |
 | `exact.c` · `exact_fast.c` | what exact edges would cost, written straightforwardly and written for speed — S4's record |
 | `scroll.c` | the cards scene scrolled by 8 pixels: the journal the scroll leaves, what a scrolled frame costs over it and over the whole screen, and what the same scroll costs by copy — the rows moved and only the new strip drawn |
+| `heap.c` | one frame of the cards scene with every buffer taken from one `lh_memory_heap_t`: what each item takes, what the recording allocates, and what is left of the machine's 64 KB |
 | `probe.c` | the list's shape and the cost of each brick in cycles, measured inside one active-display window and without the frame counter |
 | `ports.c` | the port half of the chain against a real VDP: CRAM, the tileset, a transfer of three budgets, `screen_fill`, a map flush — each read back from the chip |
 | `blend.c` | a 110 x 96 target in Work RAM: opaque pattern fill, span blend, pixel blend, a whole play |
-| `beam.c` · `scene.c` | not ROMs of their own: the beam positioning and the scene every stand links |
+| `beam.c` · `scene.c` · `cards_expected.{h,c}` | not ROMs of their own: the beam positioning, the scene and the frozen cards expectation the stands link |
 
 The tests: `lh_test_megadrive` (`test/CMakeLists.txt`, 63 tests) covers the tile, the CRAM colours
 and the byte address of a colour, the tileset, the upload's budget fields, the blank its bytes belong
@@ -191,6 +194,13 @@ line 18; and budget — a small run fits in a blank whose budget is half used, w
 run does not. What it costs: the map backend keeps a journal of the cells it writes, and `flush`
 sends ranges (VRAM address = plane + 2 × cell, one run per contiguous stretch of a row). It does
 not touch the record and cells phases, which are 74 lines against a 16-line budget.
+
+**Q6 — Does a stand's arena grow into the room its measured stack leaves? Open.** `heap.c` (S7)
+measures its own stack: the deepest word it writes lies 1,172 bytes below the top of RAM and 6,854
+bytes above `.bss`. The arena could therefore be 63,686 bytes (62.2 KB) with 512 bytes still between
+`.bss` and that word, against the 57,344 it is today. Nothing in the tree needs the larger arena —
+the frame takes 5,824 bytes and a whole screen of tiles fits in what is free — so it stays where it
+is until a stand asks for the room.
 
 ## 6. The slices
 
@@ -884,10 +894,15 @@ lines, play 53 and flush 25 unmoved, **whole 204 → 144 lines**, `cells_differi
 Nothing else moved in any of the nine stands, and the host suite is 31 of 31.
 
 Two things the fix does not reach, both in `docs/cleanup.md`: the same index-based shape is still in
-the 2-byte tier and the byte tail of that function, and in `lh_memory_std_compare_bytes`,
+the 2-byte tier and the byte tail of the brick it became, and in `lh_memory_std_compare_bytes`,
 `lh_memory_std_rcompare_bytes` and `lh_memory_std_xor_bytes`; and the branch that was changed lives
-in the non-x86 half of the file, so no host test compiles it — the kernel was verified against
-`memmove` in a throwaway harness, not by the tree's own tests.
+in the non-x86 half of the file, so no host test compiled it when it was measured — the kernel was
+verified against `memmove` in a throwaway harness, not by the tree's own tests. The second has since
+been closed: the word tier is the public brick `lh_memory_std_rcopy_words`
+(`include/lh/core/memory/std.h`, defined in `src/lh/core/memory/std/words.h`), the host suite
+compiles it and checks it against `std::memmove` in three GoogleTests, and the non-x86 branch of
+`lh_memory_std_rcopy_bytes` is one call of it. All 67 of `probe`'s counters read exactly what they
+read before, five runs.
 
 **Open.** The root kernel's move is answered: what the copy frame costs now is 144 lines, and the
 next thing the numbers point at is the plane's own vertical scroll, which is the owner's call and is
@@ -900,14 +915,81 @@ Done when the third scene has a stand on the 68000 and the cost of a scroll is m
 guessed. **Met 2026-12-08**, and the cost of the same scroll by copy with it; what the two
 measurements ask for is the owner's decision above.
 
-### S7 — The frame on `lh_memory_heap_t`
+### S7 — The frame on `lh_memory_heap_t` — measured 2026-12-08
 
 Goal: what a whole frame costs when its memory comes from a static buffer.
 
-`lh_memory_heap_t` is in the tree (2026-12-05) and `blend.c` already plays a frame over it. The
-slice measures a frame of the cards scene on the heap inside 64 KB of RAM: what the commands'
-array, the fills and the tile buffer take, and what is left for the picture. It answers whether
-the room of section 2 is enough for a real screen — the question the proving ground exists for.
+**What the slice built.** `bench/megadrive/heap.c` and `heap.gdb`, a ROM of its own: one frame of
+the cards scene played through the frame host with **every buffer a frame needs taken from one
+`lh_memory_heap_t` over one static arena** — the plane's map cells, the tileset's buffer, the frame
+host itself and the display list's array. The list is recorded into an array that starts empty, so
+the canvas's growth is part of the measurement; the stands that reserve 1,024 bytes up front hide
+it. The frozen cards expectation moved out of `compare.c` into
+`bench/megadrive/cards_expected.{h,c}`, which both stands link — a second copy would be a second
+expectation to keep in step — and `compare` prints exactly what it printed before.
+
+**The room.**
+
+| | Bytes |
+|---|---|
+| the machine's RAM | 65,536 |
+| the arena (the stand's only static buffer) | 57,344 |
+| heap `total_size` | 57,328 |
+| heap `used_size` once the frame is set up | **5,824** |
+| heap `free_size` once the frame is set up | **51,504** |
+| the plane's map cells | 4,104 (payload 4,096) |
+| the tileset buffer | 520 (payload 512) |
+| the frame host | 392 (payload 382) |
+| the commands' array | 808 (payload 800) |
+| what the heap charges for the four | 34 |
+| the stand's statics outside the arena | 166 |
+| the room above `.bss` (the linker does not size a stack) | 8,026 |
+| the stack the stand painted | 6,676 |
+| the depth it really went to, from the top of the painted range | 76 |
+| the painted room it never touched | 6,600 |
+| the deepest word it wrote, below the top of RAM | 1,172 |
+| the room between `.bss` and that word | 6,854 |
+| ROM `.text` | 31,956 |
+
+A 64 KB arena **does not link**: the linker refuses it — `.bss` will not fit in region `ram`,
+overflowed by 166 bytes, the stand's statics outside the arena — so the arena is 56 KB and the stack
+keeps what is above `.bss`.
+
+**The stack.** The linker does not size a stack: `crt0.s` starts it at the top of RAM
+(`0x01000000`) and it grows down, so the room above `.bss` was an assumption the arena's size was
+chosen against. `heap.c` now measures it: `paint_stack` paints 6,676 bytes of the free stack with a
+pattern before anything else runs on it, and `read_stack_low_water` reads it back at the very end —
+the deepest word the stand wrote lies 76 bytes below the top of the painted range, and 6,600 bytes
+of the paint were never touched. With the linker map (`.bss` ends at `0x00FFE0A6`) that puts the
+deepest word at `0x00FFFB6C`: **1,172 bytes below the top of RAM, 6,854 bytes above `.bss`**. The
+arena could therefore grow by those 6,854 bytes less a margin — 63,686 bytes (62.2 KB) with 512
+bytes left between `.bss` and the deepest word — and `ARENA_BYTES` stays 57,344: the room is
+measured now, and growing the arena is the owner's call (section 5). The depth is the depth of this
+stand's own path; a deeper path must be measured again.
+
+**The recording.** 1 allocation and 6 reallocations; the list ends at 793 bytes in a capacity of 800
+— the same 793 bytes `scroll.c` reports for the cards list.
+
+**The frame and the picture.** Measured in BlastEm 1.0.0, five runs identical to the unit: play 3
+frames / 813 lines, flush 1 / 218, **together 4 frames / 1,031 lines** — the total `fidelity`
+measures for the same frame, with a play/flush split that differs by 8 lines. `cells_differing` 0 of
+1,120, the map read back from VRAM against the shared frozen expectation.
+
+**What it says.** A frame of this scene costs **5,824 bytes of heap — 8.9 % of the machine's 64 KB**
+— and the heap charges 34 bytes for holding the four blocks. What is left in the arena, 51,504
+bytes, holds **1,609 tiles of 32 bytes** against the 1,120 tiles (35,840 bytes) a full screen of
+4-bit tiles needs: the frame's memory and a whole screen of tiles fit inside 64 KB with 15,664
+bytes to spare in the arena, on top of the 6,854 bytes between `.bss` and the deepest word of a
+measured stack. What limits a real screen on this path is not the RAM but the upload — a full
+screen of tiles is five blanks of DMA.
+
+**Open.** The arena stays at 56 KB although the measured stack would let it grow to 63,686 bytes;
+growing it is not taken here. The 8-line play/flush split against `fidelity` was not investigated;
+the total is identical. `compare.c` still carries the two tables only it checks (the grid scene and
+the changed label).
+
+Done when a frame of the cards scene is measured on the heap inside 64 KB and the room left for a
+real screen is a number rather than a guess. **Met 2026-12-08.**
 
 ## 7. How every slice is measured
 

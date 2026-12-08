@@ -156,6 +156,41 @@ lh_ptr
 lh_memory_std_rcopy(lh_ptr dst, const lh_ptr src, lh_usize_t n);
 
 /**
+ * @brief Portable word-granular reverse copy: moves one ::lh_usize_t at a time
+ *        from the high end down, with a byte head at the high end and a byte
+ *        tail at the low end.
+ *
+ * This is ::lh_memory_std_copy_words walked backwards, and the primitive the
+ * reverse tiers are built on: the one that runs when no vector unit was
+ * compiled in. Like ::lh_memory_std_copy_words it never dispatches, so it costs
+ * the same everywhere, and it is compiled on every target — x86 included — so
+ * that the path a non-x86 target takes is tested on every machine.
+ *
+ * Because it walks from the high end down, the ranges may overlap with @p dst
+ * above @p src (the shape ::lh_memory_std_rcopy exists for). Walking the other
+ * way — @p dst below an overlapping @p src — is not this brick's contract.
+ *
+ * The word body runs only when @p dst and @p src share an alignment relative to
+ * ::lh_usize_t: both are then stepped in lockstep down to a word boundary, so
+ * neither is ever read or written through a misaligned pointer — that is the
+ * access a strict-alignment target faults on. When the two alignments differ no
+ * amount of lockstep stepping brings them together, so the copy goes two bytes
+ * at a time while they still share a parity and one byte at a time when they do
+ * not.
+ *
+ * Nothing is checked: this is the kernel behind ::lh_memory_std_rcopy_bytes, not
+ * a validating entry point.
+ *
+ * @param dst Start of the destination range (length @p n bytes).
+ * @param src Source buffer.
+ * @param n   Number of bytes to copy.
+ *
+ * @return Pointer one past the last byte written (i.e. `dst + n` as an untyped pointer).
+ */
+lh_ptr
+lh_memory_std_rcopy_words(lh_ptr dst, const lh_ptr src, lh_usize_t n);
+
+/**
  * @brief Move @p n bytes from @p src to @p dst, correctly handling overlapping ranges.
  *
  * Chooses forward or reverse copy so that the result matches a non-overlapping copy of the

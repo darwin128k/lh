@@ -1304,6 +1304,114 @@ TEST(memory_std_copy_words, hands_over_only_mismatched_pairs)
     }
 }
 
+/* ::lh_memory_std_rcopy_words is the same kernel walked from the high end down.
+   It is what a non-x86 target's ::lh_memory_std_rcopy runs, and it is compiled
+   and tested here on x86 for the same reason ::lh_memory_std_copy_words is: the
+   path a non-x86 target takes is verified on every machine. Its contract is the
+   backward half of memmove — dst above an overlapping src — so every case below
+   is compared with std::memmove over the same two buffers. */
+
+/* The shape the kernel exists for: dst above src, the ranges overlapping, both
+   sides on a word boundary so the word body runs. */
+TEST(memory_std_rcopy_words, matches_memmove_for_a_word_aligned_backward_overlap)
+{
+    const std::size_t pad = 128;
+    const std::size_t sizes[] = {0, 1, 2, 7, 8, 9, 15, 16, 17, 63, 64, 65, 129, 1000, 4097};
+    const std::size_t shifts[] = {1, 2, 3, 7, 8, 9, 16, 17, 40, 64, 100};
+    for (std::size_t n : sizes)
+    {
+        for (std::size_t shift : shifts)
+        {
+            std::vector<lh_byte_t> got(n + 2 * pad);
+            for (std::size_t i = 0; i < got.size(); ++i)
+            {
+                got[i] = static_cast<lh_byte_t>(i * 31 + 7);
+            }
+            std::vector<lh_byte_t> want = got;
+
+            lh_byte_t *src = got.data() + pad;
+            lh_byte_t *dst = src + shift;
+            const lh_ptr end = lh_memory_std_rcopy_words(dst, src, n);
+            std::memmove(want.data() + pad + shift, want.data() + pad, n);
+
+            ASSERT_EQ(end, static_cast<lh_ptr>(dst + n)) << "n=" << n << " shift=" << shift;
+            ASSERT_EQ(got, want) << "n=" << n << " shift=" << shift;
+        }
+    }
+}
+
+/* Which pair of alignments a caller lands on is not theirs to choose, and the
+   kernel's three tiers are chosen by it: the word body when both sides share an
+   alignment, two bytes a step while they share a parity, one byte otherwise. */
+TEST(memory_std_rcopy_words, survives_every_pair_of_misalignments)
+{
+    const std::size_t sizes[] = {0, 1, 2, 3, 4, 7, 8, 9, 15, 16, 17, 20, 37, 64, 65, 1000};
+    for (std::size_t n : sizes)
+    {
+        for (int src_off = 0; src_off < 16; ++src_off)
+        {
+            for (int dst_off = 0; dst_off < 16; ++dst_off)
+            {
+                std::vector<lh_byte_t> source(n + 64);
+                for (std::size_t i = 0; i < source.size(); ++i)
+                {
+                    source[i] = static_cast<lh_byte_t>(i * 17 + 3);
+                }
+
+                /* Three buffers, not two: the source pattern cannot double as the
+                   expected result, or the comparison is guaranteed to fail on the
+                   very range the copy was asked to write. dst sits at +16 or more,
+                   so it is always above src — the direction this kernel is for. */
+                std::vector<lh_byte_t> got = source;
+                std::vector<lh_byte_t> expect = source;
+
+                lh_byte_t *src = source.data() + src_off;
+                lh_byte_t *dst = got.data() + 16 + dst_off;
+                const lh_ptr end = lh_memory_std_rcopy_words(dst, src, n);
+                std::memmove(expect.data() + 16 + dst_off, source.data() + src_off, n);
+
+                ASSERT_EQ(end, static_cast<lh_ptr>(dst + n))
+                    << "n=" << n << " src_off=" << src_off << " dst_off=" << dst_off;
+                ASSERT_EQ(got, expect)
+                    << "n=" << n << " src_off=" << src_off << " dst_off=" << dst_off;
+            }
+        }
+    }
+}
+
+/* Nothing forces the ranges to overlap: a backward copy of two disjoint buffers
+   is the same answer, and the kernel must not read or write outside either. */
+TEST(memory_std_rcopy_words, matches_memmove_for_ranges_that_do_not_overlap)
+{
+    const std::size_t sizes[] = {0, 1, 8, 33, 64, 1000};
+    for (std::size_t n : sizes)
+    {
+        for (int src_off = 0; src_off < 4; ++src_off)
+        {
+            for (int dst_off = 0; dst_off < 4; ++dst_off)
+            {
+                std::vector<lh_byte_t> source(2 * n + 64);
+                for (std::size_t i = 0; i < source.size(); ++i)
+                {
+                    source[i] = static_cast<lh_byte_t>(i * 13 + 5);
+                }
+                std::vector<lh_byte_t> got = source;
+                std::vector<lh_byte_t> expect = source;
+
+                lh_byte_t *src = source.data() + src_off;
+                lh_byte_t *dst = got.data() + 32 + n + dst_off;
+                const lh_ptr end = lh_memory_std_rcopy_words(dst, src, n);
+                std::memmove(expect.data() + 32 + n + dst_off, source.data() + src_off, n);
+
+                ASSERT_EQ(end, static_cast<lh_ptr>(dst + n))
+                    << "n=" << n << " src_off=" << src_off << " dst_off=" << dst_off;
+                ASSERT_EQ(got, expect)
+                    << "n=" << n << " src_off=" << src_off << " dst_off=" << dst_off;
+            }
+        }
+    }
+}
+
 TEST(memory_std_fill_words, zero_word_zeroes_the_range)
 {
     const std::size_t sizes[] = {0, 1, 7, 8, 9, 33, 64, 65, 1000};

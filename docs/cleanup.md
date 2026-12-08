@@ -195,26 +195,13 @@ construction, or a measurement that reads what it measures without the
 inlining of the bricks into it. Until then a stand that adds a frame re-reads
 the frames it already had, which is what the slice did.
 
-## The non-x86 halves of the memory kernels are not covered by the host tests
-
-`lh_memory_std_rcopy_bytes` (`src/lh/core/memory/std/words.h`) keeps its word tier inside the
-`#else` of `LH_COMPILER_ARCH_FAMILY_IS_X86`, so the host suite compiles none of it: the sweep in
-`test/src/lh/core/memory/std.cpp` that covers a 4,096-byte backward move over an overlapping range
-exercises the x86 half. The 68000 measurement of 2026-12-08 (S6) changed that half — 61.4 → 32.1
-cycles a machine word — and the change was verified against `memmove` in a throwaway harness under
-`build-megadrive/`, which is not a test the tree owns.
-
-The debt ends when the backward word tier is a brick of its own, public like
-`lh_memory_std_copy_words` — `lh_memory_std_rcopy_words` in `include/lh/core/memory/std.h`, which
-the test file's own comment says exists so the non-x86 path is verified on every machine.
-
 ## The 68000's slow address modes are still paid for in the other memory kernels
 
-The backward word tier of `lh_memory_std_rcopy_bytes` walked `dst + n` / `src + n`, which asks a
-68000 for `(d8,An,Xn)` on both sides of every load / store pair; walking pointers instead, eight
-words a step, took it from 61.4 to 32.1 cycles a word (S6, 2026-12-08). The same shape is still in
-that function's 2-byte tier and byte tail, and in `lh_memory_std_compare_bytes`,
-`lh_memory_std_rcompare_bytes` and `lh_memory_std_xor_bytes`.
+The backward word tier of `lh_memory_std_rcopy_bytes` — the brick `lh_memory_std_rcopy_words` since
+the same day — walked `dst + n` / `src + n`, which asks a 68000 for `(d8,An,Xn)` on both sides of
+every load / store pair; walking pointers instead, eight words a step, took it from 61.4 to 32.1
+cycles a word (S6, 2026-12-08). The same shape is still in that brick's 2-byte tier and byte tail,
+and in `lh_memory_std_compare_bytes`, `lh_memory_std_rcompare_bytes` and `lh_memory_std_xor_bytes`.
 
 The debt ends when those loops are measured the same way — `bench/megadrive/probe.c` already
 measures the move at the scroll's shape — and walked the same way, with the numbers in each
@@ -229,6 +216,19 @@ where it started, so neither test fires: a 512-byte block at sixteen repetitions
 and reported `wrapped = 0` with a nonsense 271 cycles a call (S6, 2026-12-08). The repetitions were
 lowered until the block cannot leave the window.
 
-The debt ends when `window_wrapped` compares the two readings against a frame's whole length in
-cycles, so that a window longer than a frame is wrapped by construction — every stand that measures
-through a window inherits the hole.
+What the second test is, on the code as it stands: `elapsed_lines` answers `p1 - p0` when the phase
+did not fall back and `LINES_PER_FRAME - p0 + p1` when it did, so it can never answer more than
+`LINES_PER_FRAME - 1` = 261, and `frame_wrapped` asks for `>= 262` — false by construction, not by
+measurement. Its one reader, `wrapped_play_window_label_line`, prints 0 over a 77-line window, and
+`elapsed_cycles`, the figure a wrapped window reports, is built on the same bounded count: a window
+of 271 lines still reads as 9.
+
+The fix cannot be made where the hole is. Six forms of it were tried in `probe.c`'s window blocks
+and every one moved the stand's measured cycles — `cycles_per_call` 133 → 156 and
+`cycles_move_forward` 36,135 → 36,862 in one of them — while the stand's baseline is the numbers
+`megadrive.md` S4 and S6 quote. `probe.c` is left as it was.
+
+The debt ends when a window's length is told against something that cannot wrap — the frame counter
+at both ends, the pair `lh_megadrive_bench_beam_elapsed_scanlines` (`bench/megadrive/beam.c`) already
+turns into scanlines — and every stand that measures through a window takes it from that one entity,
+with `probe`'s baseline re-shot once if the windows themselves have to change.

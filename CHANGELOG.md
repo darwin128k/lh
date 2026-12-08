@@ -7,6 +7,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The backward word path is a public brick, and a stand measures its own stack (`include/lh/core/memory/std.h`, `src/lh/core/memory/std/words.h`, `test/src/lh/core/memory/std.cpp`, `bench/megadrive/heap.c`, `bench/megadrive/heap.gdb`)**:
+  - The word tier of `lh_memory_std_rcopy_bytes` — the one the 68000 measurement of 2026-12-08
+    changed — lived inside the non-x86 branch of the file, so no host test compiled it. It is now
+    `lh_memory_std_rcopy_words`, declared in `include/lh/core/memory/std.h` and defined in
+    `src/lh/core/memory/std/words.h`, compiled on every target; the non-x86 branch of
+    `lh_memory_std_rcopy_bytes` is one call of it, and the overlap safety, the strict-alignment rule
+    and the 68000 numbers are unchanged.
+  - Three new GoogleTests in `test/src/lh/core/memory/std.cpp` compare it with `std::memmove`: a
+    word-aligned backward overlap over fifteen sizes and eleven shifts, every pair of misalignments
+    0..15 over sixteen sizes, and ranges that do not overlap.
+  - **Measured in BlastEm 1.0.0**: all 67 of `probe`'s counters read exactly what they read before
+    (`cycles_move_backward` 31,868, `cycles_move_forward` 36,135, `cycles_move_backward_small`
+    4,580), five runs; host `ctest`: 31 of 31.
+  - `heap.c` measures the stack the linker does not size: `paint_stack` paints 6,676 bytes of the free
+    stack before anything else runs on it and `read_stack_low_water` reads it back at the very end —
+    the deepest word lies 76 bytes below the top of the painted range, and 6,600 bytes of the paint
+    were never touched. With the linker map (`.bss` ends at `0x00FFE0A6`, the stack starts at
+    `0x01000000`) that is 1,172 bytes below the top of RAM and 6,854 bytes above `.bss`, so the
+    arena could grow to 63,686 bytes with 512 bytes still in hand; it stays at 57,344. The three new
+    counters are `stack_paint_bytes`, `stack_low_water_bytes` and `stack_room_bytes`, and `heap.gdb`
+    prints 30 values now. The 27 values the stand printed before are unchanged, five runs, and a
+    64 KB arena is still refused — now overflowed by 166 bytes, the stand's statics outside it.
+  - `clang-format --dry-run -Werror` clean on every changed file; the ROM's bytes are unchanged
+    after the stale figures in `heap.c`'s comments were corrected.
+
+- **Mega Drive: a frame on `lh_memory_heap_t` is measured (`bench/megadrive/heap.c`, `bench/megadrive/heap.gdb`, `bench/megadrive/cards_expected.{h,c}`, `bench/megadrive/compare.c`, `bench/megadrive/CMakeLists.txt`)**:
+  - New stand `heap.c`: one frame of the cards scene played through the frame host with every buffer
+    it needs taken from one `lh_memory_heap_t` over one static arena — the plane's map cells, the
+    tileset buffer, the frame host and the display list's array, the last recorded into an array that
+    starts empty so the canvas's growth is measured. The frozen cards expectation moved out of
+    `compare.c` into `cards_expected.{h,c}`, which both stands link; `compare` prints exactly what
+    it printed before.
+  - **Measured in BlastEm 1.0.0**, five runs identical to the unit: the frame takes 5,824 bytes of
+    heap — 8.9 % of the machine's 64 KB — and the heap charges 34 bytes for the four blocks (map
+    cells 4,104, tileset 520, host 392, list 808); the recording makes 1 allocation and 6
+    reallocations and the list ends at 793 bytes. A 64 KB arena does not link — overflowed by the
+    stand's 166 bytes of other statics — so the arena is 56 KB, with 51,504 bytes free: 1,609 tiles
+    of 32 bytes against the 1,120 a full screen of 4-bit tiles needs. The frame costs 4 frames /
+    1,031 lines and 0 of 1,120 cells differ from the shared expectation.
+  - Host `ctest`: 31 of 31; the Mega Drive ROMs link; `clang-format --dry-run -Werror` clean on
+    every changed file. The stack's depth is measured since — see the entry above.
+
 - **Mega Drive: the memory kernel's backward word path is twice as fast (`src/lh/core/memory/std/words.h`, `bench/megadrive/probe.c`, `bench/megadrive/probe.gdb`)**:
   - `lh_memory_std_rcopy_bytes` walked `dst + n` / `src + n` in its word tier, which asks a 68000 for
     `(d8,An,Xn)` on both sides of every load / store pair and re-materialises `w - 1` for every word.
@@ -20,8 +62,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     play 53 and flush 25 unmoved, the whole frame 204 → 144 lines, `cells_differing_copy` still 0.
   - `probe`'s 61 pre-existing counters and all eight other stands are unchanged, five runs each; host
     `ctest`: 31 of 31; `clang-format --dry-run -Werror` clean on every changed file. The reason and
-    the numbers are in the kernel's own documentation; what is still index-based, and the branch no
-    host test compiles, are in `docs/cleanup.md`.
+    the numbers are in the kernel's own documentation; what is still index-based is in
+    `docs/cleanup.md`, and the branch no host test compiled then is a public brick now (the entry
+    above).
 
 - **Mega Drive: a scroll by copy is measured (`bench/megadrive/scroll.c`, `bench/megadrive/scroll.gdb`)**:
   - The stand's fourth frame reaches the scrolled picture the way `docs/design/drawing.md` section 4
