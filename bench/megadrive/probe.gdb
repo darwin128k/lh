@@ -8,7 +8,7 @@
 #
 # gdb never exits by itself here (BlastEm answers its kill with a modal
 # dialog), so read what the script printed and stop both
-# (build-megadrive/run-stand-5.sh does it: `run-stand-5.sh probe 61`).
+# (build-megadrive/run-stand-5.sh does it: `run-stand-5.sh probe 67`).
 break _halt
 continue
 print list_bytes
@@ -72,3 +72,9 @@ print one_chunk_drawn_commands
 print cycles_play_one_chunk
 print lines_play_one_chunk
 print wrapped_play_one_chunk
+print cycles_move_backward
+print wrapped_move_backward
+print cycles_move_forward
+print wrapped_move_forward
+print cycles_move_backward_small
+print wrapped_move_backward_small

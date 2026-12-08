@@ -10,7 +10,7 @@
 # vector; main() returns into crt0.s, which halts at _halt. gdb then tries to
 # kill the target: BlastEm answers with a "vKill is not implemented" dialog and
 # neither of them exits, so read what the script printed and stop both
-# (build-megadrive/run-stand-5.sh does it: `run-stand-5.sh scroll 39`).
+# (build-megadrive/run-stand-5.sh does it: `run-stand-5.sh scroll 57`).
 #
 # The last print is the one the runner waits for, so it is the last thing the
 # script does.
@@ -55,3 +55,21 @@ print lines_full_map
 print cells_differing_scroll
 print cells_differing_damage
 print flush_bytes
+print strip_damage_x
+print strip_damage_y
+print strip_damage_width
+print strip_damage_height
+print copy_bytes
+print copy_frame_lines
+print copy_start_line
+print frames_copy_copy
+print lines_copy_copy
+print frames_copy_play
+print lines_copy_play
+print frames_copy_flush
+print lines_copy_flush
+print frames_copy_whole
+print lines_copy_whole
+print cells_differing_copy
+print cells_written_outside_strip
+print flush_bytes_copy

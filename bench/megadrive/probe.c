@@ -8,7 +8,7 @@
  * docs/design/megadrive.md, slice S3b: the frame enters the map backend
  * directly (Q2) — machine -> converter -> map backend — so the record and the
  * cells phases of S3 are one play, and this stand measures that play. It
- * answers four questions:
+ * answers five questions:
  *
  * - **What does the list look like?** The stand records the same scene as
  *   label.c, then walks the stored bytes with the reader alone and counts the
@@ -38,6 +38,14 @@
  *   line. Started late, the play runs into the blank that follows the active
  *   display and the level-6 interrupt runs inside it; the difference between
  *   the two windows is what crossing the start of a blank costs.
+ * - **What does the memory kernel's own move cost?** The scroll done by copy
+ *   (bench/megadrive/scroll.c) is one call of ::lh_memory_std_move per frame —
+ *   3,968 bytes, one cell row down inside a word-aligned plane map, so the
+ *   kernel's backward overlapping word path. That shape is measured here, and
+ *   its mirror — the same size moved one cell row up, the forward overlapping
+ *   path — next to it, so that a change to one cannot silently make the other
+ *   slower. A 512-byte backward move is measured many times as well, for the
+ *   per-word figure a single call of the big one rounds away.
  *
  * A scanline is 488 cycles of H40 NTSC; inside a line the H counter counts in
  * units of two pixels, 171 a line, so the cycles of a window are its lines times
@@ -96,6 +104,25 @@
    ::REPS_SMALL of them need more than the 224 lines a window holds. */
 #define REPS_RUN_COMMAND 8U
 
+/* The memory kernel's own move, at the shape bench/megadrive/scroll.c uses for
+   a scroll done by copy: one cell row of the plane's map moved one row down
+   inside a map that is word-aligned, so the kernel's backward overlapping word
+   path. A cell row of the plane's map is 64 cells of two bytes. */
+#define MOVE_ROW_BYTES 128U
+#define MOVE_BYTES 3968U
+/* One 3,968-byte move costs more than a hundred lines of the 224 a window
+   holds, so each of the two big ones is measured once and its figure is the
+   whole call, the harness included — a small one next to it. */
+#define REPS_MOVE 1U
+/* The small backward move gives the per-word figure that a single call of the
+   big one rounds away. Eight of 512 bytes is about 135 lines of the 224 a
+   window holds; sixteen of them is about 271, which runs past the whole frame
+   and ends nine lines ahead of where it started — a window
+   ::window_wrapped cannot see, so its figure would be the last nine lines
+   divided by sixteen. */
+#define MOVE_SMALL_BYTES 512U
+#define REPS_MOVE_SMALL 8U
+
 /* The line of the frame bench/megadrive/label.c starts its label play at, as
    that stand reported it (`label_start_line`). The play below is measured from
    that line as well, to tell what its length depends on. */
@@ -112,6 +139,16 @@ volatile lh_u32_t cycles_copy_off_one;
 volatile lh_u32_t wrapped_copy_aligned;
 volatile lh_u32_t wrapped_copy_off_two;
 volatile lh_u32_t wrapped_copy_off_one;
+
+/* The memory kernel's own move, at the scroll's shape and at the shape that
+   is its mirror: 3,968 bytes backward and overlapping by one cell row, the
+   same size forward and overlapping, and 512 bytes backward many times. */
+volatile lh_u32_t cycles_move_backward;
+volatile lh_u32_t cycles_move_forward;
+volatile lh_u32_t cycles_move_backward_small;
+volatile lh_u32_t wrapped_move_backward;
+volatile lh_u32_t wrapped_move_forward;
+volatile lh_u32_t wrapped_move_backward_small;
 
 /* The 16 colours of CRAM line 0, 0xRRGGBBAA; colour 0 is also the backdrop. */
 const lh_u32_t colors[LH_OS_SYSTEM_MEGADRIVE_CRAM_LINE_COLORS] = {
@@ -131,6 +168,11 @@ lh_byte_t heap_buffer[HEAP_BYTES];
    target, each walked to the alignment the measurement asks for. */
 lh_byte_t copy_source[64];
 lh_byte_t copy_target[64];
+
+/* The map the move measurements walk: a cell row more than the move itself, so
+   that the target row and the source rows are both inside it. Word-typed so
+   that the linker cannot leave it two bytes off a word boundary. */
+lh_u32_t move_words[(MOVE_BYTES + MOVE_ROW_BYTES) / 4U];
 
 /* The first byte of @p base whose address is @p offset_in_word past a word
    boundary: the alignment a list's bytes really have, whatever the linker gave
@@ -809,6 +851,58 @@ main(lh_void)
         cycles_play_one_chunk = hv_to_cycles(hv1) - hv_to_cycles(hv0);
         lines_play_one_chunk = lh_os_system_megadrive_vdp_get_vblank_phase(hv1) -
                                lh_os_system_megadrive_vdp_get_vblank_phase(hv0);
+    }
+
+    /* 13. The memory kernel's own move, at the shape the scroll by copy uses:
+       3,968 bytes moved one cell row down inside a word-aligned map, so the
+       backward overlapping word path. The forward overlapping shape — the same
+       size moved one cell row up — is measured next to it, so that a change to
+       the backward path cannot silently make the other shape slower. Each big
+       move is one call, because one call of it takes more than a hundred lines
+       of the 224 a window holds; the 512-byte backward move is repeated, for
+       the per-word figure a single call of the big one rounds away. */
+    {
+        lh_ptr (*volatile move)(lh_ptr, const lh_ptr, lh_usize_t) = lh_memory_std_move;
+        lh_byte_t *const map = aligned_at((lh_byte_t *)move_words, 0U);
+
+        lh_megadrive_bench_beam_wait_vblank_end();
+        lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
+        for (lh_u32_t r = 0U; r < REPS_MOVE; ++r)
+        {
+            (lh_void) move(map + MOVE_ROW_BYTES, map, MOVE_BYTES);
+        }
+        lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
+        if (window_wrapped(hv0, hv1))
+        {
+            wrapped_move_backward = 1U;
+        }
+        cycles_move_backward = (hv_to_cycles(hv1) - hv_to_cycles(hv0)) / REPS_MOVE;
+
+        lh_megadrive_bench_beam_wait_vblank_end();
+        hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
+        for (lh_u32_t r = 0U; r < REPS_MOVE; ++r)
+        {
+            (lh_void) move(map, map + MOVE_ROW_BYTES, MOVE_BYTES);
+        }
+        hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
+        if (window_wrapped(hv0, hv1))
+        {
+            wrapped_move_forward = 1U;
+        }
+        cycles_move_forward = (hv_to_cycles(hv1) - hv_to_cycles(hv0)) / REPS_MOVE;
+
+        lh_megadrive_bench_beam_wait_vblank_end();
+        hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
+        for (lh_u32_t r = 0U; r < REPS_MOVE_SMALL; ++r)
+        {
+            (lh_void) move(map + MOVE_ROW_BYTES, map, MOVE_SMALL_BYTES);
+        }
+        hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
+        if (window_wrapped(hv0, hv1))
+        {
+            wrapped_move_backward_small = 1U;
+        }
+        cycles_move_backward_small = (hv_to_cycles(hv1) - hv_to_cycles(hv0)) / REPS_MOVE_SMALL;
     }
 
     return 0;

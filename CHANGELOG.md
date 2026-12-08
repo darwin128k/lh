@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Mega Drive: the memory kernel's backward word path is twice as fast (`src/lh/core/memory/std/words.h`, `bench/megadrive/probe.c`, `bench/megadrive/probe.gdb`)**:
+  - `lh_memory_std_rcopy_bytes` walked `dst + n` / `src + n` in its word tier, which asks a 68000 for
+    `(d8,An,Xn)` on both sides of every load / store pair and re-materialises `w - 1` for every word.
+    The tier now walks two machine-word pointers down, eight words a step, with a one-word remainder;
+    the byte and 2-byte tiers, the overlap safety and the strict-alignment rule are unchanged, and
+    there is no new public API.
+  - **Measured in BlastEm 1.0.0**, `probe`'s new counters, five runs identical, none wrapped:
+    `cycles_move_backward` 60,934 → 31,868 for 3,968 bytes moved one cell row down inside a
+    word-aligned plane map (61.4 → 32.1 cycles a machine word); `cycles_move_forward` 36,843 → 36,135;
+    `cycles_move_backward_small` 8,172 → 4,580. `scroll`'s copy frame follows: copy 125 → 66 lines,
+    play 53 and flush 25 unmoved, the whole frame 204 → 144 lines, `cells_differing_copy` still 0.
+  - `probe`'s 61 pre-existing counters and all eight other stands are unchanged, five runs each; host
+    `ctest`: 31 of 31; `clang-format --dry-run -Werror` clean on every changed file. The reason and
+    the numbers are in the kernel's own documentation; what is still index-based, and the branch no
+    host test compiles, are in `docs/cleanup.md`.
+
+- **Mega Drive: a scroll by copy is measured (`bench/megadrive/scroll.c`, `bench/megadrive/scroll.gdb`)**:
+  - The stand's fourth frame reaches the scrolled picture the way `docs/design/drawing.md` section 4
+    names "scroll by copy": the plane's map's rows are moved one cell row down inside the map the
+    host draws into, with one call of `lh_memory_std_move` (3,968 bytes, the cells taken through the
+    map backend's getters); `list_scrolled` is played over the damage of the strip the scroll exposes
+    (320 x 8 at (0, 0)); the whole map is flushed as every frame does.
+  - **Measured in BlastEm 1.0.0**, five runs, identical to the unit: copy 0 frames / 125 lines, play
+    1 / 53, flush 0 / 25 — **1 frame / 204 lines together**, against 4 frames / 1,031 lines for the
+    same picture played again. `cells_differing_copy` 0, the map read back from VRAM against the full
+    play of the scrolled list; `cells_written_outside_strip` 0, the strip's play wrote no cell it was
+    not given; `flush_bytes_copy` 4,096.
+  - The play of the strip is cheap because the machine clips per command, not per chunk:
+    `lh_draw_machine_try_run_command` intersects the placed rectangle with the damage, and a chunk
+    whose ink misses the damage runs only its state commands.
+  - The plain frame's play/flush split reads 835 / 196 where it read 834 / 197 before the frame was
+    added — the stand's own shape, with the frames and the 1,031 lines unmoved, and recorded in
+    `docs/cleanup.md`. The other two frames are unchanged.
+  - Host `ctest`: 31 of 31; the Mega Drive ROMs link; `clang-format --dry-run -Werror` clean on
+    every changed file.
+
 - **Mega Drive: a scroll is measured (`bench/megadrive/scroll.c`, `bench/megadrive/scroll.gdb`, `bench/megadrive/scene.{h,c}`, `bench/megadrive/CMakeLists.txt`, `bench/megadrive/{compare,fidelity,exact,exact_fast}.c`)**:
   - New stand `scroll.c`: the cards scene scrolled by 8 pixels — one row of the map's 8 x 8 cells —
     played through the frame host, with the damage journal of `docs/design/drawing.md` section 4

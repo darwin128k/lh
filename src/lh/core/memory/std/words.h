@@ -191,7 +191,12 @@ lh_memory_std_rcopy_tiny(lh_byte_ptr dst, lh_byte_cptr src, lh_usize_t n)
     }
 }
 
-/** Scalar ::lh_memory_std_rcopy: copy from the high end down, safe for overlap. */
+/** Scalar ::lh_memory_std_rcopy: copy from the high end down, safe for overlap.
+ *
+ *  On a target with no vector unit the word tier walks two machine-word
+ *  pointers down in steps of eight words, which is what the 68000 measurements
+ *  in the body asked for; see the comment on the word tier below for the
+ *  numbers. */
 LH_ATTRIBUTE_FORCE_INLINE
 lh_void
 lh_memory_std_rcopy_bytes(lh_byte_ptr dst, lh_byte_cptr src, lh_usize_t n)
@@ -225,16 +230,96 @@ lh_memory_std_rcopy_bytes(lh_byte_ptr dst, lh_byte_cptr src, lh_usize_t n)
            peels forever when they do not. */
         if (n >= w && ((lh_ptr_to_uaddr(dst) ^ lh_ptr_to_uaddr(src)) & (w - 1U)) == 0U)
         {
-            while ((lh_ptr_to_uaddr(dst + n) & (w - 1U)) != 0U)
+            /* The word body walks two pointers down instead of indexing
+               `dst + n` / `src + n`.
+
+               The indexed form asks a 68000 for `(d8,An,Xn)` on *both* sides of
+               every load / store pair — its most expensive address mode, and one
+               it has to add a long index register to twice — and the loop around
+               it re-materialises `w - 1` and compares it for every word. The
+               disassembly of that loop is five instructions a word:
+
+                   subql #4,%d0
+                   movel %a2@(0,%d0:l),%a1@(0,%d0:l)
+                   moveq #3,%d2
+                   cmpl  %d0,%d2
+                   bcss  loop
+
+               Measured on a Mega Drive (bench/megadrive/probe.c, `cycles_move_
+               backward`: 3,968 bytes moved one cell row down inside a
+               word-aligned plane map, 992 machine words), that loop cost 60,934
+               cycles, 61 a word — against 36,843 for the same move forward,
+               whose body already walks pointers. The same move now costs:
+
+               | Body                                    | Cycles | A word |
+               |-----------------------------------------|--------|--------|
+               | indexed, one word a step (was)          | 60,934 |  61.4  |
+               | pointers, one word a step               | 46,848 |  47.2  |
+               | pointers, four words a step             | 34,908 |  35.2  |
+               | pointers, eight words a step (is)       | 31,868 |  32.1  |
+               | pointers, sixteen words a step          | 30,359 |  30.6  |
+
+               Sixteen words a step was measured and dropped: it buys 4.7 % for
+               twice the source text, in a body that is force-inlined into every
+               caller that copies backward by word. */
+            lh_byte_ptr d = dst + n;
+            lh_byte_cptr s = src + n;
+
+            while ((lh_ptr_to_uaddr(d) & (w - 1U)) != 0U)
             {
-                --n;
-                dst[n] = src[n];
+                --d;
+                --s;
+                lh_ptr_deref(d) = lh_ptr_deref(s);
             }
-            while (n >= w)
+
+            /* Typed to the machine word, so that a step is a word-sized
+               pre-decrement of both pointers rather than a byte count: what the
+               68000 makes of it is seven `movel (d16,An),(d16,An)` pairs, two
+               `lea` and one `movel (An),(An)` a step, with the loop's own
+               compare and branch — about four cycles of bookkeeping a word
+               against the eight the one-word-a-step loop spent on it. */
+            lh_usize_t *dw = lh_ptr_cast(lh_usize_t, d);
+            const lh_usize_t *sw = lh_ptr_ccast(lh_usize_t, s);
+            lh_usize_t words = lh_cast_static(lh_usize_t, d - dst) / w;
+
+            /* Eight words a step, the way ::lh_memory_std_set_bytes fills four
+               words a step: only the load / store pairs are the work. */
+            for (; words >= 8U; words -= 8U)
             {
-                n -= w;
-                lh_memory_word_store(dst + n, lh_memory_word_load(src + n));
+                --dw;
+                --sw;
+                lh_memory_word_store(dw, lh_memory_word_load(sw));
+                --dw;
+                --sw;
+                lh_memory_word_store(dw, lh_memory_word_load(sw));
+                --dw;
+                --sw;
+                lh_memory_word_store(dw, lh_memory_word_load(sw));
+                --dw;
+                --sw;
+                lh_memory_word_store(dw, lh_memory_word_load(sw));
+                --dw;
+                --sw;
+                lh_memory_word_store(dw, lh_memory_word_load(sw));
+                --dw;
+                --sw;
+                lh_memory_word_store(dw, lh_memory_word_load(sw));
+                --dw;
+                --sw;
+                lh_memory_word_store(dw, lh_memory_word_load(sw));
+                --dw;
+                --sw;
+                lh_memory_word_store(dw, lh_memory_word_load(sw));
             }
+
+            for (; words != 0U; --words)
+            {
+                --dw;
+                --sw;
+                lh_memory_word_store(dw, lh_memory_word_load(sw));
+            }
+
+            n = lh_cast_static(lh_usize_t, lh_ptr_cast(lh_byte_t, dw) - dst);
         }
         else if (n >= sizeof(lh_u16_t) &&
                  ((lh_ptr_to_uaddr(dst) ^ lh_ptr_to_uaddr(src)) & 1U) == 0U)

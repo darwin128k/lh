@@ -175,3 +175,60 @@ is a property of the journal's rule and not of the stand.
 The debt ends when the core has the journal brick, with its own header,
 implementation and test, and the stand calls it instead of merging rectangles
 itself.
+
+## A stand's measured scanlines move with the stand's own shape
+
+`bench/megadrive/scroll.c` (S6, 2026-12-08) keeps exactly one call site of
+`lh_os_system_megadrive_frame_host_play` and `..._flush`: `measure_frame` takes
+a step callback (`lh_megadrive_bench_frame_step_fn`) for what a frame does
+before it plays, so the copy frame moves the map's rows inside the same
+function that plays and flushes. A second call site moves the measured
+scanlines of every frame — 836 / 195, 845 / 186 and 849 / 182 instead of
+835 / 196, 846 / 185 and 849 / 182 — because link-time optimization stops
+inlining the bricks into one place, while the frames and the totals do not
+move. The step parameter alone moved the plain frame's split one line,
+834 / 197 → 835 / 196, the way `fidelity`'s split moves.
+
+The debt ends when a frame's measurement no longer depends on how the stand
+around it is shaped — every frame of a stand measured by one call site by
+construction, or a measurement that reads what it measures without the
+inlining of the bricks into it. Until then a stand that adds a frame re-reads
+the frames it already had, which is what the slice did.
+
+## The non-x86 halves of the memory kernels are not covered by the host tests
+
+`lh_memory_std_rcopy_bytes` (`src/lh/core/memory/std/words.h`) keeps its word tier inside the
+`#else` of `LH_COMPILER_ARCH_FAMILY_IS_X86`, so the host suite compiles none of it: the sweep in
+`test/src/lh/core/memory/std.cpp` that covers a 4,096-byte backward move over an overlapping range
+exercises the x86 half. The 68000 measurement of 2026-12-08 (S6) changed that half — 61.4 → 32.1
+cycles a machine word — and the change was verified against `memmove` in a throwaway harness under
+`build-megadrive/`, which is not a test the tree owns.
+
+The debt ends when the backward word tier is a brick of its own, public like
+`lh_memory_std_copy_words` — `lh_memory_std_rcopy_words` in `include/lh/core/memory/std.h`, which
+the test file's own comment says exists so the non-x86 path is verified on every machine.
+
+## The 68000's slow address modes are still paid for in the other memory kernels
+
+The backward word tier of `lh_memory_std_rcopy_bytes` walked `dst + n` / `src + n`, which asks a
+68000 for `(d8,An,Xn)` on both sides of every load / store pair; walking pointers instead, eight
+words a step, took it from 61.4 to 32.1 cycles a word (S6, 2026-12-08). The same shape is still in
+that function's 2-byte tier and byte tail, and in `lh_memory_std_compare_bytes`,
+`lh_memory_std_rcompare_bytes` and `lh_memory_std_xor_bytes`.
+
+The debt ends when those loops are measured the same way — `bench/megadrive/probe.c` already
+measures the move at the scroll's shape — and walked the same way, with the numbers in each
+kernel's own documentation.
+
+## A bench window that runs past a whole frame reads as a short one
+
+`window_wrapped` in `bench/megadrive/probe.c` catches a window that left the active display (the V
+phase falling back) and one that ran a whole frame or more (`frame_wrapped`, from
+`elapsed_lines`). A window that ran slightly more than one frame ends with the phase *ahead* of
+where it started, so neither test fires: a 512-byte block at sixteen repetitions ran about 271 lines
+and reported `wrapped = 0` with a nonsense 271 cycles a call (S6, 2026-12-08). The repetitions were
+lowered until the block cannot leave the window.
+
+The debt ends when `window_wrapped` compares the two readings against a frame's whole length in
+cycles, so that a window longer than a frame is wrapped by construction — every stand that measures
+through a window inherits the hole.

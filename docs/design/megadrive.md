@@ -82,7 +82,7 @@ The stands, `bench/megadrive/` — ten ROMs whose results are `volatile` globals
 | `label.c` | one changed label by phase: frames and scanlines for the play and the flush |
 | `fidelity.c` | the full frame off the grid: the picture the list asks for against the map the backend left, cell by cell |
 | `exact.c` · `exact_fast.c` | what exact edges would cost, written straightforwardly and written for speed — S4's record |
-| `scroll.c` | the cards scene scrolled by 8 pixels: the journal the scroll leaves, and what a scrolled frame costs over it and over the whole screen |
+| `scroll.c` | the cards scene scrolled by 8 pixels: the journal the scroll leaves, what a scrolled frame costs over it and over the whole screen, and what the same scroll costs by copy — the rows moved and only the new strip drawn |
 | `probe.c` | the list's shape and the cost of each brick in cycles, measured inside one active-display window and without the frame counter |
 | `ports.c` | the port half of the chain against a real VDP: CRAM, the tileset, a transfer of three budgets, `screen_fill`, a map flush — each read back from the chip |
 | `blend.c` | a 110 x 96 target in Work RAM: opaque pattern fill, span blend, pixel blend, a whole play |
@@ -109,6 +109,7 @@ within **ten**.
 | cards on the 8-pixel grid, full frame | 14 frames | 5 frames | 3 frames | 0 of 1120 |
 | one changed label | 2 frames | 2 frames | 1 frame | 0 |
 | cards scrolled by 8 pixels | — | — | 4 frames | 376 of 1120 |
+| cards scrolled by 8 pixels, by copy | — | — | 1 frame (144 lines) | 0 of 1120 |
 
 The full frame is inside its budget on the map path, and so is the label: it costs one frame. The
 map path's price is fidelity off the grid (a rectangle is rounded out to whole cells) and a
@@ -132,7 +133,10 @@ A scroll is the third scene (`drawing.md` section 9), measured by `scroll.c` on 
 a whole frame, 4 frames / 1,031 lines, and damage buys nothing on it. The union of the old ink and
 the new ink of the twelve moved chunks merges into four rectangles over 1,053 of 1,120 cells — more
 than half the screen — so the journal of `drawing.md` section 4 turns it into one rectangle for the
-whole frame before the machine ever sees it. The slice is S6 below.
+whole frame before the machine ever sees it. The same scroll done by copy — the map's rows moved one
+cell row down and only the strip the scroll exposes played — costs 1 frame / 144 lines and reaches the
+same picture cell for cell, after the root memory kernel's backward word path was measured and
+fixed. The slice is S6 below.
 
 The two-backends debt of `docs/cleanup.md` is paid: the pixel path is cut. `lh/core/draw/occlusion.h`
 still has no host path in LH, so no frame of the engine goes through it.
@@ -803,14 +807,98 @@ lists — "scroll by copy", the old pixels moved and only the new strip drawn �
 Q5's damage-driven upload; neither is in the tree, and neither is added without a measurement that
 asks for it.
 
-**Open.** Whether the owner accepts that a scroll of this scene costs a whole frame, or wants
-"scroll by copy" measured next, is the owner's call. The journal is stand code (`merge_touching` in
-`scroll.c`) until the core has a journal brick. `scroll.c` carries its own `read_back_map`,
-`snapshot_cells` and `count_cells_differing`, the same bricks `compare.c` and `label.c` carry in
-their own ROMs (`docs/cleanup.md`).
+**The scroll by copy (measured 2026-12-08, the second measurement of the slice).** A scroll of this
+scene costs a whole frame when it is played again, so the same picture was reached the way
+`drawing.md` section 4 names "scroll by copy": the plane's map's rows are moved one cell row down
+inside the map the host draws into — one call of `lh_memory_std_move`, 3,968 bytes, the cells taken
+through the map backend's own getters — then `list_scrolled` is played over the damage of the strip
+the scroll exposes (row 0 of the cells: 320 x 8 at (0, 0)), and the whole map is flushed as every
+frame does. The stand measures the frame twice: once to check it and to learn how long its copy and
+its play take, once from the start line that puts the end of the two inside the blank its flush goes
+at once in — line 47 when the frame was first measured, line 107 after the root memory kernel's
+backward word path was fixed (below).
+
+**Measured in BlastEm 1.0.0, five runs, identical to the unit.**
+
+| Frame | Copy | Play | Flush | Together |
+|---|---|---|---|---|
+| un-scrolled, whole screen | — | 3 frames / 835 lines | 1 / 196 | 4 / 1,031 |
+| scrolled, union damage | — | 3 / 846 | 1 / 185 | 4 / 1,031 |
+| scrolled, whole screen (control) | — | 3 / 849 | 1 / 182 | 4 / 1,031 |
+| **scrolled by copy** | 0 frames / 66 lines | 1 / 53 | 0 / 25 | **1 / 144** |
+
+The picture is checked the way the other frames check theirs, and it holds: `cells_differing_copy`
+0 — the map read back from VRAM after the copy frame against the full play of the scrolled list — and
+`cells_written_outside_strip` 0, the strip's play wrote no cell it was not given. `copy_bytes` 3,968;
+`flush_bytes_copy` 4,096.
+
+The plain frame's play/flush split reads 835 / 196 where it read 834 / 197 before the copy frame was
+added; its total, 4 / 1,031, and both scrolled frames did not move. The cause is the stand's own
+shape, not the tree: `measure_frame` took the step parameter, and a second call site of the play and
+flush bricks moves all three frames further (836 / 195, 845 / 186, 849 / 182), so the stand keeps
+exactly one. It is the same artifact the `fidelity` split shows, and it is in `docs/cleanup.md`.
+
+**What the copy says.**
+
+- The same picture costs **1 frame / 144 lines** by copy against 4 frames / 1,031 lines played again
+  — seven times less, and inside the one frame a changed label may take. A scroll of this scene is
+  cheap when the old cells are moved instead of redrawn.
+- The play of the strip is cheap because the machine clips **per command**, not per chunk:
+  `lh_draw_machine_try_run_command` intersects the placed rectangle with the damage and hands the
+  intersection to the backend (`src/lh/core/draw/machine.c:94-101`), and a chunk whose ink misses
+  the damage runs only its state commands (`machine.c:117-139`). Measured: 0 cells written outside
+  the strip.
+- The flush goes at once — 0 frames / 25 lines — because the copy and the play end inside the blank.
+  With the play ending at line 227 the flush is refused and the frame costs 279 and 280 lines
+  instead: where a frame ends decides whether it costs a frame.
+- The move is still the frame's biggest part: 3,968 bytes in 66 lines, 60 bytes a line, against the
+  DMA's 4,096 bytes in 25 lines, 164 bytes a line. It was 125 lines until the root memory kernel's
+  backward word path was measured and fixed — the next section; what is left is the loop the
+  compiler makes of a descending walk, not a path the tree can choose.
+- A damage-driven upload (Q5) would save almost nothing on this scroll: a copy writes 4,048 of the
+  map's 4,096 bytes — the 31 rows it moves and the strip's 40 cells. What the numbers point at is
+  the plane's own vertical scroll — nothing moved, and only the strip's 80 bytes uploaded: about the
+  53 lines of the play plus a small upload instead of 144. It is not in the tree.
+
+**The root kernel's backward word path (measured and fixed 2026-12-08, the third measurement of the
+slice).** The copy frame's move was 125 of its 204 lines — 3,968 bytes, 992 machine words, about 61
+cycles a word. The rules put that question to the root and not to the caller: `scroll.c` calls
+`lh_memory_std_move` and carries no loop of its own. `bench/megadrive/probe.c` now measures the
+kernel's move at that shape and at its mirror, and the disassembly of the 68000 code answered what
+the loop costs: the backward word body of `lh_memory_std_rcopy_bytes` was index-based, so every
+load/store pair asked for `(d8,An,Xn)` on both sides — the 68000's most expensive address mode, twice
+— and the loop re-materialised `w - 1` and compared it for every word.
+
+| Body of the backward word tier | Cycles | A word |
+|---|---|---|
+| indexed, one word a step (was) | 60,934 | 61.4 |
+| pointers, one word a step | 46,848 | 47.2 |
+| pointers, four words a step | 34,908 | 35.2 |
+| **pointers, eight words a step (is)** | **31,868** | **32.1** |
+| pointers, sixteen words a step (measured, dropped) | 30,359 | 30.6 |
+
+`probe`'s new counters, five runs identical, none wrapped: `cycles_move_backward` 60,934 → 31,868;
+`cycles_move_forward` 36,843 → 36,135, the forward body already walking pointers, the 1.9 % being
+code layout; `cycles_move_backward_small` 8,172 → 4,580. The copy frame follows — copy 125 → 66
+lines, play 53 and flush 25 unmoved, **whole 204 → 144 lines**, `cells_differing_copy` still 0.
+Nothing else moved in any of the nine stands, and the host suite is 31 of 31.
+
+Two things the fix does not reach, both in `docs/cleanup.md`: the same index-based shape is still in
+the 2-byte tier and the byte tail of that function, and in `lh_memory_std_compare_bytes`,
+`lh_memory_std_rcompare_bytes` and `lh_memory_std_xor_bytes`; and the branch that was changed lives
+in the non-x86 half of the file, so no host test compiles it — the kernel was verified against
+`memmove` in a throwaway harness, not by the tree's own tests.
+
+**Open.** The root kernel's move is answered: what the copy frame costs now is 144 lines, and the
+next thing the numbers point at is the plane's own vertical scroll, which is the owner's call and is
+not in the tree. The journal is stand code (`merge_touching` in `scroll.c`) until the core has a
+journal brick. `scroll.c` carries its own `read_back_map`, `snapshot_cells` and
+`count_cells_differing`, the same bricks `compare.c` and `label.c` carry in their own ROMs
+(`docs/cleanup.md`).
 
 Done when the third scene has a stand on the 68000 and the cost of a scroll is measured rather than
-guessed. **Met 2026-12-08**; what the measurement asks for is the owner's decision above.
+guessed. **Met 2026-12-08**, and the cost of the same scroll by copy with it; what the two
+measurements ask for is the owner's decision above.
 
 ### S7 — The frame on `lh_memory_heap_t`
 

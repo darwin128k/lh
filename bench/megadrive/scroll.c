@@ -33,7 +33,7 @@
  * (::lh_draw_machine_try_play), so a journal of several rectangles cannot be
  * handed to a single play. The stand therefore measures what one play can do —
  * the single rectangle that bounds the union, which is the damage the scroll
- * needs — and says what the journal behind it looks like. Three frames are
+ * needs — and says what the journal behind it looks like. Four frames are
  * measured, each the way bench/megadrive/label.c and bench/megadrive/
  * fidelity.c measure theirs, the play and the flush apart and the two
  * together:
@@ -42,7 +42,26 @@
  * - the scrolled frame over the union damage: what the scroll costs when the
  *   host plays only what changed;
  * - the scrolled frame over the whole screen: the control, what the same
- *   scroll costs when the whole frame is redrawn.
+ *   scroll costs when the whole frame is redrawn;
+ * - the scroll by copy: the same scrolled picture reached without re-playing
+ *   the scrolled list over what changed.
+ *
+ * The fourth frame is the scroll done by copy. The plane's map in RAM is the
+ * picture, so a scroll of exactly one cell row is a move of its rows: every row
+ * but the last is moved one row down by one call of the memory kernel
+ * (::lh_memory_std_move), the play redraws only the strip the scroll exposes —
+ * the screen's first row of cells, `320 x 8` pixels — and the flush sends the
+ * whole map the way it always does. The picture it leaves has to be the
+ * picture of the scrolled frame over the whole screen, cell for cell:
+ * `cells_differing_copy` is that check, and `0` is its only good answer.
+ *
+ * The frame is run twice. The first run checks it and says how long its copy
+ * and its play take, the two measured apart so that the snapshots between them
+ * are in neither; that length is what the second run's start line is computed
+ * from, so the play ends inside the blank the flush goes at once in. The second
+ * run is the measurement: the copy, the play, the flush and the three together.
+ * The reset both runs begin with — the un-scrolled picture put back in RAM and
+ * in VRAM — is not part of any of them and is not timed.
  *
  * The picture is checked every time, the way bench/megadrive/compare.c checks
  * its own: the plane's map is read back from VRAM after each flush, so a flush
@@ -54,9 +73,12 @@
  * a result.
  *
  * A play of the whole scene does not fit in a frame, so it starts at the first
- * line of the active display and its flush waits for the blank after it. Every
- * counter read that follows a wait for a blank start is taken two lines into
- * the blank (::lh_os_system_megadrive_frame_get_count needs the level-6
+ * line of the active display and its flush waits for the blank after it. The
+ * copy frame's copy and play are far shorter than a frame, so its second run
+ * starts at the line that puts its end inside the blank
+ * (::lh_megadrive_bench_beam_play_start_line) and its flush goes at once.
+ * Every counter read that follows a wait for a blank start is taken two lines
+ * into the blank (::lh_os_system_megadrive_frame_get_count needs the level-6
  * interrupt to have run); a play measured here starts in the active display,
  * where the counter is not behind the beam at all.
  *
@@ -66,6 +88,7 @@
 
 #include <lh/core/bit/endian.h>
 #include <lh/core/memory/heap.h>
+#include <lh/core/memory/std.h>
 #include <lh/os/system/megadrive/cram.h>
 #include <lh/os/system/megadrive/frame.h>
 #include <lh/os/system/megadrive/frame/host.h>
@@ -93,20 +116,47 @@
 /* The cells of the screen: 40 across, 28 down. */
 #define SCREEN_CELLS (LH_OS_SYSTEM_MEGADRIVE_SCREEN_COLUMNS * LH_OS_SYSTEM_MEGADRIVE_SCREEN_ROWS)
 
+/* The copy of the copy frame: a row of the plane's map is two bytes a cell,
+   and every row but the last is moved one row down. */
+#define COPY_ROW_BYTES (LH_OS_SYSTEM_MEGADRIVE_SCREEN_PLANE_COLUMNS * 2U)
+#define COPY_BYTES (COPY_ROW_BYTES * (LH_OS_SYSTEM_MEGADRIVE_SCREEN_PLANE_ROWS - 1U))
+
+/* Lines the copy frame's start line is asked for beyond the length its copy
+   and its play were measured at. The flush takes its own sample of the beam
+   three or four lines after the play ended — it asks for the blank's identity,
+   for what the blank has left and for the run twice over — and the V counter
+   repeats itself at lines 229..234 of the frame, which
+   ::lh_os_system_megadrive_vdp_get_beam_line reads as 235..240. A play that
+   ends after line 226 therefore leaves the flush reading past blank line 11,
+   the last line a run of the whole map is taken at
+   (::lh_os_system_megadrive_upload_get_latest_phase answers 11), and the flush
+   waits for the next blank: measured, a play that ends at line 227 costs a
+   frame. Ten lines put the end of the copy and the play at line 225, one line
+   into the blank, and the flush then goes at once. */
+#define COPY_FRAME_LINES_MARGIN 10U
+
 /* Room for the inks of the chunks that draw, and for the journal's
    rectangles. A chunk beyond it is counted in `inks_overflow` / `journal_`
    `overflow` and its rectangle is dropped, never dropped in silence. */
 #define CHUNK_CAPACITY 16U
 #define JOURNAL_CAPACITY 16U
 
-/* Where ::measure_frame leaves its six readings. */
+/* Where ::measure_frame leaves its readings. The first six are what it has
+   always left; the next two are the copy of a frame that scrolls by copy, the
+   next one the line its play started at, and the last two where its step left
+   the frame, which is where the play starts. */
 #define READING_FRAMES_PLAY 0U
 #define READING_LINES_PLAY 1U
 #define READING_FRAMES_FLUSH 2U
 #define READING_LINES_FLUSH 3U
 #define READING_FRAMES_MAP 4U
 #define READING_LINES_MAP 5U
-#define READINGS 6U
+#define READING_FRAMES_COPY 6U
+#define READING_LINES_COPY 7U
+#define READING_START_LINE 8U
+#define READING_STEP_FRAMES 9U
+#define READING_STEP_HV 10U
+#define READINGS 11U
 
 /* The 16 colours of CRAM line 0, 0xRRGGBBAA; colour 0 is also the backdrop. */
 const lh_u32_t colors[LH_OS_SYSTEM_MEGADRIVE_CRAM_LINE_COLORS] = {
@@ -142,6 +192,12 @@ lh_byte_t heap_buffer[HEAP_BYTES];
 lh_u16_t cells_plain[SCREEN_CELLS];
 lh_u16_t cells_union[SCREEN_CELLS];
 lh_u16_t cells_full[SCREEN_CELLS];
+
+/* The screen's cells of the copy frame: as the copy left them, as the strip's
+   play left them, and as the map read back from VRAM holds them. */
+lh_u16_t cells_copy_before[SCREEN_CELLS];
+lh_u16_t cells_copy_after[SCREEN_CELLS];
+lh_u16_t cells_copy[SCREEN_CELLS];
 
 /* The ink of every chunk that draws, in each of the two lists, in the order
    the lists hold them. */
@@ -204,6 +260,33 @@ volatile lh_usize_t cells_differing_damage;
 /* Bytes one flush sends. */
 volatile lh_usize_t flush_bytes;
 
+/* The strip the copy frame's play redraws: the damage one play takes. */
+volatile lh_math_scalar_t strip_damage_x;
+volatile lh_math_scalar_t strip_damage_y;
+volatile lh_math_scalar_t strip_damage_width;
+volatile lh_math_scalar_t strip_damage_height;
+
+/* The copy frame: its copy, its play, its flush, and the three together. */
+volatile lh_u32_t frames_copy_copy;
+volatile lh_u32_t lines_copy_copy;
+volatile lh_u32_t frames_copy_play;
+volatile lh_u32_t lines_copy_play;
+volatile lh_u32_t frames_copy_flush;
+volatile lh_u32_t lines_copy_flush;
+volatile lh_u32_t frames_copy_whole;
+volatile lh_u32_t lines_copy_whole;
+/* The scanlines the copy and the play took when the frame was checked, and
+   the line of the frame its measurement starts at. */
+volatile lh_u32_t copy_frame_lines;
+volatile lh_u32_t copy_start_line;
+/* Bytes the copy moved, and bytes the copy frame's flush sends. */
+volatile lh_usize_t copy_bytes;
+volatile lh_usize_t flush_bytes_copy;
+/* What the copy frame's picture is against the full play of the scrolled
+   list, and what its play wrote outside the strip. */
+volatile lh_usize_t cells_differing_copy;
+volatile lh_usize_t cells_written_outside_strip;
+
 /* Read the plane's map back from VRAM into the map the map path drew: the
    same bytes it holds, so a check is of what the DMA put there. A cell is one
    word, so the map is read a cell at a time — what bench/megadrive/compare.c
@@ -249,6 +332,44 @@ count_cells_differing(const lh_u16_t *a, const lh_u16_t *b)
         if (a[at] != b[at])
         {
             ++differing;
+        }
+    }
+    return differing;
+}
+
+/* How many of the screen's cells @p after holds differently from @p before
+   outside the cells of @p cells — what a play that is given a damage of those
+   cells wrote where it was told not to. Both are snapshots of the same screen
+   (::snapshot_cells), and @p cells is a rectangle in cells, the way
+   ::lh_os_system_megadrive_draw_map_try_get_cells answers it.
+ *
+ * @param before The screen's cells before the play; not owned.
+ * @param after  The screen's cells after the play; not owned.
+ * @param cells  The cells the play was allowed to write.
+ * @return How many cells outside @p cells differ; `0` when the play kept to
+ *         its damage.
+ */
+lh_usize_t
+count_cells_differing_outside(const lh_u16_t *before, const lh_u16_t *after,
+                              const lh_math_rect_t *cells)
+{
+    lh_usize_t differing = 0U;
+    for (lh_usize_t row = 0U; row < LH_OS_SYSTEM_MEGADRIVE_SCREEN_ROWS; ++row)
+    {
+        for (lh_usize_t column = 0U; column < LH_OS_SYSTEM_MEGADRIVE_SCREEN_COLUMNS; ++column)
+        {
+            lh_math_point_t at;
+            lh_math_point_init(&at, lh_cast_static(lh_math_scalar_t, column),
+                               lh_cast_static(lh_math_scalar_t, row));
+            if (lh_math_rect_contains_point(cells, at))
+            {
+                continue;
+            }
+            const lh_usize_t index = row * LH_OS_SYSTEM_MEGADRIVE_SCREEN_COLUMNS + column;
+            if (before[index] != after[index])
+            {
+                ++differing;
+            }
         }
     }
     return differing;
@@ -347,6 +468,70 @@ merge_touching(lh_math_rect_t *rects, lh_usize_t count)
     return count;
 }
 
+/* What a frame does before it plays, when it does anything: ::measure_frame
+   calls it between the wait for the start line and the play. */
+typedef lh_void (*lh_megadrive_bench_frame_step_fn)(lh_os_system_megadrive_frame_host_t *host,
+                                                    lh_u16_t *probe, lh_u32_t *out);
+
+/* Move the plane's map's rows one cell row down, inside the map the host
+   draws into: every row but the last is moved one row down by one call of the
+   memory kernel, which takes overlapping ranges the way a copy of the original
+   bytes to a place apart would.
+ *
+ * The cells are the map backend's own buffer, read through its level-1 getter
+ * and written through its mutable one; the stand never names them itself. The
+ * first row keeps what it held, and the play that follows paints it.
+ *
+ * @param map The map backend; its cells are moved in place.
+ * @return How many bytes were moved: every row of the plane's map but its
+ *         last, two bytes a cell.
+ */
+lh_usize_t
+copy_map_rows_down(lh_os_system_megadrive_draw_map_t *map)
+{
+    const lh_ptr source = lh_os_system_megadrive_draw_map_get_cells(map);
+    lh_ptr target = lh_ptr_add_by_offset(
+        lh_void, lh_os_system_megadrive_draw_map_get_cells_mut(map), COPY_ROW_BYTES);
+    lh_memory_std_move(target, source, COPY_BYTES);
+    return COPY_BYTES;
+}
+
+/* What a frame that scrolls by copy does before it plays: the map's rows are
+   moved down (::copy_map_rows_down), and the screen's cells are kept in
+   @p probe when there is one, so that what the play writes outside the strip
+   can be counted afterwards.
+ *
+ * The copy is timed on its own, and the snapshot is taken after its counters,
+ * so the copy's reading holds the move alone. `copy_bytes` keeps how many bytes
+ * were moved.
+ *
+ * @param host  The frame host; its map is drawn into.
+ * @param probe The screen's cells to keep as the copy left them, or ::lh_null.
+ * @param out   Receives the copy's readings: ::READING_FRAMES_COPY,
+ *              ::READING_LINES_COPY, and where the copy left the frame,
+ *              ::READING_STEP_FRAMES and ::READING_STEP_HV.
+ */
+lh_void
+copy_step(lh_os_system_megadrive_frame_host_t *host, lh_u16_t *probe, lh_u32_t *out)
+{
+    const lh_u32_t copy_f0 = lh_os_system_megadrive_frame_get_count();
+    const lh_u16_t copy_hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
+    copy_bytes = copy_map_rows_down(lh_os_system_megadrive_frame_host_get_map_mut(host));
+    const lh_u16_t copy_hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
+    const lh_u32_t copy_f1 = lh_os_system_megadrive_frame_get_count();
+    out[READING_FRAMES_COPY] = copy_f1 - copy_f0;
+    out[READING_LINES_COPY] =
+        lh_megadrive_bench_beam_elapsed_scanlines(copy_f0, copy_hv0, copy_f1, copy_hv1);
+    if (!lh_ptr_is_null(probe))
+    {
+        snapshot_cells(lh_os_system_megadrive_frame_host_get_map(host), probe);
+    }
+    /* Where the play starts: after the snapshot, so that the play's own reading
+       holds the play alone. */
+    out[READING_STEP_FRAMES] = lh_os_system_megadrive_frame_get_count();
+    out[READING_STEP_HV] = lh_os_system_megadrive_vdp_get_hv_counter();
+}
+
 /* One frame through the host, measured the way bench/megadrive/label.c and
    bench/megadrive/fidelity.c measure theirs: the play and the flush apart, and
    the two together. The beam is put at the line the play has to start at so
@@ -354,27 +539,53 @@ merge_touching(lh_math_rect_t *rects, lh_usize_t count)
    (::lh_os_system_megadrive_upload_get_latest_phase); a play that does not fit
    starts at the first line of the active display and its flush waits.
  *
- * @param host   The frame host; its map is drawn into and sent.
- * @param list   The list to play; not owned.
- * @param damage The region the frame redraws, in list coordinates.
- * @param out    Receives ::READINGS readings, in the order
- *               ::READING_FRAMES_PLAY, ::READING_LINES_PLAY,
- *               ::READING_FRAMES_FLUSH, ::READING_LINES_FLUSH,
- *               ::READING_FRAMES_MAP, ::READING_LINES_MAP.
+ * A frame that scrolls by copy has something to do before it plays, and @p step
+ * is what it does: it is called between the wait for the start line and the
+ * play, it keeps its own counters in @p out, and it may keep the screen's cells
+ * in @p probe before the play starts. A frame that has nothing to do before it
+ * plays passes ::lh_null for both, and then its play starts where the frame
+ * starts.
+ *
+ * @param host       The frame host; its map is drawn into and sent.
+ * @param list       The list to play; not owned.
+ * @param damage     The region the frame redraws, in list coordinates.
+ * @param play_lines Lines the frame takes before its flush.
+ * @param step       What the frame does before it plays, or ::lh_null.
+ * @param probe      Cells the step keeps before the play, or ::lh_null.
+ * @param out        Receives ::READINGS readings, in the order
+ *                   ::READING_FRAMES_PLAY, ::READING_LINES_PLAY,
+ *                   ::READING_FRAMES_FLUSH, ::READING_LINES_FLUSH,
+ *                   ::READING_FRAMES_MAP, ::READING_LINES_MAP,
+ *                   ::READING_FRAMES_COPY, ::READING_LINES_COPY,
+ *                   ::READING_START_LINE, ::READING_STEP_FRAMES,
+ *                   ::READING_STEP_HV.
  */
 lh_void
 measure_frame(lh_os_system_megadrive_frame_host_t *host, const lh_array_t *list,
-              const lh_math_rect_t *damage, lh_u32_t *out)
+              const lh_math_rect_t *damage, lh_u32_t play_lines,
+              lh_megadrive_bench_frame_step_fn step, lh_u16_t *probe, lh_u32_t *out)
 {
     const lh_u32_t latest_phase = lh_os_system_megadrive_upload_get_latest_phase(
         lh_os_system_megadrive_draw_map_get_upload(lh_os_system_megadrive_frame_host_get_map(host)),
         lh_os_system_megadrive_frame_host_get_flush_bytes(host));
-    lh_megadrive_bench_beam_wait_beam_line(
-        lh_megadrive_bench_beam_play_start_line(SCENE_PLAY_LINES, latest_phase));
+    const lh_u32_t start_line = lh_megadrive_bench_beam_play_start_line(play_lines, latest_phase);
+    out[READING_START_LINE] = start_line;
+    lh_megadrive_bench_beam_wait_beam_line(start_line);
+
+    /* The frame starts here, and a frame that has nothing to do before it
+       plays plays at once. */
+    const lh_u32_t frame_f0 = lh_os_system_megadrive_frame_get_count();
+    const lh_u16_t frame_hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
+    lh_u32_t play_f0 = frame_f0;
+    lh_u16_t play_hv0 = frame_hv0;
+    if (!lh_ptr_is_null(step))
+    {
+        step(host, probe, out);
+        play_f0 = out[READING_STEP_FRAMES];
+        play_hv0 = out[READING_STEP_HV];
+    }
 
     /* The machine into the map's cells, through the palette converter. */
-    const lh_u32_t play_f0 = lh_os_system_megadrive_frame_get_count();
-    const lh_u16_t play_hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
     lh_os_system_megadrive_frame_host_play(host, lh_array_get_begin(list), lh_array_get_size(list),
                                            damage);
     const lh_u16_t play_hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
@@ -391,9 +602,9 @@ measure_frame(lh_os_system_megadrive_frame_host_t *host, const lh_array_t *list,
     out[READING_FRAMES_FLUSH] = flush_f1 - play_f1;
     out[READING_LINES_FLUSH] =
         lh_megadrive_bench_beam_elapsed_scanlines(play_f1, play_hv1, flush_f1, flush_hv1);
-    out[READING_FRAMES_MAP] = flush_f1 - play_f0;
+    out[READING_FRAMES_MAP] = flush_f1 - frame_f0;
     out[READING_LINES_MAP] =
-        lh_megadrive_bench_beam_elapsed_scanlines(play_f0, play_hv0, flush_f1, flush_hv1);
+        lh_megadrive_bench_beam_elapsed_scanlines(frame_f0, frame_hv0, flush_f1, flush_hv1);
 }
 
 int
@@ -505,7 +716,7 @@ main(lh_void)
 
     /* The un-scrolled frame over the whole screen: the reference. */
     lh_u32_t readings[READINGS];
-    measure_frame(&host, &list_plain, &screen, readings);
+    measure_frame(&host, &list_plain, &screen, SCENE_PLAY_LINES, lh_null, lh_null, readings);
     frames_plain_play = readings[READING_FRAMES_PLAY];
     lines_plain_play = readings[READING_LINES_PLAY];
     frames_plain_flush = readings[READING_FRAMES_FLUSH];
@@ -517,7 +728,8 @@ main(lh_void)
 
     /* The scrolled frame over the union damage: the play writes only what the
        scroll changed, on top of the picture the reference left. */
-    measure_frame(&host, &list_scrolled, &union_damage, readings);
+    measure_frame(&host, &list_scrolled, &union_damage, SCENE_PLAY_LINES, lh_null, lh_null,
+                  readings);
     frames_union_play = readings[READING_FRAMES_PLAY];
     lines_union_play = readings[READING_LINES_PLAY];
     frames_union_flush = readings[READING_FRAMES_FLUSH];
@@ -528,7 +740,7 @@ main(lh_void)
     snapshot_cells(lh_os_system_megadrive_frame_host_get_map(&host), cells_union);
 
     /* The same scrolled frame over the whole screen: the control. */
-    measure_frame(&host, &list_scrolled, &screen, readings);
+    measure_frame(&host, &list_scrolled, &screen, SCENE_PLAY_LINES, lh_null, lh_null, readings);
     frames_full_play = readings[READING_FRAMES_PLAY];
     lines_full_play = readings[READING_LINES_PLAY];
     frames_full_flush = readings[READING_FRAMES_FLUSH];
@@ -542,6 +754,51 @@ main(lh_void)
     cells_differing_scroll = count_cells_differing(cells_plain, cells_full);
     cells_differing_damage = count_cells_differing(cells_union, cells_full);
     flush_bytes = lh_os_system_megadrive_frame_host_get_flush_bytes(&host);
+
+    /* The copy frame: the scroll by copy. Its play redraws only the strip the
+       scroll exposes — the screen's first row of cells. The frame is run
+       twice: the first run checks it and says how long its copy and its play
+       take, and the second run measures it from the line that puts the end of
+       the two inside the blank its flush goes at once in. The un-scrolled
+       frame over the whole screen is what both runs start from, and it is not
+       part of either. */
+    const lh_math_rect_t strip = lh_megadrive_bench_scene_rect(0, 0, SCREEN_WIDTH, SCROLL_PIXELS);
+    strip_damage_x = lh_math_rect_get_x(&strip);
+    strip_damage_y = lh_math_rect_get_y(&strip);
+    strip_damage_width = lh_math_rect_get_width(&strip);
+    strip_damage_height = lh_math_rect_get_height(&strip);
+    lh_math_rect_t strip_cells;
+    lh_math_rect_init_empty(&strip_cells);
+    lh_os_system_megadrive_draw_map_try_get_cells(&strip, &strip_cells);
+
+    measure_frame(&host, &list_plain, &screen, SCENE_PLAY_LINES, lh_null, lh_null, readings);
+    lh_u32_t check_readings[READINGS];
+    measure_frame(&host, &list_scrolled, &strip, SCENE_PLAY_LINES, copy_step, cells_copy_before,
+                  check_readings);
+    snapshot_cells(lh_os_system_megadrive_frame_host_get_map(&host), cells_copy_after);
+    cells_written_outside_strip =
+        count_cells_differing_outside(cells_copy_before, cells_copy_after, &strip_cells);
+    copy_frame_lines = check_readings[READING_LINES_COPY] + check_readings[READING_LINES_PLAY];
+
+    /* The frame itself, started at the line that puts the end of its copy and
+       its play inside the blank its flush goes at once in. */
+    measure_frame(&host, &list_plain, &screen, SCENE_PLAY_LINES, lh_null, lh_null, readings);
+    lh_u32_t copy_readings[READINGS];
+    measure_frame(&host, &list_scrolled, &strip, copy_frame_lines + COPY_FRAME_LINES_MARGIN,
+                  copy_step, lh_null, copy_readings);
+    frames_copy_copy = copy_readings[READING_FRAMES_COPY];
+    lines_copy_copy = copy_readings[READING_LINES_COPY];
+    frames_copy_play = copy_readings[READING_FRAMES_PLAY];
+    lines_copy_play = copy_readings[READING_LINES_PLAY];
+    frames_copy_flush = copy_readings[READING_FRAMES_FLUSH];
+    lines_copy_flush = copy_readings[READING_LINES_FLUSH];
+    frames_copy_whole = copy_readings[READING_FRAMES_MAP];
+    lines_copy_whole = copy_readings[READING_LINES_MAP];
+    copy_start_line = copy_readings[READING_START_LINE];
+    read_back_map();
+    snapshot_cells(lh_os_system_megadrive_frame_host_get_map(&host), cells_copy);
+    cells_differing_copy = count_cells_differing(cells_copy, cells_full);
+    flush_bytes_copy = lh_os_system_megadrive_frame_host_get_flush_bytes(&host);
 
     /* Back in crt0.s, which stops at _halt: a debugger breaks there. */
     return 0;
