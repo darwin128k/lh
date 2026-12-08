@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Mega Drive: the stands share one beam and one scene (`bench/megadrive/{beam,scene}.{h,c}`, `bench/megadrive/{compare,label,fidelity,probe,exact,exact_fast,blend}.c`, `bench/megadrive/CMakeLists.txt`)**:
+  - New bench entities: `lh_megadrive_bench_beam_*` (`wait_vblank_end`, `wait_beam_line`,
+    `play_start_line`, `elapsed_scanlines`) and `lh_megadrive_bench_scene_*` (the geometry, the cards
+    and grid recorders, `set_up_screen`), each linked into every ROM that uses them. Seven stands are
+    converted; `ports.c` keeps a `set_up_screen` of its own, which writes only the VDP's registers,
+    and `probe.c` its `record_grid_one_chunk`.
+  - **Measured in BlastEm 1.0.0** against a fresh baseline on the same tree, five runs each:
+    `compare` (12 of 12), `label` (19 of 19) and `blend` (9 of 9) identical; `fidelity` identical in
+    40 of 42 counters and all seven dumps, with `lines_cards_play` 821 → 820 and `lines_cards_flush`
+    210 → 211 while the frames and the frame's 1,031 lines did not move; `probe` moved 9 cycle
+    counters by −730 … +2 cycles (at most −4.9 %) with every line figure unchanged; `exact` moved 28
+    timing-derived counters (`cycles_exact_work` 46,470,868 → 46,802,564, 41,491 → 41,788 cycles a
+    cell) and `exact_fast` 22 (`cycles_exact_work` 6,032,000 → 6,006,448, 5,385 → 5,362 a cell) — in
+    both, every frame and line figure of the play and the flushes stayed where it was.
+  - The cycle figures of S4 in `docs/design/megadrive.md` are the re-measured ones; the frames and
+    the lines of the slice's tables did not change.
 - **Mega Drive: a frame is played by an LH brick (`src/lh/os/system/megadrive/frame/host.{h,c}`, `frame/host/fields.h`, `test/src/lh/os/system/megadrive/frame_host.cpp`, `bench/megadrive/{compare,label,fidelity}.c`, `CMakeLists.txt`, `test/CMakeLists.txt`)**:
   - New `lh_os_system_megadrive_frame_host_t`: one entity that owns the chain a frame goes through —
     the map backend, the table of its slots, the palette, the converter, the table of the converter's
@@ -30,8 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     fell on the other side of the V counter's five-line repeat, accepted by the owner as an
     artifact of the reading.
   - Host `ctest`: 31 of 31; the Mega Drive ROMs link; `clang-format --dry-run -Werror` clean on
-    every changed file. The stands still carry their own scene and beam positioning
-    (`docs/cleanup.md`).
+    every changed file. The stands' shared scene and beam helpers moved out a day later, in the
+    entry above; what the stands still carry of their own is in `docs/cleanup.md`.
 - **Mega Drive: the rounded-out edges are the contract (`src/lh/os/system/megadrive/draw/map.h`, `docs/design/megadrive.md`)**:
   - No API changes. `draw/map.h` now says that the limits it states — a rectangle off the cell
     grid is rounded out to whole cells, a cell holds one colour, nothing is cleared — are the

@@ -577,19 +577,22 @@ the unit; every number below was also re-derived from the stand's own dumps.
 - **The pairs do not help.** A pair — a colour and the part of a cell it covers — costs 81 tiles
   instead of 76 and still leaves 63 of the 462 cells undrawn (57 need two pairs, 6 need three),
   because a cell names one tile.
-- **Today.** The same scene costs 3 frames / 816 lines for the play and 1 frame / 215 lines for the
-  flush: 4 frames / 1,031 lines together.
+- **Today.** The same scene costs 3 frames / 820 lines for the play and 1 frame / 211 lines for the
+  flush: 4 frames / 1,031 lines together — the split of 2026-12-08, after the frame host and the
+  shared bench sources; it read 816 / 215 before them and 821 / 210 in between, and neither the
+  frame nor the total ever moved.
 
 So the send fits the budget of ten frames: the tiles take one blank, and one more if they go in the
 same frame as the map. **What is not measured is the play** — choosing the tile of a cell and
 building 76 tiles in RAM. That work decides whether the six frames of room against the budget are
 enough, and it is step 2.
 
-**Step 2 — what the play would cost — measured 2026-12-07.** `bench/megadrive/exact.c` does in RAM, for
-every one of the 1,120 cells, the work an exact-edge play would have to do — the pieces of the cell,
-its 8 x 8 picture, the tile the cell names, the tiles that are not solid built into a buffer — and
-measures the four phases apart, the way `probe.c` measures the bricks of a play. Five runs, 68
-counters, identical to the unit; the sums were re-derived from the stand's own log.
+**Step 2 — what the play would cost — measured 2026-12-07, re-measured 2026-12-08.**
+`bench/megadrive/exact.c` does in RAM, for every one of the 1,120 cells, the work an exact-edge play
+would have to do — the pieces of the cell, its 8 x 8 picture, the tile the cell names, the tiles
+that are not solid built into a buffer — and measures the four phases apart, the way `probe.c`
+measures the bricks of a play. Five runs, 68 counters, identical to the unit; the sums were
+re-derived from the stand's own log.
 
 | | today | with exact edges |
 |---|---|---|
@@ -598,21 +601,23 @@ counters, identical to the unit; the sums were re-derived from the stand's own l
 | frame | 4 frames / 1,031 lines | **368 frames / 96,399 lines** |
 
 The flush side is what step 1 predicted: the tiles and the map together take two blanks. The play
-is not: 46.5 million cycles, 85.8 % of it in collecting the pieces of a cell and painting its
-picture, 13.3 % in looking the picture up, 0.6 % in building the 76 tiles and 0.3 % in writing the
+is not: 46.8 million cycles, 85.8 % of it in collecting the pieces of a cell and painting its
+picture, 13.3 % in looking the picture up, 0.6 % in building the 76 tiles and 0.4 % in writing the
 map cells. The count of the scene agrees with step 1 to the unit — 658 solid cells, 462 mixed, 76
-tiles, 2,432 bytes, and the 76 tiles serve exactly the 462 cells. The four phases add up to 46,470,868
-cycles and one reading around the whole loop gives 46,258,496, 0.46 % apart.
+tiles, 2,432 bytes, and the 76 tiles serve exactly the 462 cells. The four phases add up to 46,802,564
+cycles and one reading around the whole loop gives 46,258,008, 1.16 % apart. The figures are the
+stand's of 2026-12-08, after the frame host and the shared bench sources: the frames and the lines
+of the table did not move, and the cycle totals of 2026-12-07 were 46,470,868 and 46,258,496.
 
 **The number is an upper bound of this implementation, not a floor.** The paint loop calls the
 pieces' accessors once a pixel, every cell scans all 49 fills for the ones that touch it, and the
 look-up is a linear search that compares 64 bytes a picture. A play that fits the six frames of room
-would have to bring 41,491 cycles a cell down to about 685 — sixty times less — which means
+would have to bring 41,788 cycles a cell down to about 685 — sixty times less — which means
 hoisting the bounds, walking the fills once instead of once a cell, and telling pictures apart by a
 key instead of by their bytes. None of that is measured here, and the stand does not say it cannot
 be done: it says the straightforward way is two orders of magnitude over the budget.
 
-**Step 3 — what a play written for speed would cost — measured 2026-12-07.**
+**Step 3 — what a play written for speed would cost — measured 2026-12-07, re-measured 2026-12-08.**
 `bench/megadrive/exact_fast.c` does the same work as `exact.c` with the four things a competent
 implementation would do otherwise: the fills are walked once for the scene and their pieces appended
 to the cells they touch, the insets are read once a piece, the pictures are told apart by a key folded
@@ -626,13 +631,14 @@ were re-derived from the stand's own log.
 | flush | 1 / 213 | 2 / 493 | 2 / 518 |
 | frame | 4 / 1,031 | 368 / 96,399 | **54 / 14,131** |
 
-The work the play adds is 6,032,000 cycles — 12,360 lines, about 47 frames — against the six frames
-of room, about 767,000 cycles: **7.8 times over**, 5,385 cycles a cell where about 685 are available.
-The four optimizations bought 7.7× (46,470,868 → 6,032,000). The phases are the piece lists
-(2,309,216 cycles, 38.3 %), collect and paint (2,223,200, 36.9 %), the look-up (1,038,240, 17.2 %),
-the 76 tiles (296,704, 4.9 %) and the map cells (164,640, 2.7 %); one reading around the whole loop
-gives 6,099,024, 1.10 % apart. RAM is not the limit: 30,082 bytes of the 64 KB, 21,890 without the
-pictures.
+The work the play adds is 6,006,448 cycles — 12,308 lines, about 47 frames — against the six frames
+of room, about 767,000 cycles: **7.8 times over**, 5,362 cycles a cell where about 685 are available.
+The four optimizations bought 7.8× (46,802,564 → 6,006,448). The phases are the piece lists
+(2,309,216 cycles, 38.4 %), collect and paint (2,198,560, 36.6 %), the look-up (1,056,160, 17.6 %),
+the 76 tiles (295,792, 4.9 %) and the map cells (146,720, 2.4 %); one reading around the whole loop
+gives 6,099,024, 1.54 % apart. RAM is not the limit: 30,082 bytes of the 64 KB, 21,890 without the
+pictures. The figures are the stand's of 2026-12-08: the frames and the lines of the table did not
+move, and the cycle totals of 2026-12-07 were 6,032,000 and 5,385 a cell.
 
 Two further steps are estimated, not measured: hoisting the column insets out of the piece walk
 (about 900,000 cycles) and trusting the key instead of painting and confirming (about 1,800,000).
@@ -692,19 +698,44 @@ flush and only means something against the VDP.
   `0xE5..0xEA`, so the phase steps back five lines at that jump (`vdp.c`, `upload.h`) — and the
   HV read between the play and the flush fell on the other side of the step. Five lines of extra
   work would have moved the sum. **Accepted by the owner 2026-12-07** as an artifact of the
-  measurement.
+  measurement. Re-read 2026-12-08, after the stands' helpers moved (below): the same two
+  counters read 820 / 211 — the split again, one line the other way — with the frames and the
+  frame's 1031 lines again unmoved.
 
-**Left open.** The stands still carry their own scene and their own beam positioning
-(`wait_vblank_end`, `wait_beam_line`, `play_start_line`, `elapsed_scanlines`); moving those into
-one bench source that every ROM links is the other half of the debt in `docs/cleanup.md`,
-deferred by the owner on 2026-12-07 so that the conversion of the stands could be measured alone.
-`probe.c` still measures the bricks out of line, and `exact.c` / `exact_fast.c` stay as S4's
-record. `lh/core/draw/occlusion.h` is not in the host's chain: the map path writes cells, and
-pieces are out of it since Q3.
+**The stands' shared helpers (2026-12-08).** The beam positioning — `wait_vblank_end`,
+`wait_beam_line`, `play_start_line`, `elapsed_scanlines` — and the scene — the rectangles,
+`record_cards`, `record_grid`, `set_up_screen` — moved out of the stands into two bench sources
+that every ROM links: `bench/megadrive/beam.{h,c}` and `bench/megadrive/scene.{h,c}`. Seven
+stands call them now — `compare`, `label`, `fidelity`, `probe`, `exact`, `exact_fast`, `blend`.
+Measured against a fresh baseline on the same tree, five runs each, one stand at a time:
+
+- `compare` (12 of 12 counters), `label` (19 of 19) and `blend` (9 of 9) — identical;
+- `fidelity` — 40 of the 42 counters and all seven dumps identical, with `lines_cards_play`
+  821 → 820 and `lines_cards_flush` 210 → 211 while the frames stayed 3 / 1 / 4 and
+  `lines_cards_map` stayed 1031;
+- `probe` — 9 cycle counters moved, by −730 … +2 cycles and at most −4.9 %; every line figure
+  (71, 77, 545, 281, 217) is where it was;
+- `exact` — 28 timing-derived counters (`cycles_exact_work` 46,470,868 → 46,802,564,
+  `cycles_cell_average` 41,491 → 41,788) and `exact_fast` — 22 (`cycles_exact_work`
+  6,032,000 → 6,006,448, `cycles_cell_average` 5,385 → 5,362); in both, every frame and line
+  figure of the play and of the flushes stayed where it was.
+
+Nothing in the picture, the frames or the lines moved; what moved is the cost of the same work,
+now measured through a stand that calls the helper instead of carrying a copy of it. The cycle
+figures of S4 above are the re-measured ones.
+
+**Left open.** `ports.c` keeps a `set_up_screen` of its own: it writes only the VDP's registers
+and shares nothing with the scene. `probe.c` keeps `record_grid_one_chunk`, which records the
+whole grid scene as one chunk and is not the scene's recorder. The exact-edge stands `exact.c`
+and `exact_fast.c` each still carry the picture's internals — the fill collection, the piece
+walk, the key table, the snapshot and the read-back — and `fidelity.c` carries its own
+`collect_fills` and `paint_picture`; they stay in the tree as S4's record, and the debt is
+written down in `docs/cleanup.md`. `lh/core/draw/occlusion.h` is not in the host's chain: the
+map path writes cells, and pieces are out of it since Q3.
 
 Done when the stands call the brick and the numbers are the same or better. **Met:** frames,
 picture and the whole cost of a frame are the same; the only difference is the play/flush split
-of `fidelity`, above.
+of `fidelity`, above — and it is still the only difference after the helpers moved.
 
 ### S6 — The second bench scene: a list scrolled by 8 pixels
 

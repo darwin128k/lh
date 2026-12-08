@@ -21,6 +21,8 @@
 #include <lh/os/system/megadrive/frame.h>
 #include <lh/os/system/megadrive/vdp.h>
 
+#include "beam.h"
+
 #define TARGET_WIDTH 110
 #define TARGET_HEIGHT 96
 #define TARGET_STRIDE (TARGET_WIDTH * LH_DRAW_COLOR_PACKED_SIZE)
@@ -67,16 +69,6 @@ wait_frame_tick(lh_void)
     return lh_os_system_megadrive_frame_get_count();
 }
 
-lh_u32_t
-elapsed_scanlines(lh_u32_t f0, lh_u16_t hv0, lh_u32_t f1, lh_u16_t hv1)
-{
-    const lh_u32_t t0 = f0 * LH_OS_SYSTEM_MEGADRIVE_VDP_LINES_PER_FRAME +
-                        lh_os_system_megadrive_vdp_get_vblank_phase(hv0);
-    const lh_u32_t t1 = f1 * LH_OS_SYSTEM_MEGADRIVE_VDP_LINES_PER_FRAME +
-                        lh_os_system_megadrive_vdp_get_vblank_phase(hv1);
-    return t1 - t0;
-}
-
 lh_void
 blend_pixel_by_pixel(lh_draw_target_t *target, lh_u32_t color)
 {
@@ -119,7 +111,7 @@ main(lh_void)
     lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
     lh_u32_t f1 = lh_os_system_megadrive_frame_get_count();
     frames_opaque = f1 - f0;
-    lines_opaque = elapsed_scanlines(f0, hv0, f1, hv1);
+    lines_opaque = lh_megadrive_bench_beam_elapsed_scanlines(f0, hv0, f1, hv1);
 
     /* 2. Translucent fill via lh_draw_span_blend. */
     f0 = wait_frame_tick();
@@ -131,7 +123,7 @@ main(lh_void)
     hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
     f1 = lh_os_system_megadrive_frame_get_count();
     frames_translucent = f1 - f0;
-    lines_translucent = elapsed_scanlines(f0, hv0, f1, hv1);
+    lines_translucent = lh_megadrive_bench_beam_elapsed_scanlines(f0, hv0, f1, hv1);
 
     /* Verify span blend result matches scalar pixel blend exactly. */
     const lh_u32_t span_first = lh_draw_color_unpack(target_pixels);
@@ -158,7 +150,7 @@ main(lh_void)
     hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
     f1 = lh_os_system_megadrive_frame_get_count();
     frames_pixel = f1 - f0;
-    lines_pixel = elapsed_scanlines(f0, hv0, f1, hv1);
+    lines_pixel = lh_megadrive_bench_beam_elapsed_scanlines(f0, hv0, f1, hv1);
 
     /* 4. Translucent fill played from a display list over lh_memory_heap_t +
        lh_draw_machine_play + lh_draw_target_backend_t. */
@@ -190,7 +182,7 @@ main(lh_void)
     hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
     f1 = lh_os_system_megadrive_frame_get_count();
     frames_machine_translucent = f1 - f0;
-    lines_machine_translucent = elapsed_scanlines(f0, hv0, f1, hv1);
+    lines_machine_translucent = lh_megadrive_bench_beam_elapsed_scanlines(f0, hv0, f1, hv1);
 
     lh_array_deinit(&list);
     return 0;

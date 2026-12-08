@@ -58,18 +58,15 @@
  */
 
 #include <lh/core/bit/endian.h>
-#include <lh/core/draw/canvas.h>
-#include <lh/core/math/ops.h>
 #include <lh/os/system/megadrive/cram.h>
 #include <lh/os/system/megadrive/frame.h>
 #include <lh/os/system/megadrive/frame/host.h>
 #include <lh/os/system/megadrive/screen.h>
-#include <lh/os/system/megadrive/tiles.h>
 #include <lh/os/system/megadrive/tileset.h>
 #include <lh/os/system/megadrive/vdp.h>
 
-#define SCREEN_WIDTH 320
-#define SCREEN_HEIGHT 224
+#include "beam.h"
+#include "scene.h"
 
 #define DMA_BUDGET 7168U
 #define ARENA_BYTES 8192U
@@ -79,20 +76,6 @@
 /* The solid tiles: the first tiles of VRAM, so a cell of the map can name
    them. */
 #define TILESET_ADDRESS 0x0000U
-
-#define CARD_COLUMNS 4
-#define CARD_ROWS 3
-#define CARD_GAP 8
-#define CARD_WIDTH ((SCREEN_WIDTH - (CARD_COLUMNS + 1) * CARD_GAP) / CARD_COLUMNS)
-#define CARD_HEIGHT ((SCREEN_HEIGHT - (CARD_ROWS + 1) * CARD_GAP) / CARD_ROWS)
-#define TITLE_HEIGHT 12
-#define ICON_SIZE 16
-
-/* The same scene on the 8-pixel grid: every rectangle on a cell line, so the
-   backend draws it exactly. */
-#define GRID_CARD_WIDTH 64
-#define GRID_CARD_HEIGHT 56
-#define GRID_TITLE_HEIGHT 8
 
 /* Lines the label play takes, measured in bench/megadrive/label.c: the
    machine reads the list and draws the label's cells — 57 lines from one start
@@ -152,12 +135,6 @@ volatile lh_usize_t diag_column;
 volatile lh_usize_t diag_row;
 volatile lh_u16_t diag_cell;
 volatile lh_u16_t diag_expected;
-
-/* Mode 5, 320x224, display, DMA and the vertical blank interrupt on; plane A
-   at 0xC000, B at 0xE000, window 0xF000, sprites 0xD800, H scroll 0xFC00;
-   64x32 planes; backdrop colour 0; auto-increment 2. */
-const lh_u8_t vdp_registers[] = {0x04, 0x74, 0x30, 0x3C, 0x07, 0x6C, 0x00, 0x00, 0x00, 0x00,
-                                 0xFF, 0x00, 0x81, 0x3F, 0x00, 0x02, 0x01, 0x00, 0x00};
 
 /* The cells each phase is expected to leave, row after row of the 40 x 28
    screen: generated from the map backend itself (see the file comment). */
@@ -543,188 +520,6 @@ arena_realloc(lh_self_ptr self, lh_ptr ptr, lh_usize_t old_size, lh_usize_t new_
     return ptr;
 }
 
-lh_math_rect_t
-rect(lh_math_scalar_t x, lh_math_scalar_t y, lh_math_scalar_t w, lh_math_scalar_t h)
-{
-    lh_math_rect_t r;
-    lh_math_rect_init(&r, x, y, w, h);
-    return r;
-}
-
-/* The cards of the scene: 70 by 64 pixels, their edges off the grid. */
-lh_math_rect_t
-card_rect(int index)
-{
-    const int column = index % CARD_COLUMNS;
-    const int row = index / CARD_COLUMNS;
-    return rect(lh_cast_static(lh_math_scalar_t, CARD_GAP + column * (CARD_WIDTH + CARD_GAP)),
-                lh_cast_static(lh_math_scalar_t, CARD_GAP + row * (CARD_HEIGHT + CARD_GAP)),
-                CARD_WIDTH, CARD_HEIGHT);
-}
-
-lh_math_rect_t
-title_rect(int index)
-{
-    const lh_math_rect_t card = card_rect(index);
-    return rect(lh_math_rect_get_x(&card), lh_math_rect_get_y(&card), CARD_WIDTH, TITLE_HEIGHT);
-}
-
-/* The same cards on the grid: 64 by 56 pixels, every edge on a cell line. */
-lh_math_rect_t
-grid_card_rect(int index)
-{
-    const int column = index % CARD_COLUMNS;
-    const int row = index / CARD_COLUMNS;
-    return rect(lh_cast_static(lh_math_scalar_t, CARD_GAP + column * (GRID_CARD_WIDTH + CARD_GAP)),
-                lh_cast_static(lh_math_scalar_t, CARD_GAP + row * (GRID_CARD_HEIGHT + CARD_GAP)),
-                GRID_CARD_WIDTH, GRID_CARD_HEIGHT);
-}
-
-lh_math_rect_t
-grid_title_rect(int index)
-{
-    const lh_math_rect_t card = grid_card_rect(index);
-    return rect(lh_math_rect_get_x(&card), lh_math_rect_get_y(&card), GRID_CARD_WIDTH,
-                GRID_TITLE_HEIGHT);
-}
-
-/* The list: the background, then one chunk per card. Card @p changed gets the
-   next title colour: the label that changes. */
-lh_void
-record(lh_array_t *list, int changed)
-{
-    lh_draw_canvas_t canvas;
-    lh_draw_canvas_init(&canvas, list);
-    const lh_math_rect_t screen = rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-    lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
-    lh_draw_canvas_fill_rect(&canvas, &screen, colors[0]);
-    lh_draw_canvas_end_chunk(&canvas);
-    for (int i = 0; i < CARD_COLUMNS * CARD_ROWS; ++i)
-    {
-        const lh_math_rect_t card = card_rect(i);
-        const lh_math_scalar_t x = lh_math_rect_get_x(&card);
-        const lh_math_scalar_t y = lh_math_rect_get_y(&card);
-        const lh_math_rect_t shadow = rect(x + 2, y + 2, CARD_WIDTH, CARD_HEIGHT);
-        const lh_math_rect_t title = title_rect(i);
-        const lh_math_rect_t icon = rect(x + 6, y + TITLE_HEIGHT + 6, ICON_SIZE, ICON_SIZE);
-        const int shade = (i + (i == changed ? 1 : 0)) % 3;
-        lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
-        lh_draw_canvas_fill_rect(&canvas, &shadow, colors[1]);
-        lh_draw_canvas_fill_rect(&canvas, &card, colors[2]);
-        lh_draw_canvas_fill_rect(&canvas, &title, titles[shade]);
-        lh_draw_canvas_fill_rect(&canvas, &icon, colors[6 + i % 2]);
-        lh_draw_canvas_end_chunk(&canvas);
-    }
-}
-
-/* The same scene on the grid: the shadow a whole cell down and to the right,
-   the title a cell high, the icon a cell in. */
-lh_void
-record_grid(lh_array_t *list, int changed)
-{
-    lh_draw_canvas_t canvas;
-    lh_draw_canvas_init(&canvas, list);
-    const lh_math_rect_t screen = rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-    lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
-    lh_draw_canvas_fill_rect(&canvas, &screen, colors[0]);
-    lh_draw_canvas_end_chunk(&canvas);
-    for (int i = 0; i < CARD_COLUMNS * CARD_ROWS; ++i)
-    {
-        const lh_math_rect_t card = grid_card_rect(i);
-        const lh_math_scalar_t x = lh_math_rect_get_x(&card);
-        const lh_math_scalar_t y = lh_math_rect_get_y(&card);
-        const lh_math_rect_t shadow = rect(x + 8, y + 8, GRID_CARD_WIDTH, GRID_CARD_HEIGHT);
-        const lh_math_rect_t title = grid_title_rect(i);
-        const lh_math_rect_t icon = rect(x + 8, y + 16, ICON_SIZE, ICON_SIZE);
-        const int shade = (i + (i == changed ? 1 : 0)) % 3;
-        lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
-        lh_draw_canvas_fill_rect(&canvas, &shadow, colors[1]);
-        lh_draw_canvas_fill_rect(&canvas, &card, colors[2]);
-        lh_draw_canvas_fill_rect(&canvas, &title, titles[shade]);
-        lh_draw_canvas_fill_rect(&canvas, &icon, colors[6 + i % 2]);
-        lh_draw_canvas_end_chunk(&canvas);
-    }
-}
-
-/* Wait until the beam leaves the vertical blank: the first line of the active
-   display. The blank is waited for first, so the wait means the same thing
-   wherever the beam was. The beam's position comes from the HV counter, which
-   no read clears. */
-lh_void
-wait_vblank_end(lh_void)
-{
-    lh_os_system_megadrive_vdp_wait_vblank_start();
-    while (
-        lh_os_system_megadrive_vdp_is_beam_in_vblank(lh_os_system_megadrive_vdp_get_hv_counter()))
-    {
-    }
-}
-
-/* Wait for line @p line of the active display. The beam's line is exact from
-   the first line of the display to its last (the V counter's repeat is inside
-   the blank), so a play can be started at a line the flush can follow. */
-lh_void
-wait_beam_line(lh_u32_t line)
-{
-    wait_vblank_end();
-    while (lh_math_lt(
-        lh_os_system_megadrive_vdp_get_beam_line(lh_os_system_megadrive_vdp_get_hv_counter()),
-        line))
-    {
-    }
-}
-
-/* The line of the frame at which a play of @p play_lines must start so that it
-   ends by line @p phase of the blank that follows: the play writes only RAM,
-   so it may start in the active display. A play that does not fit starts at
-   the first line, and its flush waits for the blank after it. */
-lh_u32_t
-play_start_line(lh_u32_t play_lines, lh_u32_t phase)
-{
-    const lh_u32_t latest = LH_OS_SYSTEM_MEGADRIVE_VDP_VBLANK_START_LINE + phase;
-    if (lh_math_ge(play_lines, latest))
-    {
-        return 0U;
-    }
-    return latest - play_lines;
-}
-
-lh_void
-set_up_screen(lh_void)
-{
-    (lh_void) lh_os_system_megadrive_vdp_get_status();
-    for (lh_u8_t i = 0U; i < sizeof(vdp_registers); ++i)
-    {
-        lh_os_system_megadrive_vdp_set_register(i, vdp_registers[i]);
-    }
-    lh_os_system_megadrive_cram_write_colors(0U, colors, LH_OS_SYSTEM_MEGADRIVE_CRAM_LINE_COLORS);
-
-    /* A blank tile past the screen's cells, for plane B behind the picture. */
-    lh_os_system_megadrive_vdp_write_command(lh_os_system_megadrive_vdp_get_vram_write_command(
-        LH_OS_SYSTEM_MEGADRIVE_SCREEN_TILES * LH_OS_SYSTEM_MEGADRIVE_TILES_TILE_PACKED_SIZE));
-    for (lh_u16_t i = 0U; i < 16U; ++i)
-    {
-        lh_os_system_megadrive_vdp_write_data(0U);
-    }
-    lh_os_system_megadrive_screen_fill(0xE000U, LH_OS_SYSTEM_MEGADRIVE_SCREEN_TILES);
-
-    /* No sprite, no scroll. */
-    lh_os_system_megadrive_vdp_write_command(
-        lh_os_system_megadrive_vdp_get_vram_write_command(0xD800U));
-    for (lh_u16_t i = 0U; i < 4U; ++i)
-    {
-        lh_os_system_megadrive_vdp_write_data(0U);
-    }
-    lh_os_system_megadrive_vdp_write_command(
-        lh_os_system_megadrive_vdp_get_vram_write_command(0xFC00U));
-    lh_os_system_megadrive_vdp_write_data(0U);
-    lh_os_system_megadrive_vdp_write_data(0U);
-    lh_os_system_megadrive_vdp_write_command(
-        lh_os_system_megadrive_vdp_get_vsram_write_command(0U));
-    lh_os_system_megadrive_vdp_write_data(0U);
-    lh_os_system_megadrive_vdp_write_data(0U);
-}
-
 /* Read the plane's map back from VRAM into the map the map path drew: the
    same bytes it holds, so the check is of what the DMA put there. A cell is
    one word, so the map is read a cell at a time. */
@@ -777,7 +572,7 @@ count_differing(const lh_u16_t *expected)
 int
 main(lh_void)
 {
-    set_up_screen();
+    lh_megadrive_bench_scene_set_up_screen(colors);
     lh_os_system_megadrive_frame_enable();
 
     lh_memory_allocator_t allocator;
@@ -804,7 +599,7 @@ main(lh_void)
         &host, (lh_byte_t *)map_cells, LH_OS_SYSTEM_MEGADRIVE_DRAW_MAP_CELLS, PLANE_ADDRESS,
         &tileset, colors, LH_OS_SYSTEM_MEGADRIVE_CRAM_LINE_COLORS, DMA_BUDGET);
 
-    const lh_math_rect_t screen = rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+    const lh_math_rect_t screen = lh_megadrive_bench_scene_rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
     /* The last line of a blank at which the flush of the whole plane still
        goes at once: the upload's own rule, not a number this stand keeps. */
@@ -814,9 +609,10 @@ main(lh_void)
         lh_os_system_megadrive_frame_host_get_flush_bytes(&host));
 
     /* The cards scene. */
-    record(&list, -1);
+    lh_megadrive_bench_scene_record_cards(&list, colors, titles, -1);
     const lh_usize_t list_size = lh_array_get_size(&list);
-    wait_beam_line(play_start_line(SCENE_PLAY_LINES, latest_phase));
+    lh_megadrive_bench_beam_wait_beam_line(
+        lh_megadrive_bench_beam_play_start_line(SCENE_PLAY_LINES, latest_phase));
     lh_u32_t start = lh_os_system_megadrive_frame_get_count();
     lh_os_system_megadrive_frame_host_play(&host, lh_array_get_begin(&list), list_size, &screen);
     lh_os_system_megadrive_frame_host_flush(&host);
@@ -826,9 +622,10 @@ main(lh_void)
 
     /* The same scene on the grid. */
     lh_array_clear(&list);
-    record_grid(&list, -1);
+    lh_megadrive_bench_scene_record_grid(&list, colors, titles, -1);
     const lh_usize_t grid_size = lh_array_get_size(&list);
-    wait_beam_line(play_start_line(SCENE_PLAY_LINES, latest_phase));
+    lh_megadrive_bench_beam_wait_beam_line(
+        lh_megadrive_bench_beam_play_start_line(SCENE_PLAY_LINES, latest_phase));
     start = lh_os_system_megadrive_frame_get_count();
     lh_os_system_megadrive_frame_host_play(&host, lh_array_get_begin(&list), grid_size, &screen);
     lh_os_system_megadrive_frame_host_flush(&host);
@@ -840,11 +637,12 @@ main(lh_void)
        played. The play is started so that it ends by the last blank line at
        which the flush still goes at once: the play writes only RAM. */
     lh_array_clear(&list);
-    record_grid(&list, 5);
-    const lh_math_rect_t label = grid_title_rect(5);
-    const lh_u32_t start_line = play_start_line(LABEL_PLAY_LINES, latest_phase);
+    lh_megadrive_bench_scene_record_grid(&list, colors, titles, 5);
+    const lh_math_rect_t label = lh_megadrive_bench_scene_grid_title_rect(5);
+    const lh_u32_t start_line =
+        lh_megadrive_bench_beam_play_start_line(LABEL_PLAY_LINES, latest_phase);
     label_start_line = start_line;
-    wait_beam_line(start_line);
+    lh_megadrive_bench_beam_wait_beam_line(start_line);
     start = lh_os_system_megadrive_frame_get_count();
     lh_os_system_megadrive_frame_host_play(&host, lh_array_get_begin(&list),
                                            lh_array_get_size(&list), &label);

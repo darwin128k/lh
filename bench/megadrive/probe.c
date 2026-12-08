@@ -47,7 +47,6 @@
  * in RAM for a debugger (probe.gdb stops at `_halt`).
  */
 
-#include <lh/core/array.h>
 #include <lh/core/draw/canvas.h>
 #include <lh/core/draw/converter/backend.h>
 #include <lh/core/draw/fill.h>
@@ -63,8 +62,8 @@
 #include <lh/os/system/megadrive/tileset.h>
 #include <lh/os/system/megadrive/vdp.h>
 
-#define SCREEN_WIDTH 320
-#define SCREEN_HEIGHT 224
+#include "beam.h"
+#include "scene.h"
 
 #define DMA_BUDGET 7168U
 #define HEAP_BYTES 12288U
@@ -73,15 +72,6 @@
 #define PLANE_ADDRESS 0xC000U
 /* The solid tiles: the first tiles of VRAM. */
 #define TILESET_ADDRESS 0x0000U
-
-#define CARD_COLUMNS 4
-#define CARD_ROWS 3
-#define CARD_GAP 8
-
-#define GRID_CARD_WIDTH 64
-#define GRID_CARD_HEIGHT 56
-#define GRID_TITLE_HEIGHT 8
-#define ICON_SIZE 16
 
 /* A scanline of H40 NTSC, in 68000 cycles. */
 #define CYCLES_PER_LINE 488U
@@ -225,60 +215,6 @@ volatile lh_u32_t wrapped_play_one_chunk;
 const lh_u8_t vdp_registers[] = {0x04, 0x74, 0x30, 0x3C, 0x07, 0x6C, 0x00, 0x00, 0x00, 0x00,
                                  0xFF, 0x00, 0x81, 0x3F, 0x00, 0x02, 0x01, 0x00, 0x00};
 
-lh_math_rect_t
-rect(lh_math_scalar_t x, lh_math_scalar_t y, lh_math_scalar_t w, lh_math_scalar_t h)
-{
-    lh_math_rect_t r;
-    lh_math_rect_init(&r, x, y, w, h);
-    return r;
-}
-
-lh_math_rect_t
-grid_card_rect(int index)
-{
-    const int column = index % CARD_COLUMNS;
-    const int row = index / CARD_COLUMNS;
-    return rect(lh_cast_static(lh_math_scalar_t, CARD_GAP + column * (GRID_CARD_WIDTH + CARD_GAP)),
-                lh_cast_static(lh_math_scalar_t, CARD_GAP + row * (GRID_CARD_HEIGHT + CARD_GAP)),
-                GRID_CARD_WIDTH, GRID_CARD_HEIGHT);
-}
-
-lh_math_rect_t
-grid_title_rect(int index)
-{
-    const lh_math_rect_t card = grid_card_rect(index);
-    return rect(lh_math_rect_get_x(&card), lh_math_rect_get_y(&card), GRID_CARD_WIDTH,
-                GRID_TITLE_HEIGHT);
-}
-
-/* The list, as label.c records it: the background, then one chunk per card. */
-lh_void
-record_grid(lh_array_t *list, int changed)
-{
-    lh_draw_canvas_t canvas;
-    lh_draw_canvas_init(&canvas, list);
-    const lh_math_rect_t screen = rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-    lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
-    lh_draw_canvas_fill_rect(&canvas, &screen, colors[0]);
-    lh_draw_canvas_end_chunk(&canvas);
-    for (int i = 0; i < CARD_COLUMNS * CARD_ROWS; ++i)
-    {
-        const lh_math_rect_t card = grid_card_rect(i);
-        const lh_math_scalar_t x = lh_math_rect_get_x(&card);
-        const lh_math_scalar_t y = lh_math_rect_get_y(&card);
-        const lh_math_rect_t shadow = rect(x + 8, y + 8, GRID_CARD_WIDTH, GRID_CARD_HEIGHT);
-        const lh_math_rect_t title = grid_title_rect(i);
-        const lh_math_rect_t icon = rect(x + 8, y + 16, ICON_SIZE, ICON_SIZE);
-        const int shade = (i + (i == changed ? 1 : 0)) % 3;
-        lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
-        lh_draw_canvas_fill_rect(&canvas, &shadow, colors[1]);
-        lh_draw_canvas_fill_rect(&canvas, &card, colors[2]);
-        lh_draw_canvas_fill_rect(&canvas, &title, titles[shade]);
-        lh_draw_canvas_fill_rect(&canvas, &icon, colors[6 + i % 2]);
-        lh_draw_canvas_end_chunk(&canvas);
-    }
-}
-
 /* The same scene as one chunk: the shape the design does not prescribe, kept
    here only to measure what the per-card shape buys. */
 lh_void
@@ -286,17 +222,19 @@ record_grid_one_chunk(lh_array_t *list, int changed)
 {
     lh_draw_canvas_t canvas;
     lh_draw_canvas_init(&canvas, list);
-    const lh_math_rect_t screen = rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+    const lh_math_rect_t screen = lh_megadrive_bench_scene_rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
     lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
     lh_draw_canvas_fill_rect(&canvas, &screen, colors[0]);
     for (int i = 0; i < CARD_COLUMNS * CARD_ROWS; ++i)
     {
-        const lh_math_rect_t card = grid_card_rect(i);
+        const lh_math_rect_t card = lh_megadrive_bench_scene_grid_card_rect(i);
         const lh_math_scalar_t x = lh_math_rect_get_x(&card);
         const lh_math_scalar_t y = lh_math_rect_get_y(&card);
-        const lh_math_rect_t shadow = rect(x + 8, y + 8, GRID_CARD_WIDTH, GRID_CARD_HEIGHT);
-        const lh_math_rect_t title = grid_title_rect(i);
-        const lh_math_rect_t icon = rect(x + 8, y + 16, ICON_SIZE, ICON_SIZE);
+        const lh_math_rect_t shadow =
+            lh_megadrive_bench_scene_rect(x + 8, y + 8, GRID_CARD_WIDTH, GRID_CARD_HEIGHT);
+        const lh_math_rect_t title = lh_megadrive_bench_scene_grid_title_rect(i);
+        const lh_math_rect_t icon =
+            lh_megadrive_bench_scene_rect(x + 8, y + 16, ICON_SIZE, ICON_SIZE);
         const int shade = (i + (i == changed ? 1 : 0)) % 3;
         lh_draw_canvas_fill_rect(&canvas, &shadow, colors[1]);
         lh_draw_canvas_fill_rect(&canvas, &card, colors[2]);
@@ -314,31 +252,6 @@ hv_to_cycles(lh_u16_t hv)
            (lh_cast_static(lh_u32_t, hv & 0xFFU) * CYCLES_PER_LINE) / H_UNITS_PER_LINE;
 }
 
-/* Wait until the beam leaves the vertical blank: the first line of the active
-   display. The beam's position comes from the HV counter, which no read
-   clears, so the wait does not depend on what has read the status port. */
-lh_void
-wait_vblank_end(lh_void)
-{
-    while (
-        lh_os_system_megadrive_vdp_is_beam_in_vblank(lh_os_system_megadrive_vdp_get_hv_counter()))
-    {
-    }
-}
-
-/* Wait for the first line of the active display, whatever the beam is doing
-   now: a measuring window starts there, with the 224 lines of the active
-   display ahead of it. Waiting only for "no blank" returns at once when the
-   beam is already in the active display, so a window would start wherever the
-   previous one ended and wrap as soon as the measurements add up to a frame —
-   which is what the `wrapped_*` flags below used to report. */
-lh_void
-wait_active_start(lh_void)
-{
-    lh_os_system_megadrive_vdp_wait_vblank_start();
-    wait_vblank_end();
-}
-
 /* Wait until the blank has run two lines: the interrupt that keeps the frame
    counter has had time to run, so a count read now is not a frame behind. */
 lh_void
@@ -346,18 +259,6 @@ wait_blank_settled(lh_void)
 {
     while (lh_os_system_megadrive_vdp_get_vblank_phase(
                lh_os_system_megadrive_vdp_get_hv_counter()) < 2U)
-    {
-    }
-}
-
-/* Wait for line @p line of the active display, the way label.c starts its play:
-   the end of a blank first, then the line. */
-lh_void
-wait_beam_line(lh_u32_t line)
-{
-    wait_active_start();
-    while (lh_os_system_megadrive_vdp_get_beam_line(lh_os_system_megadrive_vdp_get_hv_counter()) <
-           line)
     {
     }
 }
@@ -411,17 +312,6 @@ window_wrapped(lh_u16_t hv0, lh_u16_t hv1)
         return lh_bool_true;
     }
     return frame_wrapped(hv0, hv1);
-}
-
-/* Scanlines between two readings of the frame counter and the HV counter. */
-lh_u32_t
-elapsed_scanlines(lh_u32_t f0, lh_u16_t hv0, lh_u32_t f1, lh_u16_t hv1)
-{
-    const lh_u32_t t0 = f0 * LH_OS_SYSTEM_MEGADRIVE_VDP_LINES_PER_FRAME +
-                        lh_os_system_megadrive_vdp_get_vblank_phase(hv0);
-    const lh_u32_t t1 = f1 * LH_OS_SYSTEM_MEGADRIVE_VDP_LINES_PER_FRAME +
-                        lh_os_system_megadrive_vdp_get_vblank_phase(hv1);
-    return t1 - t0;
 }
 
 /* Walk the stored list with the reader alone and count what it holds, and what
@@ -525,12 +415,12 @@ main(lh_void)
     lh_draw_machine_t machine;
     lh_draw_machine_init(&machine, &converter_backend, &converter);
 
-    const lh_math_rect_t screen = rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+    const lh_math_rect_t screen = lh_megadrive_bench_scene_rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
-    record_grid(&list, 5);
+    lh_megadrive_bench_scene_record_grid(&list, colors, titles, 5);
     /* The damage of the play is the label's rectangle itself: the map backend
        rounds it out to whole cells (::lh_os_system_megadrive_draw_map_begin). */
-    const lh_math_rect_t label = grid_title_rect(5);
+    const lh_math_rect_t label = lh_megadrive_bench_scene_grid_title_rect(5);
     damage_x = lh_math_rect_get_x(&label);
     damage_y = lh_math_rect_get_y(&label);
     damage_w = lh_math_rect_get_width(&label);
@@ -546,7 +436,7 @@ main(lh_void)
        this; what is left after taking it away is the brick. */
     {
         lh_bool_t (*volatile is_empty)(const lh_math_rect_t *) = lh_math_rect_is_empty;
-        wait_active_start();
+        lh_megadrive_bench_beam_wait_vblank_end();
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         for (lh_u32_t r = 0U; r < REPS_SMALL; ++r)
         {
@@ -575,7 +465,7 @@ main(lh_void)
         lh_byte_t *const source_off_two = aligned_at(copy_source, 2U);
         lh_byte_t *const source_off_one = aligned_at(copy_source, 1U);
 
-        wait_active_start();
+        lh_megadrive_bench_beam_wait_vblank_end();
         lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         for (lh_u32_t r = 0U; r < REPS_COPY; ++r)
         {
@@ -588,7 +478,7 @@ main(lh_void)
         }
         cycles_copy_aligned = (hv_to_cycles(hv1) - hv_to_cycles(hv0)) / REPS_COPY;
 
-        wait_active_start();
+        lh_megadrive_bench_beam_wait_vblank_end();
         hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         for (lh_u32_t r = 0U; r < REPS_COPY; ++r)
         {
@@ -601,7 +491,7 @@ main(lh_void)
         }
         cycles_copy_off_two = (hv_to_cycles(hv1) - hv_to_cycles(hv0)) / REPS_COPY;
 
-        wait_active_start();
+        lh_megadrive_bench_beam_wait_vblank_end();
         hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         for (lh_u32_t r = 0U; r < REPS_COPY_OFF_ONE; ++r)
         {
@@ -620,7 +510,7 @@ main(lh_void)
         lh_bool_t (*volatile read_chunk)(lh_draw_reader_t *, lh_draw_chunk_header_t *) =
             lh_draw_reader_try_read_chunk;
         lh_draw_chunk_header_t header;
-        wait_active_start();
+        lh_megadrive_bench_beam_wait_vblank_end();
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         for (lh_u32_t r = 0U; r < REPS_HEADER; ++r)
         {
@@ -646,7 +536,7 @@ main(lh_void)
         lh_bool_t (*volatile read_chunk)(lh_draw_reader_t *, lh_draw_chunk_header_t *) =
             lh_draw_reader_try_read_chunk;
         lh_draw_command_t command;
-        wait_active_start();
+        lh_megadrive_bench_beam_wait_vblank_end();
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         for (lh_u32_t r = 0U; r < REPS_COMMAND; ++r)
         {
@@ -676,7 +566,7 @@ main(lh_void)
         lh_draw_state_t state;
         lh_draw_state_init(&state);
         lh_math_rect_t placed;
-        wait_active_start();
+        lh_megadrive_bench_beam_wait_vblank_end();
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         for (lh_u32_t r = 0U; r < REPS_SMALL; ++r)
         {
@@ -695,7 +585,7 @@ main(lh_void)
         lh_bool_t (*volatile cut)(const lh_math_rect_t *, const lh_math_rect_t *,
                                   lh_math_rect_t *) = lh_math_rect_try_get_intersection;
         lh_math_rect_t visible;
-        wait_active_start();
+        lh_megadrive_bench_beam_wait_vblank_end();
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         for (lh_u32_t r = 0U; r < REPS_SMALL; ++r)
         {
@@ -713,7 +603,7 @@ main(lh_void)
     {
         lh_bool_t (*volatile meets)(const lh_math_rect_t *, const lh_math_rect_t *) =
             lh_math_rect_intersects;
-        wait_active_start();
+        lh_megadrive_bench_beam_wait_vblank_end();
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         for (lh_u32_t r = 0U; r < REPS_SMALL; ++r)
         {
@@ -731,7 +621,7 @@ main(lh_void)
     {
         lh_bool_t (*volatile convert)(lh_ptr, lh_u32_t, lh_u32_t *) = lh_draw_palette_try_convert;
         lh_u32_t out;
-        wait_active_start();
+        lh_megadrive_bench_beam_wait_vblank_end();
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         for (lh_u32_t r = 0U; r < REPS_SMALL; ++r)
         {
@@ -749,7 +639,7 @@ main(lh_void)
     {
         lh_void (*volatile fill_rect)(lh_ptr, const lh_math_rect_t *, lh_u32_t) =
             lh_os_system_megadrive_draw_map_fill_rect;
-        wait_active_start();
+        lh_megadrive_bench_beam_wait_vblank_end();
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         for (lh_u32_t r = 0U; r < REPS_SMALL; ++r)
         {
@@ -768,7 +658,7 @@ main(lh_void)
     {
         lh_void (*volatile fill_rect)(lh_ptr, const lh_math_rect_t *, lh_u32_t) =
             lh_draw_converter_backend_fill_rect;
-        wait_active_start();
+        lh_megadrive_bench_beam_wait_vblank_end();
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         for (lh_u32_t r = 0U; r < REPS_SMALL; ++r)
         {
@@ -793,7 +683,7 @@ main(lh_void)
         lh_draw_command_t command;
         lh_draw_command_init_fill_rect(&command, &screen, colors[2]);
         lh_draw_machine_set_damage(&machine, &label);
-        wait_active_start();
+        lh_megadrive_bench_beam_wait_vblank_end();
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         for (lh_u32_t r = 0U; r < REPS_RUN_COMMAND; ++r)
         {
@@ -812,7 +702,7 @@ main(lh_void)
     {
         lh_bool_t (*volatile play)(lh_draw_machine_t *, const lh_byte_t *, lh_usize_t,
                                    const lh_math_rect_t *) = lh_draw_machine_try_play;
-        wait_active_start();
+        lh_megadrive_bench_beam_wait_vblank_end();
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         (lh_void) play(&machine, data, size, &label);
         const lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
@@ -838,7 +728,7 @@ main(lh_void)
     {
         lh_bool_t (*volatile play)(lh_draw_machine_t *, const lh_byte_t *, lh_usize_t,
                                    const lh_math_rect_t *) = lh_draw_machine_try_play;
-        wait_beam_line(LABEL_START_LINE);
+        lh_megadrive_bench_beam_wait_beam_line(LABEL_START_LINE);
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         (lh_void) play(&machine, data, size, &label);
         const lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
@@ -859,7 +749,7 @@ main(lh_void)
         lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
         lh_u32_t f1 = lh_os_system_megadrive_frame_get_count();
         frames_play_as_stand = f1 - f0;
-        lines_play_as_stand = elapsed_scanlines(f0, hv0, f1, hv1);
+        lines_play_as_stand = lh_megadrive_bench_beam_elapsed_scanlines(f0, hv0, f1, hv1);
         end_phase = lh_os_system_megadrive_vdp_get_vblank_phase(hv1);
 
         lh_os_system_megadrive_vdp_wait_vblank_start();
@@ -871,7 +761,7 @@ main(lh_void)
         hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
         f1 = lh_os_system_megadrive_frame_get_count();
         frames_play_settled = f1 - f0;
-        lines_play_settled = elapsed_scanlines(f0, hv0, f1, hv1);
+        lines_play_settled = lh_megadrive_bench_beam_elapsed_scanlines(f0, hv0, f1, hv1);
     }
 
     /* 12. The same scene recorded as one chunk: what the per-card shape buys,
@@ -908,7 +798,7 @@ main(lh_void)
 
         lh_bool_t (*volatile play)(lh_draw_machine_t *, const lh_byte_t *, lh_usize_t,
                                    const lh_math_rect_t *) = lh_draw_machine_try_play;
-        wait_active_start();
+        lh_megadrive_bench_beam_wait_vblank_end();
         const lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
         (lh_void) play(&machine, one_data, one_size, &label);
         const lh_u16_t hv1 = lh_os_system_megadrive_vdp_get_hv_counter();

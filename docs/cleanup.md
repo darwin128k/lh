@@ -78,32 +78,28 @@ what it flags is the order in the file, not the levels. Nine files of the web
 parsers also report a cycle in the call graph, which no order removes. The debt
 ends when `order-levels.py` has sorted the files that report places.
 
-## The Mega Drive stands each carry the scene and the beam positioning
+## The exact-edge stands each carry the picture internals
 
-`bench/megadrive/label.c`, `compare.c`, `probe.c`, `fidelity.c`, `exact.c` and
-`exact_fast.c` each record the cards scene themselves and each wait for the beam
-their own way: `grid_card_rect`, `card_rect`, `title_rect`, `record_grid`,
-`record_cards`, `set_up_screen`, `collect_fills`, `collect_pieces`,
-`paint_picture`, `piece_key`, `wait_vblank_end`, `wait_beam_line`,
-`play_start_line` and `elapsed_scanlines` are written out three to six times.
-The rules ask for one implementation of a thing
-and not one per caller, so what a stand repeats is a local copy of a kernel. Each
-copy is compiled into its own ROM — which is why the same play measures 57 lines
-in `label.c` and 71 in `probe.c` (`docs/design/megadrive.md`, S3b).
+`collect_fills`, `piece_key`, `collect_pieces` and `paint_picture` are written out
+three times — in `bench/megadrive/exact.c`, `exact_fast.c` and `fidelity.c` — and
+`ports.c` keeps a `set_up_screen` of its own that writes only the VDP's registers,
+while `probe.c` keeps `record_grid_one_chunk`, which records the whole grid scene
+as one chunk. The rules ask for one implementation of a thing and not one per
+caller, so what a stand repeats is a local copy of a kernel, and each copy is
+compiled into its own ROM.
 
-What the frame host took out (2026-12-07, S5): the chain a frame goes through is
-no longer one of the things a stand wires by hand. `lh/os/system/megadrive/frame/host.h`
-owns the map backend, the table of its slots, the palette, the converter, the
-table of the converter's slots and the machine, and `compare.c`, `label.c` and
-`fidelity.c` call it. What the stands still carry is the scene and the beam
-positioning, and each ROM still compiles its own copy of both. `probe.c` was not
-converted — it measures the bricks out of line, through `volatile` pointers —
-and `exact.c` / `exact_fast.c` stay as S4's record.
+What the shared bench sources took out (2026-12-08, S5): the scene and the beam
+helpers are one entity each, `bench/megadrive/scene.{h,c}` and
+`bench/megadrive/beam.{h,c}`, which every converted ROM links — the geometry, the
+two recorders, the screen set-up, `wait_vblank_end`, `wait_beam_line`,
+`play_start_line` and `elapsed_scanlines`. Seven stands call them: `compare`,
+`label`, `fidelity`, `probe`, `exact`, `exact_fast` and `blend`. The frame host
+(2026-12-07) had taken the chain a frame goes through out of the stands' hands
+before that.
 
-The debt ends when the scene and the beam helpers move into one bench source that
-every ROM links. Deferred by the owner on 2026-12-07: the stands' conversion to
-the host had to be measured on its own, so that a change of numbers could be
-attributed to it.
+The debt ends when an exact-edge backend needs the picture of a cell — the same
+condition as the entry below: the three copies of the picture internals then move
+into one bench source beside the packing and the fold.
 
 ## `lh_os_system_megadrive_frame_get_count` is defined by a test
 

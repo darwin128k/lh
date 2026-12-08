@@ -116,7 +116,6 @@
  * `volatile`, so link-time optimization keeps what only a debugger reads).
  */
 
-#include <lh/core/draw/canvas.h>
 #include <lh/core/draw/converter/backend.h>
 #include <lh/core/draw/machine.h>
 #include <lh/core/draw/palette.h>
@@ -128,8 +127,8 @@
 #include <lh/os/system/megadrive/tiles.h>
 #include <lh/os/system/megadrive/vdp.h>
 
-#define SCREEN_WIDTH 320
-#define SCREEN_HEIGHT 224
+#include "beam.h"
+#include "scene.h"
 
 #define DMA_BUDGET 7168U
 #define HEAP_BYTES 8192U
@@ -142,14 +141,6 @@
 /* Where the tiles this stand builds go in VRAM: right after the tileset's
    sixteen solid tiles, so that a cell of the map can name them too. */
 #define EXACT_TILES_ADDRESS (TILESET_ADDRESS + LH_OS_SYSTEM_MEGADRIVE_TILESET_SIZE)
-
-#define CARD_COLUMNS 4
-#define CARD_ROWS 3
-#define CARD_GAP 8
-#define CARD_WIDTH ((SCREEN_WIDTH - (CARD_COLUMNS + 1) * CARD_GAP) / CARD_COLUMNS)
-#define CARD_HEIGHT ((SCREEN_HEIGHT - (CARD_ROWS + 1) * CARD_GAP) / CARD_ROWS)
-#define TITLE_HEIGHT 12
-#define ICON_SIZE 16
 
 /* Lines the whole cards scene takes: it does not fit in a frame, so its play
    starts at the first line of the active display and its flush waits. */
@@ -352,156 +343,6 @@ volatile lh_u32_t frames_flush_map_alone;
 volatile lh_u32_t lines_flush_map_alone;
 volatile lh_u32_t frames_flush_tiles_alone;
 volatile lh_u32_t lines_flush_tiles_alone;
-
-/* Mode 5, 320x224, display, DMA and the vertical blank interrupt on; plane A
-   at 0xC000, B at 0xE000, window 0xF000, sprites 0xD800, H scroll 0xFC00;
-   64x32 planes; backdrop colour 0; auto-increment 2. */
-const lh_u8_t vdp_registers[] = {0x04, 0x74, 0x30, 0x3C, 0x07, 0x6C, 0x00, 0x00, 0x00, 0x00,
-                                 0xFF, 0x00, 0x81, 0x3F, 0x00, 0x02, 0x01, 0x00, 0x00};
-
-lh_math_rect_t
-rect(lh_math_scalar_t x, lh_math_scalar_t y, lh_math_scalar_t w, lh_math_scalar_t h)
-{
-    lh_math_rect_t r;
-    lh_math_rect_init(&r, x, y, w, h);
-    return r;
-}
-
-/* The cards of the scene: 70 by 64 pixels, their edges off the grid. */
-lh_math_rect_t
-card_rect(int index)
-{
-    const int column = index % CARD_COLUMNS;
-    const int row = index / CARD_COLUMNS;
-    return rect(lh_cast_static(lh_math_scalar_t, CARD_GAP + column * (CARD_WIDTH + CARD_GAP)),
-                lh_cast_static(lh_math_scalar_t, CARD_GAP + row * (CARD_HEIGHT + CARD_GAP)),
-                CARD_WIDTH, CARD_HEIGHT);
-}
-
-lh_math_rect_t
-title_rect(int index)
-{
-    const lh_math_rect_t card = card_rect(index);
-    return rect(lh_math_rect_get_x(&card), lh_math_rect_get_y(&card), CARD_WIDTH, TITLE_HEIGHT);
-}
-
-/* The cards scene, the list bench/megadrive/compare.c records and plays and
-   bench/megadrive/fidelity.c counts: the background, then one chunk per card —
-   its shadow, the card, the title and the icon. */
-lh_void
-record_cards(lh_array_t *list)
-{
-    lh_draw_canvas_t canvas;
-    lh_draw_canvas_init(&canvas, list);
-    const lh_math_rect_t screen = rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-    lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
-    lh_draw_canvas_fill_rect(&canvas, &screen, colors[0]);
-    lh_draw_canvas_end_chunk(&canvas);
-    for (int i = 0; i < CARD_COLUMNS * CARD_ROWS; ++i)
-    {
-        const lh_math_rect_t card = card_rect(i);
-        const lh_math_scalar_t x = lh_math_rect_get_x(&card);
-        const lh_math_scalar_t y = lh_math_rect_get_y(&card);
-        const lh_math_rect_t shadow = rect(x + 2, y + 2, CARD_WIDTH, CARD_HEIGHT);
-        const lh_math_rect_t title = title_rect(i);
-        const lh_math_rect_t icon = rect(x + 6, y + TITLE_HEIGHT + 6, ICON_SIZE, ICON_SIZE);
-        lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
-        lh_draw_canvas_fill_rect(&canvas, &shadow, colors[1]);
-        lh_draw_canvas_fill_rect(&canvas, &card, colors[2]);
-        lh_draw_canvas_fill_rect(&canvas, &title, titles[i % 3]);
-        lh_draw_canvas_fill_rect(&canvas, &icon, colors[6 + i % 2]);
-        lh_draw_canvas_end_chunk(&canvas);
-    }
-}
-
-lh_void
-set_up_screen(lh_void)
-{
-    (lh_void) lh_os_system_megadrive_vdp_get_status();
-    for (lh_u8_t i = 0U; i < sizeof(vdp_registers); ++i)
-    {
-        lh_os_system_megadrive_vdp_set_register(i, vdp_registers[i]);
-    }
-    lh_os_system_megadrive_cram_write_colors(0U, colors, LH_OS_SYSTEM_MEGADRIVE_CRAM_LINE_COLORS);
-
-    /* A blank tile past the screen's cells, for plane B behind the picture. */
-    lh_os_system_megadrive_vdp_write_command(lh_os_system_megadrive_vdp_get_vram_write_command(
-        LH_OS_SYSTEM_MEGADRIVE_SCREEN_TILES * LH_OS_SYSTEM_MEGADRIVE_TILES_TILE_PACKED_SIZE));
-    for (lh_u16_t i = 0U; i < 16U; ++i)
-    {
-        lh_os_system_megadrive_vdp_write_data(0U);
-    }
-    lh_os_system_megadrive_screen_fill(0xE000U, LH_OS_SYSTEM_MEGADRIVE_SCREEN_TILES);
-
-    /* No sprite, no scroll. */
-    lh_os_system_megadrive_vdp_write_command(
-        lh_os_system_megadrive_vdp_get_vram_write_command(0xD800U));
-    for (lh_u16_t i = 0U; i < 4U; ++i)
-    {
-        lh_os_system_megadrive_vdp_write_data(0U);
-    }
-    lh_os_system_megadrive_vdp_write_command(
-        lh_os_system_megadrive_vdp_get_vram_write_command(0xFC00U));
-    lh_os_system_megadrive_vdp_write_data(0U);
-    lh_os_system_megadrive_vdp_write_data(0U);
-    lh_os_system_megadrive_vdp_write_command(
-        lh_os_system_megadrive_vdp_get_vsram_write_command(0U));
-    lh_os_system_megadrive_vdp_write_data(0U);
-    lh_os_system_megadrive_vdp_write_data(0U);
-}
-
-/* Wait until the beam leaves the vertical blank: the first line of the active
-   display. The blank is waited for first, so the wait means the same thing
-   wherever the beam was. The beam's position comes from the HV counter, which
-   no read clears. */
-lh_void
-wait_vblank_end(lh_void)
-{
-    lh_os_system_megadrive_vdp_wait_vblank_start();
-    while (
-        lh_os_system_megadrive_vdp_is_beam_in_vblank(lh_os_system_megadrive_vdp_get_hv_counter()))
-    {
-    }
-}
-
-/* Wait for line @p line of the active display. The beam's line is exact from
-   the first line of the display to its last (the V counter's repeat is inside
-   the blank), so a play can be started at a line the flush can follow. */
-lh_void
-wait_beam_line(lh_u32_t line)
-{
-    wait_vblank_end();
-    while (lh_os_system_megadrive_vdp_get_beam_line(lh_os_system_megadrive_vdp_get_hv_counter()) <
-           line)
-    {
-    }
-}
-
-/* The line of the frame at which a play of @p play_lines must start so that it
-   ends by line @p phase of the blank that follows: the play writes only RAM,
-   so it may start in the active display. A play that does not fit starts at
-   the first line, and its flush waits for the blank after it. */
-lh_u32_t
-play_start_line(lh_u32_t play_lines, lh_u32_t phase)
-{
-    const lh_u32_t latest = LH_OS_SYSTEM_MEGADRIVE_VDP_VBLANK_START_LINE + phase;
-    if (play_lines >= latest)
-    {
-        return 0U;
-    }
-    return latest - play_lines;
-}
-
-/* Scanlines between two readings of the frame counter and the HV counter. */
-lh_u32_t
-elapsed_scanlines(lh_u32_t f0, lh_u16_t hv0, lh_u32_t f1, lh_u16_t hv1)
-{
-    const lh_u32_t t0 = f0 * LH_OS_SYSTEM_MEGADRIVE_VDP_LINES_PER_FRAME +
-                        lh_os_system_megadrive_vdp_get_vblank_phase(hv0);
-    const lh_u32_t t1 = f1 * LH_OS_SYSTEM_MEGADRIVE_VDP_LINES_PER_FRAME +
-                        lh_os_system_megadrive_vdp_get_vblank_phase(hv1);
-    return t1 - t0;
-}
 
 /* Cycles in @p lines of H40 NTSC. */
 lh_u32_t
@@ -1165,7 +1006,7 @@ reset_tables(lh_void)
 int
 main(lh_void)
 {
-    set_up_screen();
+    lh_megadrive_bench_scene_set_up_screen(colors);
     lh_os_system_megadrive_frame_enable();
 
     lh_memory_heap_t heap;
@@ -1201,7 +1042,7 @@ main(lh_void)
     lh_draw_machine_t machine;
     lh_draw_machine_init(&machine, &converter_backend, &converter);
 
-    const lh_math_rect_t screen = rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+    const lh_math_rect_t screen = lh_megadrive_bench_scene_rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
     /* The tile index the first tile this stand builds has: the VRAM address of
        the tiles, in tiles. */
@@ -1210,7 +1051,7 @@ main(lh_void)
 
     /* The cards scene, recorded once: the list the machine plays is the list
        the stand counts. */
-    record_cards(&list);
+    lh_megadrive_bench_scene_record_cards(&list, colors, titles, -1);
     const lh_byte_t *data = lh_array_get_begin(&list);
     const lh_usize_t size = lh_array_get_size(&list);
 
@@ -1223,7 +1064,8 @@ main(lh_void)
     /* 1. The scene as the map path plays it today: the play does not fit in a
        frame, so it starts at the first line of the active display and its
        flush waits for the blank after it. */
-    wait_beam_line(play_start_line(SCENE_PLAY_LINES, latest_phase));
+    lh_megadrive_bench_beam_wait_beam_line(
+        lh_megadrive_bench_beam_play_start_line(SCENE_PLAY_LINES, latest_phase));
     lh_u32_t f0 = lh_os_system_megadrive_frame_get_count();
     lh_u16_t hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
     lh_draw_machine_play(&machine, data, size, &screen);
@@ -1233,33 +1075,33 @@ main(lh_void)
     lh_u16_t hv2 = lh_os_system_megadrive_vdp_get_hv_counter();
     lh_u32_t f2 = lh_os_system_megadrive_frame_get_count();
     frames_play_today = f1 - f0;
-    lines_play_today = elapsed_scanlines(f0, hv0, f1, hv1);
+    lines_play_today = lh_megadrive_bench_beam_elapsed_scanlines(f0, hv0, f1, hv1);
     frames_flush_today = f2 - f1;
-    lines_flush_today = elapsed_scanlines(f1, hv1, f2, hv2);
+    lines_flush_today = lh_megadrive_bench_beam_elapsed_scanlines(f1, hv1, f2, hv2);
     frames_frame_today = f2 - f0;
-    lines_frame_today = elapsed_scanlines(f0, hv0, f2, hv2);
+    lines_frame_today = lh_megadrive_bench_beam_elapsed_scanlines(f0, hv0, f2, hv2);
 
     /* 2. Reading the stored list and placing and cutting its fills: what an
        exact-edge play needs before it can look at a cell at all. */
-    wait_beam_line(0U);
+    lh_megadrive_bench_beam_wait_beam_line(0U);
     f0 = lh_os_system_megadrive_frame_get_count();
     hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
     collect_fills(data, size, &screen, &palette);
     hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
     f1 = lh_os_system_megadrive_frame_get_count();
-    lines_collect_fills = elapsed_scanlines(f0, hv0, f1, hv1);
+    lines_collect_fills = lh_megadrive_bench_beam_elapsed_scanlines(f0, hv0, f1, hv1);
     cycles_collect_fills = cycles_of_lines(lines_collect_fills);
 
     /* 3. The work of an exact play for the whole scene, with nothing measured
        around it: one reading before the loop and one after it. */
     reset_tables();
-    wait_beam_line(0U);
+    lh_megadrive_bench_beam_wait_beam_line(0U);
     f0 = lh_os_system_megadrive_frame_get_count();
     hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
     play_exact_scene();
     hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
     f1 = lh_os_system_megadrive_frame_get_count();
-    lines_exact_work_clean = elapsed_scanlines(f0, hv0, f1, hv1);
+    lines_exact_work_clean = lh_megadrive_bench_beam_elapsed_scanlines(f0, hv0, f1, hv1);
     cycles_exact_work_clean = cycles_of_lines(lines_exact_work_clean);
 
     /* 4. The whole frame with exact edges: the machine play as today plus this
@@ -1267,7 +1109,8 @@ main(lh_void)
        upload. The play does not fit in a frame, so it starts at the first line
        of the active display and its flush waits for the blank after it. */
     reset_tables();
-    wait_beam_line(play_start_line(SCENE_PLAY_LINES, latest_phase));
+    lh_megadrive_bench_beam_wait_beam_line(
+        lh_megadrive_bench_beam_play_start_line(SCENE_PLAY_LINES, latest_phase));
     f0 = lh_os_system_megadrive_frame_get_count();
     hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
     lh_draw_machine_play(&machine, data, size, &screen);
@@ -1279,34 +1122,34 @@ main(lh_void)
     hv2 = lh_os_system_megadrive_vdp_get_hv_counter();
     f2 = lh_os_system_megadrive_frame_get_count();
     frames_play_exact = f1 - f0;
-    lines_play_exact = elapsed_scanlines(f0, hv0, f1, hv1);
+    lines_play_exact = lh_megadrive_bench_beam_elapsed_scanlines(f0, hv0, f1, hv1);
     cycles_play_exact = cycles_of_lines(lines_play_exact);
     frames_flush_exact = f2 - f1;
-    lines_flush_exact = elapsed_scanlines(f1, hv1, f2, hv2);
+    lines_flush_exact = lh_megadrive_bench_beam_elapsed_scanlines(f1, hv1, f2, hv2);
     cycles_flush_exact = cycles_of_lines(lines_flush_exact);
     frames_frame_exact = f2 - f0;
-    lines_frame_exact = elapsed_scanlines(f0, hv0, f2, hv2);
+    lines_frame_exact = lh_megadrive_bench_beam_elapsed_scanlines(f0, hv0, f2, hv2);
     cycles_frame_exact = cycles_of_lines(lines_frame_exact);
 
     /* 5. What each half of that flush costs on its own, each from the first
        line of the active display with the budget untouched. */
-    wait_beam_line(0U);
+    lh_megadrive_bench_beam_wait_beam_line(0U);
     f0 = lh_os_system_megadrive_frame_get_count();
     hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
     lh_os_system_megadrive_draw_map_flush(&map_backend);
     hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
     f1 = lh_os_system_megadrive_frame_get_count();
     frames_flush_map_alone = f1 - f0;
-    lines_flush_map_alone = elapsed_scanlines(f0, hv0, f1, hv1);
+    lines_flush_map_alone = lh_megadrive_bench_beam_elapsed_scanlines(f0, hv0, f1, hv1);
 
-    wait_beam_line(0U);
+    lh_megadrive_bench_beam_wait_beam_line(0U);
     f0 = lh_os_system_megadrive_frame_get_count();
     hv0 = lh_os_system_megadrive_vdp_get_hv_counter();
     flush_tiles();
     hv1 = lh_os_system_megadrive_vdp_get_hv_counter();
     f1 = lh_os_system_megadrive_frame_get_count();
     frames_flush_tiles_alone = f1 - f0;
-    lines_flush_tiles_alone = elapsed_scanlines(f0, hv0, f1, hv1);
+    lines_flush_tiles_alone = lh_megadrive_bench_beam_elapsed_scanlines(f0, hv0, f1, hv1);
 
     /* 6. The same work once more, phase by phase, and the harness around it.
        This is the last pass of the stand, so that the figures it leaves in RAM
