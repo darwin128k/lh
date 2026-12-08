@@ -27,3 +27,6 @@ lh_megadrive_add_rom(exact ${CMAKE_CURRENT_SOURCE_DIR}/exact.c
 lh_megadrive_add_rom(exact_fast ${CMAKE_CURRENT_SOURCE_DIR}/exact_fast.c
         ${CMAKE_CURRENT_SOURCE_DIR}/beam.c
         ${CMAKE_CURRENT_SOURCE_DIR}/scene.c)
+lh_megadrive_add_rom(scroll ${CMAKE_CURRENT_SOURCE_DIR}/scroll.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/beam.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/scene.c)

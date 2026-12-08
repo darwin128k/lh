@@ -1051,7 +1051,7 @@ main(lh_void)
 
     /* The cards scene, recorded once: the list the machine plays is the list
        the stand counts. */
-    lh_megadrive_bench_scene_record_cards(&list, colors, titles, -1);
+    lh_megadrive_bench_scene_record_cards(&list, colors, titles, -1, 0);
     const lh_byte_t *data = lh_array_get_begin(&list);
     const lh_usize_t size = lh_array_get_size(&list);
 

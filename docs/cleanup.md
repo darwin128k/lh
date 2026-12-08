@@ -144,3 +144,34 @@ stand does with a small copy is what every caller of the kernel does.
 The debt ends when the kernels have a small-size path, measured before and after
 in `bench/` — with the reason and the numbers written into the kernel's own
 documentation and `CHANGELOG.md`, as the rules ask of a root that could not cope.
+
+## Each stand carries its own map read-back and cell counting
+
+`read_back_map` (`compare.c`, `scroll.c`), `snapshot_cells` (`label.c`,
+`scroll.c`) and the counting of differing cells (`count_differing` in
+`compare.c`, `count_cells_changed` in `label.c`, `count_cells_differing` in
+`scroll.c`) are written out once per ROM. They are the same bricks —
+`lh_os_system_megadrive_vdp_get_vram_read_command` with `read_data` and
+`lh_bit_pack_be16` for the read-back, `lh_os_system_megadrive_draw_map_get_cell`
+for the cells — and each copy is compiled into its own ROM. The beam and scene
+helpers moved into one bench source on 2026-12-08 (S5); these did not, because
+every stand snapshots into an array of its own and compares against an
+expectation of its own.
+
+The debt ends when the read-back and the counting become one bench entity beside
+`beam.c` and `scene.c` — it takes the caller's snapshot and expectation, and
+every ROM links it.
+
+## The damage journal of `drawing.md` section 4 is stand code
+
+`bench/megadrive/scroll.c` (S6, 2026-12-08) computes the damage journal itself:
+`merge_touching` merges the rectangles that share area, and the stand decides
+that a journal over more than half the screen becomes one rectangle for the
+whole frame. `drawing.md` puts the journal in the core, where it owns no
+memory; a stand that carries the mechanism measures a mechanism the tree does
+not have, and what it measured — 1,053 of 1,120 cells for a scroll of 8 pixels —
+is a property of the journal's rule and not of the stand.
+
+The debt ends when the core has the journal brick, with its own header,
+implementation and test, and the stand calls it instead of merging rectangles
+itself.

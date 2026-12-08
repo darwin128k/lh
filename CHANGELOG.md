@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Mega Drive: a scroll is measured (`bench/megadrive/scroll.c`, `bench/megadrive/scroll.gdb`, `bench/megadrive/scene.{h,c}`, `bench/megadrive/CMakeLists.txt`, `bench/megadrive/{compare,fidelity,exact,exact_fast}.c`)**:
+  - New stand `scroll.c`: the cards scene scrolled by 8 pixels — one row of the map's 8 x 8 cells —
+    played through the frame host, with the damage journal of `docs/design/drawing.md` section 4
+    computed by the stand, since the core has no journal brick. `lh_megadrive_bench_scene_record_cards`
+    gained a `shift` parameter for it: a translate around the cards, their own chunks unchanged, the
+    ink measured by the canvas with the translate applied; with `0` the list is byte for byte what
+    it was.
+  - **Measured in BlastEm 1.0.0**, five runs, identical to the unit: the journal of the scroll is 4
+    rectangles over 1,053 of 1,120 cells — more than half the screen, so it collapses to one
+    rectangle for the whole frame; a scrolled frame costs 4 frames / 1,031 lines, the same as the
+    un-scrolled full frame (play 3 / 846 over the union damage, 3 / 849 over the whole screen, flush
+    1 / 185 and 1 / 182); 376 of 1,120 cells change, checked against `compare.c`'s frozen
+    expectation, and the play over the union damage leaves 0 cells different from the play over the
+    whole screen.
+  - `compare` and `label` are identical to their logs before the change; `fidelity` is identical in
+    40 of 42 counters and all seven dumps, with `lines_cards_play` 820 → 821 and `lines_cards_flush`
+    211 → 210 while the frames and the frame's 1,031 lines did not move.
+  - Host `ctest`: 31 of 31; the Mega Drive ROMs link; `clang-format --dry-run -Werror` clean on
+    every changed file. What the stands still carry of their own is in `docs/cleanup.md`.
+
 - **Mega Drive: the stands share one beam and one scene (`bench/megadrive/{beam,scene}.{h,c}`, `bench/megadrive/{compare,label,fidelity,probe,exact,exact_fast,blend}.c`, `bench/megadrive/CMakeLists.txt`)**:
   - New bench entities: `lh_megadrive_bench_beam_*` (`wait_vblank_end`, `wait_beam_line`,
     `play_start_line`, `elapsed_scanlines`) and `lh_megadrive_bench_scene_*` (the geometry, the cards

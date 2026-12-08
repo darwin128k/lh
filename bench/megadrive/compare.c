@@ -609,7 +609,7 @@ main(lh_void)
         lh_os_system_megadrive_frame_host_get_flush_bytes(&host));
 
     /* The cards scene. */
-    lh_megadrive_bench_scene_record_cards(&list, colors, titles, -1);
+    lh_megadrive_bench_scene_record_cards(&list, colors, titles, -1, 0);
     const lh_usize_t list_size = lh_array_get_size(&list);
     lh_megadrive_bench_beam_wait_beam_line(
         lh_megadrive_bench_beam_play_start_line(SCENE_PLAY_LINES, latest_phase));

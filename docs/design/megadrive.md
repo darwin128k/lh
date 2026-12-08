@@ -64,6 +64,7 @@ The backend, `src/lh/os/system/megadrive/` — code only, no SGDK:
 | `tileset` | the 16 solid tiles of a CRAM line and the tile index of each colour | `tileset.h` |
 | `upload` | the DMA in vertical blank, within the blank's budget — every upload to VRAM goes through it | `upload.h` |
 | `draw/map` | the backend: a fill is a rectangle of cells naming solid tiles, a flush is one 4 KB DMA | `draw/map.h` |
+| `frame/host` | the chain a frame goes through, owned — the map backend, the tables of its slots, the palette, the converter and the machine — and the flush that sends the map | `frame/host.h` |
 
 The build is one preset — `cmake --preset megadrive` (`m68k-elf`, Release,
 `LH_LIBRARY_OPTION_OS=OFF`, `ATOMIC=CRITICAL`, `REAL=NONE`, `LH_PLATFORM=megadrive`) — and
@@ -71,22 +72,27 @@ The build is one preset — `cmake --preset megadrive` (`m68k-elf`, Release,
 reset, the vblank counter), `rom.ld` (4 MB of ROM, 64 KB of RAM), `memory.c` (the C library's
 `mem*` delegating to `lh_memory_std_*`).
 
-The stands, `bench/megadrive/` — six ROMs whose results are `volatile` globals read by gdb
+The stands, `bench/megadrive/` — ten ROMs whose results are `volatile` globals read by gdb
 (`gdb-multiarch … -ex "target remote | blastem <x>.bin -D" -x <x>.gdb`, break at `_halt`):
 
 | Stand | Measures |
 |---|---|
 | `dma.c` | how many bytes fit one vertical blank |
-| `compare.c` | the map backend alone: three lists (cards, the same scene on the grid, one changed label), the map read back from VRAM and checked against frozen expected cells |
-| `blend.c` | a 110 x 96 target in Work RAM: opaque pattern fill, span blend, pixel blend, a whole play |
-| `ports.c` | the port half of the chain against a real VDP: CRAM, the tileset, a transfer of three budgets, `screen_fill`, a map flush — each read back from the chip |
-| `label.c` | one changed label by phase: frames and scanlines for the record, the cells and the flush |
+| `compare.c` | the frame host over three lists (cards, the same scene on the grid, one changed label), the map read back from VRAM and checked against frozen expected cells |
+| `label.c` | one changed label by phase: frames and scanlines for the play and the flush |
+| `fidelity.c` | the full frame off the grid: the picture the list asks for against the map the backend left, cell by cell |
+| `exact.c` · `exact_fast.c` | what exact edges would cost, written straightforwardly and written for speed — S4's record |
+| `scroll.c` | the cards scene scrolled by 8 pixels: the journal the scroll leaves, and what a scrolled frame costs over it and over the whole screen |
 | `probe.c` | the list's shape and the cost of each brick in cycles, measured inside one active-display window and without the frame counter |
+| `ports.c` | the port half of the chain against a real VDP: CRAM, the tileset, a transfer of three budgets, `screen_fill`, a map flush — each read back from the chip |
+| `blend.c` | a 110 x 96 target in Work RAM: opaque pattern fill, span blend, pixel blend, a whole play |
+| `beam.c` · `scene.c` | not ROMs of their own: the beam positioning and the scene every stand links |
 
-The tests: `lh_test_megadrive` (`test/CMakeLists.txt:571`, 44 tests) covers the tile, the CRAM colours
+The tests: `lh_test_megadrive` (`test/CMakeLists.txt`, 63 tests) covers the tile, the CRAM colours
 and the byte address of a colour, the tileset, the upload's budget fields, the blank its bytes belong
 to, the lines a blank has left and `reserve`, the VDP's status bits and command builders, the beam's
-line from the HV counter, and the map backend's cells, its cell-aligned damage and flush size. What
+line from the HV counter, the map backend's cells, its cell-aligned damage and flush size, and the
+frame host. What
 it cannot reach, the comment above the
 target now says: `frame.c` writes the 68000's status register in assembly and does not compile on a
 host, and the port functions of `cram.c`, `screen.c`, `upload.c`, `vdp.c` and `draw/map.c` only mean
@@ -102,6 +108,7 @@ within **ten**.
 | cards, full frame | 17 frames | 5 frames | 4 frames | 462 of 1120 |
 | cards on the 8-pixel grid, full frame | 14 frames | 5 frames | 3 frames | 0 of 1120 |
 | one changed label | 2 frames | 2 frames | 1 frame | 0 |
+| cards scrolled by 8 pixels | — | — | 4 frames | 376 of 1120 |
 
 The full frame is inside its budget on the map path, and so is the label: it costs one frame. The
 map path's price is fidelity off the grid (a rectangle is rounded out to whole cells) and a
@@ -120,6 +127,12 @@ frame has six frames of room against its budget of ten.
 What the label used to pay was not a frame but a wait: its play crossed a blank start and the flush
 waited for the next blank. S3b removed it — the flush runs in the blank the play ended in — and the
 label now costs 85 lines instead of 282.
+
+A scroll is the third scene (`drawing.md` section 9), measured by `scroll.c` on 2026-12-08: it costs
+a whole frame, 4 frames / 1,031 lines, and damage buys nothing on it. The union of the old ink and
+the new ink of the twelve moved chunks merges into four rectangles over 1,053 of 1,120 cells — more
+than half the screen — so the journal of `drawing.md` section 4 turns it into one rectangle for the
+whole frame before the machine ever sees it. The slice is S6 below.
 
 The two-backends debt of `docs/cleanup.md` is paid: the pixel path is cut. `lh/core/draw/occlusion.h`
 still has no host path in LH, so no frame of the engine goes through it.
@@ -577,10 +590,10 @@ the unit; every number below was also re-derived from the stand's own dumps.
 - **The pairs do not help.** A pair — a colour and the part of a cell it covers — costs 81 tiles
   instead of 76 and still leaves 63 of the 462 cells undrawn (57 need two pairs, 6 need three),
   because a cell names one tile.
-- **Today.** The same scene costs 3 frames / 820 lines for the play and 1 frame / 211 lines for the
-  flush: 4 frames / 1,031 lines together — the split of 2026-12-08, after the frame host and the
-  shared bench sources; it read 816 / 215 before them and 821 / 210 in between, and neither the
-  frame nor the total ever moved.
+- **Today.** The same scene costs 3 frames / 821 lines for the play and 1 frame / 210 lines for the
+  flush: 4 frames / 1,031 lines together — the split the tree reads since the scroll stand changed
+  the recorder (S6, 2026-12-08). It read 820 / 211 after the frame host and the shared bench
+  sources, 816 / 215 before them, and neither the frame nor the total ever moved.
 
 So the send fits the budget of ten frames: the tiles take one blank, and one more if they go in the
 same frame as the map. **What is not measured is the play** — choosing the tile of a cell and
@@ -700,7 +713,7 @@ flush and only means something against the VDP.
   work would have moved the sum. **Accepted by the owner 2026-12-07** as an artifact of the
   measurement. Re-read 2026-12-08, after the stands' helpers moved (below): the same two
   counters read 820 / 211 — the split again, one line the other way — with the frames and the
-  frame's 1031 lines again unmoved.
+  frame's 1031 lines again unmoved, and 821 / 210 once the scroll stand changed the recorder (S6).
 
 **The stands' shared helpers (2026-12-08).** The beam positioning — `wait_vblank_end`,
 `wait_beam_line`, `play_start_line`, `elapsed_scanlines` — and the scene — the rectangles,
@@ -737,13 +750,67 @@ Done when the stands call the brick and the numbers are the same or better. **Me
 picture and the whole cost of a frame are the same; the only difference is the play/flush split
 of `fidelity`, above — and it is still the only difference after the helpers moved.
 
-### S6 — The second bench scene: a list scrolled by 8 pixels
+### S6 — The second bench scene: a list scrolled by 8 pixels — measured 2026-12-08
 
 Goal: the third scene of `drawing.md` section 9 has a stand on the 68000, so that scrolling — the
 case where damage and "what changed" matter — is measured and not guessed.
 
 It needs the damage journal and the entity tree of `drawing.md` item 9 to be more than a bench
 scene; until then it is a stand over a recorded list, as the cards scene is.
+
+**What the slice built.** `bench/megadrive/scroll.c` and `scroll.gdb`, a ROM of its own, playing
+through the frame host. Two lists are recorded by the scene entity's own recorder: the cards scene
+as it stands, and the same scene recorded with a translate of 8 pixels around the cards — the cards'
+own chunks unchanged, the ink measured by the canvas with the translate applied, which is what makes
+the machine's skip test right for the moved picture. `lh_megadrive_bench_scene_record_cards` gained
+a `shift` parameter for it, the way `bench/src/lh/core/draw/frame.cpp` records its scroll; with `0`
+the list is byte for byte what it was, and `compare`, `label` and `fidelity` were re-run to prove
+it — `compare` and `label` identical to their logs before the change, `fidelity` identical in 40 of
+42 counters and all seven dumps, with the play/flush split one line the other way (`lines_cards_play`
+820 → 821, `lines_cards_flush` 211 → 210, frames and 1031 unmoved). Eight pixels is one row of the
+map's 8 x 8 cells, so the scrolled picture is the un-scrolled picture moved down one cell row.
+
+**The journal the stand computes.** There is no journal brick in the core, so the stand takes the
+ink of every chunk that draws from the two lists with the reader: a chunk whose ink is the same in
+both did not move (the background), a chunk whose ink differs contributes the union of its old and
+its new ink, and rectangles that share area merge the way a journal merges them. Measured: 12 chunks
+moved, the union merges into **4 rectangles** — the four card columns — covering **1,053 of 1,120
+cells, more than half the screen**, so `drawing.md` section 4 would turn the journal into one
+rectangle for the whole frame. The machine takes one damage rectangle per play, so what one play
+can do is the single rectangle that bounds the union: 306 x 218 at (8, 8).
+
+**Measured in BlastEm 1.0.0, five runs, identical to the unit.**
+
+| Frame | Play | Flush | Together |
+|---|---|---|---|
+| un-scrolled, whole screen | 3 frames / 834 lines | 1 / 197 | 4 / 1,031 |
+| scrolled, union damage | 3 / 846 | 1 / 185 | 4 / 1,031 |
+| scrolled, whole screen (control) | 3 / 849 | 1 / 182 | 4 / 1,031 |
+
+The picture is checked every time: `cells_differing_scroll` 376 — how many of the 1,120 cells the
+scroll changes — checked independently against `compare.c`'s frozen `expected_cards`, whose vertical
+transitions count to 376 with row 0 all backdrop, so the scrolled picture is the plain picture moved
+down one cell row and nothing else; `cells_differing_damage` 0 — the play over the union damage left
+the same map as the play over the whole screen; `flush_bytes` 4096.
+
+**What it says.** A scroll of this scene costs a whole frame: 4 frames / 1,031 lines, inside the
+ten frames a full frame may take and far outside the one frame a changed label may take. Damage
+buys nothing here — 846 lines against 849 for the whole screen, and the totals are identical,
+because the flush waits for the next blank and the total is quantized to it. The reason is the
+journal: more than half the screen changes, so it collapses to the whole frame before the machine
+ever sees it. What would make a scroll cheap is not damage but the tools `drawing.md` section 4
+lists — "scroll by copy", the old pixels moved and only the new strip drawn — and, for the flush,
+Q5's damage-driven upload; neither is in the tree, and neither is added without a measurement that
+asks for it.
+
+**Open.** Whether the owner accepts that a scroll of this scene costs a whole frame, or wants
+"scroll by copy" measured next, is the owner's call. The journal is stand code (`merge_touching` in
+`scroll.c`) until the core has a journal brick. `scroll.c` carries its own `read_back_map`,
+`snapshot_cells` and `count_cells_differing`, the same bricks `compare.c` and `label.c` carry in
+their own ROMs (`docs/cleanup.md`).
+
+Done when the third scene has a stand on the 68000 and the cost of a scroll is measured rather than
+guessed. **Met 2026-12-08**; what the measurement asks for is the owner's decision above.
 
 ### S7 — The frame on `lh_memory_heap_t`
 

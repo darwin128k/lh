@@ -69,7 +69,7 @@ lh_megadrive_bench_scene_grid_title_rect(int index)
 
 lh_void
 lh_megadrive_bench_scene_record_cards(lh_array_t *list, const lh_u32_t *colors,
-                                      const lh_u32_t *titles, int changed)
+                                      const lh_u32_t *titles, int changed, lh_math_scalar_t shift)
 {
     lh_draw_canvas_t canvas;
     lh_draw_canvas_init(&canvas, list);
@@ -77,6 +77,12 @@ lh_megadrive_bench_scene_record_cards(lh_array_t *list, const lh_u32_t *colors,
     lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
     lh_draw_canvas_fill_rect(&canvas, &screen, colors[0]);
     lh_draw_canvas_end_chunk(&canvas);
+    if (shift != 0)
+    {
+        lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
+        lh_draw_canvas_translate(&canvas, 0, shift);
+        lh_draw_canvas_end_chunk(&canvas);
+    }
     for (int i = 0; i < CARD_COLUMNS * CARD_ROWS; ++i)
     {
         const lh_math_rect_t card = lh_megadrive_bench_scene_card_rect(i);
@@ -93,6 +99,12 @@ lh_megadrive_bench_scene_record_cards(lh_array_t *list, const lh_u32_t *colors,
         lh_draw_canvas_fill_rect(&canvas, &card, colors[2]);
         lh_draw_canvas_fill_rect(&canvas, &title, titles[shade]);
         lh_draw_canvas_fill_rect(&canvas, &icon, colors[6 + i % 2]);
+        lh_draw_canvas_end_chunk(&canvas);
+    }
+    if (shift != 0)
+    {
+        lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
+        lh_draw_canvas_translate(&canvas, 0, -shift);
         lh_draw_canvas_end_chunk(&canvas);
     }
 }

@@ -120,7 +120,7 @@ lh_megadrive_bench_scene_grid_title_rect(int index);
 /**
  * @brief Record the cards scene into @p list: the background as one chunk,
  *        then one chunk per card — its shadow, the card, the title and the
- *        icon.
+ *        icon — moved down by @p shift pixels when @p shift is not `0`.
  *
  * The list bench/megadrive/compare.c plays and bench/megadrive/fidelity.c and
  * bench/megadrive/exact.c count. Card @p changed takes the next title colour,
@@ -128,9 +128,19 @@ lh_megadrive_bench_scene_grid_title_rect(int index);
  * has — `-1` — leaves every title where it is. The title colours are taken in
  * turn, so a card's title is `titles[index % 3]` when nothing is changed.
  *
+ * @p shift is what a scrolled list does, the way bench/src/lh/core/draw/
+ * frame.cpp records it: a chunk that translates by `(0, shift)` before the
+ * cards and one that translates back after them, the cards' own chunks
+ * unchanged. The canvas measures each chunk's ink with the translate applied,
+ * so a card's ink is where it lands, and the machine's skip test — a chunk
+ * whose ink misses the damage — is right for the moved picture. A @p shift of
+ * `0` records no translate at all and no extra chunk: the list is then the one
+ * it has always been, byte for byte.
+ *
  * The chunks are appended to what @p list already holds, so a stand that
  * records again clears the list first. The list's allocator has to have room
- * for the result: the stands reserve 1024 bytes.
+ * for the result: the stands reserve 1024 bytes, and a shifted list takes two
+ * chunks more.
  *
  * @param list    The list to record into; not owned; must have room for what
  *                is recorded.
@@ -139,10 +149,12 @@ lh_megadrive_bench_scene_grid_title_rect(int index);
  *                the card `colors[2]` and the icon `colors[6 + index % 2]`.
  * @param titles  The title colours, at least 3 entries; not owned.
  * @param changed The card whose title takes the next colour, or `-1`.
+ * @param shift   Pixels every card moves down by; `0` for the un-scrolled
+ *                scene.
  */
 lh_void
 lh_megadrive_bench_scene_record_cards(lh_array_t *list, const lh_u32_t *colors,
-                                      const lh_u32_t *titles, int changed);
+                                      const lh_u32_t *titles, int changed, lh_math_scalar_t shift);
 
 /**
  * @brief Record the grid scene into @p list: the same twelve cards on the
