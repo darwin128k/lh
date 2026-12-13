@@ -318,4 +318,4 @@ lh_memory_allocator_try_realloc(lh_memory_allocator_t *self, lh_ptr old_ptr, lh_
 
 LH_COMPILER_EXTERN_C_END
 
-#endif /* LH_MEMORY_ALLOCATOR_H */
+#endif /* LH_MEMORY_ALLOCATOR_H */

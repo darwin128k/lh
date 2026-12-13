@@ -32,4 +32,4 @@
 #    define LH_LIBRARY_OPTION_ON LH_OPTION_ON
 #endif /* LH_LIBRARY_OPTION_ON */
 
-#endif /* LH_LIBRARY_OPTION_H */
+#endif /* LH_LIBRARY_OPTION_H */

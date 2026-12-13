@@ -28,4 +28,4 @@ TEST(util_null, initializes_typed_object_pointers_without_a_cast)
     EXPECT_TRUE(lh_null_eq(bytes));
 }
 
-} // namespace
+} // namespace

@@ -352,6 +352,8 @@ file of LH and of Authum — reads and writes through them. No exceptions.
   `--fix` inserts the missing blank lines. It must report 0 places.
 - Format with LH's own `.clang-format` (`SeparateDefinitionBlocks: Always`);
   inspect the diff by hand. Formatting does not prove conformity with these rules.
-- Preserve line endings (the tree is CRLF on Windows checkouts).
+- Preserve line endings per `.gitattributes`: text is stored and checked out as
+  LF; CRLF only where a specific tool requires it. Normalize files committed
+  with the wrong EOL in a dedicated commit; do not mass-convert.
 - Update `CHANGELOG.md` (`[Unreleased]`) for every public addition/removal.
 - Do not commit unless the owner asks. Commits carry no AI attribution.

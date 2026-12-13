@@ -70,4 +70,4 @@ typedef struct lh_uchar_interval_bounds lh_uchar_interval_bounds_t;
  *  @brief Convenience alias for struct ::lh_schar_interval_bounds. */
 typedef struct lh_schar_interval_bounds lh_schar_interval_bounds_t;
 
-#endif /* LH_CHAR_INTERVAL_BOUNDS_TYPES_H */
+#endif /* LH_CHAR_INTERVAL_BOUNDS_TYPES_H */

@@ -17,4 +17,4 @@
     point_type origin;                                                                             \
     size_type size
 
-#endif /* LH_MATH_RECT_FIELDS_H */
+#endif /* LH_MATH_RECT_FIELDS_H */

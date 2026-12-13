@@ -45,4 +45,4 @@
 #    define LH_VOID_PTR_T_MAX lh_cast_reinterpret(lh_void_ptr, LH_UADDR_T_MAX)
 #endif /* LH_VOID_PTR_T_MAX */
 
-#endif /* LH_VOID_PTR_H */
+#endif /* LH_VOID_PTR_H */

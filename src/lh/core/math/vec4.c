@@ -260,4 +260,4 @@ lh_math_vec4_equals(lh_math_vec4_t self, lh_math_vec4_t other)
                                                     lh_math_vec4_get_z(lh_addr_of(other))) &&
                                          lh_math_eq(lh_math_vec4_get_w(lh_addr_of(self)),
                                                     lh_math_vec4_get_w(lh_addr_of(other))));
-}
+}

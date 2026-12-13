@@ -16,4 +16,4 @@
     coord_type x;                                                                                  \
     coord_type y
 
-#endif /* LH_MATH_POINT_FIELDS_H */
+#endif /* LH_MATH_POINT_FIELDS_H */

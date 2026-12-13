@@ -76,4 +76,4 @@
  */
 #define lh_wchar_t wchar_t
 
-#endif /* LH_WCHAR_H */
+#endif /* LH_WCHAR_H */

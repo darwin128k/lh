@@ -147,4 +147,4 @@ static const lh_schar_interval_t LH_SCHAR_T_INTERVAL =
 #    define LH_CHAR_T_MAX lh_numeric_limit_max(lh_char_t)
 #endif /* LH_CHAR_T_MAX */
 
-#endif /* LH_CHAR_LIMITS_H */
+#endif /* LH_CHAR_LIMITS_H */

@@ -274,4 +274,4 @@ lh_math_mat4_near(lh_math_mat4_t a, lh_math_mat4_t b, lh_float_t eps)
         }
     }
     return lh_bool_true;
-}
+}

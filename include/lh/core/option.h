@@ -66,4 +66,4 @@
 #    define LH_OPTION_ON 1
 #endif /* LH_OPTION_ON */
 
-#endif /* LH_OPTION_H */
+#endif /* LH_OPTION_H */

@@ -14,4 +14,4 @@ lh_wchar_to_upper(lh_wchar_t c)
 {
     lh_wstr_ptr_to_upper(lh_addr_of(c), 1);
     return c;
-}
+}

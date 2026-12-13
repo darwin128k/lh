@@ -499,4 +499,4 @@ lh_u16_t
 lh_mb_count_requests(const lh_mb_want_t *wants, lh_u16_t count)
 {
     return lh_mb_count_requests_with_gap(wants, count, LH_MB_GAP_MAX);
-}
+}

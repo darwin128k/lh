@@ -247,4 +247,4 @@ lh_math_quat_nlerp(lh_math_quat_t a, lh_math_quat_t b, lh_float_t t, lh_math_qua
     lh_math_vec4_lerp(from, to, t, lh_addr_of(from));
     lh_math_vec4_normalize(from, lh_addr_of(from));
     lh_math_quat_from_vec4(from, out);
-}
+}

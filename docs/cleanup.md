@@ -248,3 +248,12 @@ The debt ends when a window's length is told against something that cannot wrap 
 at both ends, the pair `lh_megadrive_bench_beam_elapsed_scanlines` (`bench/megadrive/beam.c`) already
 turns into scanlines — and every stand that measures through a window takes it from that one entity,
 with `probe`'s baseline re-shot once if the windows themselves have to change.
+
+## Line endings: LF per `.gitattributes` (2026-12-13, staged)
+
+`git ls-files --eol` showed 49 tracked text files with CRLF: 48 had CRLF in the index and a final bare CR,
+and one (`float.h`) had LF in the index but CRLF in the worktree. All 49 are now `i/lf w/lf`.
+`.gitattributes` pins `text eol=lf` for `*.c`, `*.h`, `*.cpp` and `*.hpp`; `core.autocrlf` is false
+locally, so the attributes are the contract. No mass rewrite: the normalization commit will contain
+`.gitattributes` and 48 files, the 49th already being LF in the index. The debt ends when the commit
+lands and a fresh checkout stays LF.

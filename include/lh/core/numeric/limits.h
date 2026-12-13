@@ -496,4 +496,4 @@ static const lh_sllong_interval_t LH_LLONG_T_INTERVAL =
 #    define LH_LLONG_T_MAX LH_LLONG_T_INTERVAL.bounds.second
 #endif /* LH_LLONG_T_MAX */
 
-#endif /* LH_NUMERIC_LIMITS_H */
+#endif /* LH_NUMERIC_LIMITS_H */

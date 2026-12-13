@@ -41,4 +41,4 @@ typedef lh_byte_t lh_bool_t;
  */
 #define lh_bool_eq(a, b) (!(a) == !(b))
 
-#endif /* LH_BOOL_H */
+#endif /* LH_BOOL_H */

@@ -65,4 +65,4 @@ typedef struct lh_uchar_interval lh_uchar_interval_t;
  *  @brief Convenience alias for struct ::lh_schar_interval. */
 typedef struct lh_schar_interval lh_schar_interval_t;
 
-#endif /* LH_CHAR_INTERVAL_TYPES_H */
+#endif /* LH_CHAR_INTERVAL_TYPES_H */
