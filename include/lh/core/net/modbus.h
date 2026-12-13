@@ -168,6 +168,21 @@ lh_mb_build_pdu_read(lh_byte_ptr pdu, lh_u16_t cap, lh_u8_t fc, lh_u16_t address
 
 /**
  * @brief Build a "write many registers" **PDU** — no unit, no CRC.
+ *
+ * Writes `0x10`, the big-endian address and count, the byte count
+ * (`2 * @p count`) and the words, big-endian first register first. @p cap must
+ * hold `6 + 2 * @p count` bytes; the buffer is not written when the request
+ * cannot be built.
+ *
+ * @param pdu    Where the PDU goes.
+ * @param cap    How much @p pdu really has; at least `6 + 2 * @p count`.
+ * @param address First register.
+ * @param values  What to write, first register first.
+ * @param count  How many, 1..::LH_MB_WRITE_MAX.
+ *
+ * @return Length of the PDU in bytes, or 0 when @p pdu or @p values is null,
+ *         @p count is 0 or above ::LH_MB_WRITE_MAX, or @p cap is too small.
+ *         On 0 nothing was written to @p pdu.
  */
 lh_u16_t
 lh_mb_build_pdu_write(lh_byte_ptr pdu, lh_u16_t cap, lh_u16_t address, const lh_u16_t *values,

@@ -48,6 +48,31 @@ lh_str_ptr_parse_text_char(const lh_str_ptr str, lh_usize_t *pos, lh_usize_t lim
  * @brief Read characters into the `lh_str_ptr, lh_usize_t` buffer argument:
  *        up to the precision, and up to the literal that follows in @p fmt
  *        (at @p fmt_pos) when there is one.
+ *
+ * Copies at most @p limit characters, the conversion precision, the following
+ * literal, and the destination size — whichever is smallest — from
+ * `str + *pos` into the `lh_str_ptr` and `lh_usize_t` read from @p args, and
+ * advances `*pos` by the number copied. The copy is not NUL-terminated: it
+ * fills a length-and-pointer pair. Returns false, leaving `*pos` and the
+ * destination untouched, when the terminating literal is not found within the
+ * allowed field or the field would not fit the destination.
+ *
+ * @param str      Buffer to scan (not required to be NUL-terminated).
+ * @param str_size Total number of characters in @p str.
+ * @param pos      In/out cursor; advanced only on success.
+ * @param spec     The `%s` conversion spec being matched (its precision caps
+ *                 the copy when set).
+ * @param limit    Maximum number of characters to copy.
+ * @param fmt      Format mask being parsed (see ::lh_str_ptr_parse_text_v).
+ * @param fmt_pos  In/out cursor into @p fmt; advanced past the terminating
+ *                 literal when one is used.
+ * @param args     `va_list` holding the destination `lh_str_ptr *` and its
+ *                 `lh_usize_t` capacity, in that order.
+ *
+ * @return ::lh_bool_true when the field was copied and @p pos advanced;
+ *         ::lh_bool_false when the terminating literal is not found within the
+ *         allowed field or the field did not fit the destination — nothing
+ *         written, @p pos unchanged.
  */
 lh_bool_t
 lh_str_ptr_parse_text_str(const lh_str_ptr str, lh_usize_t str_size, lh_usize_t *pos,

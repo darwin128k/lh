@@ -78,8 +78,17 @@ lh_crypto_ed25519_key_pair(lh_byte_t secret_key[LH_CRYPTO_ED25519_SECRET_KEY_SIZ
 /**
  * @brief Sign @p size bytes of @p message with @p secret_key.
  *
- * @p message may be null only when @p size is 0. Null arguments leave
- * @p signature untouched.
+ * Writes the 64-byte signature. @p message may be null only when @p size is 0.
+ * Null @p signature or @p secret_key, or a null @p message with a non-zero
+ * @p size, leaves @p signature untouched and returns without writing: the
+ * function reports no failure, so the caller must pass valid arguments.
+ *
+ * @param signature Receives the 64-byte signature; overwritten on success,
+ *                  untouched when the arguments are null.
+ * @param secret_key Expanded secret key: the 32-byte seed followed by the
+ *                  32-byte public key.
+ * @param message   Bytes to sign; may be null only when @p size is 0.
+ * @param size      Number of bytes in @p message.
  */
 lh_void
 lh_crypto_ed25519_sign(lh_byte_t signature[LH_CRYPTO_ED25519_SIGNATURE_SIZE],

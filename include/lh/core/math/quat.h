@@ -212,7 +212,16 @@ lh_math_quat_rotate(lh_math_quat_t q, lh_math_vec3_t v, lh_math_vec3_t *out);
  * `q` and `-q` are the same rotation; @p b is flipped when needed so the
  * result does not take the long way. The speed along the arc is not
  * constant (unlike slerp), which is invisible for the small steps between
- * animation frames.
+ * animation frames. @p t is not clamped: outside `[0, 1]` the blend
+ * extrapolates along the chord before normalizing. When the blended vector is
+ * zero — both inputs zero — the result is zero (::lh_math_vec4_normalize leaves
+ * a zero vector unchanged).
+ *
+ * @param a  Rotation at @p t = 0.
+ * @param b  Rotation at @p t = 1.
+ * @param t  Blend factor; `0` gives the normalized @p a, `1` the normalized
+ *           @p b (flipped if that is the short way).
+ * @param out Receives the result (not null; ::lh_assert_runtime_ref).
  */
 lh_void
 lh_math_quat_nlerp(lh_math_quat_t a, lh_math_quat_t b, lh_math_fscalar_t t, lh_math_quat_t *out);

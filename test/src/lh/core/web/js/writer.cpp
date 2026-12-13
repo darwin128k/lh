@@ -99,6 +99,31 @@ expr(lh_web_js_node_t *node, bool *ok = nullptr)
     return text;
 }
 
+/* Write @p node with one brick and report through @p ok; free it. */
+std::string
+write_brick(lh_bool_t (*brick)(lh_web_js_writer_t *, const lh_web_js_node_t *),
+            lh_web_js_node_t *node, bool *ok = nullptr)
+{
+    lh_str_t out;
+
+    lh_str_init(&out);
+    lh_web_js_writer_t writer;
+    lh_web_js_writer_init(&writer, &out);
+    const bool written = brick(&writer, node);
+    if (ok != nullptr)
+    {
+        *ok = written;
+    }
+    else
+    {
+        EXPECT_TRUE(written);
+    }
+    std::string text(lh_str_get_data(&out) ? lh_str_get_data(&out) : "", lh_str_get_size(&out));
+    lh_str_deinit(&out);
+    lh_web_js_node_destroy(node);
+    return text;
+}
+
 lh_web_js_node_t *
 object(const char *key, lh_web_js_node_t *value)
 {
@@ -350,4 +375,250 @@ TEST(web_js_writer, write_checks_the_result)
     LH_EXPECT_CHECK_DEATH(lh_web_js_writer_write(&writer, bad));
     lh_str_deinit(&out);
     lh_web_js_node_destroy(bad);
+}
+
+/* ── expression bricks ──────────────────────────────────────────────────── */
+
+TEST(web_js_writer, writes_literals)
+{
+    EXPECT_EQ(expr(id("a")), "a");
+    EXPECT_EQ(expr(num(120U)), "120");
+    EXPECT_EQ(expr(str("it's")), "'it\\'s'");
+    EXPECT_EQ(expr(lh_web_js_node_create_regex(lh_str_view_lit("a.b"), lh_str_view_lit("gi"))),
+              "/a.b/gi");
+    EXPECT_EQ(expr(lh_web_js_node_create_with_kind(lh_web_js_kind_null)), "null");
+    EXPECT_EQ(expr(lh_web_js_node_create_bool(lh_bool_true)), "true");
+    EXPECT_EQ(expr(lh_web_js_node_create_bool(lh_bool_false)), "false");
+}
+
+TEST(web_js_writer, rejects_literals_that_cannot_be_written)
+{
+    bool ok = true;
+
+    expr(lh_web_js_node_create_regex(lh_str_view_lit("a/b"), lh_str_view_lit("")), &ok);
+    EXPECT_FALSE(ok);
+    ok = true;
+    expr(id("a b"), &ok);
+    EXPECT_FALSE(ok);
+    ok = true;
+    write_brick(lh_web_js_writer_try_write_literal,
+                lh_web_js_node_create_binary(lh_web_js_op_add, id("a"), id("b")), &ok);
+    EXPECT_FALSE(ok);
+}
+
+TEST(web_js_writer, writes_arrays)
+{
+    lh_web_js_node_t *array = lh_web_js_node_create_with_kind(lh_web_js_kind_array);
+
+    lh_web_js_node_push_back(array, id("a"));
+    lh_web_js_node_push_back(array, num(1U));
+    EXPECT_EQ(expr(array), "[a,1]");
+    EXPECT_EQ(expr(lh_web_js_node_create_with_kind(lh_web_js_kind_array)), "[]");
+}
+
+TEST(web_js_writer, rejects_array_elements_that_cannot_be_written)
+{
+    bool ok = true;
+    lh_web_js_node_t *array = lh_web_js_node_create_with_kind(lh_web_js_kind_array);
+
+    lh_web_js_node_push_back(array, id("a"));
+    lh_web_js_node_push_back(array, lh_web_js_node_create_with_kind(lh_web_js_kind_none));
+    write_brick(lh_web_js_writer_try_write_array, array, &ok);
+    EXPECT_FALSE(ok);
+}
+
+TEST(web_js_writer, writes_objects)
+{
+    EXPECT_EQ(expr(object("a", num(1U))), "{a:1}");
+    EXPECT_EQ(expr(object("__proto__", str("x"))), "{['__proto__']:'x'}");
+    EXPECT_EQ(expr(lh_web_js_node_create_with_kind(lh_web_js_kind_object)), "{}");
+}
+
+TEST(web_js_writer, rejects_object_children_that_are_not_properties)
+{
+    bool ok = true;
+    lh_web_js_node_t *node = lh_web_js_node_create_with_kind(lh_web_js_kind_object);
+
+    lh_web_js_node_push_back(node, lh_web_js_node_create_property(lh_str_view_lit("a"), num(1U)));
+    lh_web_js_node_push_back(node, id("b"));
+    write_brick(lh_web_js_writer_try_write_object, node, &ok);
+    EXPECT_FALSE(ok);
+}
+
+TEST(web_js_writer, writes_members)
+{
+    EXPECT_EQ(expr(lh_web_js_node_create_member_lit(id("a"), "b")), "a.b");
+    EXPECT_EQ(expr(lh_web_js_node_create_member_lit(num(1U), "x")), "(1).x");
+    EXPECT_EQ(
+        expr(lh_web_js_node_create_member_lit(lh_web_js_node_create_member_lit(id("a"), "b"), "c")),
+        "a.b.c");
+}
+
+TEST(web_js_writer, rejects_members_with_a_name_that_is_not_an_identifier)
+{
+    bool ok = true;
+    write_brick(lh_web_js_writer_try_write_member, lh_web_js_node_create_member_lit(id("a"), "b c"),
+                &ok);
+    EXPECT_FALSE(ok);
+}
+
+TEST(web_js_writer, writes_indexes)
+{
+    EXPECT_EQ(expr(lh_web_js_node_create_index(id("a"), num(1U))), "a[1]");
+    EXPECT_EQ(expr(lh_web_js_node_create_index(id("a"), str("k"))), "a['k']");
+    EXPECT_EQ(expr(lh_web_js_node_create_index(
+                  id("a"), lh_web_js_node_create_binary(lh_web_js_op_add, id("b"), id("c")))),
+              "a[b+c]");
+}
+
+TEST(web_js_writer, rejects_indexes_without_an_index)
+{
+    bool ok = true;
+    lh_web_js_node_t *index = lh_web_js_node_create_with_kind(lh_web_js_kind_index);
+
+    lh_web_js_node_push_back(index, id("a"));
+    write_brick(lh_web_js_writer_try_write_index, index, &ok);
+    EXPECT_FALSE(ok);
+}
+
+TEST(web_js_writer, writes_calls_and_new)
+{
+    EXPECT_EQ(expr(lh_web_js_node_push_back(lh_web_js_node_create_call(id("f")), num(1U))), "f(1)");
+    EXPECT_EQ(expr(lh_web_js_node_create_new(id("C"))), "new C()");
+    EXPECT_EQ(expr(lh_web_js_node_create_new(lh_web_js_node_create_member_lit(id("f"), "C"))),
+              "new f.C()");
+    EXPECT_EQ(expr(lh_web_js_node_create_new(lh_web_js_node_create_call(id("f")))), "new (f())()");
+    EXPECT_EQ(expr(lh_web_js_node_create_new(lh_web_js_node_create_function_expression())),
+              "new (function(){\n})()");
+}
+
+TEST(web_js_writer, rejects_calls_without_a_callee)
+{
+    bool ok = true;
+
+    write_brick(lh_web_js_writer_try_write_call,
+                lh_web_js_node_create_with_kind(lh_web_js_kind_call), &ok);
+    EXPECT_FALSE(ok);
+    ok = true;
+    write_brick(lh_web_js_writer_try_write_call,
+                lh_web_js_node_create_with_kind(lh_web_js_kind_new), &ok);
+    EXPECT_FALSE(ok);
+}
+
+TEST(web_js_writer, writes_unary)
+{
+    EXPECT_EQ(expr(un(lh_web_js_op_not, id("a"))), "!a");
+    EXPECT_EQ(expr(un(lh_web_js_op_typeof, id("a"))), "typeof a");
+    EXPECT_EQ(expr(un(lh_web_js_op_minus, un(lh_web_js_op_minus, id("b")))), "-(-b)");
+    EXPECT_EQ(expr(un(lh_web_js_op_plus, num(1U))), "+1");
+}
+
+TEST(web_js_writer, rejects_unary_without_an_operand)
+{
+    bool ok = true;
+    lh_web_js_node_t *unary =
+        lh_web_js_node_create_with_operator(lh_web_js_kind_unary, lh_web_js_op_not);
+
+    write_brick(lh_web_js_writer_try_write_unary, unary, &ok);
+    EXPECT_FALSE(ok);
+}
+
+TEST(web_js_writer, writes_update)
+{
+    EXPECT_EQ(expr(lh_web_js_node_create_prefix(lh_web_js_op_increment, id("i"))), "++i");
+    EXPECT_EQ(expr(lh_web_js_node_create_postfix(lh_web_js_op_increment, id("i"))), "i++");
+    EXPECT_EQ(expr(lh_web_js_node_create_prefix(lh_web_js_op_decrement, id("i"))), "--i");
+}
+
+TEST(web_js_writer, rejects_update_without_an_operand)
+{
+    bool ok = true;
+    lh_web_js_node_t *update =
+        lh_web_js_node_create_with_operator(lh_web_js_kind_update, lh_web_js_op_increment);
+
+    lh_web_js_node_set_flag(update, lh_bool_true);
+    write_brick(lh_web_js_writer_try_write_update, update, &ok);
+    EXPECT_FALSE(ok);
+}
+
+TEST(web_js_writer, writes_binary)
+{
+    EXPECT_EQ(expr(lh_web_js_node_create_binary(lh_web_js_op_add, id("a"), id("b"))), "a+b");
+    EXPECT_EQ(expr(lh_web_js_node_create_binary(
+                  lh_web_js_op_mul,
+                  lh_web_js_node_create_binary(lh_web_js_op_add, id("a"), id("b")), id("c"))),
+              "(a+b)*c");
+    EXPECT_EQ(
+        expr(lh_web_js_node_create_binary(
+            lh_web_js_op_sub, id("a"), lh_web_js_node_create_unary(lh_web_js_op_minus, id("b")))),
+        "a-(-b)");
+    EXPECT_EQ(expr(lh_web_js_node_create_binary(
+                  lh_web_js_op_div, id("a"),
+                  lh_web_js_node_create_regex(lh_str_view_lit("x"), lh_str_view_lit("")))),
+              "a/(/x/)");
+}
+
+TEST(web_js_writer, rejects_binary_without_a_right_operand)
+{
+    bool ok = true;
+    lh_web_js_node_t *binary =
+        lh_web_js_node_create_with_operator(lh_web_js_kind_binary, lh_web_js_op_add);
+
+    lh_web_js_node_push_back(binary, id("a"));
+    write_brick(lh_web_js_writer_try_write_binary, binary, &ok);
+    EXPECT_FALSE(ok);
+}
+
+TEST(web_js_writer, writes_assign)
+{
+    EXPECT_EQ(expr(lh_web_js_node_create_assign(lh_web_js_op_assign, id("a"), id("b"))), "a=b");
+    EXPECT_EQ(expr(lh_web_js_node_create_assign(lh_web_js_op_add_assign, id("a"), num(1U))),
+              "a+=1");
+}
+
+TEST(web_js_writer, rejects_assign_without_a_value)
+{
+    bool ok = true;
+    lh_web_js_node_t *assign =
+        lh_web_js_node_create_with_operator(lh_web_js_kind_assign, lh_web_js_op_assign);
+
+    lh_web_js_node_push_back(assign, id("a"));
+    write_brick(lh_web_js_writer_try_write_assign, assign, &ok);
+    EXPECT_FALSE(ok);
+}
+
+TEST(web_js_writer, writes_conditional)
+{
+    EXPECT_EQ(expr(lh_web_js_node_create_conditional(id("a"), id("b"), id("c"))), "a?b:c");
+    EXPECT_EQ(expr(lh_web_js_node_create_conditional(
+                  id("a"), id("b"), lh_web_js_node_create_conditional(id("c"), id("d"), id("e")))),
+              "a?b:c?d:e");
+}
+
+TEST(web_js_writer, rejects_conditional_without_an_alternate)
+{
+    bool ok = true;
+    lh_web_js_node_t *conditional = lh_web_js_node_create_with_kind(lh_web_js_kind_conditional);
+
+    lh_web_js_node_push_back(conditional, id("a"));
+    lh_web_js_node_push_back(conditional, id("b"));
+    write_brick(lh_web_js_writer_try_write_conditional, conditional, &ok);
+    EXPECT_FALSE(ok);
+}
+
+TEST(web_js_writer, writes_sequences)
+{
+    lh_web_js_node_t *sequence = lh_web_js_node_create_with_kind(lh_web_js_kind_sequence);
+
+    lh_web_js_node_push_back(sequence, id("a"));
+    lh_web_js_node_push_back(sequence, id("b"));
+    EXPECT_EQ(expr(sequence), "a,b");
+}
+
+TEST(web_js_writer, rejects_sequences_without_items)
+{
+    bool ok = true;
+    write_brick(lh_web_js_writer_try_write_sequence,
+                lh_web_js_node_create_with_kind(lh_web_js_kind_sequence), &ok);
+    EXPECT_FALSE(ok);
 }

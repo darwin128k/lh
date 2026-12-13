@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The JS writer is split into public bricks (`include/lh/core/web/js/writer.h`, `src/lh/core/web/js/writer.c`, `test/src/lh/core/web/js/writer.cpp`)**:
+  - `lh_web_js_writer_try_write_bare` (one 220-line switch) is now a dispatcher of about 40 lines; each node kind is written by its own public brick: `lh_web_js_writer_try_write_literal` (ident/number/string/regex/null/bool), `..._try_write_array`, `..._try_write_object`, `..._try_write_call` (call and new, with the parentheses for a function expression, `new (f().C)()` and `(function(){})()`), and for the remaining kinds `..._try_write_member`, `..._try_write_index`, `..._try_write_unary`, `..._try_write_update`, `..._try_write_binary`, `..._try_write_assign`, `..._try_write_conditional` and `..._try_write_sequence`. Each is declared in the header with `@brief`/`@param`/`@return`/`@warning` and defined in the file in the tree section; `try_write_bare` is now a switch that only delegates.
+  - 24 new GoogleTests in `test/src/lh/core/web/js/writer.cpp`: one happy path and one rejection/edge case per brick, calling the brick directly instead of through the dispatcher.
+  - Behaviour unchanged: the output is byte-identical. The 13 pre-existing writer tests and the rest of `lh_test_core` pass, and a differential run of 3,000 random trees (valid and malformed, through `try_write_expression`) produces identical text and identical success flags with the old and the new `writer.c`.
+  - Host `ctest`: 30 of 31. `lh_test_os` fails with exit `0xc0000139` here and times out in the untouched `build-gcc` baseline, with these changes stashed, so it is not caused by the split.
+  - `clang-format --dry-run -Werror` clean on all three changed files; they were clean before the edit, so the formatter touched only new lines.
+
+- **Date validation no longer truncates out-of-range fields (`src/lh/core/date.c`, `include/lh/core/date.h`, `test/src/lh/core/date.cpp`)**:
+  - `lh_date_ymd_is_valid` checked only the minimums and then narrowed year/month to `lh_date_year_t`/`lh_date_month_t` before the calendar test. Month 257 wrapped to January, day 257 to day 1 and year 65536 to year 0, so impossible triples could be reported valid. It now rejects any value above `LH_DATE_MONTH_MAX`, `LH_DATE_DAY_MAX` or `LH_DATE_YEAR_MAX` before narrowing; out-of-range returns false, never a wrapped date.
+  - New GoogleTest `date_ymd_is_valid.rejects_out_of_range_checks_calendar` covers 13/0/32, the 65535/65536 year edges, month/day 257, and leap-day boundaries.
+  - The header contract now states the ranges and that values are not truncated; this is the only behavior change in the entry.
+  - `lh_test_time`: the new test passes; full host `ctest` remains 30 of 31 with the pre-existing `lh_test_os` runtime/socket failure unrelated to this change.
+
 - **The backward word path is a public brick, and a stand measures its own stack (`include/lh/core/memory/std.h`, `src/lh/core/memory/std/words.h`, `test/src/lh/core/memory/std.cpp`, `bench/megadrive/heap.c`, `bench/megadrive/heap.gdb`)**:
   - The word tier of `lh_memory_std_rcopy_bytes` — the one the 68000 measurement of 2026-12-08
     changed — lived inside the non-x86 branch of the file, so no host test compiled it. It is now

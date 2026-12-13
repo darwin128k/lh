@@ -38,6 +38,40 @@ python3 gen_include_graph.py graph -f dot svg
 ```
 Generates both `graph.dot` and `graph.svg`.
 
+## Include Redundancy Check
+
+Reports direct includes that another direct include already provides, directly
+or transitively, and can remove the redundant lines. The repository root is the
+parent of `tools/`; `--root DIR` checks another tree. Resolution: `<lh/...>`
+under include/ then src/, `"..."` next to the file.
+
+```sh
+python tools/check_includes.py                     # report include/ and src/
+python tools/check_includes.py --fix                # remove removable lines
+python tools/check_includes.py --all                # also list clean files
+python tools/check_includes.py src/lh/core/csv/reader.c
+```
+
+Exit status 0 = clean, 1 = findings remain (after --fix too), 2 = error.
+`--fix` deletes whole lines and preserves CRLF/LF/mixed endings and every other
+byte; it does not reformat. Includes inside `#if`/`#ifdef`/`#ifndef` are
+reported but never removed, and a line outside `#if` that is redundant only
+through an `#include` inside `#if` is left in place too: the tool cannot
+evaluate the conditions, and removing it could break a configuration where
+that include is absent. The own header of a `.c` file is kept as well (a
+source keeps its own header first) and marked. Review those by hand.
+
+Known simplifications: conditions are tracked closely enough to refuse removal,
+but the active branch is not evaluated; include guards (`#ifndef NAME_H`) are
+not treated as conditionals; exact repeated includes are reported (the lite
+stand misses them); only include lines starting a line are parsed (no
+continuations or macro bodies).
+
+Do not run `--fix` over the whole tree before the nn-origin migration finishes:
+it also removes the 28 redundant includes in `src/lh/core/csv`, `xpt` and
+`xlsx` that `docs/cleanup.md` keeps for the move. Pass paths or review the
+list first.
+
 ## Unicode Code Generation
 
 Scripts that generate Unicode character tables from external data.

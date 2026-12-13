@@ -76,12 +76,34 @@ lh_list_is_empty(const lh_list_t *self);
 
 /**
  * @brief Make unlinked @p node the first element.
+ *
+ * Links @p node before the current first element. The list keeps only the links;
+ * the node itself stays owned by its caller, and the call allocates nothing and
+ * is O(1). @p node must be unlinked (::lh_list_node_init): an already-linked
+ * node trips the runtime assertion (::lh_runtime_error_code_invalid_argument)
+ * and, with assertions off, would tear its old list apart. A null @p self trips
+ * the runtime assertion; a null @p node is not checked and would be
+ * dereferenced.
+ *
+ * @param self  List to modify (not null).
+ * @param node  Unlinked node to link as the first element (not null).
  */
 lh_void
 lh_list_push_front(lh_list_t *self, lh_list_node_t *node);
 
 /**
  * @brief Make unlinked @p node the last element.
+ *
+ * Links @p node after the current last element. The list keeps only the links;
+ * the node itself stays owned by its caller, and the call allocates nothing and
+ * is O(1). @p node must be unlinked (::lh_list_node_init): an already-linked
+ * node trips the runtime assertion (::lh_runtime_error_code_invalid_argument)
+ * and, with assertions off, would tear its old list apart. A null @p self trips
+ * the runtime assertion; a null @p node is not checked and would be
+ * dereferenced.
+ *
+ * @param self  List to modify (not null).
+ * @param node  Unlinked node to link as the last element (not null).
  */
 lh_void
 lh_list_push_back(lh_list_t *self, lh_list_node_t *node);

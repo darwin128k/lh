@@ -516,8 +516,25 @@ lh_array_merge(lh_array_t *self, lh_array_t *other);
 
 /**
  * @brief Reserve at least min_capacity slots, or return false without changing the array.
- * Uses the runtime allocator and preserves size, capacity and contents on allocation
- * failure or byte-size overflow. No allocation when capacity already suffices.
+ *
+ * Grows the underlying block to exactly @p min_capacity elements when it must grow;
+ * there is no growth strategy here (::lh_array_get_grown_capacity computes the
+ * amortized target for the inserting forms, this does not). The array's own
+ * allocator is used — ::lh_array_init's runtime allocator unless
+ * ::lh_array_set_allocator replaced it. Size is unchanged: reserved slots are
+ * capacity, not elements, and hold no values until the array writes them. On
+ * allocation failure or on a byte-size overflow the array is left exactly as it
+ * was — same size, capacity and contents — and ::lh_bool_false is returned. No
+ * allocation happens when the current capacity already suffices; that case
+ * returns true.
+ *
+ * @param self          Array to reserve capacity for (not null).
+ * @param min_capacity  Minimum number of elements the array must be able to hold.
+ *
+ * @return ::lh_bool_true when capacity is at least @p min_capacity (allocating
+ *         only if it had to grow), ::lh_bool_false when the block could not be
+ *         resized — allocation failure or a byte count that overflows ::lh_usize_t —
+ *         in which case the array is unchanged.
  */
 lh_bool_t
 lh_array_try_reserve(lh_array_t *self, lh_usize_t min_capacity);

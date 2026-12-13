@@ -30,7 +30,8 @@ lh_date_set_day(lh_date_t *self, lh_date_day_t day)
 lh_bool_t
 lh_date_ymd_is_valid(lh_uint_t year, lh_uint_t month, lh_uint_t day)
 {
-    if (month < LH_DATE_MONTH_MIN || day < LH_DATE_DAY_MIN)
+    if (month < LH_DATE_MONTH_MIN || month > LH_DATE_MONTH_MAX || day < LH_DATE_DAY_MIN ||
+        day > LH_DATE_DAY_MAX || year > LH_DATE_YEAR_MAX)
     {
         return lh_bool_false;
     }

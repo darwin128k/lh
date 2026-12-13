@@ -76,6 +76,22 @@ lh_str_ptr_split_next(const lh_str_ptr str, lh_usize_t str_size, lh_char_t delim
  * (leading or doubled delimiter) retains its start address in the source
  * text, matching ::lh_str_ptr_split_next_of. No storage is allocated or
  * transferred.
+ *
+ * @param self         View to split; must not be null. An empty view yields
+ *                     false and leaves the outputs untouched.
+ * @param delims       Delimiter characters. Not empty.
+ * @param delim_count  Number of elements in @p delims.
+ * @param pos          In/out cursor; start at `0` for the first field. On
+ *                     success it is advanced past the field and its delimiter
+ *                     (or to the end of @p self); on failure it is untouched.
+ * @param field        Out: the field as a view into @p self; untouched on
+ *                     failure. Must not be null.
+ * @param had_delim    Out: true when a delimiter terminated this field, false
+ *                     when it ran to the end of @p self; untouched on failure.
+ *
+ * @return ::lh_bool_true when a field was produced (and @p pos, @p field and
+ *         @p had_delim are written), ::lh_bool_false when @p self is empty or
+ *         `*pos` is already at the end (nothing written).
  */
 lh_bool_t
 lh_str_view_split_next_of(const lh_str_view_t *self, const lh_str_ptr delims,

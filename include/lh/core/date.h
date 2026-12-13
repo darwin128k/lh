@@ -319,8 +319,19 @@ lh_date_is_greater(const lh_date_t *self, const lh_date_t *other);
 /**
  * @brief True if @p year/@p month/@p day is a real Gregorian calendar day.
  *
- * Month and day must be at least ::LH_DATE_MONTH_MIN / ::LH_DATE_DAY_MIN,
- * and @p day must not exceed ::lh_date_days_in_month.
+ * Month and day must be within ::LH_DATE_MONTH_MIN–::LH_DATE_MONTH_MAX and
+ * ::LH_DATE_DAY_MIN–::LH_DATE_DAY_MAX, the year within `0`–::LH_DATE_YEAR_MAX,
+ * and @p day must not exceed ::lh_date_days_in_month. Values outside those
+ * ranges return false; they are not truncated or wrapped.
+ *
+ * @param year  Calendar year (`0`–::LH_DATE_YEAR_MAX); above that, false.
+ * @param month Calendar month (::LH_DATE_MONTH_MIN–::LH_DATE_MONTH_MAX);
+ *              above that, false.
+ * @param day   Day of month (::LH_DATE_DAY_MIN–::LH_DATE_DAY_MAX, and at most
+ *              the month's length); above that, false.
+ *
+ * @return ::lh_bool_true when the triple is a real day; ::lh_bool_false when a
+ *         value is outside its range, or @p day is beyond the month's length.
  */
 lh_bool_t
 lh_date_ymd_is_valid(lh_uint_t year, lh_uint_t month, lh_uint_t day);

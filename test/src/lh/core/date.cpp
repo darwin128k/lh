@@ -218,6 +218,24 @@ TEST(date_scalar_compare, year_month_day_index)
     EXPECT_EQ(lh_date_month_index_is_greater(11, 0), lh_bool_true);
 }
 
+TEST(date_ymd_is_valid, rejects_out_of_range_and_checks_calendar)
+{
+    EXPECT_EQ(lh_date_ymd_is_valid(2024, 2, 29), lh_bool_true);
+    EXPECT_EQ(lh_date_ymd_is_valid(2026, 2, 29), lh_bool_false);
+    EXPECT_EQ(lh_date_ymd_is_valid(2026, 12, 31), lh_bool_true);
+
+    EXPECT_EQ(lh_date_ymd_is_valid(2026, 13, 1), lh_bool_false);
+    EXPECT_EQ(lh_date_ymd_is_valid(2026, 0, 1), lh_bool_false);
+    EXPECT_EQ(lh_date_ymd_is_valid(2026, 1, 32), lh_bool_false);
+    EXPECT_EQ(lh_date_ymd_is_valid(2026, 1, 0), lh_bool_false);
+
+    /* Values that would be truncated/wrapped by the date field widths. */
+    EXPECT_EQ(lh_date_ymd_is_valid(65535, 12, 31), lh_bool_true);
+    EXPECT_EQ(lh_date_ymd_is_valid(65536, 1, 1), lh_bool_false);
+    EXPECT_EQ(lh_date_ymd_is_valid(2026, 257, 1), lh_bool_false);
+    EXPECT_EQ(lh_date_ymd_is_valid(2026, 1, 257), lh_bool_false);
+}
+
 } // namespace
 
 TEST(date_by, a_dash_date_round_trips_and_needs_its_separator)

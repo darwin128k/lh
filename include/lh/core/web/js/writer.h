@@ -229,6 +229,173 @@ lh_web_js_writer_try_write_body(lh_web_js_writer_t *self, const lh_web_js_node_t
 lh_bool_t
 lh_web_js_writer_try_write_function(lh_web_js_writer_t *self, const lh_web_js_node_t *node);
 
+/* ── expression bricks ──────────────────────────────────────────────────── */
+
+/**
+ * @brief Append a literal: an identifier, a number, a string, a regular
+ *        expression, `null` or a boolean.
+ * @param self The writer, its output valid.
+ * @param node The node to append: one of ::lh_web_js_kind_ident,
+ *        ::lh_web_js_kind_number, ::lh_web_js_kind_string,
+ *        ::lh_web_js_kind_regex, ::lh_web_js_kind_null or
+ *        ::lh_web_js_kind_bool.
+ * @return False when @p node is none of those kinds, when its name is not an
+ *         identifier or when its regular expression is not writable; nothing
+ *         of @p node is then appended. True otherwise.
+ */
+lh_bool_t
+lh_web_js_writer_try_write_literal(lh_web_js_writer_t *self, const lh_web_js_node_t *node);
+
+/**
+ * @brief Append the array @p node: `[`, its elements separated by `,` and `]`.
+ * @param self The writer, its output valid.
+ * @param node The array node; its children are its elements.
+ * @return False when an element cannot be written; the text appended before
+ *         that point stays. True otherwise.
+ * @warning On false the output holds a partial array, as
+ *          ::lh_web_js_writer_try_write_bare documents.
+ */
+lh_bool_t
+lh_web_js_writer_try_write_array(lh_web_js_writer_t *self, const lh_web_js_node_t *node);
+
+/**
+ * @brief Append the object @p node: `{`, its properties as `key:value` separated
+ *        by `,` and `}`.
+ * @param self The writer, its output valid.
+ * @param node The object node; its children are ::lh_web_js_kind_property
+ *        nodes.
+ * @return False when a child is no property or a value cannot be written; the
+ *         text appended before that point stays. True otherwise.
+ * @warning On false the output holds a partial object, as
+ *          ::lh_web_js_writer_try_write_bare documents.
+ */
+lh_bool_t
+lh_web_js_writer_try_write_object(lh_web_js_writer_t *self, const lh_web_js_node_t *node);
+
+/**
+ * @brief Append the member @p node: `object.name`, with `(1).x` for a numeric
+ *        object so the text does not read as a number.
+ * @param self The writer, its output valid.
+ * @param node The member node; its first child is the object, its name is the
+ *        property.
+ * @return False when the object or the property name cannot be written; the
+ *         text appended before that point stays. True otherwise.
+ * @warning On false the output holds a partial member, as
+ *          ::lh_web_js_writer_try_write_bare documents.
+ */
+lh_bool_t
+lh_web_js_writer_try_write_member(lh_web_js_writer_t *self, const lh_web_js_node_t *node);
+
+/**
+ * @brief Append the index @p node: `object[index]`.
+ * @param self The writer, its output valid.
+ * @param node The index node; its first child is the object, its second the
+ *        index.
+ * @return False when the object or the index cannot be written; the text
+ *         appended before that point stays. True otherwise.
+ * @warning On false the output holds a partial index, as
+ *          ::lh_web_js_writer_try_write_bare documents.
+ */
+lh_bool_t
+lh_web_js_writer_try_write_index(lh_web_js_writer_t *self, const lh_web_js_node_t *node);
+
+/**
+ * @brief Append the call @p node or the `new` expression @p node: `callee(args)`,
+ *        `new callee(args)`, with `new (f().C)()` and `(function(){})()` kept
+ *        in parentheses where the grammar needs them.
+ * @param self The writer, its output valid.
+ * @param node The call or `new` node; its first child is the callee, the rest
+ *        the arguments.
+ * @return False when there is no callee or the callee or an argument cannot be
+ *         written; the text appended before that point stays. True otherwise.
+ * @warning On false the output holds a partial expression, as
+ *          ::lh_web_js_writer_try_write_bare documents.
+ */
+lh_bool_t
+lh_web_js_writer_try_write_call(lh_web_js_writer_t *self, const lh_web_js_node_t *node);
+
+/**
+ * @brief Append the unary expression @p node: `op operand`, with a space for a
+ *        word operator (`typeof a`) and parentheses around `- -x` so the tokens
+ *        do not run together.
+ * @param self The writer, its output valid.
+ * @param node The unary node; its first child is the operand.
+ * @return False when the operand cannot be written; the text appended before
+ *         that point stays. True otherwise.
+ * @warning On false the output holds a partial expression, as
+ *          ::lh_web_js_writer_try_write_bare documents.
+ */
+lh_bool_t
+lh_web_js_writer_try_write_unary(lh_web_js_writer_t *self, const lh_web_js_node_t *node);
+
+/**
+ * @brief Append the update expression @p node: `op operand` (prefix) or
+ *        `operand op` (postfix).
+ * @param self The writer, its output valid.
+ * @param node The update node; its first child is the operand and its flag
+ *        says the form.
+ * @return False when the operand cannot be written; the text appended before
+ *         that point stays. True otherwise.
+ * @warning On false the output holds a partial expression, as
+ *          ::lh_web_js_writer_try_write_bare documents.
+ */
+lh_bool_t
+lh_web_js_writer_try_write_update(lh_web_js_writer_t *self, const lh_web_js_node_t *node);
+
+/**
+ * @brief Append the binary expression @p node: `left op right`, with a space
+ *        around a word operator (`a in b`) and parentheses around a right
+ *        operand whose tokens would run into the operator (`a-(-b)`,
+ *        `a/(/re/)`).
+ * @param self The writer, its output valid.
+ * @param node The binary node; its first child is the left operand, its second
+ *        the right one.
+ * @return False when an operand cannot be written; the text appended before
+ *         that point stays. True otherwise.
+ * @warning On false the output holds a partial expression, as
+ *          ::lh_web_js_writer_try_write_bare documents.
+ */
+lh_bool_t
+lh_web_js_writer_try_write_binary(lh_web_js_writer_t *self, const lh_web_js_node_t *node);
+
+/**
+ * @brief Append the assignment @p node: `target op value`.
+ * @param self The writer, its output valid.
+ * @param node The assignment node; its first child is the target, its second
+ *        the value.
+ * @return False when the target or the value cannot be written; the text
+ *         appended before that point stays. True otherwise.
+ * @warning On false the output holds a partial expression, as
+ *          ::lh_web_js_writer_try_write_bare documents.
+ */
+lh_bool_t
+lh_web_js_writer_try_write_assign(lh_web_js_writer_t *self, const lh_web_js_node_t *node);
+
+/**
+ * @brief Append the conditional @p node: `test ? consequent : alternate`.
+ * @param self The writer, its output valid.
+ * @param node The conditional node; its children are the test, the consequent
+ *        and the alternate.
+ * @return False when there is no consequent or an operand cannot be written;
+ *         the text appended before that point stays. True otherwise.
+ * @warning On false the output holds a partial expression, as
+ *          ::lh_web_js_writer_try_write_bare documents.
+ */
+lh_bool_t
+lh_web_js_writer_try_write_conditional(lh_web_js_writer_t *self, const lh_web_js_node_t *node);
+
+/**
+ * @brief Append the sequence @p node: its items separated by `,`.
+ * @param self The writer, its output valid.
+ * @param node The sequence node; its children are its items.
+ * @return False when there is no first item or an item cannot be written; the
+ *         text appended before that point stays. True otherwise.
+ * @warning On false the output holds a partial sequence, as
+ *          ::lh_web_js_writer_try_write_bare documents.
+ */
+lh_bool_t
+lh_web_js_writer_try_write_sequence(lh_web_js_writer_t *self, const lh_web_js_node_t *node);
+
 /**
  * @brief Append the expression @p node without parentheses around it.
  * @return False for a node that is no expression, or one whose shape or
