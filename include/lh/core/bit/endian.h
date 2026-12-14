@@ -94,8 +94,8 @@ lh_bit_unpack_be16(const lh_byte_ptr in)
  * The twin of ::lh_bit_pack_be16 for a 16-bit field of a structure that is
  * itself word-aligned (a plane's map cell): where the any-address form is two
  * byte stores on a strict-alignment CPU, this one is a single 16-bit store.
- * Measured on the Mega Drive stand (68000): a row of 8 cells of a plane's map
- * went from 45 to 25 cycles a cell.
+ * Measured on a 68000: a row of 8 word-aligned 16-bit cells went from 45 to
+ * 25 cycles a cell.
  *
  * @param value Value to pack.
  * @param out   Destination for exactly 2 bytes, aligned to 2 bytes (`out[0]`

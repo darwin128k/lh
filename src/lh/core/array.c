@@ -436,8 +436,7 @@ lh_array_push_back(lh_array_t *self, const lh_ptr value)
     const lh_usize_t size = lh_array_get_size(self);
     /* The room is compared in bytes: the element count is the byte size
        divided by the element size, and that division is a library call on a
-       68000 (two divu, about 300 cycles a push, measured on the Mega Drive
-       stand). size <= capacity holds for an array, so the product cannot
+       68000 (two divu, about 300 cycles a push, measured on a 68000). size <= capacity holds for an array, so the product cannot
        overflow. */
     const lh_usize_t used = lh_array_get_size_of_bytes(self);
 

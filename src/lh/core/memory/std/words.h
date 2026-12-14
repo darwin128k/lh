@@ -540,7 +540,7 @@ lh_memory_std_copy_words(lh_ptr dst, const lh_ptr src, lh_usize_t n)
        that path for all 20 bytes — 1471 cycles against 464 for the same copy
        with both sides aligned when this was measured; with the mismatched pair
        given a brick of its own the same pair measures 1153 against 640, harness
-       included (bench/megadrive/probe.c).
+       included (measured on a 68000).
 
        The mismatched pair is a case of its own, so it is a brick of its own:
        keeping it out of here keeps this one small enough to inline into the
@@ -644,8 +644,7 @@ lh_memory_std_rcopy_words(lh_ptr dst, const lh_ptr src, lh_usize_t n)
                cmpl  %d0,%d2
                bcss  loop
 
-           Measured on a Mega Drive (bench/megadrive/probe.c, `cycles_move_
-           backward`: 3,968 bytes moved one cell row down inside a
+           Measured on a 68000 (3,968 bytes moved one cell row down inside a
            word-aligned plane map, 992 machine words), that loop cost 60,934
            cycles, 61 a word — against 36,843 for the same move forward,
            whose body already walks pointers. The same move now costs:

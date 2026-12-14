@@ -1,7 +1,6 @@
 # Cross-compile LH for the Motorola 68000 family and run its tests under QEMU
-# (the user-mode emulator), to check the core on a big-endian 32-bit CPU — the
-# Sega Mega Drive's processor — before it meets the console
-# (docs/design/drawing.md, section 9).
+# (the user-mode emulator), to check the core on a big-endian 32-bit CPU
+# with strict alignment (docs/design/drawing.md, section 9).
 #
 # On Debian / Ubuntu:
 #   sudo apt install gcc-m68k-linux-gnu g++-m68k-linux-gnu qemu-user-static
@@ -13,11 +12,8 @@
 #   ctest --test-dir build-m68k
 #
 # The compiler is Linux's (m68k-linux-gnu): the tests need a C++ runtime and a
-# C library, which a bare console has not. The executables are linked
-# statically and ctest runs each one through qemu-m68k-static, so nothing of
-# the target is installed on the host. The library code is the same that a
-# console build compiles; the 68000-only (no 68020 instructions) cartridge
-# build is a separate toolchain (m68k-elf).
+# C library. The executables are linked statically and ctest runs each one
+# through qemu-m68k-static, so nothing of the target is installed on the host.
 
 set(CMAKE_SYSTEM_NAME Linux)
 set(CMAKE_SYSTEM_PROCESSOR m68k)

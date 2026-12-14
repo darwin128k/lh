@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The Mega Drive is removed from lh (owner's decision, 2026-12-14)**:
+  - Removed: the `megadrive` configure/build presets and the `LH_PLATFORM` cache option (`CMakeLists.txt`, `CMakePresets.json`); `cmake/toolchain/m68k-elf.cmake` and `cmake/toolchain/m68k-megadrive.cmake`; `cmake/platform/megadrive/` (`crt0.s`, `rom.ld`, `memory.c`, `lh_megadrive_add_rom`); the backend and its pieces in `src/lh/os/system/megadrive/` (VDP, CRAM, tiles, tileset, upload, map backend, frame host); the `lh_test_megadrive` target and `test/src/lh/os/system/megadrive/`; the cartridge stands in `bench/megadrive/`; `docs/design/megadrive.md` and the two `megadrive-*.html` schemes.
+  - Kept: the portable `lh/core/draw` (palette, converter, pieces) and every core kernel change the 68000 measurements led to; their comments keep the numbers and no longer name the removed stands. The 68000 and big-endian are still checked with `cmake --preset m68k-qemu` (`cmake/toolchain/m68k-linux.cmake`).
+  - `docs/cleanup.md` drops the debts that lived only in the removed stands; the damage journal debt stays, restated without them. `docs/design/drawing.md` marks sections 9 and 10.6 as history; `docs/ui-engine-plan.md` plans for Full / MCU / web.
+
+- **The UI slice harness measures its frame (`test/src/lh/ui/slice.cpp`)**: four tests pin the list size (214 bytes), the backend calls (14 for the whole screen, 4 for one button's damage), no allocation while playing, and 6 allocations while recording; the same on the host and on the 68000 under QEMU.
+
 - **The JS writer is split into public bricks (`include/lh/core/web/js/writer.h`, `src/lh/core/web/js/writer.c`, `test/src/lh/core/web/js/writer.cpp`)**:
   - `lh_web_js_writer_try_write_bare` (one 220-line switch) is now a dispatcher of about 40 lines; each node kind is written by its own public brick: `lh_web_js_writer_try_write_literal` (ident/number/string/regex/null/bool), `..._try_write_array`, `..._try_write_object`, `..._try_write_call` (call and new, with the parentheses for a function expression, `new (f().C)()` and `(function(){})()`), and for the remaining kinds `..._try_write_member`, `..._try_write_index`, `..._try_write_unary`, `..._try_write_update`, `..._try_write_binary`, `..._try_write_assign`, `..._try_write_conditional` and `..._try_write_sequence`. Each is declared in the header with `@brief`/`@param`/`@return`/`@warning` and defined in the file in the tree section; `try_write_bare` is now a switch that only delegates.
   - 24 new GoogleTests in `test/src/lh/core/web/js/writer.cpp`: one happy path and one rejection/edge case per brick, calling the brick directly instead of through the dispatcher.

@@ -228,6 +228,13 @@ Proposal, after Linux evdev (and Android on top of the same idea):
 
 ## 9. The proving ground
 
+> **Removed 2026-12-14 (owner):** the Mega Drive is no longer a target of lh.
+> Its preset, toolchain, cartridge startup, backend (`src/lh/os/system/megadrive/`),
+> tests and bench stands are gone from the tree, and so is `LH_PLATFORM`. The
+> 68000 and big-endian are still checked under QEMU (`cmake --preset m68k-qemu`).
+> What follows in this section and in item 6 of section 10 is the history of
+> that work; the files it names are in git history only.
+
 A target with a ceiling we cannot jump over, so the mechanisms must fit it
 rather than take more memory:
 
@@ -287,7 +294,8 @@ every speed tool is added only with the numbers before and after.
    **Done 2026-12-03**: `lh_draw_color_*` (R, G, B, A bytes; source-over
    with straight alpha, integers only) and `lh_draw_target_t` with its backend
    binding. The bench scenes of section 9 can now run on it.
-6. The Mega Drive backend: display list → tiles.
+6. The Mega Drive backend: display list → tiles. **Removed 2026-12-14**
+   (section 9); 6a stays — it is portable `lh/core/draw`.
    **6a done 2026-12-03** (portable, `lh/core/draw`): a colour converter
    between the machine and a backend (`lh_draw_converter_t`), the palette as
    one converter (nearest colour; a mostly clear colour is not drawn), and

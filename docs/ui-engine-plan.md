@@ -3,7 +3,7 @@
 Статус: рабочий план. Harness `lh_test_ui_slice` перенесён из архива и зелёный;
 UI-движок не начат. Текущий этап — 0 (решения/harness).
 Дата: 2026-12-13; обновление 2026-12-14.
-Связано: `docs/plan.md`, `docs/design/megadrive.md`, `docs/cleanup.md`, `AGENTS.md`,
+Связано: `docs/plan.md`, `docs/design/drawing.md`, `docs/cleanup.md`, `AGENTS.md`,
 `CMakePresets.json`.
 
 Цель: получить кирпичный, быстрый, адаптивный и гибкий UI-движок под lh
@@ -17,20 +17,22 @@ Web сознательно отложен.
 
 - `lh/core/draw`: `canvas` (display list в чанки), `machine` (играть на backend),
   `target` (растеризатор в память), converter/pieces/occlusion. Сейчас команды
-  только `fill_rect`, `translate`, `clip`, `unclip`; математика смешения цветов
-  и span-blending есть, но команд blend/blit нет.
+  только `fill_rect`, `translate`, `clip`, `unclip`. Полупрозрачный `fill_rect`
+  уже смешивается в memory target (`lh_draw_span_blend`, source-over, straight
+  alpha) — отдельная команда blend срезу не нужна; пиксельного blit нет.
 - `lh/core/input`, `lh/core/math`, `lh/core/memory` — кирпичи для ввода, математики
   и памяти. `lh/core/font` и `lh/core/pixel` в 0.5.0 отсутствуют: их удалил
   коммит `93ebe605` (363 файла, +171/−48 112 строк). Пиксель/бленд нужны для
   первого среза; шрифт/текст — позже.
 - `lh/rail` — абстрактный runtime/задачи/потоки; для рендера не обязателен.
-- CMake-пресеты: `host`, `m68k-qemu`, `megadrive`, `cortex-m0/m4`. `emcc` в PATH нет.
+- CMake-пресеты: `host`, `m68k-qemu`, `cortex-m0/m4`. `emcc` в PATH нет.
 - `LH_LIBRARY_OPTION_WEB` — HTTP/WebSocket host (`lh/os/web`), а не wasm для
   браузера. Это разные вещи.
-- Существующие Mega Drive bench-stands в `bench/megadrive/`, сборка
-  `build-megadrive`, скрипт `build-megadrive/run-stand-5.sh`, BlastEm 1.0.0 +
-  gdb-multiarch и замороженные ожидания картинки. Это уже есть инфраструктура,
-  а не что-то изобретать с нуля.
+- Mega Drive удалён из lh 2026-12-14 (решение владельца): пресет `megadrive`,
+  `LH_PLATFORM`, toolchain `m68k-elf`, стартовый код картриджа, backend
+  `src/lh/os/system/megadrive/`, `lh_test_megadrive` и стенды `bench/megadrive/`.
+  68000/big-endian по-прежнему проверяется через `m68k-qemu`. Консольной цели
+  у движка сейчас нет.
 - Harness `lh_test_ui_slice` (перенесён из архива `lh-0.5.0-working.tar.gz`):
   один экран из rect/alpha/clip/translate, детерминизм, damage-only перерисовка,
   alpha над прозрачным таргетом; 4 теста, реальный memory target, без новых
@@ -87,17 +89,25 @@ Web сознательно отложен.
 
 ### 1.3. Бюджеты и политика аллокаций (черновик)
 
-Числа — placeholders, их заполняет Stage 0 с замерами; план не закрывается без них.
+Числа целей — решение владельца; столбец «срез» — замер текущего harness
+(2026-12-14), а не бюджет. План не закрывается без целей.
 
-| Показатель | Full | MCU | Mega Drive | Как мерить |
+| Показатель | Срез (замер) | Full | MCU | Как мерить |
 |---|---|---|---|---|
-| RAM static/heap | ? | ? | 64 KB рабочей, ? | linker map + runtime high-water |
-| Stack high-water | ? | ? | ? | canary/замер стека |
-| Flash/RO | ? | ? | ? | map/size |
-| Bytes/frame | ? | ? | ? | счётчик записей в target |
-| Draw calls/frame | ? | ? | ? | счётчик backend-вызовов |
-| Alloc count/frame | ? | ? | ? | обёртка аллокатора |
-| Command buffer capacity | ? | ? | ? | размер/рост, overflow-политика |
+| RAM static/heap | target 320×240 = 300 KB (Full) | ? | ? | linker map + runtime high-water |
+| Stack high-water | не мерено | ? | ? | canary/замер стека |
+| Flash/RO | не мерено | ? | ? | map/size |
+| Display list/кадр | 214 B (18 команд), host и m68k одинаково | ? | ? | `lh_test_ui_slice` `metrics_list_bytes_of_the_screen` |
+| Draw calls/кадр | 14 полный, 4 damage кнопки | ? | ? | `metrics_backend_calls_per_frame` |
+| Alloc count/кадр (play) | 0 | ? | ? | `metrics_play_does_not_allocate` |
+| Alloc count (record) | 6 (рост с ёмкости 1, ×2) | ? | ? | `metrics_record_allocations` |
+| Время кадра host | 320×240: 33 µs полный, 1.9 µs damage; 1280×720: 0.5–1.4 ms полный, 14 µs damage | 16.7 ms (60 fps) | ? | одноразовая проба, Release -O3, Ryzen 7 5700U, 5×200 кадров |
+| Command buffer capacity | растёт без предела (`lh_array`) | ? | ? | размер/рост, overflow-политика |
+
+Вывод замера: на host срез укладывается в 60 fps с запасом ×12–30 на полном
+кадре 1280×720 (разброс — частота ноутбука). Play не аллоцирует; record
+аллоцирует из-за роста списка с ёмкости 1 — для MCU нужен список
+на фиксированном буфере (решение Stage 1, не сейчас).
 
 Политика: «нет malloc в hot path» — правило профиля, не абсолют; явно определить
 аллокатор/arena/пулы, что считается аллокацией и fragmentation; hot path — emit/
@@ -110,11 +120,10 @@ peak. Бюджет — не только максимум, но и поведе�
 
 Host/software, один экран, пиксель/бленд/blit, без текста/шрифта: панель, 3
 кнопки (hover/press/click), список из 5 строк с выбором; ввод мышь+клавиши
-выбора/активации. Цель замера: 1280×720 @60 fps на host; Mega Drive 320×224 —
-позже. Режим: immediate-команды для отрисовки + минимальный retained state для
+выбора/активации. Цель замера: 1280×720 @60 fps на host. Режим: immediate-команды для отрисовки + минимальный retained state для
 ввода/выделения; полный ABI/layout/portability/web — позже; гибрид — по
 измерению. Не делаем за 8 часов: полный ABI, layout engine, шрифт, web/transport,
-runtime Cortex/Mega Drive (только сборка/пресеты, если успеет). Ориентир: 0:45
+runtime Cortex (только сборка/пресеты, если успеет). Ориентир: 0:45
 charter/harness; 2 ч pixel core (blend/alpha/blit, software/fake, golden); 2.5 ч
 один экран/ввод; 1 ч метрики/5 прогонов; 1 ч фиксы/edge cases; 0.5 ч отчёт/следующий
 гейт. Если срез требует больше слоёв/API, чем старый `gl`, — упрощаем срез.
@@ -156,7 +165,7 @@ charter/harness; 2 ч pixel core (blend/alpha/blit, software/fake, golden); 2.5 
   селекторы/каскад только при реальной потребности.
 - Память: arena/пулы, мало объектов, нет мелких malloc в hot path; command buffer
   ring, glyph atlas, texture pools; «без malloc» — правило профиля, а не лозунг.
-- Профили: Full / MCU / Mega Drive / web (когда определим). Один core, разные
+- Профили: Full / MCU / web (когда определим). Один core, разные
   бэкенды и бюджеты; «работает» = build + functional test + metrics.
 - Web не блокирует ядро. Web player — отдельный пример/приложение, не компонент
   библиотеки; REST/эндпоинты определяет приложение/бэкенд.
@@ -165,35 +174,24 @@ charter/harness; 2 ч pixel core (blend/alpha/blit, software/fake, golden); 2.5 
 
 | Уровень | Сборка/запуск | Что доказывает | Что не доказывает |
 |---|---|---|---|
-| host/fake backend | CMake `host`, `ctest`, host-тесты `lh_test_draw`, `lh_test_megadrive`, свой `lh_test_ui`/fake renderer | Логика UI, layout, input, композиция, golden images, аллокации | VDP/DMA/кадровый тайминг/консольное железо |
-| m68k-qemu | CMake `m68k-qemu`, статическая линковка, qemu-m68k-static | 68000/CPU/ABI/big-endian/переносимость core и тестов | VDP/DMA/кадр/ввод; ОС/libc могут скрыть bare-metal ограничения |
-| Mega Drive bare | CMake `megadrive` (m68k-elf, Release, OS off), `lh`/ROM | Сборка/линковка под bare 68000 без 68020, 64 KB, выравнивание | Runtime/VDP/DMA/кадр |
-| Mega Drive BlastEm | `build-megadrive`, ROM-stands, BlastEm 1.0.0 H40 NTSC, gdb-multiarch, `run-stand-5.sh` | Runtime, VDP/DMA/кадр/строки, VRAM/cells readback, 5 прогонов, память/стек | Оригинальное железо; эмулятор может трактовать статусы иначе |
+| host/fake backend | CMake `host`, `ctest`, host-тесты `lh_test_draw`, `lh_test_ui_slice`/fake renderer | Логика UI, layout, input, композиция, golden images, аллокации | Целевое железо и его тайминг |
+| m68k-qemu | CMake `m68k-qemu`, статическая линковка, qemu-m68k-static | 68000/CPU/ABI/big-endian/выравнивание, переносимость core и тестов | Железо/кадр/ввод; ОС/libc могут скрыть bare-metal ограничения |
 | Cortex-M0/M4 | CMake presets, target `lh`; позже минимальное приложение | Сборка/линковка под bare ARM, статическая память/выравнивание | Runtime/UI без отдельного harness |
 | Web | Пока deferred: `emcc` нет, `LH_LIBRARY_OPTION_WEB` — HTTP/WebSocket host | — | Wasm/браузер пока не тестируется |
-| Реальное SEGA | Пока недоступно | Future acceptance: реальный тайминг/статусы/ввод | — |
 
 Инструменты и практика:
 
-- Сборка: CMake/Ninja, пресеты `host`, `m68k-qemu`, `megadrive`, `cortex-m0/m4`.
+- Сборка: CMake/Ninja, пресеты `host`, `m68k-qemu`, `cortex-m0/m4`.
   Текущий рабочий host build может быть `build-writer`; пресеты создают свои
   `build-*` каталоги. Не смешивать разные toolchain/рантаймы (в истории были
   проблемы `MDd`/`MTd` и SysGCC/UCRT64).
 - Тесты: `ctest`/GoogleTest. Для host: `ctest --preset host` или
   `ctest --test-dir build-writer`; для m68k: `ctest --preset m68k-qemu`.
-  `lh_test_megadrive` — host-тесты чистых кусов; порт-функции VDP — только
-  эмулятор (`bench/megadrive/ports.c`).
-- Mega Drive: `cmake --build build-megadrive`, затем
-  `build-megadrive/run-stand-5.sh <stand> <last-print>`. Скрипт гоняет BlastEm
-  через gdb-стек, ждёт последнее значение в логе, повторяет при сбое handshake
-  и убивает gdb/BlastEm; gdb не должен выходить сам, иначе BlastEm показывает
-  модальное «vKill is not implemented».
-- Golden: host-картинки; Mega Drive — readback VRAM/клеток и сравнение с
-  замороженными ожиданиями. Быстрее кадр с другим рисунком — не результат.
-- Метрики: frames/scanlines/циклы, heap/alloc count, arena/stack high-water,
-  ёмкость command buffer, высота стека. Циклы — через volatile-указатель, чтобы
-  оптимизатор не выбросил повторы. Пять прогонов на число; frames квантуются
-  пустым временем, поэтому рядом scanlines.
+- Golden: host-картинки (memory target), побайтово одинаковые на host и m68k.
+  Быстрее кадр с другим рисунком — не результат.
+- Метрики: время кадра, вызовы backend, байты списка, heap/alloc count,
+  arena/stack high-water, ёмкость command buffer. Повторы — через
+  volatile-указатель, чтобы оптимизатор их не выбросил. Пять прогонов на число.
 - Формат/качество: `clang-format`, `git diff --check`, public API/доки/тесты,
   `AGENTS.md` (без `static`, CRLF/LF по `.gitattributes`, без массовых перезаписей).
   Doxygen в окружении не установлен — док-сборка не проверялась.
@@ -201,31 +199,16 @@ charter/harness; 2 ч pixel core (blend/alpha/blit, software/fake, golden); 2.5 
   (`socket_poll.reports_eof_as_readiness`), `build-work` (clang) ломается на
   runtime mismatch; фиксировать baseline и не путать с новыми правками.
 
-### Решение по 68000 и отсутствию реальной консоли
+### Решение по 68000
 
-- Модель не меняется: core/scene/commands/backends/profiles. 68000 — профиль/
-  ограничения, а не новая архитектура.
-- `m68k-qemu` — быстрый тест логики/UI/layout; bare `megadrive` — позже/отдельно
-  для целевых бюджетов (нет OS/malloc, map/tile, 64 KB RAM).
-- Старт: host fake/software + `m68k-qemu`; bare Mega Drive/BlastEm — для
-  runtime-гейтов Stage 1–2 и Stage 4.
-- Реальной консоли нет: BlastEm остаётся основным автоматическим harness.
-  Hardware acceptance — только если появится железо/инструментация; сейчас не
-  блокирует этапы.
-- Что может упрощаться под 68000: malloc/float/текстуры/эффекты, фиксированные
+- Модель не меняется: core/scene/commands/backends/profiles. 68000 — проверка
+  big-endian/выравнивания/отсутствия FPU через `m68k-qemu`, а не профиль-цель.
+- Консольной цели нет (Mega Drive удалён 2026-12-14). Bare-цели — Cortex-M0/M4
+  (сборка `lh`); runtime на железе — когда появится плата и harness.
+- Что может упрощаться под MCU: malloc/float/текстуры/эффекты, фиксированные
   пулы, command buffer/stack budgets. Что не должно меняться: ABI компонентов,
   frame-контракт, адаптивный лейаут, границы core/backends.
-- Если фича не влезает в 68000 — упрощаем профиль/функцию, не переписываем модель.
-
-### QEMU vs эмулятор vs железо
-
-- QEMU (`m68k-qemu`) — CPU/guest/ABI; не эмулятор Mega Drive: VDP/DMA/ввод/кадр
-  не проверяются. `qemu-system-m68k` тоже не даёт Genesis VDP/DMA.
-- BlastEm — эмулятор консоли: основной автоматический harness, но не оригинальное
-  железо.
-- Реальное железо — future acceptance/manual/semi-auto; нужна инструментация ROM
-  (счётчики/маркеры) и способ их прочитать/записать; flash cart/capture/кастомная
-  железка. Не отменяет эмулятор, пока нет автоматического hardware-харуса.
+- Если фича не влезает в профиль — упрощаем профиль/функцию, не переписываем модель.
 
 ## 5. Этапы
 
@@ -240,7 +223,7 @@ web, пока не будет гейта.
 Что добавляем:
 
 - Матрица платформ/профилей; бюджеты RAM/stack/flash/bytes/frame/draw calls/
-  alloc count; feature matrix (что есть на Full/MCU/Mega Drive/web).
+  alloc count; feature matrix (что есть на Full/MCU/web).
 - Scope/non-goals: UI vs game; текст/картинка/эффекты; dynamic/static; ввод.
 - Набор примитивов draw (минимальный) и правила расширения core/draw.
 - Политика памяти/аллокаций per profile; frame-контракт черновик.
@@ -281,21 +264,19 @@ web, пока не будет гейта.
 Инструменты/проверка:
 
 - Host-тесты draw/backend/fill/pieces; golden image; fake backend.
-- `m68k-qemu` сборка/тесты; bare `megadrive` сборка/линковка.
-- Минимальный ROM/stand на BlastEm, если примитив виден на консоли: rect/text/
-  alpha; readback/VRAM или cells; 5 прогонов.
+- `m68k-qemu` сборка/тесты; Cortex-M0/M4 сборка `lh` (когда есть toolchain).
 - Метрики: bytes/frame, draw calls, аллокации; до/после.
 
 Критерии готовности:
 
 - Host software рисует rect/text/alpha (и image, если в срезе), golden совпадает.
-- `m68k-qemu`/bare Mega Drive собираются; минимальный рендер/stand работает.
+- `m68k-qemu` зелёный; Cortex-сборки проходят или помечены как непроверенные.
 - Нет UI-кода; нет новых примитивов без измерения/запроса.
 - Формат display list/команд версионирован/совместим; риски записи.
 - Метрики в бюджете или явно обоснованный выход.
 
 Риски: смена формата команд/чанков; 68000/big-endian; память атласа/фонта;
-эмулятор может отличаться от железа (пока железа нет).
+QEMU проверяет CPU, а не железо платы.
 
 ### Stage 2 — Сцена, компоненты, ввод (пока без адаптива)
 
@@ -310,26 +291,22 @@ web, пока не будет гейта.
 - Приложение: панель, кнопка, список без текста; свой компонент; без CSS/скролла/
   адаптива.
 - Метрики/аллокации; golden; custom-component test (без правки core).
-- Минимальный Mega Drive ROM-stand для того же экрана (если Stage 1 готов).
 
 Инструменты/проверка:
 
 - Host/fake backend: `lh_test_ui`-подобный набор; golden; input-тесты; custom component.
-- `m68k-qemu`; bare Mega Drive сборка; BlastEm ROM-stand; `run-stand-5.sh`;
-  VRAM/cells readback; 5 прогонов; память/стек.
-- Метрики: heap/alloc/stack/command buffer; frames/lines/cycles.
+- `m68k-qemu`: те же тесты big-endian; память/стек.
+- Метрики: heap/alloc/stack/command buffer; время кадра; 5 прогонов.
 
 Критерии готовности:
 
 - Хост-приложение работает; свой компонент добавляется без core-правки.
 - Input/golden зелёные; frame-контракт зафиксирован; владение слоями явно.
-- Mega Drive stand: рисунок совпадает, нет записей вне ожидаемой области,
-  метрики в бюджете; 5/5 прогонов.
+- `m68k-qemu`: те же golden побайтово.
 - Память/стек/аллокации в бюджете; нет malloc в hot path.
 - Документация/public API/тесты/CHANGELOG (если публичное добавление).
 
-Риски: ABI слишком сложный/динамика; dirty/layout desync; эмуляторные расхождения;
-memory/stack на 64 KB. Если ABI нестабилен — упрощаем набор компонентов, не
+Риски: ABI слишком сложный/динамика; dirty/layout desync; memory/stack на MCU. Если ABI нестабилен — упрощаем набор компонентов, не
 пишем core «на всякий случай».
 
 ### Stage 3 — Лейаут и адаптивность
@@ -348,23 +325,23 @@ memory/stack на 64 KB. Если ABI нестабилен — упрощаем 
 
 - Host matrix: 320×240, 800×600, 1024×768, портрет/ландшафт, длинный текст,
   мелкий/крупный шрифт; golden; overflow/clipping/overlap-тесты.
-- `m68k-qemu`; Mega Drive fixed-screen stand: 320×224/240 (как есть в профиле),
-  скролл/перенос/переполнение; BlastEm 5 прогонов; метрики layout/frame.
+- `m68k-qemu`; фиксированный экран MCU-профиля (например 320×240): скролл/
+  перенос/переполнение; метрики layout/frame.
 - Инкрементальность: замер, что dirty-поддерево не пересчитывает всё (или честно
   зафиксировать full rebuild как версию 1).
 
 Критерии готовности:
 
-- Адаптив на хосте и фиксированный экран MCU/консоли на одной модели.
+- Адаптив на хосте и фиксированный экран MCU на одной модели.
 - Нет наложений/обрезки в матрице; scroll/перенос работают; golden.
 - Layout/frame в бюджете; инкрементальность измерена или осознанно отклонена.
 - Без CSS/grid/flex в ядре; flex/grid — отдельные кирпичи.
 
 Риски: content-based sizing без метрик текста; recursive layout; инкрементальность
-сложнее, чем кажется; фиксированный консольный экран не даёт resize-тестов.
-Если не влезает — упрощаем до box+scroll, адаптив на хосте, консоль — фиксирован.
+сложнее, чем кажется; фиксированный экран MCU не даёт resize-тестов.
+Если не влезает — упрощаем до box+scroll, адаптив на хосте, MCU — фиксирован.
 
-### Stage 4 — Портативность: MCU и Mega Drive
+### Stage 4 — Портативность: MCU
 
 Цель: доказать, что ядро/сцена/layout переносятся, а не только десктоп.
 
@@ -372,29 +349,27 @@ memory/stack на 64 KB. Если ABI нестабилен — упрощаем 
 
 - Cortex-M0/M4: без libc/malloc в core, статические пулы/arena, stack high-water,
   таймер/ввод/вывод через host-слоты; big-endian/выравнивание/фиксed типы.
-- Mega Drive: map/tile backend, fill_rect/cells; текст/эффекты по профилю; не тащить
-  десктопные текстуры/float.
+- Текст/эффекты по профилю; не тащить десктопные текстуры/float.
 - Feature matrix/ограничения; минимальное UI-приложение на каждой платформе.
-- CI/сборка пресетов, qemu/эмулятор, метрики; документация.
+- CI/сборка пресетов, qemu, метрики; документация.
 
 Инструменты/проверка:
 
 - Cortex presets (build target `lh`; позже минимальное приложение/harness).
-- `m68k-qemu`; bare `megadrive`; BlastEm ROM-stands; 5 прогонов; heap/stack/
-  command buffer; golden/functional.
-- Проверка отсутствия host-only символов/зависимостей в core; 68020-less сборка;
-  64 KB/выравнивание/конец RAM.
+- `m68k-qemu`; 5 прогонов; heap/stack/command buffer; golden/functional.
+- Проверка отсутствия host-only символов/зависимостей в core; выравнивание;
+  бюджет RAM платы.
 
 Критерии готовности:
 
-- Минимальное UI-приложение на Cortex и Mega Drive (или явно обозначенный
-  профиль/ограничение); golden/функциональные тесты.
+- Минимальное UI-приложение на Cortex (или явно обозначенный профиль/
+  ограничение); golden/функциональные тесты.
 - Документированные ограничения и feature matrix; нет host-only символов в core.
 - Метрики в бюджете; 5/5 прогонов там, где применимо.
 - Если платформа не готова — она в матрице как deferred/limited, а не «везде».
 
-Риски: Cortex/Mega Drive разные бюджеты; текст/картинки не влезают; стек/heap;
-эмулятор не заменяет железо. Упрощаем профиль/функцию, не модель.
+Риски: M0 и M4 — разные бюджеты; текст/картинки не влезают; стек/heap;
+QEMU не заменяет железо. Упрощаем профиль/функцию, не модель.
 
 ### Stage 5 — Транспорт/REST (web остаётся позже)
 
@@ -477,8 +452,8 @@ memory/stack на 64 KB. Если ABI нестабилен — упрощаем 
 ## 8. Открытые вопросы (нужно решить до/по ходу этапов)
 
 1. Веб: wasm/Emscripten, HTTP/WebSocket host или оба? Кто отвечает за tooling/CI?
-2. Матрица: MCU какие именно (Cortex-M0/M4, память/тактовая), Mega Drive — полный
-   UI или только map/text? Нужен ли NES-профиль?
+2. Матрица: MCU какие именно (Cortex-M0/M4, память/тактовая)? Нужна ли
+   консольная цель вообще (Mega Drive удалён 2026-12-14)?
 3. Бюджеты: RAM/stack/flash, frame/line, целевые машины; какие метрики критичны.
 4. Scope: текст/картинка/бленд в первом срезе? эффекты/тени/blur — когда?
 5. Layout: нужен ли grid/flex сразу или только box + scroll? content-based sizing?
@@ -487,8 +462,8 @@ memory/stack на 64 KB. Если ABI нестабилен — упрощаем 
 7. Память: arena/reset per frame или пулы для долгоживущего UI? Что важнее —
    фрагментация или предсказуемость?
 8. Транспорт: REST/WS/stream; кто владеет схемой/версионированием; безопасность.
-9. Тесты: BlastEm-версия/настройки, что считаем golden/порогом, нужен ли
-   дополнительный эмулятор/скриптовый раннер.
+9. Тесты: что считаем golden/порогом; чем гонять runtime на MCU (QEMU-машина,
+   плата, скриптовый раннер).
 10. Ввод: какой набор (mouse/touch/keyboard/controller) и как инжектировать в
     хост/эмулятор/железо.
 
@@ -507,7 +482,7 @@ memory/stack на 64 KB. Если ABI нестабилен — упрощаем 
 | `core/draw` только `fill_rect`; смена формата команд | Stage 1; риск формата/совместимости | Нет UI, который предполагает text/image/blend, пока примитива/фейкового stub нет; версия/совместимость display list; golden/readback; 68000/big-endian |
 | «Без malloc» как лозунг; API-рост (12 кирпичей vs 4) | Политика per profile, но нет API-бюджета | Stage 0: API-обзор/бюджет публичных кирпичей; не одна функция/кирпич на операцию без необходимости; public API/доки/тесты; зафиксировать, что делает публичной |
 | Doxygen не установлен; известные `lh_test_os`/clang-build сбои | Baseline упомянут | Не считать док-сборку зелёной без прогона; baseline/failures фиксировать; не путать с новыми регрессиями |
-| Нет реальной консоли; QEMU/эмулятор/железо путают | Тестовая матрица и решения | Матрица помечает hardware deferred; «везде» только после матрицы; BlastEm — не железо; QEMU — не VDP; hardware acceptance — future |
+| QEMU/железо путают | Тестовая матрица и решения | Матрица помечает hardware deferred; «везде» только после матрицы; QEMU — не железо платы; hardware acceptance — future |
 
 Правила остановки/упрощения:
 
@@ -531,8 +506,11 @@ memory/stack на 64 KB. Если ABI нестабилен — упрощаем 
   core API, без текста/компонентов/ввода.
 - `test/CMakeLists.txt` — цель `lh_test_ui_slice`.
 - `test/src/lh/core/math/mat4.cpp` / `view.cpp` — тестовые правки под 68k/x87
-  extended precision: `#include <float.h>`, `EXPECT_FLOAT_EQ` при
-  `FLT_EVAL_METHOD != 0`, переименованные тесты; поведение core не меняется.
+  extended precision: `<float.h>`; тесты переименованы в
+  `..._matches_the_textbook_matrix` / `..._are_the_hand_written_sums`, а
+  сравнение — `EXPECT_NEAR` с относительным допуском `1e-5f * (1 + |want|)`.
+  Bit-for-bit на 68k невозможен из-за extended precision; поведение core не
+  меняется.
 - `docs/ui-engine-plan.md` — из архива взяты факты/черновики: commit `93ebe605`
   удалил font/pixel/старый UI, frame-контракт, бюджеты/политика аллокаций,
   первый срез на 8 часов, тестовая лестница; текущий план дополнен ими.
@@ -550,6 +528,17 @@ memory/stack на 64 KB. Если ABI нестабилен — упрощаем 
 - `lh/core/font` и `lh/core/pixel` отсутствуют; первый срез — пиксель/бленд/blit,
   font — позже. Это исправлено в плане; прежняя формулировка «font/pixel есть»
   была неверной.
+- WSL Ubuntu 24.04 (`/root/lh-work`, копия без build/.git): Linux host — 826
+  target, `ctest` 32/32 с `xvfb-run -a`; без Xvfb 31/32 (`lh_test_os`
+  window/title). `m68k-qemu` — 706 target, full `ctest` 31/31; `lh_test_math`
+  7.93 s. Bare `m68k-elf` не установлен (apt обычно его нет), BlastEm установлен,
+  но ROM/runtime/железо не проверены.
+- BlastEm 0.6.3.4: существующий тестовый ROM `build-megadrive/bench/megadrive/ports.bin`
+  (4268 байт) загружается и крутится под `xvfb-run`; нет падений. В логе только
+  `Failed to set vsync to off: That operation is not supported` (Xvfb/software GL,
+  безвредно) и XIO/timeout при убийстве. `blastem --help` не поддерживается — это
+  GUI-приложение, без ROM/дисплея оно не имеет смысла. Это не проверка полного
+  runtime/гейта/железа; для нового ROM нужен `m68k-elf`.
 
 Не переносил: build-каталоги, `.git`, `bench/lib/benchmark` (submodule),
 `lh-test-logger-daily`/генерированные логи, различия `test/lib/googletest`
@@ -569,11 +558,40 @@ memory/stack на 64 KB. Если ABI нестабилен — упрощаем 
 - 2026-12-14: проверен `lh-0.5.0-working.tar.gz` (23 МБ/3152 записи, только
   исходники, без `.git`/build); перенесён `test/src/lh/ui/slice.cpp` и цель
   `lh_test_ui_slice`; сборка/тест 1/1 на GCC 15/SysGCC. Применены тестовые правки
-  mat4/view под 68k/x87 extended precision (`EXPECT_FLOAT_EQ`, `<float.h>`),
-  `lh_test_math` зелёный. План исправлен: font/pixel отсутствуют, первый срез —
-  пиксель/бленд/blit, font позже; добавлены §1.1–§1.4 и журнал архива.
+  mat4/view под 68k/x87: `<float.h>`, относительный допуск `1e-5f` вместо
+  bit-for-bit (на 68k extended precision), `lh_test_math` зелёный. План исправлен:
+  font/pixel отсутствуют, первый срез — пиксель/бленд/blit, font позже; добавлены
+  §1.1–§1.4 и журнал архива.
+- 2026-12-14: WSL Ubuntu 24.04 собран/проверен (`/root/lh-work`, без build/.git).
+  Linux host: 826 target, ctest 32/32 с `xvfb-run -a` (без Xvfb 31/32).
+  m68k-qemu: 706 target, full ctest 31/31; `lh_test_math` 7.93 s. Bare m68k-elf
+  не установлен, BlastEm есть, но ROM/runtime/железо не проверены.
+- 2026-12-14: BlastEm 0.6.3.4 проверен на существующем `build-megadrive/.../ports.bin`
+  (4268 байт) под `xvfb-run`: ROM грузится и работает, падений нет; лог —
+  безвредное `Failed to set vsync to off` и XIO при `timeout`/убийстве.
+  `blastem --help` не поддерживается (GUI-приложение). Полный runtime/golden/железо
+  не проверены; новый ROM требует `m68k-elf`.
 - 2026-12-14: текущий `build-writer` — с SysGCC PATH `ctest` 32/32; без него
   `lh_test_os` падает с `0xC0000139` (baseline). `lh_test_ui_slice` и
   `lh_test_math` зелёные. Архивный журнал фиксирует host 32/32, m68k 31/31 и
   398 bare-megadrive целей; это нужно перепроверить в текущем окружении,
   не считать автоматически.
+- 2026-12-14: Stage 0 baseline перепроверен на текущем дереве. Host GCC Debug
+  (`build-writer`, SysGCC PATH): ctest 31/32, падает только известное
+  `socket_poll.reports_eof_as_readiness` (`recv` -1 вместо 0). m68k-qemu
+  (WSL Ubuntu-24.04, `/root/lh-cur`, копия без build/.git): 31/31.
+  Bare `megadrive` (WSL Ubuntu-22.04, marsdev m68k-elf, `build-megadrive`):
+  387/387 шагов, 13 ROM. Cortex-M0/M4: `arm-none-eabi-gcc` нет ни на host,
+  ни в WSL — не проверено.
+- 2026-12-14: harness получил метрики (§1.3): 4 теста в `lh_test_ui_slice`
+  (8/8 host и m68k-qemu): 214 B списка, 14/4 вызова backend, 0 аллокаций в play,
+  6 в record. Время кадра — одноразовой пробой вне репозитория. Находка: alpha
+  уже есть — `lh_draw_target_fill_rect` смешивает непрозрачность через
+  `lh_draw_span_blend`; из пиксельных примитивов среза не хватает только blit,
+  а первому срезу (панель/кнопки/список без текста) blit не нужен.
+- 2026-12-14: по решению владельца Mega Drive удалён из lh целиком: пресет
+  `megadrive`, `LH_PLATFORM`, `cmake/toolchain/m68k-elf.cmake` и
+  `m68k-megadrive.cmake`, `cmake/platform/megadrive/`, `src/lh/os/system/megadrive/`,
+  `lh_test_megadrive`, `bench/megadrive/`, `docs/design/megadrive.md` и две
+  HTML-схемы. Профили плана — Full / MCU / web; 68000 остаётся проверкой
+  big-endian через `m68k-qemu`. Записи журнала выше — история.

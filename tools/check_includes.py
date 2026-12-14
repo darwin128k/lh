@@ -2,10 +2,9 @@
 """Report or remove redundant direct includes in LH.
 
 A direct include is redundant when another direct include of the same file
-already brings it in, directly or transitively. Resolution mirrors
-build-megadrive/check-includes-lite.py: `<lh/...>` is looked up under include/
-then src/, `"..."` next to the including file. Unresolved includes (system or
-third-party headers) are ignored.
+already brings it in, directly or transitively. Resolution: `<lh/...>` is
+looked up under include/ then src/, `"..."` next to the including file.
+Unresolved includes (system or third-party headers) are ignored.
 
 Usage:
     python tools/check_includes.py [PATH ...] [--fix] [--all] [--root DIR]

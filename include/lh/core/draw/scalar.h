@@ -4,8 +4,8 @@
  *
  * The drawing format (lh/core/draw) keeps every coordinate as a signed
  * 16-bit integer, two little-endian bytes. The byte order is fixed, so a
- * list recorded on one machine plays the same on any other (the 68000 of the
- * Mega Drive reads the bytes a PC wrote). There are no floats in the format:
+ * list recorded on one machine plays the same on any other (a big-endian
+ * 68000 reads the bytes a PC wrote). There are no floats in the format:
  * a 68881 keeps more precision than a PC, and bit-exact output would differ.
  *
  * In memory a coordinate is an ::lh_math_scalar_t. Only a value inside

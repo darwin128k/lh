@@ -573,50 +573,6 @@ lh_add_test_core(lh_test_ui_slice
         ${LH_TEST_SRC_PATH}/lh/ui/slice.cpp
 )
 
-# The Mega Drive's pieces that can run on any machine (src/lh/os/system/megadrive/):
-# the tile, the CRAM colours and the byte address of a colour, the tileset, the
-# upload's budget fields and the parts it cuts a transfer into, the VDP's
-# commands and status bits, the map backend's cells and flush size, and the
-# frame host that owns the chain a frame goes through.
-#
-# What is not here, and why:
-#
-# - frame.c: its two functions are a read of the counter the startup's
-#   vertical blank handler keeps and a write of the 68000's status register.
-#   The latter is m68k assembly, so the file does not compile on a host at all;
-#   every stand in bench/megadrive/ counts frames through the former. The
-#   frame host reads the counter nowhere, so it does not need the file.
-# - the port functions of cram.c, screen.c, upload.c, vdp.c and draw/map.c
-#   (cram_write_colors, screen_fill, upload_reserve, upload_send,
-#   tileset_send, draw_map_flush, the VDP's reads and writes and its DMA):
-#   each of them is a sequence of accesses to the VDP's own addresses, which
-#   only means something against the chip. They are checked in an emulator, in
-#   bench/megadrive/ports.c, which reads CRAM, VRAM and the plane's map back.
-#   The files are compiled here because the bricks beside those functions are.
-# - the frame host's port half (flush, try_frame, frame): it is the map
-#   backend's flush and nothing else, so it belongs to the line above; only
-#   its pure half (init, try_play, play, the getters) means something here.
-lh_add_test_core(lh_test_megadrive
-        ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/tiles.cpp
-        ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/color.cpp
-        ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/cram.cpp
-        ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/tileset.cpp
-        ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/upload.cpp
-        ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/vdp.cpp
-        ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/draw_map.cpp
-        ${LH_TEST_SRC_PATH}/lh/os/system/megadrive/frame_host.cpp
-        ${LH_LIB_SRC_PATH}/os/system/megadrive/color.c
-        ${LH_LIB_SRC_PATH}/os/system/megadrive/cram.c
-        ${LH_LIB_SRC_PATH}/os/system/megadrive/screen.c
-        ${LH_LIB_SRC_PATH}/os/system/megadrive/tiles.c
-        ${LH_LIB_SRC_PATH}/os/system/megadrive/tileset.c
-        ${LH_LIB_SRC_PATH}/os/system/megadrive/upload.c
-        ${LH_LIB_SRC_PATH}/os/system/megadrive/draw/map.c
-        ${LH_LIB_SRC_PATH}/os/system/megadrive/frame/host.c
-        ${LH_LIB_SRC_PATH}/os/system/megadrive/vdp.c
-)
-target_include_directories(lh_test_megadrive PRIVATE "${LH_LIB_SRC_PATH}/..")
-
 lh_add_test_core(lh_test_random
         ${LH_TEST_SRC_PATH}/lh/core/random.cpp
 )

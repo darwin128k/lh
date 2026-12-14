@@ -16,6 +16,7 @@
 #include <lh/core/draw/machine.h>
 #include <lh/core/draw/target.h>
 #include <lh/core/draw/target/backend.h>
+#include <lh/test/alloc_counter.h>
 
 #include <cstddef>
 #include <cstring>
@@ -112,22 +113,22 @@ struct scene
     lh_draw_machine_t machine;
 
     explicit scene()
-        : pixels(static_cast<std::size_t>(screen_width) * screen_height *
-                 LH_DRAW_COLOR_PACKED_SIZE)
+        : pixels(static_cast<std::size_t>(screen_width) * screen_height * LH_DRAW_COLOR_PACKED_SIZE)
     {
         lh_draw_target_init(&target, pixels.data(), screen_width, screen_height,
-                            static_cast<lh_usize_t>(screen_width) *
-                                LH_DRAW_COLOR_PACKED_SIZE);
+                            static_cast<lh_usize_t>(screen_width) * LH_DRAW_COLOR_PACKED_SIZE);
         lh_draw_target_backend_init(&backend);
         lh_draw_machine_init(&machine, &backend, &target);
     }
 
-    void play()
+    void
+    play()
     {
         play(rect(0, 0, screen_width, screen_height));
     }
 
-    void play(const lh_math_rect_t &damage)
+    void
+    play(const lh_math_rect_t &damage)
     {
         ASSERT_TRUE(lh_draw_machine_try_play(&machine, list.data(), list.size(), &damage));
     }
@@ -186,8 +187,7 @@ TEST(ui_slice, replay_is_deterministic)
 }
 
 bool
-same_except_damage(const std::vector<lh_byte_t> &actual,
-                   const std::vector<lh_byte_t> &expected,
+same_except_damage(const std::vector<lh_byte_t> &actual, const std::vector<lh_byte_t> &expected,
                    const lh_math_rect_t &damage)
 {
     for (lh_math_scalar_t y = 0; y < screen_height; ++y)
@@ -199,11 +199,15 @@ same_except_damage(const std::vector<lh_byte_t> &actual,
                                 y >= lh_math_rect_get_y(&damage) &&
                                 y < lh_math_rect_get_y(&damage) + lh_math_rect_get_height(&damage);
             if (inside)
+            {
                 continue;
-            const std::size_t i = (static_cast<std::size_t>(y) * screen_width + x) *
-                                  LH_DRAW_COLOR_PACKED_SIZE;
+            }
+            const std::size_t i =
+                (static_cast<std::size_t>(y) * screen_width + x) * LH_DRAW_COLOR_PACKED_SIZE;
             if (std::memcmp(&actual[i], &expected[i], LH_DRAW_COLOR_PACKED_SIZE) != 0)
+            {
                 return false;
+            }
         }
     }
     return true;
@@ -247,10 +251,89 @@ TEST(ui_slice, alpha_blends_over_a_transparent_target)
 
     const lh_math_rect_t screen = rect(0, 0, 8, 8);
     ASSERT_TRUE(lh_draw_machine_try_play(&machine,
-                                        static_cast<const lh_byte_t *>(lh_array_get_begin(&list)),
-                                        lh_array_get_size(&list), &screen));
+                                         static_cast<const lh_byte_t *>(lh_array_get_begin(&list)),
+                                         lh_array_get_size(&list), &screen));
 
-    EXPECT_EQ(lh_draw_target_get_color(&target, 4, 4),
-              lh_draw_color_blend_over(0U, 0xFF000080U));
+    EXPECT_EQ(lh_draw_target_get_color(&target, 4, 4), lh_draw_color_blend_over(0U, 0xFF000080U));
     lh_array_deinit(&list);
+}
+
+/*
+ * Stage 0 metrics of the slice (docs/ui-engine-plan.md, section 1.3): what one
+ * frame of this screen costs in list bytes, backend calls and allocations. The
+ * numbers are exact for this screen and this format; a change to the format or
+ * to the machine that moves them is a decision, not noise.
+ */
+
+struct counting_target
+{
+    lh_draw_target_t *target;
+    int fills;
+};
+
+extern "C" lh_void
+counting_fill_rect(lh_ptr context, const lh_math_rect_t *r, lh_u32_t color)
+{
+    auto *self = static_cast<counting_target *>(context);
+    ++self->fills;
+    lh_draw_target_backend_fill_rect(self->target, r, color);
+}
+
+int
+count_fills(const std::vector<lh_byte_t> &list, const lh_math_rect_t &damage)
+{
+    std::vector<lh_byte_t> pixels(static_cast<std::size_t>(screen_width) * screen_height *
+                                  LH_DRAW_COLOR_PACKED_SIZE);
+    lh_draw_target_t target;
+    lh_draw_target_init(&target, pixels.data(), screen_width, screen_height,
+                        static_cast<lh_usize_t>(screen_width) * LH_DRAW_COLOR_PACKED_SIZE);
+    lh_draw_backend_t backend;
+    lh_draw_backend_init(&backend);
+    lh_draw_backend_set_fill_rect(&backend, counting_fill_rect);
+    counting_target counter{&target, 0};
+    lh_draw_machine_t machine;
+    lh_draw_machine_init(&machine, &backend, &counter);
+    EXPECT_TRUE(lh_draw_machine_try_play(&machine, list.data(), list.size(), &damage));
+    return counter.fills;
+}
+
+TEST(ui_slice, metrics_list_bytes_of_the_screen)
+{
+    /* 18 commands: 14 fills, one clip/unclip pair, two translates, in one chunk. */
+    const std::vector<lh_byte_t> list = record_screen();
+    RecordProperty("list_bytes", static_cast<int>(list.size()));
+    EXPECT_EQ(list.size(), 214U);
+}
+
+TEST(ui_slice, metrics_backend_calls_per_frame)
+{
+    const std::vector<lh_byte_t> list = record_screen();
+
+    /* The whole screen: every fill reaches the backend once. */
+    EXPECT_EQ(count_fills(list, rect(0, 0, screen_width, screen_height)), 14);
+
+    /* Damage over button B only: background, shadow, panel and the button. */
+    EXPECT_EQ(count_fills(list, rect(124, 48, 72, 40)), 4);
+}
+
+TEST(ui_slice, metrics_play_does_not_allocate)
+{
+    const std::vector<lh_byte_t> list = record_screen();
+    scene s;
+    s.list = list;
+
+    lh_test::alloc_counter counter;
+    s.play();
+    s.play(rect(124, 48, 72, 40));
+    EXPECT_EQ(counter.count(), 0);
+}
+
+TEST(ui_slice, metrics_record_allocations)
+{
+    /* The list grows from a capacity of one byte, so recording allocates; the
+     * count is pinned so that a change to the growth policy is seen. */
+    lh_test::alloc_counter counter;
+    const std::vector<lh_byte_t> list = record_screen();
+    RecordProperty("record_allocations", counter.count());
+    EXPECT_EQ(counter.count(), 6);
 }
