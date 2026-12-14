@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Windows UI window example** (`example/ui_window`): run `lh_ui_window.exe` for a 480x320 scene with three interactive buttons; set `LH_UI_WINDOW_FRAMES=N LH_UI_WINDOW_DUMP=path` for an N-frame headless render and PPM dump.
+
 - **Window pixel presentation** (`lh/os/window`): adds a non-owning packed RGBA surface, the optional backend `present` slot, and `lh_os_window_present`; Win32 presents synchronously with damaged-region GDI `StretchDIBits` and a reusable conversion buffer. X11 and AppKit leave the slot null.
 
 - **The OS-free `lh/ui` scene** (`include/lh/ui/scene.h`, `src/lh/ui/scene.c`): owns no buttons, routes pointer and click events to the topmost hit button, routes window enter/leave to all buttons, cycles active focus for navigation, forwards activation to that focus, unions button damage, and paints all buttons in one draw chunk; `lh_test_ui_scene` covers routing, focus cycling, activation, damage and painting.

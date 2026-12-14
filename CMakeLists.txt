@@ -835,3 +835,7 @@ endif ()
 if (LH_BUILD_BENCH)
     add_subdirectory(bench)
 endif ()
+
+if (LH_LIBRARY_OPTION_OS AND WIN32)
+    add_subdirectory(example/ui_window)
+endif ()
