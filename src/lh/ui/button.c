@@ -1,0 +1,177 @@
+/**
+ * @file button.c
+ * @brief An OS-free UI button.
+ */
+
+#include <lh/ui/button.h>
+
+#include <lh/core/assert/runtime.h>
+
+const lh_math_rect_t *
+lh_ui_button_get_rect(const lh_ui_button_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return lh_addr_of(self->rect);
+}
+
+lh_ui_button_state_t
+lh_ui_button_get_state(const lh_ui_button_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->state;
+}
+
+lh_bool_t
+lh_ui_button_is_active(const lh_ui_button_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->active;
+}
+
+lh_u32_t
+lh_ui_button_get_color(const lh_ui_button_t *self, lh_ui_button_state_t state)
+{
+    lh_assert_runtime_ref(self);
+    switch (state)
+    {
+    case lh_ui_button_state_hover:
+        return self->hover_color;
+    case lh_ui_button_state_pressed:
+        return self->pressed_color;
+    case lh_ui_button_state_idle:
+    default:
+        return self->idle_color;
+    }
+}
+
+lh_void
+lh_ui_button_set_rect(lh_ui_button_t *self, const lh_math_rect_t *rect)
+{
+    lh_assert_runtime_ref(self);
+    lh_assert_runtime_ref(rect);
+    self->rect = *rect;
+}
+
+lh_void
+lh_ui_button_set_state(lh_ui_button_t *self, lh_ui_button_state_t state)
+{
+    lh_assert_runtime_ref(self);
+    self->state = state;
+}
+
+lh_void
+lh_ui_button_set_active(lh_ui_button_t *self, lh_bool_t active)
+{
+    lh_assert_runtime_ref(self);
+    self->active = active;
+}
+
+lh_void
+lh_ui_button_set_colors(lh_ui_button_t *self, lh_u32_t idle_color, lh_u32_t hover_color,
+                        lh_u32_t pressed_color)
+{
+    lh_assert_runtime_ref(self);
+    self->idle_color = idle_color;
+    self->hover_color = hover_color;
+    self->pressed_color = pressed_color;
+}
+
+lh_void
+lh_ui_button_set_activate(lh_ui_button_t *self, lh_ui_button_activate_fn_ptr fn, lh_ptr context)
+{
+    lh_assert_runtime_ref(self);
+    self->activate_fn = fn;
+    self->activate_context = context;
+}
+
+lh_void
+lh_ui_button_init(lh_ui_button_t *self, const lh_math_rect_t *rect, lh_u32_t idle_color,
+                  lh_u32_t hover_color, lh_u32_t pressed_color)
+{
+    lh_assert_runtime_ref(self);
+    lh_ui_button_set_rect(self, rect);
+    lh_ui_button_set_colors(self, idle_color, hover_color, pressed_color);
+    lh_ui_button_set_state(self, lh_ui_button_state_idle);
+    lh_ui_button_set_active(self, lh_bool_false);
+    lh_ui_button_set_activate(self, lh_null, lh_null);
+}
+
+lh_bool_t
+lh_ui_button_try_handle(lh_ui_button_t *self, const lh_input_event_t *event)
+{
+    lh_assert_runtime_ref(self);
+    lh_assert_runtime_ref(event);
+
+    const lh_input_kind_t kind = lh_input_event_get_kind(event);
+
+    if (kind == lh_input_kind_click)
+    {
+        lh_math_point_t point;
+        lh_math_point_init(&point, lh_input_coord_to_int(lh_input_event_get_x(event)),
+                           lh_input_coord_to_int(lh_input_event_get_y(event)));
+        if (lh_math_rect_contains_point(lh_ui_button_get_rect(self), point) &&
+            self->activate_fn != lh_null)
+        {
+            self->activate_fn(self, lh_input_event_get_count(event), self->activate_context);
+        }
+        return lh_bool_false;
+    }
+
+    if (kind == lh_input_kind_activate)
+    {
+        if (lh_ui_button_is_active(self) && self->activate_fn != lh_null)
+        {
+            self->activate_fn(self, 1U, self->activate_context);
+        }
+        return lh_bool_false;
+    }
+
+    if (kind != lh_input_kind_pointer_move && kind != lh_input_kind_pointer_enter &&
+        kind != lh_input_kind_pointer_leave && kind != lh_input_kind_pointer_down &&
+        kind != lh_input_kind_pointer_up && kind != lh_input_kind_pointer_cancel)
+    {
+        return lh_bool_false;
+    }
+
+    lh_math_point_t point;
+    lh_math_point_init(&point, lh_input_coord_to_int(lh_input_event_get_x(event)),
+                       lh_input_coord_to_int(lh_input_event_get_y(event)));
+    const lh_bool_t inside = kind != lh_input_kind_pointer_leave &&
+                             kind != lh_input_kind_pointer_cancel &&
+                             lh_math_rect_contains_point(lh_ui_button_get_rect(self), point);
+    const lh_ui_button_state_t before = lh_ui_button_get_state(self);
+
+    if (kind == lh_input_kind_pointer_cancel)
+    {
+        lh_ui_button_set_state(self, lh_ui_button_state_idle);
+    }
+    else if (kind == lh_input_kind_pointer_down && inside &&
+             lh_input_event_get_button(event) == lh_input_button_primary)
+    {
+        lh_ui_button_set_state(self, lh_ui_button_state_pressed);
+    }
+    else if (kind == lh_input_kind_pointer_up &&
+             lh_input_event_get_button(event) == lh_input_button_primary)
+    {
+        lh_ui_button_set_state(self, inside ? lh_ui_button_state_hover : lh_ui_button_state_idle);
+    }
+    else if (inside && lh_ui_button_get_state(self) != lh_ui_button_state_pressed)
+    {
+        lh_ui_button_set_state(self, lh_ui_button_state_hover);
+    }
+    else if (!inside && lh_ui_button_get_state(self) != lh_ui_button_state_pressed)
+    {
+        lh_ui_button_set_state(self, lh_ui_button_state_idle);
+    }
+
+    return before != lh_ui_button_get_state(self);
+}
+
+lh_void
+lh_ui_button_paint(const lh_ui_button_t *self, lh_draw_canvas_t *canvas)
+{
+    lh_assert_runtime_ref(self);
+    lh_assert_runtime_ref(canvas);
+    lh_draw_canvas_fill_rect(canvas, lh_ui_button_get_rect(self),
+                             lh_ui_button_get_color(self, lh_ui_button_get_state(self)));
+}

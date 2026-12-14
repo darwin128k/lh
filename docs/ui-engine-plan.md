@@ -151,10 +151,49 @@ charter/harness; 2 ч pixel core (blend/alpha/blit, software/fake, golden); 2.5 
 
 ## 3. Модель и границы
 
-- Четыре границы: core primitives (`math/draw/font/input/pixel/memory`),
-  scene/state (entities/components/layout), command emission, backends
-  (software/GDI/web/embedded/VRAM). Core не знает window/app/rail; backend не
-  владеет UI-состоянием.
+`lh/ui` — чистая предметная модель UI над `lh/core`, а не ещё один
+платформенный слой и не таблица backend-вызовов. Она владеет retained state,
+layout, hit-test/focus и эмиссией команд в `lh/core/draw`. Она не владеет окном,
+потоками, временем, пиксельным буфером или OS handle.
+
+Правильная схема:
+
+```
+application / host
+  ├─ rail: time, loop, threading
+  ├─ input adapter: OS events → core/input semantic events
+  ├─ ui: scene, state, layout, hit-test, focus
+  │    └─ core/draw canvas → display list → draw backend
+  └─ presentation: draw target/pixels → os/window
+```
+
+Зависимости:
+
+- `lh/ui` включает только `lh/core` (`math`, `input`, `draw`, `memory`).
+- `lh/ui` не включает `lh/os` и `lh/rail` и не содержит `ui/base` или
+  `ui/backend` с платформенными callbacks.
+- `lh/core/draw` уже имеет правильный backend contract (`begin`, `fill_rect`,
+  `end`) и не должен получать второй UI-backend contract поверх себя.
+- `lh/rail` остаётся отдельным контрактом платформенных служб: clock, lock,
+  signal, thread. UI вызывает его только через приложение/frame driver, если
+  приложению нужен rail.
+- `lh/os/window` отвечает за окно и native presentation. Связка pixels → window
+  живёт в host/application adapter, а не в UI model и не в core/draw.
+
+Папки и роли:
+
+- `include/lh/ui/`, `src/lh/ui/` — scene/state, layout, widgets, hit-test,
+  focus и frame orchestration без OS-зависимостей;
+- `lh/core/draw` — canvas/display-list/machine/backend/target, самостоятельный
+  renderer brick;
+- `lh/os/*` — существующие OS parts и их native backends;
+- приложение или отдельный host/sample — тонкий composition root, где сходятся
+  `ui`, `draw`, `input`, `rail` и `os/window`.
+
+Первый UI API поэтому не `begin/present/end` таблица. Сначала нужны чистые
+компоненты `ui`, которые принимают семантические события и получают
+`lh_draw_canvas_t` для эмиссии. Pixel target и present остаются снаружи.
+
 - Retained state + immediate commands: состояние/лейаут retained, команды emitted
   per frame/dirty; backend только рисует. Гибрид — по умолчанию, но с явным
   frame-контрактом.
@@ -169,6 +208,54 @@ charter/harness; 2 ч pixel core (blend/alpha/blit, software/fake, golden); 2.5 
   бэкенды и бюджеты; «работает» = build + functional test + metrics.
 - Web не блокирует ядро. Web player — отдельный пример/приложение, не компонент
   библиотеки; REST/эндпоинты определяет приложение/бэкенд.
+
+### 3.1. Кто есть кто
+
+| Сущность | Владеет | Не владеет | Зависит от |
+|---|---|---|---|
+| `lh/core` | универсальными кирпичами и типами | продуктом, окном, потоками | только от более мелких core-кирпичей |
+| `lh/core/draw` | форматом команд, canvas, machine, target и renderer backend | сценой, виджетами, окном | `core/math`, `core/memory` |
+| `lh/ui` | UI-состоянием, сценой, layout, hit-test, focus, widget behavior | пикселями, окном, временем, потоками, OS input handles | `core` включая `core/draw` и `core/input` |
+| `lh/rail` | переносимым loop/task/thread API и platform-service contract | UI-state, окнами, rendering | core; backend ставится host'ом |
+| `lh/os` | portable OS parts: window, input, fs, net, app runtime | продуктовой сценой и UI policy | core; native implementation снизу |
+| `lh/os/system/*` | только native calls/types конкретной ОС | portable wrappers и UI policy | compiler/OS SDK и мелкие core-типы |
+| application / host | product state, composition root, frame order и wiring | универсальным UI/core кодом | `ui`, `draw`, `os`, optional `rail` |
+| transport (optional) | доставкой bytes/messages между процессами/машинами | UI commands, scene и rendering | `core/net`, `os/web` или application-specific adapter |
+
+**Transport** — это только способ доставить данные: TCP/UDP, HTTP, WebSocket,
+serial, IPC и т.п. Он отвечает за соединение, framing, timeout, retry,
+backpressure и доставку bytes/messages. Он не отвечает за смысл сообщения.
+
+Смысл принадлежит протоколу приложения: например, запрос `load_users` и ответ
+с данными пользователей — это решение application, а не UI и не transport.
+UI получает уже разобранное состояние или семантическое событие. Transport не
+получает display list, не рисует и не исполняет команды UI. Для текущего UI
+движка transport вообще не нужен; он появится только если приложение решит
+получать данные по сети или отдавать UI наружу.
+
+Ключевое различие: `os/app` — это runtime приложения (step, timers, windows),
+а не место для product state. Конкретное приложение/host создаёт UI, принимает
+семантические события, вызывает его, передаёт `lh_draw_canvas_t`, затем
+соединяет результат `core/draw` с `os/window`.
+
+Порядок одного кадра:
+
+```text
+host получает OS input
+  → переводит его в core/input event
+  → вызывает ui: input / layout / emit(canvas)
+  → core/draw: play(display list, damage)
+  → target/backend рисует
+  → host/os/window показывает pixels
+```
+
+Если новая функция неясно куда относится, проверяем владельца:
+- меняет UI-выбор, focus или layout — `lh/ui`;
+- сериализует или проигрывает команды — `lh/core/draw`;
+- ждёт, будит или запускает поток — `lh/rail`;
+- вызывает Win32/POSIX/драйвер — `lh/os/system/*`;
+- связывает всё для конкретного продукта — application/host.
+
 
 ## 4. Тестовая матрица и инструменты
 

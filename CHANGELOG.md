@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The first OS-free `lh/ui` brick is a button** (`include/lh/ui/button.h`, `src/lh/ui/button.c`): it consumes semantic input events — the recognizer's `click` (with its count) activates it, raw pointer down/up/move/enter/leave/cancel only move its visual state (idle/hover/pressed), and `activate` reaches it only when the focus owner has marked it active — and paints one `fill_rect` into `lh_draw_canvas_t`. The damaged area after a change is the button's own rectangle. `lh_test_ui_button` (5 tests, including activation via callback and keyboard activation gated by the active flag) passes on Windows and m68k-qemu; the button includes no `lh/os`, no `lh/rail` and re-implements none of the recognizer's gestures.
+
+- **The UI layer is named `lh/ui`, but it is not a platform contract like `rail`**:
+  - `lh/ui` is the pure UI model: retained state, layout, hit testing, focus and draw-command emission. It may include core only and never includes `lh/os` or `lh/rail`.
+  - `lh/core/draw` already owns the renderer backend contract; no second `ui/backend` or `ui/base` platform table is introduced.
+  - The application/host is the composition root: it connects semantic OS input, optional rail timing, `lh/ui`, `lh/core/draw` and pixel presentation to `os/window`.
+  - Pixel target and present remain outside the UI model. The first implementation is a pure UI component that receives semantic events and an `lh_draw_canvas_t`.
+
 - **The Mega Drive is removed from lh (owner's decision, 2026-12-14)**:
   - Removed: the `megadrive` configure/build presets and the `LH_PLATFORM` cache option (`CMakeLists.txt`, `CMakePresets.json`); `cmake/toolchain/m68k-elf.cmake` and `cmake/toolchain/m68k-megadrive.cmake`; `cmake/platform/megadrive/` (`crt0.s`, `rom.ld`, `memory.c`, `lh_megadrive_add_rom`); the backend and its pieces in `src/lh/os/system/megadrive/` (VDP, CRAM, tiles, tileset, upload, map backend, frame host); the `lh_test_megadrive` target and `test/src/lh/os/system/megadrive/`; the cartridge stands in `bench/megadrive/`; `docs/design/megadrive.md` and the two `megadrive-*.html` schemes.
   - Kept: the portable `lh/core/draw` (palette, converter, pieces) and every core kernel change the 68000 measurements led to; their comments keep the numbers and no longer name the removed stands. The 68000 and big-endian are still checked with `cmake --preset m68k-qemu` (`cmake/toolchain/m68k-linux.cmake`).

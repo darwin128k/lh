@@ -36,6 +36,8 @@ One guide per subsystem that has behaviour worth stating in prose.
 |---|---|
 | [../README.md](../README.md) | Overview, features, build options, performance, safety conventions |
 | [../CHANGELOG.md](../CHANGELOG.md) | Release history, following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) |
+| [ui-engine-plan.md](ui-engine-plan.md) | The UI engine: model, boundaries, stages, budgets (in Russian) |
+| [ui-engine-orchestration.md](ui-engine-orchestration.md) | Who does the UI work: the agent pipeline, gates, bench program (in Russian) |
 | [../LICENSE.md](../LICENSE.md) | MIT license and third-party notices |
 | [../scripts/README.md](../scripts/README.md) | Build scripts, fonts, images, the CSS-to-declaration converter |
 | [../tools/README.md](../tools/README.md) | Code generation tools and data tables |
