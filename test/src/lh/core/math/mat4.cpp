@@ -8,6 +8,7 @@
 
 #include <cfloat>
 #include <cstddef>
+#include <float.h>
 
 namespace
 {

@@ -565,6 +565,14 @@ lh_add_test_core(lh_test_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/occlusion.cpp
 )
 
+# lh/ui: the first host slice harness. It is not an engine and adds no core API:
+# one screen from rects, alpha, clip and translate, played by the core machine
+# into a memory target. Its job is to prove the core can compose a screen and
+# replay it deterministically before components/layout/font work starts.
+lh_add_test_core(lh_test_ui_slice
+        ${LH_TEST_SRC_PATH}/lh/ui/slice.cpp
+)
+
 # The Mega Drive's pieces that can run on any machine (src/lh/os/system/megadrive/):
 # the tile, the CRAM colours and the byte address of a colour, the tileset, the
 # upload's budget fields and the parts it cuts a transfer into, the VDP's
