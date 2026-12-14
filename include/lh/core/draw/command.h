@@ -82,6 +82,14 @@ lh_draw_command_get_color(const lh_draw_command_t *self);
 lh_void
 lh_draw_command_set_color(lh_draw_command_t *self, lh_u32_t color);
 
+/** @brief The caller-table image index of a `blit`. */
+lh_u16_t
+lh_draw_command_get_image_index(const lh_draw_command_t *self);
+
+/** @brief Store the caller-table image index of a `blit`. */
+lh_void
+lh_draw_command_set_image_index(lh_draw_command_t *self, lh_u16_t image_index);
+
 /**
  * @brief Bytes a command of @p kind takes when stored, the kind byte included.
  *
@@ -99,6 +107,11 @@ lh_draw_command_get_packed_size(const lh_draw_command_t *self);
 /** @brief Make @p self a fill of @p rect with @p color (`0xRRGGBBAA`). */
 lh_void
 lh_draw_command_init_fill_rect(lh_draw_command_t *self, const lh_math_rect_t *rect, lh_u32_t color);
+
+/** @brief Make @p self a `blit` of @p rect from caller image @p image_index. */
+lh_void
+lh_draw_command_init_blit(lh_draw_command_t *self, const lh_math_rect_t *rect,
+                          lh_u16_t image_index);
 
 /** @brief Make @p self a move of the origin by `(@p dx, @p dy)`. */
 lh_void

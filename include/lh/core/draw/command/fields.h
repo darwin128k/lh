@@ -13,7 +13,8 @@
  * - `kind` — what the command does;
  * - `rect` — the rectangle of a fill or a clip;
  * - `offset` — the move of a translate;
- * - `color` — the colour of a fill, `0xRRGGBBAA`.
+ * - `color` — the colour of a fill, `0xRRGGBBAA`;
+ * - `image_index` — the caller-table index of a blit image.
  *
  * A field the kind does not use holds whatever was there before.
  *
@@ -26,6 +27,7 @@
     kind_type kind;                                                                                \
     rect_type rect;                                                                                \
     point_type offset;                                                                             \
-    color_type color
+    color_type color;                                                                              \
+    lh_u16_t image_index
 
 #endif /* LH_DRAW_COMMAND_FIELDS_H */

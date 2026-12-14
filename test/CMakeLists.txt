@@ -547,6 +547,7 @@ lh_add_test_core(lh_test_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/point.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/rect.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/command.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/draw/blit.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/chunk/header.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/canvas.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/state.cpp
@@ -565,6 +566,9 @@ lh_add_test_core(lh_test_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/pieces.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/occlusion.cpp
 )
+
+lh_add_test_core(lh_test_draw_blit
+        ${LH_TEST_SRC_PATH}/lh/core/draw/blit.cpp)
 
 # lh/ui: the first host slice harness. It is not an engine and adds no core API:
 # one screen from rects, alpha, clip and translate, played by the core machine
