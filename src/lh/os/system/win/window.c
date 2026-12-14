@@ -6,6 +6,7 @@
 #include <lh/core/assert/runtime.h>
 #include <lh/core/attribute/unused.h>
 #include <lh/core/memory.h>
+#include <lh/core/runtime/allocator.h>
 #include <lh/core/input/contacts.h>
 #include <lh/core/input/contacts/initializer.h>
 #include <lh/os/system/win/gdi32.h>
@@ -26,6 +27,56 @@
 
 /** The shortest period a Windows timer can be relied on to keep: USER_TIMER_MINIMUM. */
 #define LH_OS_SYSTEM_WIN_TIMER_FLOOR_MS 10U
+
+struct lh_os_system_win_native
+{
+    lh_os_system_win_hwnd_t hwnd;
+    lh_byte_t *dib_pixels;
+    lh_usize_t dib_capacity;
+};
+typedef struct lh_os_system_win_native lh_os_system_win_native_t;
+
+struct lh_os_system_win_bitmap_info_header
+{
+    lh_os_system_win_dword_t size;
+    lh_long_t width;
+    lh_long_t height;
+    lh_os_system_win_word_t planes;
+    lh_os_system_win_word_t bit_count;
+    lh_os_system_win_dword_t compression;
+    lh_os_system_win_dword_t size_image;
+    lh_long_t x_pels_per_meter;
+    lh_long_t y_pels_per_meter;
+    lh_os_system_win_dword_t clr_used;
+    lh_os_system_win_dword_t clr_important;
+};
+typedef struct lh_os_system_win_bitmap_info_header lh_os_system_win_bitmap_info_header_t;
+
+#define LH_OS_SYSTEM_WIN_DIB_RGB_COLORS 0U
+#define LH_OS_SYSTEM_WIN_BI_RGB 0U
+#define LH_OS_SYSTEM_WIN_SRCCOPY 0x00CC0020UL
+
+LH_OS_SYSTEM_WIN_IMPORT lh_ptr LH_OS_SYSTEM_WIN_CALL
+GetDC(lh_os_system_win_hwnd_t hWnd);
+LH_OS_SYSTEM_WIN_IMPORT lh_int_t LH_OS_SYSTEM_WIN_CALL
+ReleaseDC(lh_os_system_win_hwnd_t hWnd, lh_ptr hDC);
+LH_OS_SYSTEM_WIN_IMPORT lh_int_t LH_OS_SYSTEM_WIN_CALL
+StretchDIBits(lh_ptr hdc, lh_int_t xDest, lh_int_t yDest, lh_int_t DestWidth, lh_int_t DestHeight,
+              lh_int_t xSrc, lh_int_t ySrc, lh_int_t SrcWidth, lh_int_t SrcHeight,
+              const lh_ptr lpBits, const lh_os_system_win_bitmap_info_header_t *lpbmi,
+              lh_os_system_win_uint_t iUsage, lh_os_system_win_dword_t rop);
+
+lh_os_system_win_native_t *
+lh_os_system_win_native_from_handle(lh_os_system_window_handle_t handle)
+{
+    return lh_cast_reinterpret(lh_os_system_win_native_t *, handle);
+}
+
+lh_os_system_win_hwnd_t
+lh_os_system_win_hwnd_from_handle(lh_os_system_window_handle_t handle)
+{
+    return lh_os_system_win_native_from_handle(handle)->hwnd;
+}
 
 /* -- Input / hit map ------------------------------------------------------- */
 
@@ -372,7 +423,7 @@ lh_os_system_window_set_corner_radius(lh_os_system_window_handle_t handle, int r
     {
         return;
     }
-    lh_os_system_win_hwnd_t hwnd = lh_cast_reinterpret(lh_os_system_win_hwnd_t, handle);
+    lh_os_system_win_hwnd_t hwnd = lh_os_system_win_hwnd_from_handle(handle);
     if (radius <= 0)
     {
         /* A region is the window's shape, and the shape of the size it was cut for: a
@@ -421,8 +472,14 @@ lh_os_system_win_window_proc(lh_os_system_win_hwnd_t hwnd, lh_os_system_win_uint
                           lh_cast_reinterpret(lh_os_system_win_lparam_t, window));
         if (lh_null_ne(window))
         {
-            lh_os_window_set_native(window,
-                                    lh_cast_reinterpret(lh_os_system_window_handle_t, hwnd));
+            lh_os_system_win_native_t *native = lh_ptr_rcast(
+                lh_os_system_win_native_t, lh_runtime_allocator_alloc_zero(1U, sizeof(*native)));
+            if (lh_null_ne(native))
+            {
+                native->hwnd = hwnd;
+                lh_os_window_set_native(window,
+                                        lh_cast_reinterpret(lh_os_system_window_handle_t, native));
+            }
         }
     }
 
@@ -473,10 +530,10 @@ lh_os_system_win_window_proc(lh_os_system_win_hwnd_t hwnd, lh_os_system_win_uint
                 /* The cut follows the size, and is gone while the window is maximized:
                    both are things about this window's shape, not about the app that
                    drew it, so they belong here rather than in every app that resizes. */
-                lh_os_system_window_set_corner_radius(
-                    lh_cast_reinterpret(lh_os_system_window_handle_t, hwnd),
-                    reason == LH_OS_SYSTEM_WIN_SIZE_MAXIMIZED ? 0
-                                                              : lh_os_window_get_corner(window));
+                lh_os_system_window_set_corner_radius(lh_os_window_get_native(window),
+                                                      reason == LH_OS_SYSTEM_WIN_SIZE_MAXIMIZED
+                                                          ? 0
+                                                          : lh_os_window_get_corner(window));
             }
         }
         return 0;
@@ -593,7 +650,14 @@ lh_os_system_win_window_proc(lh_os_system_win_hwnd_t hwnd, lh_os_system_win_uint
     case LH_OS_SYSTEM_WIN_WM_DESTROY:
         if (lh_null_ne(window))
         {
+            lh_ptr native = lh_os_window_get_native(window);
             lh_os_window_on_native_destroy(window);
+            if (lh_null_ne(native))
+            {
+                lh_os_system_win_native_t *state = lh_ptr_rcast(lh_os_system_win_native_t, native);
+                lh_runtime_allocator_free(state->dib_pixels);
+            }
+            lh_runtime_allocator_free(native);
         }
         return 0;
     default:
@@ -647,7 +711,7 @@ lh_os_system_window_open(const lh_char_t *title, int width, int height, lh_ptr u
     }
 
     lh_os_system_win_hwnd_t owner_hwnd =
-        lh_null_eq(owner) ? lh_null : lh_cast_reinterpret(lh_os_system_win_hwnd_t, owner);
+        lh_null_eq(owner) ? lh_null : lh_os_system_win_hwnd_from_handle(owner);
     /* A frame of the caller's own means no OS frame at all. WS_POPUP draws nothing,
        so the client is the whole window and width x height stays the client size with
        no AdjustWindowRect to undo; WS_EX_APPWINDOW keeps it in the taskbar, which
@@ -683,12 +747,18 @@ lh_os_system_window_open(const lh_char_t *title, int width, int height, lh_ptr u
         return LH_OS_SYSTEM_WINDOW_HANDLE_INVALID;
     }
 
-    lh_os_system_window_set_corner_radius(lh_cast_reinterpret(lh_os_system_window_handle_t, hwnd),
-                                          corner);
+    if (lh_null_eq(lh_os_window_get_native(lh_ptr_rcast(lh_os_window_t, user))))
+    {
+        DestroyWindow(hwnd);
+        return LH_OS_SYSTEM_WINDOW_HANDLE_INVALID;
+    }
+
+    lh_os_system_window_set_corner_radius(
+        lh_os_window_get_native(lh_ptr_rcast(lh_os_window_t, user)), corner);
 
     ShowWindow(hwnd, LH_OS_SYSTEM_WIN_SW_SHOW);
     UpdateWindow(hwnd);
-    return lh_cast_reinterpret(lh_os_system_window_handle_t, hwnd);
+    return lh_os_window_get_native(lh_ptr_rcast(lh_os_window_t, user));
 }
 
 lh_void
@@ -698,7 +768,7 @@ lh_os_system_window_minimize(lh_os_system_window_handle_t handle)
     {
         return;
     }
-    lh_os_system_win_hwnd_t hwnd = lh_cast_reinterpret(lh_os_system_win_hwnd_t, handle);
+    lh_os_system_win_hwnd_t hwnd = lh_os_system_win_hwnd_from_handle(handle);
     ShowWindow(hwnd, LH_OS_SYSTEM_WIN_SW_MINIMIZE);
 }
 
@@ -709,7 +779,7 @@ lh_os_system_window_set_maximized(lh_os_system_window_handle_t handle, lh_bool_t
     {
         return;
     }
-    lh_os_system_win_hwnd_t hwnd = lh_cast_reinterpret(lh_os_system_win_hwnd_t, handle);
+    lh_os_system_win_hwnd_t hwnd = lh_os_system_win_hwnd_from_handle(handle);
     ShowWindow(hwnd, maximized ? LH_OS_SYSTEM_WIN_SW_MAXIMIZE : LH_OS_SYSTEM_WIN_SW_RESTORE);
 }
 
@@ -726,7 +796,7 @@ lh_os_system_window_set_enabled(lh_os_system_window_handle_t handle, lh_bool_t e
     {
         return;
     }
-    lh_os_system_win_hwnd_t hwnd = lh_cast_reinterpret(lh_os_system_win_hwnd_t, handle);
+    lh_os_system_win_hwnd_t hwnd = lh_os_system_win_hwnd_from_handle(handle);
     EnableWindow(hwnd, enabled ? LH_OS_SYSTEM_WIN_TRUE : LH_OS_SYSTEM_WIN_FALSE);
 }
 
@@ -737,7 +807,7 @@ lh_os_system_window_close(lh_os_system_window_handle_t handle)
     {
         return;
     }
-    lh_os_system_win_hwnd_t hwnd = lh_cast_reinterpret(lh_os_system_win_hwnd_t, handle);
+    lh_os_system_win_hwnd_t hwnd = lh_os_system_win_hwnd_from_handle(handle);
     DestroyWindow(hwnd);
 }
 
@@ -790,7 +860,7 @@ lh_os_system_window_set_timer(lh_os_system_window_handle_t handle, lh_u32_t ms)
     {
         return;
     }
-    lh_os_system_win_hwnd_t hwnd = lh_cast_reinterpret(lh_os_system_win_hwnd_t, handle);
+    lh_os_system_win_hwnd_t hwnd = lh_os_system_win_hwnd_from_handle(handle);
     if (ms == 0U)
     {
         KillTimer(hwnd, LH_OS_SYSTEM_WIN_TIMER_ID);
@@ -811,10 +881,98 @@ lh_os_system_window_set_timer(lh_os_system_window_handle_t handle, lh_u32_t ms)
 }
 
 lh_bool_t
+lh_os_system_win_window_present(lh_ptr native_handle, const lh_os_window_surface_t *surface,
+                                const lh_math_rect_t *damage)
+{
+    lh_return_if(lh_null_eq(native_handle) || lh_null_eq(surface) ||
+                     lh_null_eq(lh_os_window_surface_get_pixels(surface)),
+                 lh_bool_false);
+    lh_os_system_win_native_t *native = lh_ptr_rcast(lh_os_system_win_native_t, native_handle);
+    const lh_u32_t surface_width = lh_os_window_surface_get_width(surface);
+    const lh_u32_t surface_height = lh_os_window_surface_get_height(surface);
+    const lh_usize_t source_stride = lh_os_window_surface_get_stride(surface);
+    lh_return_if(surface_width == 0U || surface_height == 0U ||
+                     source_stride < lh_type_cast(lh_usize_t, surface_width) * 4U,
+                 lh_bool_false);
+
+    lh_os_system_win_rect_t client;
+    lh_return_if(!GetClientRect(native->hwnd, lh_addr_of(client)), lh_bool_false);
+    int x0 = 0;
+    int y0 = 0;
+    int x1 = lh_cast_static(int, surface_width);
+    int y1 = lh_cast_static(int, surface_height);
+    if (damage != lh_null && !lh_math_rect_is_empty(damage))
+    {
+        const lh_s64_t dx = lh_type_cast(lh_s64_t, lh_math_rect_get_x(damage));
+        const lh_s64_t dy = lh_type_cast(lh_s64_t, lh_math_rect_get_y(damage));
+        const lh_s64_t dw = lh_type_cast(lh_s64_t, lh_math_rect_get_width(damage));
+        const lh_s64_t dh = lh_type_cast(lh_s64_t, lh_math_rect_get_height(damage));
+        const lh_s64_t fx = dx + dw;
+        const lh_s64_t fy = dy + dh;
+        x0 = dx > 0 ? lh_cast_static(int, dx) : 0;
+        y0 = dy > 0 ? lh_cast_static(int, dy) : 0;
+        x1 = fx < lh_type_cast(lh_s64_t, surface_width) ? lh_cast_static(int, fx)
+                                                        : lh_cast_static(int, surface_width);
+        y1 = fy < lh_type_cast(lh_s64_t, surface_height) ? lh_cast_static(int, fy)
+                                                         : lh_cast_static(int, surface_height);
+    }
+    if (x1 > client.right)
+    {
+        x1 = client.right;
+    }
+    if (y1 > client.bottom)
+    {
+        y1 = client.bottom;
+    }
+    lh_return_if(x0 >= x1 || y0 >= y1, lh_bool_true);
+    const lh_usize_t row_bytes = lh_type_cast(lh_usize_t, x1 - x0) * 4U;
+    const lh_usize_t block_size = row_bytes * lh_type_cast(lh_usize_t, y1 - y0);
+    if (native->dib_capacity < block_size)
+    {
+        lh_byte_t *pixels =
+            lh_ptr_rcast(lh_byte_t, lh_runtime_allocator_realloc(native->dib_pixels,
+                                                                 native->dib_capacity, block_size));
+        lh_return_if(lh_null_eq(pixels), lh_bool_false);
+        native->dib_pixels = pixels;
+        native->dib_capacity = block_size;
+    }
+    const lh_byte_t *source = lh_os_window_surface_get_pixels(surface);
+    for (int y = y0; y < y1; ++y)
+    {
+        const lh_byte_t *source_row = source + lh_type_cast(lh_usize_t, y) * source_stride +
+                                      lh_type_cast(lh_usize_t, x0) * 4U;
+        lh_byte_t *target_row = native->dib_pixels + lh_type_cast(lh_usize_t, y - y0) * row_bytes;
+        for (int x = x0; x < x1; ++x)
+        {
+            target_row[0] = source_row[2];
+            target_row[1] = source_row[1];
+            target_row[2] = source_row[0];
+            target_row[3] = source_row[3];
+            source_row += 4U;
+            target_row += 4U;
+        }
+    }
+    lh_os_system_win_bitmap_info_header_t info = {0};
+    info.size = sizeof(info);
+    info.width = x1 - x0;
+    info.height = -(y1 - y0);
+    info.planes = 1U;
+    info.bit_count = 32U;
+    info.compression = LH_OS_SYSTEM_WIN_BI_RGB;
+    lh_ptr dc = GetDC(native->hwnd);
+    lh_return_if(lh_null_eq(dc), lh_bool_false);
+    const lh_int_t result =
+        StretchDIBits(dc, x0, y0, x1 - x0, y1 - y0, 0, 0, x1 - x0, y1 - y0, native->dib_pixels,
+                      lh_addr_of(info), LH_OS_SYSTEM_WIN_DIB_RGB_COLORS, LH_OS_SYSTEM_WIN_SRCCOPY);
+    ReleaseDC(native->hwnd, dc);
+    return lh_cast_static(lh_bool_t, result != 0);
+}
+
+lh_bool_t
 lh_os_system_window_get_client_size(lh_os_system_window_handle_t handle, int *width, int *height)
 {
     lh_return_if(lh_null_eq(handle) || lh_null_eq(width) || lh_null_eq(height), lh_bool_false);
-    lh_os_system_win_hwnd_t hwnd = lh_cast_reinterpret(lh_os_system_win_hwnd_t, handle);
+    lh_os_system_win_hwnd_t hwnd = lh_os_system_win_hwnd_from_handle(handle);
     lh_os_system_win_rect_t client;
 
     lh_return_if(GetClientRect(hwnd, lh_addr_of(client)) == 0, lh_bool_false);
@@ -827,7 +985,7 @@ lh_bool_t
 lh_os_system_window_get_position(lh_os_system_window_handle_t handle, int *x, int *y)
 {
     lh_return_if(lh_null_eq(handle) || lh_null_eq(x) || lh_null_eq(y), lh_bool_false);
-    lh_os_system_win_hwnd_t hwnd = lh_cast_reinterpret(lh_os_system_win_hwnd_t, handle);
+    lh_os_system_win_hwnd_t hwnd = lh_os_system_win_hwnd_from_handle(handle);
     lh_os_system_win_rect_t window;
 
     lh_return_if(GetWindowRect(hwnd, lh_addr_of(window)) == 0, lh_bool_false);

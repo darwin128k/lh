@@ -409,6 +409,7 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/os/app.c
         ${LH_LIB_SRC_PATH}/os/app/backend.c
         ${LH_LIB_SRC_PATH}/os/window.c
+        ${LH_LIB_SRC_PATH}/os/window/surface.c
         ${LH_LIB_SRC_PATH}/os/window/backend.c
 )
 

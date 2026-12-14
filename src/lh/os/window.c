@@ -741,6 +741,23 @@ lh_os_window_get_client_size(const lh_os_window_t *self, int *width, int *height
 }
 
 lh_bool_t
+lh_os_window_present(lh_os_window_t *self, const lh_os_window_surface_t *surface,
+                     const lh_math_rect_t *damage)
+{
+    lh_assert_runtime_ref(self);
+    lh_return_if(lh_null_eq(surface) || lh_null_eq(lh_os_window_surface_get_pixels(surface)) ||
+                     lh_os_window_surface_get_width(surface) == 0U ||
+                     lh_os_window_surface_get_height(surface) == 0U,
+                 lh_bool_false);
+    lh_return_if(!lh_os_window_is_open(self), lh_bool_false);
+    lh_os_window_backend_present_fn *present =
+        lh_os_window_backend_get_present(lh_os_window_get_backend(self));
+    lh_return_if(lh_null_eq(lh_ptr_rcast(lh_void, present)), lh_bool_false);
+    return present(lh_os_window_get_native(self), lh_os_window_get_backend_context(self), surface,
+                   damage);
+}
+
+lh_bool_t
 lh_os_window_get_position(const lh_os_window_t *self, int *x, int *y)
 {
     lh_assert_runtime_ref(x);

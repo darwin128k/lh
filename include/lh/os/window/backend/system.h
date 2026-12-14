@@ -90,6 +90,21 @@ lh_os_window_backend_system_get_position(lh_ptr context, const lh_os_window_t *w
                                          int *y);
 
 /**
+ * @brief Present a surface through the Win32 system backend synchronously.
+ * @param native The native window state.
+ * @param context Unused backend context.
+ * @param surface The non-owning packed pixel surface.
+ * @param damage The damaged area, or null/empty for the whole surface.
+ * @return True when GDI presented the pixels.
+ */
+#if defined(_WIN32)
+lh_bool_t
+lh_os_window_backend_system_present(lh_ptr native, lh_ptr context,
+                                    const lh_os_window_surface_t *surface,
+                                    const lh_math_rect_t *damage);
+#endif
+
+/**
  * @brief Fill @p table with every slot of the system backend.
  *
  * @param table The host's table; must not be null, and must outlive every

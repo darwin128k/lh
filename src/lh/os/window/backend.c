@@ -168,6 +168,32 @@ lh_os_window_backend_set_now_us(lh_os_window_backend_t *self, lh_os_window_backe
     self->now_us = fn;
 }
 
+lh_os_window_backend_present_fn *
+lh_os_window_backend_get_present(const lh_os_window_backend_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->present;
+}
+
+lh_void
+lh_os_window_backend_set_present(lh_os_window_backend_t *self, lh_os_window_backend_present_fn *fn)
+{
+    lh_assert_runtime_ref(self);
+    self->present = fn;
+}
+
+lh_void
+lh_os_window_backend_present(const lh_os_window_backend_t *self, lh_ptr native, lh_ptr context,
+                             const lh_os_window_surface_t *surface, const lh_math_rect_t *damage)
+{
+    lh_os_window_backend_present_fn *present = lh_os_window_backend_get_present(self);
+
+    if (lh_null_ne(lh_ptr_rcast(lh_void, present)))
+    {
+        (void)present(native, context, surface, damage);
+    }
+}
+
 lh_void
 lh_os_window_backend_init(lh_os_window_backend_t *self)
 {
@@ -182,6 +208,7 @@ lh_os_window_backend_init(lh_os_window_backend_t *self)
     lh_os_window_backend_set_get_client_size(self, lh_null);
     lh_os_window_backend_set_get_position(self, lh_null);
     lh_os_window_backend_set_now_us(self, lh_null);
+    lh_os_window_backend_set_present(self, lh_null);
 }
 
 lh_bool_t

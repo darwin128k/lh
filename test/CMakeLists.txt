@@ -370,6 +370,7 @@ set(LH_TEST_OS_SOURCES
         ${LH_TEST_SRC_PATH}/lh/os/sql/mysql.cpp
         ${LH_TEST_SRC_PATH}/lh/os/window.cpp
         ${LH_TEST_SRC_PATH}/lh/os/window/backend.cpp
+        ${LH_TEST_SRC_PATH}/lh/os/window/present.cpp
         ${LH_TEST_SRC_PATH}/lh/os/app.cpp
         ${LH_TEST_SRC_PATH}/lh/os/app/backend.cpp
         ${LH_TEST_SRC_PATH}/lh/os/system/posix/input.cpp

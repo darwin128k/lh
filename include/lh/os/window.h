@@ -904,6 +904,22 @@ lh_bool_t
 lh_os_window_get_client_size(const lh_os_window_t *self, int *width, int *height);
 
 /**
+ * @brief Present a non-owning pixel surface in @p self synchronously.
+ *
+ * The window does not copy the pixels; the caller's buffer must remain valid
+ * until this call returns. The Win32 backend draws synchronously. Returns false
+ * for invalid surfaces, a closed window, or a backend without presentation.
+ *
+ * @param self The window; not null.
+ * @param surface Packed top-down R, G, B, A pixels; not null.
+ * @param damage Damaged surface rectangle, or null/empty for the whole surface.
+ * @return True when the backend presented the pixels.
+ */
+lh_bool_t
+lh_os_window_present(lh_os_window_t *self, const lh_os_window_surface_t *surface,
+                     const lh_math_rect_t *damage);
+
+/**
  * @brief Where @p self is on the screen, into @p x and @p y: the top-left corner in
  *        screen coordinates, which is what ::lh_os_window_set_placement_v counts in.
  *

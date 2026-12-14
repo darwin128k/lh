@@ -31,6 +31,7 @@
 #include <lh/os/window/backend/minimize/fn.h>
 #include <lh/os/window/backend/now_us/fn.h>
 #include <lh/os/window/backend/open/fn.h>
+#include <lh/os/window/backend/present/fn.h>
 #include <lh/os/window/backend/set_corner_radius/fn.h>
 #include <lh/os/window/backend/set_enabled/fn.h>
 #include <lh/os/window/backend/set_maximized/fn.h>
@@ -43,12 +44,15 @@
 struct lh_os_window_backend
 {
     /** Members: ::lh_os_window_backend_fields. */
-    lh_os_window_backend_fields(
-        lh_os_window_backend_open_fn, lh_os_window_backend_close_fn, lh_timer_clock_fn,
-        lh_os_window_backend_set_timer_fn, lh_os_window_backend_set_enabled_fn,
-        lh_os_window_backend_minimize_fn, lh_os_window_backend_set_maximized_fn,
-        lh_os_window_backend_set_corner_radius_fn, lh_os_window_backend_get_client_size_fn,
-        lh_os_window_backend_get_position_fn, lh_os_window_backend_now_us_fn);
+    lh_os_window_backend_fields(lh_os_window_backend_open_fn, lh_os_window_backend_close_fn,
+                                lh_timer_clock_fn, lh_os_window_backend_set_timer_fn,
+                                lh_os_window_backend_set_enabled_fn,
+                                lh_os_window_backend_minimize_fn,
+                                lh_os_window_backend_set_maximized_fn,
+                                lh_os_window_backend_set_corner_radius_fn,
+                                lh_os_window_backend_get_client_size_fn,
+                                lh_os_window_backend_get_position_fn,
+                                lh_os_window_backend_now_us_fn, lh_os_window_backend_present_fn);
 };
 /** @copybrief lh_os_window_backend */
 typedef struct lh_os_window_backend lh_os_window_backend_t;
@@ -259,6 +263,34 @@ lh_os_window_backend_get_now_us(const lh_os_window_backend_t *self);
  */
 lh_void
 lh_os_window_backend_set_now_us(lh_os_window_backend_t *self, lh_os_window_backend_now_us_fn *fn);
+
+/**
+ * @brief The optional `present` slot of @p self (level 1).
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @return The call, or ::lh_null when unsupported.
+ */
+lh_os_window_backend_present_fn *
+lh_os_window_backend_get_present(const lh_os_window_backend_t *self);
+
+/**
+ * @brief Store the optional `present` slot of @p self (level 1).
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @param fn The call, or ::lh_null when unsupported.
+ */
+lh_void
+lh_os_window_backend_set_present(lh_os_window_backend_t *self, lh_os_window_backend_present_fn *fn);
+
+/**
+ * @brief Present pixels through the optional backend slot.
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @param native Backend-native window state.
+ * @param context Backend context.
+ * @param surface Non-owning pixels.
+ * @param damage Damaged area, or null/empty for all.
+ */
+lh_void
+lh_os_window_backend_present(const lh_os_window_backend_t *self, lh_ptr native, lh_ptr context,
+                             const lh_os_window_surface_t *surface, const lh_math_rect_t *damage);
 
 /**
  * @brief Empty table: every slot ::lh_null.
