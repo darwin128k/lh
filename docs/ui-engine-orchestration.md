@@ -85,3 +85,35 @@ UI-движком (`docs/ui-engine-plan.md` — что именно делает
 - Тесты красные после «готово» — возврат ребёнку на доработку (continue), не чинить самому.
 - Ребёнок использует `lh/os` или `lh/rail` в `lh/ui` — отклонить задачу целиком.
 - Два ребёнка меняли один файл — виноват руководитель; восстановить порядок, повторить последовательно.
+
+## 7. Итоги исследований (2026-12-14, исполнители R1/R2 на Luna)
+
+### R1: что было в удалённом UI/font/pixel (`93ebe605`)
+
+Вердикты по кирпичам:
+
+- **font** — восстановить идеи, переписать API. Что ценно: невладеющий плотный
+  атлас глифов (метрики, advance, top от baseline), разреженные диапазоны
+  code point (`{first,length,base}`), офлайн-генератор TTF→упакованные маски
+  1/2/4/8-bpp (старший бит первый), `line_height/ascent/cap_height`.
+  Roboto 16px 4bpp был 224 глифа в 7 диапазонах. Не восстанавливать старый
+  API целиком: убрать широкие запросы, задать явный контракт «атлас + blit».
+- **pixel** — переписать малое переносимое подмножество: выборка
+  coverage-масок, ARGB-смешение, span/blit-примитив. Не возвращать: SSE2-ядра,
+  RGB565, градиенты, скругления, тени, nine-slice, UI-механизм картинок.
+- **старый `lh/ui`** (object/scene/painter/theme/widget) — **оставить
+  удалённым**: сцеплял модель, рендеринг, ввод, стили и backend-колбэки.
+- Путь текста: (1) невладеющий атлас глифов → (2) команда blit в `core/draw`
+  (coverage + цвет) → (3) скалярный ARGB-блендер → (4) label в `lh/ui`.
+
+### R2: бенчи (план для E3)
+
+- Новый файл `bench/src/lh/ui/frame.cpp`, регистрация в `LH_BENCH_SOURCES`.
+- Регистрации: `BM_ui_frame_record` (N=10/100), `BM_ui_frame_play_machine`,
+  `BM_ui_frame_play_target`, `BM_ui_frame_backend_calls`,
+  `BM_ui_frame_display_list_bytes`, `BM_ui_frame_record_allocations`,
+  `BM_ui_frame_play_allocations`, `BM_ui_frame_hit_test`;
+  цели 320×240 и 1280×720 с масштабированной геометрией.
+- Запуск: `build-bench` (Release, `LH_BUILD_BENCH=ON`),
+  `--benchmark_filter=BM_ui_frame`. Подмодуль google benchmark — v1.8.5,
+  не менять.

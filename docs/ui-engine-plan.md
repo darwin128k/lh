@@ -92,17 +92,22 @@ Web сознательно отложен.
 Числа целей — решение владельца; столбец «срез» — замер текущего harness
 (2026-12-14), а не бюджет. План не закрывается без целей.
 
-| Показатель | Срез (замер) | Full | MCU | Как мерить |
-|---|---|---|---|---|
-| RAM static/heap | target 320×240 = 300 KB (Full) | ? | ? | linker map + runtime high-water |
-| Stack high-water | не мерено | ? | ? | canary/замер стека |
-| Flash/RO | не мерено | ? | ? | map/size |
-| Display list/кадр | 214 B (18 команд), host и m68k одинаково | ? | ? | `lh_test_ui_slice` `metrics_list_bytes_of_the_screen` |
-| Draw calls/кадр | 14 полный, 4 damage кнопки | ? | ? | `metrics_backend_calls_per_frame` |
-| Alloc count/кадр (play) | 0 | ? | ? | `metrics_play_does_not_allocate` |
-| Alloc count (record) | 6 (рост с ёмкости 1, ×2) | ? | ? | `metrics_record_allocations` |
-| Время кадра host | 320×240: 33 µs полный, 1.9 µs damage; 1280×720: 0.5–1.4 ms полный, 14 µs damage | 16.7 ms (60 fps) | ? | одноразовая проба, Release -O3, Ryzen 7 5700U, 5×200 кадров |
-| Command buffer capacity | растёт без предела (`lh_array`) | ? | ? | размер/рост, overflow-политика |
+| Показатель | Срез (замер) | 10 кнопок (бенч) | 100 кнопок (бенч) | Full | MCU | Как мерить |
+|---|---|---|---|---|---|---|
+| RAM static/heap | target 320×240 = 300 KB | target 320×240 | target 320×240 | ? | ? | linker map + runtime high-water |
+| Stack high-water | не мерено | не мерено | не мерено | ? | ? | canary/замер стека |
+| Flash/RO | не мерено | не мерено | не мерено | ? | ? | map/size |
+| Display list/кадр | 214 B (18 команд) | 279 B (19 команд) | 1 449 B (109 команд) | ? | ? | `BM_ui_frame_display_list_bytes` |
+| Draw calls/кадр | 14 полный, 4 damage | 19 полный | 109 полный | ? | ? | `BM_ui_frame_backend_calls` |
+| Alloc count (play) | 0 | 0 | 0 | ? | ? | `BM_ui_frame_play_allocations` |
+| Alloc count (record) | 6 (рост с 1, ×2) | 6 | 8 | ? | ? | `BM_ui_frame_record_allocations` |
+| Record time (canvas) | — | 467 ns | 1.9 µs | ? | ? | `BM_ui_frame_record` |
+| Machine play time | — | 230 ns | 1.15 µs | ? | ? | `BM_ui_frame_play_machine` |
+| Target play (320×240) | 33 µs | 19.8 µs | 23.8 µs | ? | ? | `BM_ui_frame_play_target` |
+| Target play (1280×720) | 0.5–1.4 ms | 305 µs (0.3 ms) | 272 µs (0.27 ms) | 16.7 ms (60 fps) | ? | `BM_ui_frame_play_target` |
+| Hit-test (за событие) | — | 16 ns | 161 ns | ? | ? | `BM_ui_frame_hit_test` |
+| Command buffer capacity | растёт (`lh_array`) | 279 B | 1.45 KB | ? | ? | размер/рост |
+
 
 Вывод замера: на host срез укладывается в 60 fps с запасом ×12–30 на полном
 кадре 1280×720 (разброс — частота ноутбука). Play не аллоцирует; record

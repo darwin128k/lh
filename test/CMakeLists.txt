@@ -577,6 +577,10 @@ lh_add_test_core(lh_test_ui_button
         ${LH_TEST_SRC_PATH}/lh/ui/button.cpp
 )
 
+lh_add_test_core(lh_test_ui_scene
+        ${LH_TEST_SRC_PATH}/lh/ui/scene.cpp
+)
+
 lh_add_test_core(lh_test_random
         ${LH_TEST_SRC_PATH}/lh/core/random.cpp
 )

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The OS-free `lh/ui` scene** (`include/lh/ui/scene.h`, `src/lh/ui/scene.c`): owns no buttons, routes pointer and click events to the topmost hit button, routes window enter/leave to all buttons, cycles active focus for navigation, forwards activation to that focus, unions button damage, and paints all buttons in one draw chunk; `lh_test_ui_scene` covers routing, focus cycling, activation, damage and painting.
+
+- **The UI frame benchmark (`bench/src/lh/ui/frame.cpp`) measures deterministic 10- and 100-button scenes at 320x240 and 1280x720**: record 467/1945 ns with 279/1,449 display-list bytes; machine play 226/232 ns (10 buttons) and 1156/1137 ns (100 buttons); target play 19.8/305 µs (10 buttons) and 23.8/272 µs (100 buttons); backend calls 19/19 and 109/109; record allocations 6/8 and play allocations 0/0; hit testing 16/161 ns per event. All 22 `BM_ui_frame` cases pass on Windows MinGW Release.
+
 - **The first OS-free `lh/ui` brick is a button** (`include/lh/ui/button.h`, `src/lh/ui/button.c`): it consumes semantic input events — the recognizer's `click` (with its count) activates it, raw pointer down/up/move/enter/leave/cancel only move its visual state (idle/hover/pressed), and `activate` reaches it only when the focus owner has marked it active — and paints one `fill_rect` into `lh_draw_canvas_t`. The damaged area after a change is the button's own rectangle. `lh_test_ui_button` (5 tests, including activation via callback and keyboard activation gated by the active flag) passes on Windows and m68k-qemu; the button includes no `lh/os`, no `lh/rail` and re-implements none of the recognizer's gestures.
 
 - **The UI layer is named `lh/ui`, but it is not a platform contract like `rail`**:
