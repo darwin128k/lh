@@ -77,6 +77,10 @@ lh_ui_button_is_active(const lh_ui_button_t *self);
 lh_u32_t
 lh_ui_button_get_color(const lh_ui_button_t *self, lh_ui_button_state_t state);
 
+/** @brief The colour used for the active focus frame. */
+lh_u32_t
+lh_ui_button_get_focus_color(const lh_ui_button_t *self);
+
 lh_void
 lh_ui_button_set_rect(lh_ui_button_t *self, const lh_math_rect_t *rect);
 
@@ -89,6 +93,10 @@ lh_ui_button_set_active(lh_ui_button_t *self, lh_bool_t active);
 lh_void
 lh_ui_button_set_colors(lh_ui_button_t *self, lh_u32_t idle_color, lh_u32_t hover_color,
                         lh_u32_t pressed_color);
+
+/** @brief Set the colour used for the active focus frame. */
+lh_void
+lh_ui_button_set_focus_color(lh_ui_button_t *self, lh_u32_t color);
 
 /**
  * @brief Store the activation callback and its context (both may be null).
@@ -110,7 +118,7 @@ lh_bool_t
 lh_ui_button_try_handle(lh_ui_button_t *self, const lh_input_event_t *event);
 
 /**
- * @brief Paint the current visual state as one fill command.
+ * @brief Paint the current visual state, with a focus frame when active.
  */
 lh_void
 lh_ui_button_paint(const lh_ui_button_t *self, lh_draw_canvas_t *canvas);

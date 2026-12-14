@@ -8,7 +8,7 @@
 
 /**
  * @def lh_ui_button_fields
- * @brief The bounds, the visual state, the three colours, whether the focus
+ * @brief The bounds, the visual state, the four colours, whether the focus
  *        owner has made the button active, and the activate callback with
  *        its context.
  *
@@ -25,6 +25,7 @@
     color_type idle_color;                                                                         \
     color_type hover_color;                                                                        \
     color_type pressed_color;                                                                      \
+    color_type focus_color;                                                                        \
     bool_type active;                                                                              \
     fn_type *activate_fn;                                                                          \
     ptr_type activate_context

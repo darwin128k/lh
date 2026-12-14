@@ -7,6 +7,10 @@
 
 #include <lh/core/array.h>
 #include <lh/core/draw/canvas.h>
+#include <lh/core/draw/color.h>
+#include <lh/core/draw/machine.h>
+#include <lh/core/draw/target.h>
+#include <lh/core/draw/target/backend.h>
 #include <lh/core/input/event.h>
 #include <lh/core/math/rect.h>
 #include <lh/ui/button.h>
@@ -156,6 +160,81 @@ TEST(ui_button, paints_through_draw_canvas_without_an_os)
     lh_ui_button_paint(&button, &canvas);
     lh_draw_canvas_end_chunk(&canvas);
 
-    EXPECT_GT(lh_array_get_size(&list), 0U);
+    EXPECT_EQ(lh_array_get_size(&list), 25U);
+    lh_array_deinit(&list);
+}
+
+TEST(ui_button, active_paint_adds_four_focus_fills_inside_the_button)
+{
+    const lh_math_rect_t bounds = rect(10, 20, 80, 30);
+    lh_ui_button_t button;
+    lh_ui_button_init(&button, &bounds, 1U, 2U, 3U);
+    EXPECT_EQ(lh_ui_button_get_focus_color(&button), 0xFFD24AFFU);
+    lh_ui_button_set_focus_color(&button, 9U);
+    EXPECT_EQ(lh_ui_button_get_focus_color(&button), 9U);
+    lh_ui_button_set_active(&button, lh_bool_true);
+
+    lh_array_t list;
+    lh_array_init(&list, 1U);
+    lh_draw_canvas_t canvas;
+    lh_draw_canvas_init(&canvas, &list);
+    lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
+    lh_ui_button_paint(&button, &canvas);
+    lh_draw_canvas_end_chunk(&canvas);
+
+    EXPECT_EQ(lh_array_get_size(&list), 77U);
+    lh_array_deinit(&list);
+}
+
+TEST(ui_button, short_active_button_keeps_only_the_top_and_bottom_strips)
+{
+    const lh_math_rect_t bounds = rect(10, 20, 40, 6);
+    lh_ui_button_t button;
+    lh_ui_button_init(&button, &bounds, 1U, 2U, 3U);
+    lh_ui_button_set_active(&button, lh_bool_true);
+
+    lh_array_t list;
+    lh_array_init(&list, 1U);
+    lh_draw_canvas_t canvas;
+    lh_draw_canvas_init(&canvas, &list);
+    lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
+    lh_ui_button_paint(&button, &canvas);
+    lh_draw_canvas_end_chunk(&canvas);
+
+    /* 1 body fill + 2 strips; a 6-pixel-high button has no room for the side strips. */
+    EXPECT_EQ(lh_array_get_size(&list), 51U);
+    lh_array_deinit(&list);
+}
+
+TEST(ui_button, focus_frame_paints_its_colour_on_the_strips_and_body_in_the_middle)
+{
+    const lh_math_rect_t bounds = rect(2, 2, 12, 12);
+    lh_ui_button_t button;
+    lh_ui_button_init(&button, &bounds, 0x112233FFU, 0x445566FFU, 0x778899FFU);
+    lh_ui_button_set_active(&button, lh_bool_true);
+
+    lh_array_t list;
+    lh_array_init(&list, 1U);
+    lh_draw_canvas_t canvas;
+    lh_draw_canvas_init(&canvas, &list);
+    lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
+    lh_ui_button_paint(&button, &canvas);
+    lh_draw_canvas_end_chunk(&canvas);
+
+    std::vector<lh_byte_t> pixels(16 * 16 * LH_DRAW_COLOR_PACKED_SIZE, 0U);
+    lh_draw_target_t target;
+    lh_draw_target_init(&target, pixels.data(), 16, 16, 16 * LH_DRAW_COLOR_PACKED_SIZE);
+    lh_draw_backend_t backend;
+    lh_draw_target_backend_init(&backend);
+    lh_draw_machine_t machine;
+    lh_draw_machine_init(&machine, &backend, &target);
+    const lh_math_rect_t screen = rect(0, 0, 16, 16);
+    ASSERT_TRUE(lh_draw_machine_try_play(&machine,
+                                         static_cast<const lh_byte_t *>(lh_array_get_begin(&list)),
+                                         lh_array_get_size(&list), &screen));
+
+    /* Top strip lies at y = 4..5 for x in 4..11; the centre (8, 8) is body only. */
+    EXPECT_EQ(lh_draw_target_get_color(&target, 6, 4), 0xFFD24AFFU);
+    EXPECT_EQ(lh_draw_target_get_color(&target, 8, 8), 0x112233FFU);
     lh_array_deinit(&list);
 }

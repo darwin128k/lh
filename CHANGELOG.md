@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Active `lh/ui` buttons draw a 2-pixel focus frame** using the default colour `0xFFD24AFF`, so keyboard navigation visibly identifies the button activated by Enter.
+
 - **The draw canvas records a blit command** (step 1 of 3; machine and backend come next), carrying a caller-table image index rather than a pointer and using fixed little-endian rectangle bytes.
 
 - **Windows UI window example** (`example/ui_window`): run `lh_ui_window.exe` for a 480x320 scene with three interactive buttons; set `LH_UI_WINDOW_FRAMES=N LH_UI_WINDOW_DUMP=path` for an N-frame headless render and PPM dump.

@@ -44,6 +44,13 @@ lh_ui_button_get_color(const lh_ui_button_t *self, lh_ui_button_state_t state)
     }
 }
 
+lh_u32_t
+lh_ui_button_get_focus_color(const lh_ui_button_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->focus_color;
+}
+
 lh_void
 lh_ui_button_set_rect(lh_ui_button_t *self, const lh_math_rect_t *rect)
 {
@@ -77,6 +84,13 @@ lh_ui_button_set_colors(lh_ui_button_t *self, lh_u32_t idle_color, lh_u32_t hove
 }
 
 lh_void
+lh_ui_button_set_focus_color(lh_ui_button_t *self, lh_u32_t color)
+{
+    lh_assert_runtime_ref(self);
+    self->focus_color = color;
+}
+
+lh_void
 lh_ui_button_set_activate(lh_ui_button_t *self, lh_ui_button_activate_fn_ptr fn, lh_ptr context)
 {
     lh_assert_runtime_ref(self);
@@ -91,6 +105,7 @@ lh_ui_button_init(lh_ui_button_t *self, const lh_math_rect_t *rect, lh_u32_t idl
     lh_assert_runtime_ref(self);
     lh_ui_button_set_rect(self, rect);
     lh_ui_button_set_colors(self, idle_color, hover_color, pressed_color);
+    lh_ui_button_set_focus_color(self, 0xFFD24AFF);
     lh_ui_button_set_state(self, lh_ui_button_state_idle);
     lh_ui_button_set_active(self, lh_bool_false);
     lh_ui_button_set_activate(self, lh_null, lh_null);
@@ -174,4 +189,38 @@ lh_ui_button_paint(const lh_ui_button_t *self, lh_draw_canvas_t *canvas)
     lh_assert_runtime_ref(canvas);
     lh_draw_canvas_fill_rect(canvas, lh_ui_button_get_rect(self),
                              lh_ui_button_get_color(self, lh_ui_button_get_state(self)));
+
+    if (!lh_ui_button_is_active(self))
+    {
+        return;
+    }
+
+    const lh_math_rect_t *button_rect = lh_ui_button_get_rect(self);
+    const lh_math_scalar_t width = lh_math_rect_get_width(button_rect);
+    const lh_math_scalar_t height = lh_math_rect_get_height(button_rect);
+    if (width < 4 || height < 4)
+    {
+        return;
+    }
+
+    const lh_math_scalar_t x = lh_math_rect_get_x(button_rect);
+    const lh_math_scalar_t y = lh_math_rect_get_y(button_rect);
+    const lh_math_scalar_t inner_width = width - 4;
+    const lh_math_scalar_t inner_height = height - 4;
+    lh_math_rect_t top;
+    lh_math_rect_t bottom;
+    lh_math_rect_t left;
+    lh_math_rect_t right;
+    lh_math_rect_init(&top, x + 2, y + 2, inner_width, 2);
+    lh_math_rect_init(&bottom, x + 2, y + height - 4, inner_width, 2);
+    lh_math_rect_init(&left, x + 2, y + 4, 2, inner_height - 4);
+    lh_math_rect_init(&right, x + width - 4, y + 4, 2, inner_height - 4);
+    const lh_u32_t color = lh_ui_button_get_focus_color(self);
+    lh_draw_canvas_fill_rect(canvas, &top, color);
+    lh_draw_canvas_fill_rect(canvas, &bottom, color);
+    if (inner_height > 4)
+    {
+        lh_draw_canvas_fill_rect(canvas, &left, color);
+        lh_draw_canvas_fill_rect(canvas, &right, color);
+    }
 }
