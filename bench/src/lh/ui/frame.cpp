@@ -7,6 +7,7 @@
 
 #include <lh/core/array.h>
 #include <lh/core/draw/canvas.h>
+#include <lh/core/draw/image.h>
 #include <lh/core/draw/machine.h>
 #include <lh/core/draw/target.h>
 #include <lh/core/draw/target/backend.h>
@@ -144,6 +145,64 @@ fill_counting(lh_ptr context, const lh_math_rect_t *fill, lh_u32_t color)
     ++counter->calls;
     lh_draw_target_backend_fill_rect(counter->target, fill, color);
 }
+
+struct blit_scene
+{
+    lh_array_t list;
+    std::vector<lh_byte_t> image_pixels;
+    std::vector<lh_byte_t> target_pixels;
+    lh_draw_image_t image;
+    lh_draw_target_t target;
+    lh_draw_backend_t backend;
+    lh_draw_machine_t machine;
+    lh_math_rect_t damage;
+
+    blit_scene(int count, lh_math_scalar_t target_width, lh_math_scalar_t target_height)
+        : image_pixels(16U * 16U * LH_DRAW_COLOR_PACKED_SIZE),
+          target_pixels(
+              static_cast<std::size_t>(target_width * target_height * LH_DRAW_COLOR_PACKED_SIZE)),
+          damage(rect(0, 0, target_width, target_height))
+    {
+        for (std::size_t i = 0; i < image_pixels.size(); i += LH_DRAW_COLOR_PACKED_SIZE)
+        {
+            image_pixels[i] = 0xFFU;
+            image_pixels[i + 1U] = 0x80U;
+            image_pixels[i + 2U] = 0x20U;
+            image_pixels[i + 3U] = i < image_pixels.size() / 2U ? 0xFFU : 0x80U;
+        }
+        lh_draw_image_init(&image, image_pixels.data(), 16U, 16U, 16U * LH_DRAW_COLOR_PACKED_SIZE);
+        lh_array_init(&list, 1U);
+        lh_draw_canvas_t canvas;
+        lh_draw_canvas_init(&canvas, &list);
+        lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
+        const int columns = static_cast<int>(target_width) / 16;
+        for (int i = 0; i < count; ++i)
+        {
+            const lh_math_rect_t destination = rect((i % columns) * 16, (i / columns) * 16, 16, 16);
+            lh_draw_canvas_blit(&canvas, &destination, 0U);
+        }
+        lh_draw_canvas_end_chunk(&canvas);
+        lh_draw_target_init(&target, target_pixels.data(), target_width, target_height,
+                            static_cast<lh_usize_t>(target_width) * LH_DRAW_COLOR_PACKED_SIZE);
+        lh_draw_backend_init(&backend);
+        lh_draw_backend_set_fill_rect(&backend, lh_draw_target_backend_fill_rect);
+        lh_draw_backend_set_blit(&backend, lh_draw_target_backend_blit);
+        lh_draw_machine_init(&machine, &backend, &target);
+    }
+
+    ~blit_scene()
+    {
+        lh_array_deinit(&list);
+    }
+
+    void
+    play()
+    {
+        lh_draw_machine_try_play_with_images(
+            &machine, static_cast<const lh_byte_t *>(lh_array_get_begin(&list)),
+            lh_array_get_size(&list), &damage, &image, 1U);
+    }
+};
 
 struct play_scene
 {
@@ -296,6 +355,30 @@ BM_ui_frame_play_target(benchmark::State &state)
 }
 
 BENCHMARK(BM_ui_frame_play_target)
+    ->Apply(
+        [](benchmark::internal::Benchmark *b)
+        {
+            register_sizes(b, 10);
+            register_sizes(b, 100);
+        });
+
+static void
+BM_ui_frame_blit_target(benchmark::State &state)
+{
+    const int count = static_cast<int>(state.range(0));
+    const lh_math_scalar_t width = state.range(1);
+    const lh_math_scalar_t height = state.range(2);
+    blit_scene s(count, width, height);
+    for (auto _ : state)
+    {
+        s.play();
+        benchmark::DoNotOptimize(s.target_pixels.data());
+        benchmark::ClobberMemory();
+    }
+    state.SetBytesProcessed(state.iterations() * count * 16 * 16 * LH_DRAW_COLOR_PACKED_SIZE);
+}
+
+BENCHMARK(BM_ui_frame_blit_target)
     ->Apply(
         [](benchmark::internal::Benchmark *b)
         {
