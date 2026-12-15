@@ -70,6 +70,34 @@ lh_draw_machine_set_damage(lh_draw_machine_t *self, const lh_math_rect_t *damage
     lh_math_rect_copy(damage, lh_draw_machine_get_damage_mut(self));
 }
 
+const lh_draw_image_t *
+lh_draw_machine_get_images(const lh_draw_machine_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->images;
+}
+
+lh_void
+lh_draw_machine_set_images(lh_draw_machine_t *self, const lh_draw_image_t *images)
+{
+    lh_assert_runtime_ref(self);
+    self->images = images;
+}
+
+lh_usize_t
+lh_draw_machine_get_image_count(const lh_draw_machine_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->image_count;
+}
+
+lh_void
+lh_draw_machine_set_image_count(lh_draw_machine_t *self, lh_usize_t image_count)
+{
+    lh_assert_runtime_ref(self);
+    self->image_count = image_count;
+}
+
 lh_void
 lh_draw_machine_init(lh_draw_machine_t *self, const lh_draw_backend_t *backend, lh_ptr context)
 {
@@ -77,6 +105,8 @@ lh_draw_machine_init(lh_draw_machine_t *self, const lh_draw_backend_t *backend, 
     lh_draw_machine_set_context(self, context);
     lh_draw_state_init(lh_draw_machine_get_state_mut(self));
     lh_math_rect_init_empty(lh_draw_machine_get_damage_mut(self));
+    lh_draw_machine_set_images(self, lh_null);
+    lh_draw_machine_set_image_count(self, 0U);
 }
 
 lh_bool_t
@@ -99,6 +129,33 @@ lh_draw_machine_try_run_command(lh_draw_machine_t *self, const lh_draw_command_t
         lh_draw_backend_fill_rect(lh_draw_machine_get_backend(self),
                                   lh_draw_machine_get_context(self), lh_addr_of(visible),
                                   lh_draw_command_get_color(command));
+        return lh_bool_true;
+    }
+    case lh_draw_command_kind_blit:
+    {
+        const lh_u16_t index = lh_draw_command_get_image_index(command);
+        lh_return_ifn(
+            lh_math_lt(lh_cast_static(lh_usize_t, index), lh_draw_machine_get_image_count(self)),
+            lh_bool_false);
+        lh_math_rect_t placed;
+        lh_return_ifn(lh_draw_state_try_measure(lh_draw_machine_get_state(self),
+                                                lh_draw_command_get_rect(command),
+                                                lh_addr_of(placed)),
+                      lh_bool_false);
+        lh_math_rect_t visible;
+        lh_return_ifn(lh_math_rect_try_get_intersection(lh_addr_of(placed),
+                                                        lh_draw_machine_get_damage(self),
+                                                        lh_addr_of(visible)),
+                      lh_bool_true);
+        lh_math_rect_t src;
+        lh_math_rect_init(
+            &src, lh_math_rect_get_x(lh_addr_of(visible)) - lh_math_rect_get_x(lh_addr_of(placed)),
+            lh_math_rect_get_y(lh_addr_of(visible)) - lh_math_rect_get_y(lh_addr_of(placed)),
+            lh_math_rect_get_width(lh_addr_of(visible)),
+            lh_math_rect_get_height(lh_addr_of(visible)));
+        lh_draw_backend_blit(lh_draw_machine_get_backend(self), lh_draw_machine_get_context(self),
+                             lh_draw_machine_get_images(self) + index, lh_addr_of(src),
+                             lh_addr_of(visible));
         return lh_bool_true;
     }
     case lh_draw_command_kind_translate:
@@ -144,9 +201,19 @@ lh_bool_t
 lh_draw_machine_try_play(lh_draw_machine_t *self, const lh_byte_t *data, lh_usize_t size,
                          const lh_math_rect_t *damage)
 {
+    return lh_draw_machine_try_play_with_images(self, data, size, damage, lh_null, 0U);
+}
+
+lh_bool_t
+lh_draw_machine_try_play_with_images(lh_draw_machine_t *self, const lh_byte_t *data,
+                                     lh_usize_t size, const lh_math_rect_t *damage,
+                                     const lh_draw_image_t *images, lh_usize_t image_count)
+{
     const lh_draw_backend_t *backend = lh_draw_machine_get_backend(self);
     lh_return_ifn(lh_draw_backend_is_complete(backend), lh_bool_false);
     lh_draw_machine_set_damage(self, damage);
+    lh_draw_machine_set_images(self, images);
+    lh_draw_machine_set_image_count(self, image_count);
     lh_draw_state_init(lh_draw_machine_get_state_mut(self));
 
     lh_draw_backend_begin(backend, lh_draw_machine_get_context(self), damage);

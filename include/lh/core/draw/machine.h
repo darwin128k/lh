@@ -38,7 +38,8 @@
 struct lh_draw_machine
 {
     /** Members: ::lh_draw_machine_fields. */
-    lh_draw_machine_fields(lh_draw_backend_t, lh_ptr, lh_draw_state_t, lh_math_rect_t);
+    lh_draw_machine_fields(lh_draw_backend_t, lh_ptr, lh_draw_state_t, lh_math_rect_t,
+                           lh_draw_image_t, lh_usize_t);
 };
 
 /** @copybrief lh_draw_machine */
@@ -81,6 +82,22 @@ lh_draw_machine_get_damage_mut(lh_draw_machine_t *self);
 /** @brief Store the region the current frame redraws. */
 lh_void
 lh_draw_machine_set_damage(lh_draw_machine_t *self, const lh_math_rect_t *damage);
+
+/** @brief The non-owned image table used by the current play. */
+const lh_draw_image_t *
+lh_draw_machine_get_images(const lh_draw_machine_t *self);
+
+/** @brief Store the non-owned image table used by the current play. */
+lh_void
+lh_draw_machine_set_images(lh_draw_machine_t *self, const lh_draw_image_t *images);
+
+/** @brief The number of entries in the current image table. */
+lh_usize_t
+lh_draw_machine_get_image_count(const lh_draw_machine_t *self);
+
+/** @brief Store the number of entries in the current image table. */
+lh_void
+lh_draw_machine_set_image_count(lh_draw_machine_t *self, lh_usize_t image_count);
 
 /**
  * @brief Bind @p self to @p backend and its @p context.
@@ -141,6 +158,15 @@ lh_draw_machine_try_run_chunk(lh_draw_machine_t *self, lh_draw_reader_t *reader,
 lh_bool_t
 lh_draw_machine_try_play(lh_draw_machine_t *self, const lh_byte_t *data, lh_usize_t size,
                          const lh_math_rect_t *damage);
+
+/**
+ * @brief Play a display list with the caller-owned image table.
+ * @return ::lh_bool_false when a blit index is outside the table or the list is broken.
+ */
+lh_bool_t
+lh_draw_machine_try_play_with_images(lh_draw_machine_t *self, const lh_byte_t *data,
+                                     lh_usize_t size, const lh_math_rect_t *damage,
+                                     const lh_draw_image_t *images, lh_usize_t image_count);
 
 /** @brief ::lh_draw_machine_try_play, checked (::lh_runtime_error_code_not_accepted). */
 lh_void

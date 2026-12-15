@@ -8,22 +8,22 @@
 
 /**
  * @def lh_draw_machine_fields
- * @brief What one machine plays on and where it stands:
- *
- * - `backend` — the table it calls, not owned;
- * - `context` — the backend's context, passed first into every slot;
- * - `state` — the translate and the open clips of the list being played;
- * - `damage` — the region the current frame redraws, in list coordinates.
+ * @brief What one machine plays on and where it stands.
  *
  * @param backend_type ::lh_draw_backend_t.
  * @param context_type ::lh_ptr.
  * @param state_type   ::lh_draw_state_t.
  * @param rect_type    ::lh_math_rect_t.
+ * @param image_type   ::lh_draw_image_t.
+ * @param size_type    ::lh_usize_t.
  */
-#define lh_draw_machine_fields(backend_type, context_type, state_type, rect_type)                  \
+#define lh_draw_machine_fields(backend_type, context_type, state_type, rect_type, image_type,      \
+                               size_type)                                                          \
     const backend_type *backend;                                                                   \
     context_type context;                                                                          \
     state_type state;                                                                              \
-    rect_type damage
+    rect_type damage;                                                                              \
+    const image_type *images;                                                                      \
+    size_type image_count
 
 #endif /* LH_DRAW_MACHINE_FIELDS_H */
