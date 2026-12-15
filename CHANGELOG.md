@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Step 3 of 3**: the memory target composites blits with the fill blend rule; the converter and palette backends do not implement blit.
+
 - **Step 2 of 3**: the machine plays blits with an image table and the backend has a blit slot; no target compositing yet.
 
 - **Active `lh/ui` buttons draw a 2-pixel focus frame** using the default colour `0xFFD24AFF`, so keyboard navigation visibly identifies the button activated by Enter.

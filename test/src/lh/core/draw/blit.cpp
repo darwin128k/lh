@@ -4,8 +4,12 @@
 #include <lh/core/draw/canvas.h>
 #include <lh/core/draw/image.h>
 #include <lh/core/draw/machine.h>
+#include <lh/core/draw/target/backend.h>
+#include <lh/core/draw/target.h>
 
 #include <vector>
+
+#include <algorithm>
 
 namespace
 {
@@ -121,6 +125,47 @@ recording_backend(blit_record *record)
 
 const lh_byte_t image_pixels[4 * 2 * 4] = {0};
 } // namespace
+
+TEST(draw_blit, target_composites_and_clips_rgba_images)
+{
+    const lh_byte_t image_pixels[] = {0xFFU, 0x00U, 0x00U, 0xFFU, 0x00U, 0x00U, 0x00U, 0x00U,
+                                      0x00U, 0x00U, 0xFFU, 0x80U, 0x00U, 0xFFU, 0x00U, 0xFFU};
+    lh_draw_image_t image;
+    lh_draw_image_init(&image, image_pixels, 2U, 2U, 8U);
+    std::vector<lh_byte_t> pixels(100U, 0xFFU);
+    for (lh_math_scalar_t y = 0; y < 4; ++y)
+    {
+        for (lh_math_scalar_t x = 0; x < 4; ++x)
+        {
+            lh_draw_color_pack(0x000000FFU, pixels.data() + (y * 4 + x) * 4);
+        }
+    }
+    lh_draw_target_t target;
+    lh_draw_target_init(&target, pixels.data(), 4, 4, 16U);
+    lh_draw_backend_t backend;
+    lh_draw_target_backend_init(&backend);
+    const lh_math_rect_t whole = rect(0, 0, 2, 2);
+    const lh_math_rect_t placed = rect(1, 1, 2, 2);
+    lh_draw_backend_blit(&backend, &target, &image, &whole, &placed);
+    EXPECT_EQ(lh_draw_target_get_color(&target, 1, 1), 0xFF0000FFU);
+    EXPECT_EQ(lh_draw_target_get_color(&target, 2, 1), 0x000000FFU);
+    EXPECT_EQ(lh_draw_target_get_color(&target, 1, 2),
+              lh_draw_color_blend_over(0x000000FFU, 0x0000FF80U));
+    EXPECT_EQ(lh_draw_target_get_color(&target, 2, 2), 0x00FF00FFU);
+
+    const lh_math_rect_t damage_src = rect(1, 0, 1, 2);
+    const lh_math_rect_t damage_dst = rect(2, 1, 1, 2);
+    lh_draw_backend_blit(&backend, &target, &image, &damage_src, &damage_dst);
+    EXPECT_EQ(lh_draw_target_get_color(&target, 2, 1), 0x000000FFU);
+    EXPECT_EQ(lh_draw_target_get_color(&target, 2, 2), 0x00FF00FFU);
+
+    std::fill(pixels.begin(), pixels.end(), 0xA5U);
+    lh_draw_target_init(&target, pixels.data() + 4U + 4U * 4U, 4, 4, 16U);
+    const lh_math_rect_t clipped_src = rect(0, 0, 2, 2);
+    const lh_math_rect_t clipped_dst = rect(-1, -1, 3, 3);
+    lh_draw_backend_blit(&backend, &target, &image, &clipped_src, &clipped_dst);
+    EXPECT_EQ(lh_draw_target_get_color(&target, 0, 0), 0x00FF00FFU);
+}
 
 TEST(draw_blit, machine_calls_the_blit_slot_with_the_placed_rect)
 {

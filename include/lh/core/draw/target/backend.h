@@ -31,8 +31,23 @@ lh_void
 lh_draw_target_backend_fill_rect(lh_ptr context, const lh_math_rect_t *rect, lh_u32_t color);
 
 /**
- * @brief Fill @p backend with the target's slots: `fill_rect`, no `begin`,
- *        no `end`.
+ * @brief The `blit` slot over a target: composite an image rectangle.
+ *
+ * Matches ::lh_draw_backend_blit_fn. The target is the context; pixels are
+ * clipped to its bounds and composited with ::lh_draw_target_fill_rect.
+ *
+ * @param context The ::lh_draw_target_t; must not be null.
+ * @param image   Image with packed RGBA pixels.
+ * @param src     Source rectangle in image coordinates.
+ * @param dst     Matching destination rectangle in target coordinates.
+ */
+lh_void
+lh_draw_target_backend_blit(lh_ptr context, const lh_draw_image_t *image, const lh_math_rect_t *src,
+                            const lh_math_rect_t *dst);
+
+/**
+ * @brief Fill @p backend with the target's slots: `fill_rect`, `blit`, no
+ *        `begin`, no `end`.
  *
  * Pass the ::lh_draw_target_t as the context when binding the machine
  * (::lh_draw_machine_init).
