@@ -114,19 +114,6 @@ lh_ui_group_add_damage(lh_math_rect_t *damage, const lh_math_rect_t *rect)
 lh_sindex_t
 lh_ui_group_hit_test(const lh_ui_group_t *self, lh_math_scalar_t x, lh_math_scalar_t y)
 {
-    const lh_math_rect_t *lh_ui_group_get_rect(const lh_ui_group_t *self)
-    {
-        lh_assert_runtime_ref(self);
-        return lh_addr_of(self->rect);
-    }
-
-    lh_void lh_ui_group_set_rect(lh_ui_group_t * self, const lh_math_rect_t *rect)
-    {
-        lh_assert_runtime_ref(self);
-        lh_assert_runtime_ref(rect);
-        self->rect = *rect;
-    }
-
     const lh_ui_widget_t *widgets = lh_ui_group_get_widgets(self);
     const lh_usize_t count = lh_ui_group_get_count(self);
     lh_math_point_t point;
@@ -253,19 +240,6 @@ lh_ui_group_paint(const lh_ui_group_t *self, lh_draw_canvas_t *canvas)
 {
     lh_assert_runtime_ref(self);
     lh_assert_runtime_ref(canvas);
-
-    const lh_math_rect_t *lh_ui_group_get_rect(const lh_ui_group_t *self)
-    {
-        lh_assert_runtime_ref(self);
-        return lh_addr_of(self->rect);
-    }
-
-    lh_void lh_ui_group_set_rect(lh_ui_group_t * self, const lh_math_rect_t *rect)
-    {
-        lh_assert_runtime_ref(self);
-        lh_assert_runtime_ref(rect);
-        self->rect = *rect;
-    }
 
     const lh_ui_widget_t *widgets = lh_ui_group_get_widgets(self);
     const lh_usize_t count = lh_ui_group_get_count(self);
