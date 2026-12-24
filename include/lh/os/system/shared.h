@@ -11,7 +11,7 @@
  * releases a reference it did not take, so an image someone else also
  * loaded stays loaded for them.
  * Every function has one contract on every platform; the backend is picked
- * by CMake (`src/lh/os/system/win` or `src/lh/os/system/posix`), not by
+ * by CMake (`win`, `posix` or `apple`), not by
  * `#if` at the call site.
  *
  * Takes native text, not ::lh_fs_path_t — rendering a path is the caller's
@@ -34,7 +34,7 @@ lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/system/shared.h");
 LH_COMPILER_EXTERN_C_BEGIN
 
 /**
- * @brief Shared-image suffix for this OS (`".dll"` / `".so"`).
+ * @brief Shared-image suffix for this OS (`".dll"` / `".so"` / `".dylib"`).
  *
  * @return View over a static literal; its size is known without a scan.
  */
@@ -86,7 +86,8 @@ lh_os_system_shared_get_executable(void);
  *
  * Windows: the first section marked executable (`.text`), from the PE section
  * table. POSIX: the executable `PT_LOAD` segment, from the ELF program headers
- * mapped with the image. The whole range is mapped and readable, so a search
+ * mapped with the image on ELF systems; on Apple, the first readable executable
+ * Mach-O segment. The whole range is mapped and readable, so a search
  * may read it end to end — for a function that has no symbol, found by its
  * bytes.
  *
@@ -137,7 +138,7 @@ lh_os_system_shared_handle_t
 lh_os_system_shared_get_by_addr(lh_ptr addr);
 
 /**
- * @brief Symbol @p name from the on-disk symbol table of @p handle's image,
+ * @brief Symbol @p name from the symbol table of @p handle's image,
  *        or ::lh_null (always on Windows).
  */
 lh_ptr

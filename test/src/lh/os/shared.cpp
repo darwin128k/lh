@@ -10,7 +10,7 @@
 #endif
 
 #if !defined(_WIN32)
-/* Hidden: in the executable's .symtab, not among its exports. */
+/* Hidden: in the executable's symbol table, not among its exports. */
 extern "C" __attribute__((noinline, used, visibility("hidden"))) int
 lh_test_os_shared_local(void)
 {
@@ -34,7 +34,11 @@ direct_process_id()
     return GetCurrentProcessId();
 }
 #else
+#if defined(__APPLE__)
+const char *const k_library = "libSystem.B.dylib";
+#else
 const char *const k_library = "libc.so.6";
+#endif
 const char *const k_function = "getpid";
 typedef pid_t(process_id_fn)(void);
 
@@ -97,6 +101,22 @@ TEST(os_shared, bind_name_takes_an_image_already_loaded)
     lh_os_shared_init(&image);
     ASSERT_TRUE(lh_os_shared_bind_name(&image, k_library)) << k_library;
     EXPECT_NE(lh_os_shared_get_sym(&image, k_function), nullptr);
+    EXPECT_TRUE(lh_os_shared_close(&image));
+    lh_os_shared_deinit(&image);
+}
+
+TEST(os_shared, bind_addr_retains_the_original_image)
+{
+    opened o;
+    ASSERT_TRUE(o.ok) << k_library;
+    lh_ptr const address = lh_os_shared_get_sym(&o.image, k_function);
+    ASSERT_NE(address, nullptr);
+
+    lh_os_shared_t image;
+    lh_os_shared_init(&image);
+    ASSERT_TRUE(lh_os_shared_bind(&image, address));
+    ASSERT_TRUE(lh_os_shared_close(&o.image));
+    EXPECT_EQ(lh_os_shared_get_sym(&image, k_function), address);
     EXPECT_TRUE(lh_os_shared_close(&image));
     lh_os_shared_deinit(&image);
 }

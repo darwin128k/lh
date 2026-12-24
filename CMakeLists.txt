@@ -535,9 +535,16 @@ if (LH_LIBRARY_OPTION_OS)
             ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/net/socket.c
             ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/net/interface.c
             ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/serial.c
-            ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/shared.c
             ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/str.c
     )
+    # Mach-O and dyld are Apple-specific, not the ELF/GNU POSIX loader.
+    if (APPLE)
+        list(APPEND LH_LIB_SOURCES
+                ${LH_LIB_SRC_PATH}/os/system/apple/shared.c
+                ${LH_LIB_SRC_PATH}/os/system/apple/shared/image.c)
+    else ()
+        list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/shared.c)
+    endif ()
     # Unix kernel of lh/os/system/input.h: what the input driver says, apart from any
     # window system (X11 is posix/). Built wherever the posix backend is, and with it
     # lh/os/input.c, the brick over it. On Windows both come with the window backend.
