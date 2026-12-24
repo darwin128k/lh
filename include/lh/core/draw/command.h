@@ -90,6 +90,14 @@ lh_draw_command_get_image_index(const lh_draw_command_t *self);
 lh_void
 lh_draw_command_set_image_index(lh_draw_command_t *self, lh_u16_t image_index);
 
+/** @brief Corner radius in pixels of a `fill_round`. */
+lh_u16_t
+lh_draw_command_get_radius(const lh_draw_command_t *self);
+
+/** @brief Store the corner radius in pixels of a `fill_round`. */
+lh_void
+lh_draw_command_set_radius(lh_draw_command_t *self, lh_u16_t radius);
+
 /**
  * @brief Bytes a command of @p kind takes when stored, the kind byte included.
  *
@@ -118,6 +126,12 @@ lh_draw_command_init_blit(lh_draw_command_t *self, const lh_math_rect_t *rect,
 lh_void
 lh_draw_command_init_blit_mask(lh_draw_command_t *self, const lh_math_rect_t *rect, lh_u32_t color,
                                lh_u16_t mask_index);
+
+/** @brief Make @p self a `fill_round` of @p rect with corner @p radius and @p color (`0xRRGGBBAA`).
+ */
+lh_void
+lh_draw_command_init_fill_round(lh_draw_command_t *self, const lh_math_rect_t *rect,
+                                lh_u16_t radius, lh_u32_t color);
 
 /** @brief Make @p self a move of the origin by `(@p dx, @p dy)`. */
 lh_void

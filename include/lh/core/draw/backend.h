@@ -27,6 +27,7 @@
 #include <lh/core/draw/backend/end/fn.h>
 #include <lh/core/draw/backend/fields.h>
 #include <lh/core/draw/backend/fill_rect/fn.h>
+#include <lh/core/draw/backend/fill_round/fn.h>
 
 /**
  * @struct lh_draw_backend
@@ -37,7 +38,7 @@ struct lh_draw_backend
     /** Members: ::lh_draw_backend_fields. */
     lh_draw_backend_fields(lh_draw_backend_begin_fn, lh_draw_backend_fill_rect_fn,
                            lh_draw_backend_end_fn, lh_draw_backend_blit_fn,
-                           lh_draw_backend_blit_mask_fn);
+                           lh_draw_backend_blit_mask_fn, lh_draw_backend_fill_round_fn);
 };
 
 /** @copybrief lh_draw_backend */
@@ -76,6 +77,15 @@ lh_draw_backend_get_blit_mask(const lh_draw_backend_t *self);
 /** @brief Store the `blit_mask` slot of @p self; ::lh_null clears it. */
 lh_void
 lh_draw_backend_set_blit_mask(lh_draw_backend_t *self, lh_draw_backend_blit_mask_fn *fn);
+
+/** @brief The `fill_round` slot of @p self: fill a rounded rectangle. ::lh_null falls back to
+ * `fill_rect`. */
+lh_draw_backend_fill_round_fn *
+lh_draw_backend_get_fill_round(const lh_draw_backend_t *self);
+
+/** @brief Store the `fill_round` slot of @p self; ::lh_null clears it. */
+lh_void
+lh_draw_backend_set_fill_round(lh_draw_backend_t *self, lh_draw_backend_fill_round_fn *fn);
 
 /** @brief The `end` slot of @p self: the frame is over. ::lh_null when unset. */
 lh_draw_backend_end_fn *
@@ -140,6 +150,15 @@ lh_draw_backend_blit(const lh_draw_backend_t *self, lh_ptr context, const lh_dra
 lh_void
 lh_draw_backend_blit_mask(const lh_draw_backend_t *self, lh_ptr context, const lh_draw_mask_t *mask,
                           const lh_math_rect_t *src, const lh_math_rect_t *dst, lh_u32_t color);
+
+/**
+ * @brief Fill a rounded rectangle @p rect with @p radius and @p color clipped to @p clip;
+ *        falls back to `fill_rect(clip, color)` when `fill_round` is unset.
+ */
+lh_void
+lh_draw_backend_fill_round(const lh_draw_backend_t *self, lh_ptr context,
+                           const lh_math_rect_t *rect, const lh_math_rect_t *clip, lh_u16_t radius,
+                           lh_u32_t color);
 
 /**
  * @brief The frame is over on @p self: its `end` slot is called with

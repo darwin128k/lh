@@ -14,6 +14,7 @@
  * - `items`          — non-owned array of UTF-8 ::lh_str_view_t labels;
  * - `count`          — number of items in `items`;
  * - `row_height`     — height of one row in pixels;
+ * - `scroll_y`       — vertical scroll offset in pixels (`>= 0`);
  * - `selected`       — selected row index, or `-1` when none;
  * - `hovered`        — hovered row index, or `-1` when none;
  * - `active`         — true when the list holds keyboard focus;
@@ -33,6 +34,7 @@
     const view_type *items;                                                                        \
     size_type count;                                                                               \
     scalar_type row_height;                                                                        \
+    scalar_type scroll_y;                                                                          \
     index_type selected;                                                                           \
     index_type hovered;                                                                            \
     bool_type active;                                                                              \

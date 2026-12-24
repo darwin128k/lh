@@ -14,7 +14,8 @@
  * - `rect` — the rectangle of a fill or a clip;
  * - `offset` — the move of a translate;
  * - `color` — the colour of a fill, `0xRRGGBBAA`;
- * - `image_index` — the caller-table index of a blit image.
+ * - `image_index` — the caller-table index of a blit image;
+ * - `radius`      — corner radius in pixels of a `fill_round`.
  *
  * A field the kind does not use holds whatever was there before.
  *
@@ -28,6 +29,7 @@
     rect_type rect;                                                                                \
     point_type offset;                                                                             \
     color_type color;                                                                              \
-    lh_u16_t image_index
+    lh_u16_t image_index;                                                                          \
+    lh_u16_t radius
 
 #endif /* LH_DRAW_COMMAND_FIELDS_H */

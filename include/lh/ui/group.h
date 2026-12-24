@@ -24,10 +24,18 @@ typedef struct lh_ui_group lh_ui_group_t;
 struct lh_ui_group
 {
     /** Members: ::lh_ui_group_fields. */
-    lh_ui_group_fields(lh_ui_widget_t, lh_usize_t, lh_sindex_t);
+    lh_ui_group_fields(lh_math_rect_t, lh_ui_widget_t, lh_usize_t, lh_sindex_t);
 };
 
 LH_COMPILER_EXTERN_C_BEGIN
+
+/** @brief Bounding rectangle of @p self. */
+const lh_math_rect_t *
+lh_ui_group_get_rect(const lh_ui_group_t *self);
+
+/** @brief Store the bounding rectangle of @p self. */
+lh_void
+lh_ui_group_set_rect(lh_ui_group_t *self, const lh_math_rect_t *rect);
 
 /** @brief Non-owned widget array stored by @p self. */
 const lh_ui_widget_t *
@@ -71,6 +79,11 @@ lh_ui_group_try_handle(lh_ui_group_t *self, const lh_input_event_t *event, lh_ma
 /** @brief Paint every widget in array order inside one draw chunk. */
 lh_void
 lh_ui_group_paint(const lh_ui_group_t *self, lh_draw_canvas_t *canvas);
+
+/** @brief Shared widget contract table so ::lh_ui_group_t can nest inside another group or layout.
+ */
+const lh_ui_widget_ops_t *
+lh_ui_group_get_widget_ops(void);
 
 LH_COMPILER_EXTERN_C_END
 

@@ -214,6 +214,14 @@ lh_draw_canvas_try_blit_mask(lh_draw_canvas_t *self, const lh_math_rect_t *rect,
                              lh_u16_t mask_index);
 
 /**
+ * @brief Record a `fill_round` of @p rect with corner @p radius and @p color
+ *        (`0xRRGGBBAA`), and add where it lands to the ink.
+ */
+lh_bool_t
+lh_draw_canvas_try_fill_round(lh_draw_canvas_t *self, const lh_math_rect_t *rect, lh_u16_t radius,
+                              lh_u32_t color);
+
+/**
  * @brief Record a move of the origin by `(@p dx, @p dy)` for everything after it.
  *
  * @return ::lh_bool_false when the command cannot be written or the new
@@ -254,6 +262,11 @@ lh_draw_canvas_blit(lh_draw_canvas_t *self, const lh_math_rect_t *rect, lh_u16_t
 lh_void
 lh_draw_canvas_blit_mask(lh_draw_canvas_t *self, const lh_math_rect_t *rect, lh_u32_t color,
                          lh_u16_t mask_index);
+
+/** @brief ::lh_draw_canvas_try_fill_round, checked. */
+lh_void
+lh_draw_canvas_fill_round(lh_draw_canvas_t *self, const lh_math_rect_t *rect, lh_u16_t radius,
+                          lh_u32_t color);
 
 /** @brief ::lh_draw_canvas_try_translate, checked. */
 lh_void

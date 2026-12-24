@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Rounded rectangle primitive (`fill_round`) in `lh/core/draw`**: added `lh_draw_command_kind_fill_round` (15 bytes: rect, `0xRRGGBBAA`, `u16` radius), `lh_draw_canvas_try_fill_round`/`fill_round`, optional `fill_round` slot in `lh_draw_backend_t` (falling back to `fill_rect` when null), machine dispatch, and integer-only `lh_draw_target_backend_fill_round` (bit-identical across x86 and 68000). Covered by `lh_test_draw_fill_round` (host and `m68k-qemu`).
+
+- **Scrollable `lh/ui/list`** (`include/lh/ui/list.h`, `src/lh/ui/list.c`): added `scroll_y` (`get_scroll_y`, `set_scroll_y`, `get_max_scroll_y`), mouse wheel scrolling (`lh_input_kind_wheel`, routed via `lh/ui/group`), hit-testing and visible-row culling with scroll offset, and auto-scroll on keyboard `navigate`. Covered by `lh_test_ui_list` (host and `m68k-qemu`).
+
+- **Direct row-pointer `blit` and nestable `lh/ui/group`**:
+  - `src/lh/core/draw/target/backend.c`: `lh_draw_target_backend_blit` now composites directly via row pointers (`1.30–1.37 GiB/s`): `BM_ui_frame_blit_target` improves 32.9 / 32.6 → 7.09 / 7.36 µs (10 buttons) and 327.8 / 325.8 → 73.3 / 71.6 µs (100 buttons), ~4.5× faster.
+  - `lh/ui/group`: added `rect` (`lh_ui_group_get_rect`/`set_rect`) and `lh_ui_group_get_widget_ops` so groups can nest inside another group or layout; covered by `ui_widget.nested_group_works_as_child_widget` (host and `m68k-qemu`).
+
 - **Fixed-buffer bump allocator (`lh/core/memory/arena`)** (`include/lh/core/memory/arena.h`, `src/lh/core/memory/arena.c`): non-owning O(1) bump allocator over caller-supplied buffers with in-place tip reallocation (`try_realloc`), `reset`, and `lh_memory_arena_init_allocator` for zero-`malloc` `lh_array_t` / `lh_draw_canvas_t` recording. Covered by `memory_arena` in `lh_test_memory` (host and `m68k-qemu`). `BM_ui_frame_record_arena` records 10 buttons in 697 ns (`400 B` peak) and 100 buttons in 2978 ns (`1.6 KB` peak) with 0 OS allocations.
 
 - **UI stack layout (`lh/ui/layout`)** (`include/lh/ui/layout.h`, `src/lh/ui/layout.c`): non-owning vertical and horizontal stack layout over ::lh_ui_widget_t arrays with padding, gap, and cross-axis stretch using `lh_ui_widget_measure` and `lh_ui_widget_arrange`. Covered by `lh_test_ui_layout` (host and `m68k-qemu`).

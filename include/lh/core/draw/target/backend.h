@@ -65,8 +65,16 @@ lh_draw_target_backend_blit_mask(lh_ptr context, const lh_draw_mask_t *mask,
                                  lh_u32_t color);
 
 /**
+ * @brief The `fill_round` slot over a target: integer rounded-rectangle fill
+ *        clipped to @p clip.
+ */
+lh_void
+lh_draw_target_backend_fill_round(lh_ptr context, const lh_math_rect_t *rect,
+                                  const lh_math_rect_t *clip, lh_u16_t radius, lh_u32_t color);
+
+/**
  * @brief Fill @p backend with the target's slots: `fill_rect`, `blit`,
- *        `blit_mask`, no `begin`, no `end`.
+ *        `blit_mask`, `fill_round`, no `begin`, no `end`.
  *
  * Pass the ::lh_draw_target_t as the context when binding the machine
  * (::lh_draw_machine_init).

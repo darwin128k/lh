@@ -157,3 +157,35 @@ TEST(ui_list, paints_rows_selection_and_active_focus_into_target)
 
     lh_array_deinit(&commands);
 }
+
+TEST(ui_list, scrolls_with_wheel_and_navigate_and_hits_scrolled_row)
+{
+    const lh_str_view_t items[5] = {view_of("0"), view_of("1"), view_of("2"), view_of("3"),
+                                    view_of("4")};
+    lh_math_rect_t rect;
+    lh_math_rect_init(&rect, 0, 0, 100, 40); /* shows 2 rows of height 20; max scroll = 60 */
+
+    lh_ui_list_t list;
+    lh_ui_list_init(&list, &rect, items, 5U, 20);
+    EXPECT_EQ(lh_ui_list_get_max_scroll_y(&list), 60);
+
+    /* Wheel down 1 notch (dy = -120) scrolls +20 px -> row 1 is now at y=0..19. */
+    lh_input_event_t wheel;
+    lh_input_event_init_wheel(&wheel, lh_input_coord_from_int(10), lh_input_coord_from_int(10), 0,
+                              -LH_INPUT_WHEEL_NOTCH, 0U);
+    EXPECT_TRUE(lh_ui_list_try_handle(&list, &wheel));
+    EXPECT_EQ(lh_ui_list_get_scroll_y(&list), 20);
+
+    /* Click at y = 5 hits row 1. */
+    lh_input_event_t clk = click_ev(10, 5);
+    EXPECT_TRUE(lh_ui_list_try_handle(&list, &clk));
+    EXPECT_EQ(lh_ui_list_get_selected(&list), 1);
+
+    /* Navigate down past visible window auto-scrolls to keep selected row visible. */
+    lh_ui_list_set_active(&list, lh_bool_true);
+    lh_input_event_t nav = navigate_ev(0, 1);
+    EXPECT_TRUE(lh_ui_list_try_handle(&list, &nav)); /* selected = 2 (y=40..60) -> scroll = 20 */
+    EXPECT_TRUE(lh_ui_list_try_handle(&list, &nav)); /* selected = 3 (y=60..80) -> scroll = 40 */
+    EXPECT_EQ(lh_ui_list_get_selected(&list), 3);
+    EXPECT_EQ(lh_ui_list_get_scroll_y(&list), 40);
+}

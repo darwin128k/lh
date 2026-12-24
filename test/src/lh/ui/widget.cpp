@@ -145,3 +145,48 @@ TEST(ui_widget, group_skips_non_focusable_and_routes_heterogeneous_widgets)
     EXPECT_GT(lh_array_get_size(&commands), LH_DRAW_CHUNK_HEADER_PACKED_SIZE);
     lh_array_deinit(&commands);
 }
+
+TEST(ui_widget, nested_group_works_as_child_widget)
+{
+    lh_math_rect_t b1_rect;
+    lh_math_rect_init(&b1_rect, 10, 10, 40, 20);
+    lh_ui_button_t b1;
+    lh_ui_button_init(&b1, &b1_rect, 0x111111FFU, 0x222222FFU, 0x333333FFU);
+
+    lh_math_rect_t b2_rect;
+    lh_math_rect_init(&b2_rect, 60, 10, 40, 20);
+    lh_ui_button_t b2;
+    lh_ui_button_init(&b2, &b2_rect, 0x111111FFU, 0x222222FFU, 0x333333FFU);
+
+    lh_ui_widget_t row_widgets[2];
+    lh_ui_widget_init(&row_widgets[0], lh_ui_button_get_widget_ops(), &b1);
+    lh_ui_widget_init(&row_widgets[1], lh_ui_button_get_widget_ops(), &b2);
+
+    lh_ui_group_t row;
+    lh_ui_group_init(&row, row_widgets, 2U);
+    EXPECT_EQ(lh_math_rect_get_x(lh_ui_group_get_rect(&row)), 10);
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_group_get_rect(&row)), 90);
+
+    lh_ui_widget_t root_widgets[1];
+    lh_ui_widget_init(&root_widgets[0], lh_ui_group_get_widget_ops(), &row);
+
+    lh_ui_group_t root;
+    lh_ui_group_init(&root, root_widgets, 1U);
+
+    /* Click hits b2 inside nested row at (70, 15). */
+    lh_math_rect_t damage;
+    lh_input_event_t down;
+    lh_input_event_init_pointer(&down, lh_input_kind_pointer_down, lh_input_device_kind_mouse, 0U,
+                                lh_input_button_primary, lh_input_coord_from_int(70),
+                                lh_input_coord_from_int(15), 0U);
+    ASSERT_TRUE(lh_ui_group_try_handle(&root, &down, &damage));
+    EXPECT_EQ(lh_ui_button_get_state(&b2), lh_ui_button_state_pressed);
+
+    lh_array_t commands;
+    lh_draw_canvas_t canvas;
+    lh_array_init(&commands, 1U);
+    lh_draw_canvas_init(&canvas, &commands);
+    lh_ui_group_paint(&root, &canvas);
+    EXPECT_GT(lh_array_get_size(&commands), LH_DRAW_CHUNK_HEADER_PACKED_SIZE);
+    lh_array_deinit(&commands);
+}

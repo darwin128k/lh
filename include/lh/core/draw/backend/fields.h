@@ -17,14 +17,17 @@
  * @param begin_fn     ::lh_draw_backend_begin_fn.
  * @param fill_rect_fn ::lh_draw_backend_fill_rect_fn.
  * @param end_fn       ::lh_draw_backend_end_fn.
- * @param blit_fn      ::lh_draw_backend_blit_fn.
- * @param blit_mask_fn ::lh_draw_backend_blit_mask_fn.
+ * @param blit_fn       ::lh_draw_backend_blit_fn.
+ * @param blit_mask_fn  ::lh_draw_backend_blit_mask_fn.
+ * @param fill_round_fn ::lh_draw_backend_fill_round_fn.
  */
-#define lh_draw_backend_fields(begin_fn, fill_rect_fn, end_fn, blit_fn, blit_mask_fn)              \
+#define lh_draw_backend_fields(begin_fn, fill_rect_fn, end_fn, blit_fn, blit_mask_fn,              \
+                               fill_round_fn)                                                      \
     begin_fn *begin;                                                                               \
     fill_rect_fn *fill_rect;                                                                       \
     end_fn *end;                                                                                   \
     blit_fn *blit;                                                                                 \
-    blit_mask_fn *blit_mask
+    blit_mask_fn *blit_mask;                                                                       \
+    fill_round_fn *fill_round
 
 #endif /* LH_DRAW_BACKEND_FIELDS_H */

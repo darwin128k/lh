@@ -65,6 +65,35 @@ lh_ui_list_set_row_height(lh_ui_list_t *self, lh_math_scalar_t row_height)
     self->row_height = row_height;
 }
 
+lh_math_scalar_t
+lh_ui_list_get_scroll_y(const lh_ui_list_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->scroll_y;
+}
+
+lh_math_scalar_t
+lh_ui_list_get_max_scroll_y(const lh_ui_list_t *self)
+{
+    const lh_math_scalar_t row_height = lh_ui_list_get_row_height(self);
+    const lh_usize_t count = lh_ui_list_get_count(self);
+    if (lh_math_le(row_height, 0) || lh_math_eq(count, 0U))
+    {
+        return 0;
+    }
+    const lh_math_scalar_t content_h = lh_cast_static(lh_math_scalar_t, count) * row_height;
+    const lh_math_scalar_t view_h = lh_math_rect_get_height(lh_ui_list_get_rect(self));
+    return lh_math_gt(content_h, view_h) ? (content_h - view_h) : 0;
+}
+
+lh_void
+lh_ui_list_set_scroll_y(lh_ui_list_t *self, lh_math_scalar_t scroll_y)
+{
+    lh_assert_runtime_ref(self);
+    const lh_math_scalar_t max_scroll = lh_ui_list_get_max_scroll_y(self);
+    self->scroll_y = lh_math_clamp(scroll_y, 0, max_scroll);
+}
+
 lh_sindex_t
 lh_ui_list_get_selected(const lh_ui_list_t *self)
 {
@@ -213,6 +242,7 @@ lh_ui_list_init(lh_ui_list_t *self, const lh_math_rect_t *rect, const lh_str_vie
     lh_ui_list_set_items(self, items);
     lh_ui_list_set_count(self, count);
     lh_ui_list_set_row_height(self, row_height);
+    self->scroll_y = 0;
     lh_ui_list_set_selected(self, -1);
     lh_ui_list_set_hovered(self, -1);
     lh_ui_list_set_active(self, lh_bool_false);
@@ -233,7 +263,8 @@ lh_ui_list_hit_row(const lh_ui_list_t *self, lh_math_scalar_t x, lh_math_scalar_
     const lh_math_scalar_t row_height = lh_ui_list_get_row_height(self);
     lh_return_if(lh_math_le(row_height, 0), -1);
 
-    const lh_usize_t row = lh_cast_static(lh_usize_t, (y - lh_math_rect_get_y(rect)) / row_height);
+    const lh_usize_t row = lh_cast_static(
+        lh_usize_t, (y - lh_math_rect_get_y(rect) + lh_ui_list_get_scroll_y(self)) / row_height);
     lh_return_ifn(lh_math_lt(row, lh_ui_list_get_count(self)), -1);
     return lh_cast_static(lh_sindex_t, row);
 }
@@ -278,6 +309,22 @@ lh_ui_list_try_handle(lh_ui_list_t *self, const lh_input_event_t *event)
         return changed;
     }
 
+    if (kind == lh_input_kind_wheel)
+    {
+        const lh_s32_t dy = lh_input_event_get_dy(event);
+        lh_return_if(lh_math_eq(dy, 0), lh_bool_false);
+        const lh_math_scalar_t row_height = lh_ui_list_get_row_height(self);
+        lh_math_scalar_t step =
+            lh_cast_static(lh_math_scalar_t, -(dy * row_height) / LH_INPUT_WHEEL_NOTCH);
+        if (lh_math_eq(step, 0))
+        {
+            step = lh_math_gt(dy, 0) ? -1 : 1;
+        }
+        const lh_math_scalar_t prev_scroll = lh_ui_list_get_scroll_y(self);
+        lh_ui_list_set_scroll_y(self, prev_scroll + step);
+        return lh_math_ne(lh_ui_list_get_scroll_y(self), prev_scroll);
+    }
+
     if (kind == lh_input_kind_navigate && lh_ui_list_is_active(self))
     {
         const lh_usize_t count = lh_ui_list_get_count(self);
@@ -304,6 +351,22 @@ lh_ui_list_try_handle(lh_ui_list_t *self, const lh_input_event_t *event)
         }
 
         lh_ui_list_set_selected(self, next);
+        const lh_math_scalar_t row_height = lh_ui_list_get_row_height(self);
+        if (lh_math_gt(row_height, 0))
+        {
+            const lh_math_scalar_t row_top = lh_cast_static(lh_math_scalar_t, next) * row_height;
+            const lh_math_scalar_t row_bottom = row_top + row_height;
+            const lh_math_scalar_t view_h = lh_math_rect_get_height(lh_ui_list_get_rect(self));
+            const lh_math_scalar_t scroll_y = lh_ui_list_get_scroll_y(self);
+            if (lh_math_lt(row_top, scroll_y))
+            {
+                lh_ui_list_set_scroll_y(self, row_top);
+            }
+            else if (lh_math_gt(row_bottom, scroll_y + view_h))
+            {
+                lh_ui_list_set_scroll_y(self, row_bottom - view_h);
+            }
+        }
         lh_ui_list_select_fn_ptr fn = lh_ui_list_get_on_select(self);
         if (lh_null_ne(lh_ptr_rcast(lh_void, fn)))
         {
@@ -338,11 +401,18 @@ lh_ui_list_paint(const lh_ui_list_t *self, lh_draw_canvas_t *canvas)
         const lh_sindex_t hovered = lh_ui_list_get_hovered(self);
         const lh_font_t *font = lh_ui_list_get_font(self);
         const lh_str_view_t *items = lh_ui_list_get_items(self);
+        const lh_math_scalar_t scroll_y = lh_ui_list_get_scroll_y(self);
+        const lh_usize_t first_row =
+            lh_math_gt(scroll_y, 0) ? lh_cast_static(lh_usize_t, scroll_y / row_height) : 0U;
 
-        for (lh_usize_t i = 0U; i < count; ++i)
+        for (lh_usize_t i = first_row; i < count; ++i)
         {
             const lh_math_scalar_t row_y =
-                list_y + lh_cast_static(lh_math_scalar_t, i) * row_height;
+                list_y + lh_cast_static(lh_math_scalar_t, i) * row_height - scroll_y;
+            if (lh_math_le(row_y + row_height, list_y))
+            {
+                continue;
+            }
             if (lh_math_ge(row_y, list_bottom))
             {
                 break;

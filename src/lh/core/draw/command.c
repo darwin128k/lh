@@ -16,7 +16,8 @@ static const lh_usize_t lh_draw_command_packed_sizes[LH_DRAW_COMMAND_KIND_COUNT]
     1U + LH_DRAW_RECT_PACKED_SIZE,      /* clip: rect */
     1U,                                 /* unclip */
     1U + LH_DRAW_RECT_PACKED_SIZE + 2U, /* blit: rect, image index */
-    LH_DRAW_COMMAND_MAX_PACKED_SIZE     /* blit_mask: rect, color, mask index */
+    LH_DRAW_COMMAND_MAX_PACKED_SIZE,    /* blit_mask: rect, color, mask index */
+    LH_DRAW_COMMAND_MAX_PACKED_SIZE     /* fill_round: rect, color, radius */
 };
 
 lh_draw_command_kind_t
@@ -89,6 +90,20 @@ lh_draw_command_set_image_index(lh_draw_command_t *self, lh_u16_t image_index)
     self->image_index = image_index;
 }
 
+lh_u16_t
+lh_draw_command_get_radius(const lh_draw_command_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->radius;
+}
+
+lh_void
+lh_draw_command_set_radius(lh_draw_command_t *self, lh_u16_t radius)
+{
+    lh_assert_runtime_ref(self);
+    self->radius = radius;
+}
+
 lh_usize_t
 lh_draw_command_get_packed_size_by_kind(lh_draw_command_kind_t kind)
 {
@@ -132,6 +147,17 @@ lh_draw_command_init_blit_mask(lh_draw_command_t *self, const lh_math_rect_t *re
 }
 
 lh_void
+lh_draw_command_init_fill_round(lh_draw_command_t *self, const lh_math_rect_t *rect,
+                                lh_u16_t radius, lh_u32_t color)
+{
+    lh_assert_runtime_ref(rect);
+    lh_draw_command_set_kind(self, lh_draw_command_kind_fill_round);
+    *lh_draw_command_get_rect_mut(self) = *rect;
+    lh_draw_command_set_radius(self, radius);
+    lh_draw_command_set_color(self, color);
+}
+
+lh_void
 lh_draw_command_init_translate(lh_draw_command_t *self, lh_math_scalar_t dx, lh_math_scalar_t dy)
 {
     lh_draw_command_set_kind(self, lh_draw_command_kind_translate);
@@ -169,6 +195,7 @@ lh_draw_command_is_packable(const lh_draw_command_t *self)
     case lh_draw_command_kind_fill_rect:
     case lh_draw_command_kind_blit:
     case lh_draw_command_kind_blit_mask:
+    case lh_draw_command_kind_fill_round:
     case lh_draw_command_kind_clip:
         return lh_draw_rect_is_packable(lh_draw_command_get_rect(self));
     case lh_draw_command_kind_translate:
@@ -203,6 +230,13 @@ lh_draw_command_pack(const lh_draw_command_t *self, lh_byte_ptr out)
         lh_bit_pack_le32(lh_draw_command_get_color(self),
                          lh_ptr_add_by_offset(lh_byte_t, payload, LH_DRAW_RECT_PACKED_SIZE));
         lh_bit_pack_le16(lh_draw_command_get_image_index(self),
+                         lh_ptr_add_by_offset(lh_byte_t, payload, LH_DRAW_RECT_PACKED_SIZE + 4U));
+        break;
+    case lh_draw_command_kind_fill_round:
+        lh_draw_rect_pack(lh_draw_command_get_rect(self), payload);
+        lh_bit_pack_le32(lh_draw_command_get_color(self),
+                         lh_ptr_add_by_offset(lh_byte_t, payload, LH_DRAW_RECT_PACKED_SIZE));
+        lh_bit_pack_le16(lh_draw_command_get_radius(self),
                          lh_ptr_add_by_offset(lh_byte_t, payload, LH_DRAW_RECT_PACKED_SIZE + 4U));
         break;
     case lh_draw_command_kind_clip:
@@ -248,6 +282,14 @@ lh_draw_command_try_unpack(lh_draw_command_t *self, const lh_byte_ptr in, lh_usi
         lh_draw_command_set_color(self, lh_bit_unpack_le32(lh_ptr_add_by_offset(
                                             const lh_byte_t, payload, LH_DRAW_RECT_PACKED_SIZE)));
         lh_draw_command_set_image_index(
+            self, lh_bit_unpack_le16(lh_ptr_add_by_offset(const lh_byte_t, payload,
+                                                          LH_DRAW_RECT_PACKED_SIZE + 4U)));
+        break;
+    case lh_draw_command_kind_fill_round:
+        lh_draw_rect_unpack(lh_draw_command_get_rect_mut(self), payload);
+        lh_draw_command_set_color(self, lh_bit_unpack_le32(lh_ptr_add_by_offset(
+                                            const lh_byte_t, payload, LH_DRAW_RECT_PACKED_SIZE)));
+        lh_draw_command_set_radius(
             self, lh_bit_unpack_le16(lh_ptr_add_by_offset(const lh_byte_t, payload,
                                                           LH_DRAW_RECT_PACKED_SIZE + 4U)));
         break;

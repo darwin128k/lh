@@ -8,6 +8,21 @@
 #include <lh/core/assert/runtime.h>
 #include <lh/core/util/return.h>
 
+const lh_math_rect_t *
+lh_ui_group_get_rect(const lh_ui_group_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return lh_addr_of(self->rect);
+}
+
+lh_void
+lh_ui_group_set_rect(lh_ui_group_t *self, const lh_math_rect_t *rect)
+{
+    lh_assert_runtime_ref(self);
+    lh_assert_runtime_ref(rect);
+    self->rect = *rect;
+}
+
 const lh_ui_widget_t *
 lh_ui_group_get_widgets(const lh_ui_group_t *self)
 {
@@ -63,6 +78,24 @@ lh_ui_group_init(lh_ui_group_t *self, lh_ui_widget_t *widgets, lh_usize_t count)
     lh_ui_group_set_widgets(self, widgets);
     lh_ui_group_set_count(self, count);
     lh_ui_group_set_active(self, -1);
+
+    lh_math_rect_t bounds;
+    lh_math_rect_init_empty(lh_addr_of(bounds));
+    for (lh_usize_t i = 0U; i < count; ++i)
+    {
+        const lh_math_rect_t *child_rect = lh_ui_widget_get_rect(widgets + i);
+        if (i == 0U)
+        {
+            bounds = *child_rect;
+        }
+        else
+        {
+            lh_math_rect_t combined;
+            lh_math_rect_union(lh_addr_of(bounds), child_rect, lh_addr_of(combined));
+            bounds = combined;
+        }
+    }
+    lh_ui_group_set_rect(self, lh_addr_of(bounds));
 }
 
 lh_void
@@ -81,6 +114,19 @@ lh_ui_group_add_damage(lh_math_rect_t *damage, const lh_math_rect_t *rect)
 lh_sindex_t
 lh_ui_group_hit_test(const lh_ui_group_t *self, lh_math_scalar_t x, lh_math_scalar_t y)
 {
+    const lh_math_rect_t *lh_ui_group_get_rect(const lh_ui_group_t *self)
+    {
+        lh_assert_runtime_ref(self);
+        return lh_addr_of(self->rect);
+    }
+
+    lh_void lh_ui_group_set_rect(lh_ui_group_t * self, const lh_math_rect_t *rect)
+    {
+        lh_assert_runtime_ref(self);
+        lh_assert_runtime_ref(rect);
+        self->rect = *rect;
+    }
+
     const lh_ui_widget_t *widgets = lh_ui_group_get_widgets(self);
     const lh_usize_t count = lh_ui_group_get_count(self);
     lh_math_point_t point;
@@ -184,7 +230,8 @@ lh_ui_group_try_handle(lh_ui_group_t *self, const lh_input_event_t *event, lh_ma
     }
 
     if (kind == lh_input_kind_pointer_move || kind == lh_input_kind_pointer_down ||
-        kind == lh_input_kind_pointer_up || kind == lh_input_kind_click)
+        kind == lh_input_kind_pointer_up || kind == lh_input_kind_click ||
+        kind == lh_input_kind_wheel)
     {
         const lh_sindex_t hit =
             lh_ui_group_hit_test(self, lh_input_coord_to_int(lh_input_event_get_x(event)),
@@ -207,6 +254,19 @@ lh_ui_group_paint(const lh_ui_group_t *self, lh_draw_canvas_t *canvas)
     lh_assert_runtime_ref(self);
     lh_assert_runtime_ref(canvas);
 
+    const lh_math_rect_t *lh_ui_group_get_rect(const lh_ui_group_t *self)
+    {
+        lh_assert_runtime_ref(self);
+        return lh_addr_of(self->rect);
+    }
+
+    lh_void lh_ui_group_set_rect(lh_ui_group_t * self, const lh_math_rect_t *rect)
+    {
+        lh_assert_runtime_ref(self);
+        lh_assert_runtime_ref(rect);
+        self->rect = *rect;
+    }
+
     const lh_ui_widget_t *widgets = lh_ui_group_get_widgets(self);
     const lh_usize_t count = lh_ui_group_get_count(self);
     lh_draw_canvas_begin_chunk(canvas, LH_DRAW_CHUNK_FLAG_NONE);
@@ -215,4 +275,63 @@ lh_ui_group_paint(const lh_ui_group_t *self, lh_draw_canvas_t *canvas)
         lh_ui_widget_paint(widgets + i, canvas);
     }
     lh_draw_canvas_end_chunk(canvas);
+}
+
+const lh_math_rect_t *
+lh_ui_group_widget_get_rect(const lh_ptr instance)
+{
+    return lh_ui_group_get_rect(lh_cast_static(const lh_ui_group_t *, instance));
+}
+
+lh_void
+lh_ui_group_widget_arrange(lh_ptr instance, const lh_math_rect_t *rect)
+{
+    lh_ui_group_set_rect(lh_cast_static(lh_ui_group_t *, instance), rect);
+}
+
+lh_void
+lh_ui_group_widget_paint(const lh_ptr instance, lh_draw_canvas_t *canvas)
+{
+    const lh_ui_group_t *self = lh_cast_static(const lh_ui_group_t *, instance);
+    const lh_ui_widget_t *widgets = lh_ui_group_get_widgets(self);
+    const lh_usize_t count = lh_ui_group_get_count(self);
+    for (lh_usize_t i = 0U; i < count; ++i)
+    {
+        lh_ui_widget_paint(widgets + i, canvas);
+    }
+}
+
+lh_bool_t
+lh_ui_group_widget_try_handle(lh_ptr instance, const lh_input_event_t *event)
+{
+    lh_math_rect_t unused_damage;
+    return lh_ui_group_try_handle(lh_cast_static(lh_ui_group_t *, instance), event,
+                                  lh_addr_of(unused_damage));
+}
+
+lh_void
+lh_ui_group_widget_set_active(lh_ptr instance, lh_bool_t active)
+{
+    lh_ui_group_t *self = lh_cast_static(lh_ui_group_t *, instance);
+    if (!active)
+    {
+        const lh_sindex_t prev = lh_ui_group_get_active(self);
+        const lh_usize_t count = lh_ui_group_get_count(self);
+        if (lh_math_ge(prev, 0) && lh_math_lt(prev, lh_cast_static(lh_sindex_t, count)))
+        {
+            lh_ui_widget_set_active(lh_ui_group_get_widgets_mut(self) + prev, lh_bool_false);
+            lh_ui_group_set_active(self, -1);
+        }
+    }
+}
+
+static const lh_ui_widget_ops_t lh_ui_group_widget_ops = {
+    lh_ui_group_widget_get_rect,   lh_null,
+    lh_ui_group_widget_arrange,    lh_ui_group_widget_paint,
+    lh_ui_group_widget_try_handle, lh_ui_group_widget_set_active};
+
+const lh_ui_widget_ops_t *
+lh_ui_group_get_widget_ops(void)
+{
+    return lh_addr_of(lh_ui_group_widget_ops);
 }

@@ -73,6 +73,18 @@ lh_ui_list_get_row_height(const lh_ui_list_t *self);
 lh_void
 lh_ui_list_set_row_height(lh_ui_list_t *self, lh_math_scalar_t row_height);
 
+/** @brief Vertical scroll offset in pixels. */
+lh_math_scalar_t
+lh_ui_list_get_scroll_y(const lh_ui_list_t *self);
+
+/** @brief Store vertical scroll offset in pixels, clamped to valid range. */
+lh_void
+lh_ui_list_set_scroll_y(lh_ui_list_t *self, lh_math_scalar_t scroll_y);
+
+/** @brief Maximum vertical scroll offset in pixels (`0` when all rows fit). */
+lh_math_scalar_t
+lh_ui_list_get_max_scroll_y(const lh_ui_list_t *self);
+
 /** @brief Selected row index, or `-1` when none is selected. */
 lh_sindex_t
 lh_ui_list_get_selected(const lh_ui_list_t *self);

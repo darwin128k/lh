@@ -105,7 +105,7 @@ Web сознательно отложен.
 | Machine play time | — | 230 ns | 1.15 µs | ? | ? | `BM_ui_frame_play_machine` |
 | Target play (320×240) | 33 µs | 19.8 µs | 23.8 µs | ? | ? | `BM_ui_frame_play_target` |
 | Target play (1280×720) | 0.5–1.4 ms | 305 µs (0.3 ms) | 272 µs (0.27 ms) | 16.7 ms (60 fps) | ? | `BM_ui_frame_play_target` |
-| Target blit (320×240 / 1280×720) | — | 32.9 / 32.6 µs | 327.8 / 325.8 µs | ? | ? | `BM_ui_frame_blit_target` |
+| Target blit (320×240 / 1280×720) | — | 7.1 / 7.4 µs | 73.3 / 71.6 µs | ? | ? | `BM_ui_frame_blit_target` |
 | Target label (10 / 50 глифов 8×12) | — | 4.1 µs (10) | 20.1 µs (50) | ? | ? | `BM_ui_frame_label_target` |
 | Target list (5 / 100 строк с текстом, 320×240) | — | 29.0 µs (5) | 61.0 µs (100) | ? | ? | `BM_ui_frame_list_target` |
 | Hit-test (за событие) | — | 16 ns | 161 ns | ? | ? | `BM_ui_frame_hit_test` |

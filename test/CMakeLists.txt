@@ -575,6 +575,9 @@ lh_add_test_core(lh_test_draw_blit
 lh_add_test_core(lh_test_draw_blit_mask
         ${LH_TEST_SRC_PATH}/lh/core/draw/blit_mask.cpp)
 
+lh_add_test_core(lh_test_draw_fill_round
+        ${LH_TEST_SRC_PATH}/lh/core/draw/fill_round.cpp)
+
 lh_add_test_core(lh_test_font
         ${LH_TEST_SRC_PATH}/lh/core/font.cpp)
 

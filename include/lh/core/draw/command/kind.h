@@ -24,7 +24,8 @@ typedef enum lh_draw_command_kind
     lh_draw_command_kind_clip,      /**< Draw only inside a rectangle, until the unclip. */
     lh_draw_command_kind_unclip,    /**< End the latest clip. */
     lh_draw_command_kind_blit,      /**< Draw an indexed image rectangle. */
-    lh_draw_command_kind_blit_mask  /**< Composite an indexed 8-bit mask with a colour. */
+    lh_draw_command_kind_blit_mask, /**< Composite an indexed 8-bit mask with a colour. */
+    lh_draw_command_kind_fill_round /**< Fill a rounded rectangle with one colour. */
 } lh_draw_command_kind_t;           /**< The kind of one drawing command. */
 
 /**
@@ -32,6 +33,6 @@ typedef enum lh_draw_command_kind
  * @brief Number of kinds, ::lh_draw_command_kind_none included: a stored kind
  *        byte at or past it is not a command.
  */
-#define LH_DRAW_COMMAND_KIND_COUNT 7U
+#define LH_DRAW_COMMAND_KIND_COUNT 8U
 
 #endif /* LH_DRAW_COMMAND_KIND_H */
