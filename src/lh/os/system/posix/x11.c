@@ -90,6 +90,10 @@ lh_os_system_posix_x11_open(void)
     LH_OS_SYSTEM_POSIX_X11_LOAD(XGetGeometry);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XUngrabPointer);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XIconifyWindow);
+    LH_OS_SYSTEM_POSIX_X11_LOAD(XDefaultDepth);
+    LH_OS_SYSTEM_POSIX_X11_LOAD(XDefaultGC);
+    LH_OS_SYSTEM_POSIX_X11_LOAD(XInitImage);
+    LH_OS_SYSTEM_POSIX_X11_LOAD(XPutImage);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XSetErrorHandler);
     /* The library stays open: every pointer above points into it. */
     return lh_addr_of(lh_os_system_posix_x11);

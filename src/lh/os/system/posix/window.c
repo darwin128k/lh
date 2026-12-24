@@ -16,7 +16,6 @@
 #include <lh/core/assert/runtime.h>
 #include <lh/core/attribute/unused.h>
 #include <lh/core/char/map.h>
-#include <lh/core/byte/ptr.h>
 #include <lh/core/memory.h>
 #include <lh/os/alloc.h>
 #include <lh/os/system/posix/input.h>
@@ -749,6 +748,10 @@ lh_os_system_window_close(lh_os_system_window_handle_t handle)
     /* Destroying is synchronous on Windows and ends in WM_DESTROY; the portable
        layer is told here, the same way and at the same point. */
     user = lh_os_system_posix_window_get_user(self);
+    if (lh_null_ne(self->blit_buffer))
+    {
+        lh_runtime_allocator_free(self->blit_buffer);
+    }
     lh_runtime_allocator_free(self);
     if (lh_null_ne(user) && lh_os_window_get_native(user) == handle)
     {
@@ -1151,6 +1154,113 @@ lh_os_system_window_get_position(lh_os_system_window_handle_t handle, int *x, in
                lh_os_system_posix_root, 0, 0, x, y, lh_addr_of(child)) != 0
                ? lh_bool_true
                : lh_bool_false;
+}
+
+lh_bool_t
+lh_os_system_posix_window_present(lh_ptr native_handle, const lh_os_window_surface_t *surface,
+                                  const lh_math_rect_t *damage)
+{
+    lh_os_system_posix_window_t *self = lh_os_system_posix_window_find(native_handle);
+    lh_return_if(lh_null_eq(self) || lh_null_eq(lh_os_system_posix_x) ||
+                     lh_null_eq(lh_os_system_posix_display) || lh_null_eq(surface) ||
+                     lh_null_eq(lh_os_window_surface_get_pixels(surface)),
+                 lh_bool_false);
+
+    const lh_u32_t surface_width = lh_os_window_surface_get_width(surface);
+    const lh_u32_t surface_height = lh_os_window_surface_get_height(surface);
+    const lh_usize_t source_stride = lh_os_window_surface_get_stride(surface);
+    lh_return_if(surface_width == 0U || surface_height == 0U ||
+                     source_stride < lh_cast_static(lh_usize_t, surface_width) * 4U,
+                 lh_bool_false);
+
+    int x0 = 0;
+    int y0 = 0;
+    int x1 = lh_cast_static(int, surface_width);
+    int y1 = lh_cast_static(int, surface_height);
+    if (damage != lh_null && !lh_math_rect_is_empty(damage))
+    {
+        const lh_s64_t dx = lh_cast_static(lh_s64_t, lh_math_rect_get_x(damage));
+        const lh_s64_t dy = lh_cast_static(lh_s64_t, lh_math_rect_get_y(damage));
+        const lh_s64_t dw = lh_cast_static(lh_s64_t, lh_math_rect_get_width(damage));
+        const lh_s64_t dh = lh_cast_static(lh_s64_t, lh_math_rect_get_height(damage));
+        if (dx > x0)
+        {
+            x0 = dx > x1 ? x1 : lh_cast_static(int, dx);
+        }
+        if (dy > y0)
+        {
+            y0 = dy > y1 ? y1 : lh_cast_static(int, dy);
+        }
+        if (dx + dw < x1)
+        {
+            x1 = dx + dw < 0 ? 0 : lh_cast_static(int, dx + dw);
+        }
+        if (dy + dh < y1)
+        {
+            y1 = dy + dh < 0 ? 0 : lh_cast_static(int, dy + dh);
+        }
+        lh_return_if(x0 >= x1 || y0 >= y1, lh_bool_true);
+    }
+
+    const lh_u32_t copy_width = lh_cast_static(lh_u32_t, x1 - x0);
+    const lh_u32_t copy_height = lh_cast_static(lh_u32_t, y1 - y0);
+    const lh_usize_t needed =
+        lh_cast_static(lh_usize_t, copy_width) * lh_cast_static(lh_usize_t, copy_height) * 4U;
+    if (self->blit_capacity < needed)
+    {
+        lh_byte_t *next = lh_cast_static(lh_byte_t *, lh_runtime_allocator_alloc(needed));
+        lh_return_if(lh_null_eq(next), lh_bool_false);
+        if (lh_null_ne(self->blit_buffer))
+        {
+            lh_runtime_allocator_free(self->blit_buffer);
+        }
+        self->blit_buffer = next;
+        self->blit_capacity = needed;
+    }
+
+    const lh_byte_t *src_pixels = lh_os_window_surface_get_pixels(surface);
+    for (lh_u32_t row = 0U; row < copy_height; ++row)
+    {
+        const lh_byte_t *src_row =
+            src_pixels + lh_cast_static(lh_usize_t, y0 + lh_cast_static(int, row)) * source_stride +
+            lh_cast_static(lh_usize_t, x0) * 4U;
+        lh_byte_t *dst_row = self->blit_buffer + lh_cast_static(lh_usize_t, row) * copy_width * 4U;
+        for (lh_u32_t col = 0U; col < copy_width; ++col)
+        {
+            const lh_usize_t off = lh_cast_static(lh_usize_t, col) * 4U;
+            dst_row[off + 0U] = src_row[off + 2U];
+            dst_row[off + 1U] = src_row[off + 1U];
+            dst_row[off + 2U] = src_row[off + 0U];
+            dst_row[off + 3U] = src_row[off + 3U];
+        }
+    }
+
+    lh_os_system_posix_ximage_t image;
+    lh_memory_set(lh_addr_of(image), sizeof(image), 0);
+    image.width = lh_cast_static(int, copy_width);
+    image.height = lh_cast_static(int, copy_height);
+    image.format = LH_OS_SYSTEM_POSIX_X_Z_PIXMAP;
+    image.data = lh_ptr_rcast(char, self->blit_buffer);
+    image.byte_order = LH_OS_SYSTEM_POSIX_X_LSB_FIRST;
+    image.bitmap_unit = 32;
+    image.bitmap_bit_order = LH_OS_SYSTEM_POSIX_X_LSB_FIRST;
+    image.bitmap_pad = 32;
+    image.depth =
+        lh_os_system_posix_x->XDefaultDepth(lh_os_system_posix_display, lh_os_system_posix_screen);
+    image.bytes_per_line = lh_cast_static(int, copy_width * 4U);
+    image.bits_per_pixel = 32;
+    image.red_mask = 0x00FF0000UL;
+    image.green_mask = 0x0000FF00UL;
+    image.blue_mask = 0x000000FFUL;
+    lh_return_if(lh_os_system_posix_x->XInitImage(lh_addr_of(image)) == 0, lh_bool_false);
+
+    void *gc =
+        lh_os_system_posix_x->XDefaultGC(lh_os_system_posix_display, lh_os_system_posix_screen);
+    LH_ATTRIBUTE_UNUSED(lh_os_system_posix_x->XPutImage(
+        lh_os_system_posix_display, lh_os_system_posix_window_get_window(self), gc,
+        lh_addr_of(image), 0, 0, x0, y0, copy_width, copy_height));
+    LH_ATTRIBUTE_UNUSED(lh_os_system_posix_x->XFlush(lh_os_system_posix_display));
+    return lh_bool_true;
 }
 
 struct lh_os_system_posix_window *

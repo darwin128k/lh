@@ -258,6 +258,7 @@ ui_init(ui_window_state_t *state, lh_os_app_t *app, lh_os_window_t *window)
     lh_ui_button_init(&state->buttons[2], &rect, 0x3A6EA5FFU, 0x4A7EB5FFU, 0x2E5F8AFFU);
     for (lh_u32_t i = 0U; i < 3U; ++i)
     {
+        lh_ui_button_set_corner_radius(&state->buttons[i], 8U);
         lh_ui_button_set_activate(&state->buttons[i], ui_activate, state);
         const lh_math_rect_t *brect = lh_ui_button_get_rect(&state->buttons[i]);
         lh_math_rect_t lrect =

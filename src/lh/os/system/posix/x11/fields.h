@@ -76,6 +76,12 @@
     int (*XUngrabPointer)(lh_os_system_posix_display_t * display, lh_os_system_posix_xid_t time);  \
     int (*XIconifyWindow)(lh_os_system_posix_display_t * display, lh_os_system_posix_xid_t window, \
                           int screen);                                                             \
+    int (*XDefaultDepth)(lh_os_system_posix_display_t * display, int screen);                      \
+    void *(*XDefaultGC)(lh_os_system_posix_display_t * display, int screen);                       \
+    int (*XInitImage)(lh_os_system_posix_ximage_t * image);                                        \
+    int (*XPutImage)(lh_os_system_posix_display_t * display, lh_os_system_posix_xid_t drawable,    \
+                     void *gc, lh_os_system_posix_ximage_t *image, int src_x, int src_y,           \
+                     int dest_x, int dest_y, unsigned int width, unsigned int height);             \
     int (*(*XSetErrorHandler)(                                                                     \
         int (*handler)(lh_os_system_posix_display_t *, lh_os_system_posix_xerror_event_t *)))(     \
         lh_os_system_posix_display_t *, lh_os_system_posix_xerror_event_t *)

@@ -14,6 +14,14 @@
 lh_bool_t
 lh_os_system_win_window_present(lh_ptr native, const lh_os_window_surface_t *surface,
                                 const lh_math_rect_t *damage);
+#elif defined(__APPLE__)
+lh_bool_t
+lh_os_system_apple_window_present(lh_ptr native, const lh_os_window_surface_t *surface,
+                                  const lh_math_rect_t *damage);
+#elif defined(__unix__)
+lh_bool_t
+lh_os_system_posix_window_present(lh_ptr native, const lh_os_window_surface_t *surface,
+                                  const lh_math_rect_t *damage);
 #endif
 
 lh_os_system_window_handle_t
@@ -119,14 +127,20 @@ lh_os_window_backend_system_get_position(lh_ptr context, const lh_os_window_t *w
     return lh_os_system_window_get_position(lh_os_window_backend_system_get_handle(window), x, y);
 }
 
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__APPLE__) || defined(__unix__)
 lh_bool_t
 lh_os_window_backend_system_present(lh_ptr native, lh_ptr context,
                                     const lh_os_window_surface_t *surface,
                                     const lh_math_rect_t *damage)
 {
     LH_ATTRIBUTE_UNUSED(context);
+#    if defined(_WIN32)
     return lh_os_system_win_window_present(native, surface, damage);
+#    elif defined(__APPLE__)
+    return lh_os_system_apple_window_present(native, surface, damage);
+#    else
+    return lh_os_system_posix_window_present(native, surface, damage);
+#    endif
 }
 #endif
 
@@ -146,7 +160,7 @@ lh_os_window_backend_system_init(lh_os_window_backend_t *table)
     lh_os_window_backend_set_get_client_size(table, lh_os_window_backend_system_get_client_size);
     lh_os_window_backend_set_get_position(table, lh_os_window_backend_system_get_position);
     lh_os_window_backend_set_now_us(table, lh_os_window_backend_system_now_us);
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__APPLE__) || defined(__unix__)
     lh_os_window_backend_set_present(table, lh_os_window_backend_system_present);
 #endif
 }

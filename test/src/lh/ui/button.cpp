@@ -238,3 +238,37 @@ TEST(ui_button, focus_frame_paints_its_colour_on_the_strips_and_body_in_the_midd
     EXPECT_EQ(lh_draw_target_get_color(&target, 8, 8), 0x112233FFU);
     lh_array_deinit(&list);
 }
+
+TEST(ui_button, corner_radius_paints_rounded_body_and_cuts_corners)
+{
+    lh_ui_button_t button;
+    const lh_math_rect_t bounds = rect(1, 1, 10, 10);
+    lh_ui_button_init(&button, &bounds, 0x112233FFU, 0x445566FFU, 0x778899FFU);
+    EXPECT_EQ(lh_ui_button_get_corner_radius(&button), 0U);
+    lh_ui_button_set_corner_radius(&button, 4U);
+
+    lh_array_t list;
+    lh_array_init(&list, 1U);
+    lh_draw_canvas_t canvas;
+    lh_draw_canvas_init(&canvas, &list);
+    lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
+    lh_ui_button_paint(&button, &canvas);
+    lh_draw_canvas_end_chunk(&canvas);
+
+    std::vector<lh_byte_t> pixels(12 * 12 * LH_DRAW_COLOR_PACKED_SIZE, 0U);
+    lh_draw_target_t target;
+    lh_draw_target_init(&target, pixels.data(), 12, 12, 12 * LH_DRAW_COLOR_PACKED_SIZE);
+    lh_draw_backend_t backend;
+    lh_draw_target_backend_init(&backend);
+    lh_draw_machine_t machine;
+    lh_draw_machine_init(&machine, &backend, &target);
+    const lh_math_rect_t screen = rect(0, 0, 12, 12);
+    ASSERT_TRUE(lh_draw_machine_try_play(&machine,
+                                         static_cast<const lh_byte_t *>(lh_array_get_begin(&list)),
+                                         lh_array_get_size(&list), &screen));
+
+    /* Outer corner (1,1) stays untouched 0, center (5,5) is idle color. */
+    EXPECT_EQ(lh_draw_target_get_color(&target, 1, 1), 0U);
+    EXPECT_EQ(lh_draw_target_get_color(&target, 5, 5), 0x112233FFU);
+    lh_array_deinit(&list);
+}

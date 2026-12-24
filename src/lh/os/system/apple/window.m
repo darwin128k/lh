@@ -1247,3 +1247,51 @@ lh_os_system_window_get_position(lh_os_system_window_handle_t handle, int *x, in
     lh_ptr_deref(y) = lh_cast_static(int, primary - (frame.origin.y + frame.size.height));
     return lh_bool_true;
 }
+
+lh_bool_t
+lh_os_system_apple_window_present(lh_ptr native_handle, const lh_os_window_surface_t *surface,
+                                  const lh_math_rect_t *damage)
+{
+    LH_ATTRIBUTE_UNUSED(damage);
+    lh_return_if(lh_null_eq(native_handle) || lh_null_eq(surface) ||
+                     lh_null_eq(lh_os_window_surface_get_pixels(surface)),
+                 lh_bool_false);
+
+    const lh_u32_t surface_width = lh_os_window_surface_get_width(surface);
+    const lh_u32_t surface_height = lh_os_window_surface_get_height(surface);
+    const lh_usize_t source_stride = lh_os_window_surface_get_stride(surface);
+    lh_return_if(surface_width == 0U || surface_height == 0U ||
+                     source_stride < lh_cast_static(lh_usize_t, surface_width) * 4U,
+                 lh_bool_false);
+
+    NSWindow *window = (__bridge NSWindow *)native_handle;
+    NSView *view = [window contentView];
+    lh_return_if(view == nil, lh_bool_false);
+
+    @autoreleasepool
+    {
+        NSData *snapshot = [NSData dataWithBytes:lh_os_window_surface_get_pixels(surface)
+                                          length:(NSUInteger)surface_height * source_stride];
+        lh_return_if(snapshot == nil, lh_bool_false);
+        CGDataProviderRef provider = CGDataProviderCreateWithCFData((__bridge CFDataRef)snapshot);
+        lh_return_if(provider == NULL, lh_bool_false);
+        CGColorSpaceRef color_space = CGColorSpaceCreateDeviceRGB();
+        if (color_space == NULL)
+        {
+            CGDataProviderRelease(provider);
+            return lh_bool_false;
+        }
+        CGImageRef image =
+            CGImageCreate(surface_width, surface_height, 8U, 32U, source_stride, color_space,
+                          (CGBitmapInfo)(kCGBitmapByteOrder32Big | kCGImageAlphaLast), provider,
+                          NULL, false, kCGRenderingIntentDefault);
+        CGColorSpaceRelease(color_space);
+        CGDataProviderRelease(provider);
+        lh_return_if(image == NULL, lh_bool_false);
+
+        [view setWantsLayer:YES];
+        [[view layer] setContents:(__bridge id)image];
+        CGImageRelease(image);
+    }
+    return lh_bool_true;
+}

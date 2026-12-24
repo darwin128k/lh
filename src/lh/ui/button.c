@@ -51,6 +51,13 @@ lh_ui_button_get_focus_color(const lh_ui_button_t *self)
     return self->focus_color;
 }
 
+lh_u16_t
+lh_ui_button_get_corner_radius(const lh_ui_button_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->corner_radius;
+}
+
 lh_void
 lh_ui_button_set_rect(lh_ui_button_t *self, const lh_math_rect_t *rect)
 {
@@ -91,6 +98,13 @@ lh_ui_button_set_focus_color(lh_ui_button_t *self, lh_u32_t color)
 }
 
 lh_void
+lh_ui_button_set_corner_radius(lh_ui_button_t *self, lh_u16_t radius)
+{
+    lh_assert_runtime_ref(self);
+    self->corner_radius = radius;
+}
+
+lh_void
 lh_ui_button_set_activate(lh_ui_button_t *self, lh_ui_button_activate_fn_ptr fn, lh_ptr context)
 {
     lh_assert_runtime_ref(self);
@@ -106,6 +120,7 @@ lh_ui_button_init(lh_ui_button_t *self, const lh_math_rect_t *rect, lh_u32_t idl
     lh_ui_button_set_rect(self, rect);
     lh_ui_button_set_colors(self, idle_color, hover_color, pressed_color);
     lh_ui_button_set_focus_color(self, 0xFFD24AFF);
+    lh_ui_button_set_corner_radius(self, 0U);
     lh_ui_button_set_state(self, lh_ui_button_state_idle);
     lh_ui_button_set_active(self, lh_bool_false);
     lh_ui_button_set_activate(self, lh_null, lh_null);
@@ -187,8 +202,16 @@ lh_ui_button_paint(const lh_ui_button_t *self, lh_draw_canvas_t *canvas)
 {
     lh_assert_runtime_ref(self);
     lh_assert_runtime_ref(canvas);
-    lh_draw_canvas_fill_rect(canvas, lh_ui_button_get_rect(self),
-                             lh_ui_button_get_color(self, lh_ui_button_get_state(self)));
+    const lh_u32_t body_color = lh_ui_button_get_color(self, lh_ui_button_get_state(self));
+    const lh_u16_t radius = lh_ui_button_get_corner_radius(self);
+    if (radius > 0U)
+    {
+        lh_draw_canvas_fill_round(canvas, lh_ui_button_get_rect(self), radius, body_color);
+    }
+    else
+    {
+        lh_draw_canvas_fill_rect(canvas, lh_ui_button_get_rect(self), body_color);
+    }
 
     if (!lh_ui_button_is_active(self))
     {

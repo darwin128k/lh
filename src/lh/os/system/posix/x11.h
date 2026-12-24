@@ -155,6 +155,39 @@ struct lh_os_system_posix_xset_window_attributes
 typedef struct lh_os_system_posix_xset_window_attributes
     lh_os_system_posix_xset_window_attributes_t;
 
+/** @brief `XImage`: client-side image header passed to `XInitImage` / `XPutImage`. */
+struct lh_os_system_posix_ximage_funcs
+{
+    void *(*create_image)(void);
+    int (*destroy_image)(void *);
+    unsigned long (*get_pixel)(void *, int, int);
+    int (*put_pixel)(void *, int, int, unsigned long);
+    void *(*sub_image)(void *, int, int, unsigned int, unsigned int);
+    int (*add_pixel)(void *, long);
+};
+
+struct lh_os_system_posix_ximage
+{
+    int width;
+    int height;
+    int xoffset;
+    int format;
+    char *data;
+    int byte_order;
+    int bitmap_unit;
+    int bitmap_bit_order;
+    int bitmap_pad;
+    int depth;
+    int bytes_per_line;
+    int bits_per_pixel;
+    unsigned long red_mask;
+    unsigned long green_mask;
+    unsigned long blue_mask;
+    void *obdata;
+    struct lh_os_system_posix_ximage_funcs f;
+};
+typedef struct lh_os_system_posix_ximage lh_os_system_posix_ximage_t;
+
 /** @brief `XSizeHints`. */
 struct lh_os_system_posix_xsize_hints
 {
@@ -273,6 +306,10 @@ typedef struct lh_os_system_posix_xrectangle lh_os_system_posix_xrectangle_t;
 #define LH_OS_SYSTEM_POSIX_X_BUTTON_BACK 8U
 #define LH_OS_SYSTEM_POSIX_X_BUTTON_FORWARD 9U
 /** @} */
+
+/** XImage format and byte order. */
+#define LH_OS_SYSTEM_POSIX_X_LSB_FIRST 0
+#define LH_OS_SYSTEM_POSIX_X_Z_PIXMAP 2
 
 /** @{ */
 /** SHAPE (shape.h): the bounding shape, replaced, rectangles in no promised order. */

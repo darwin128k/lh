@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Rounded `lh/ui/button` (`corner_radius`)**: added `lh_ui_button_get_corner_radius`/`set_corner_radius` (default `0`, keeping `fill_rect` when `0` and emitting `fill_round` when `> 0`); enabled `8 px` rounded corners on the buttons in `example/ui_window/main.c`. Covered by `lh_test_ui_button` (host and `m68k-qemu`).
+
+- **Cross-platform `lh_os_window_present` (X11 and AppKit)**:
+  - `src/lh/os/system/posix/window.c`, `x11.*`: added X11 `present` (`XInitImage`, `XPutImage`, `XFlush`, reusable RGBA→BGRA scratch buffer); verified Linux build + `lh_test_os_window_present` in WSL.
+  - `src/lh/os/system/apple/window.m`: added AppKit `present` via `CGImageCreate` (packed RGBA `kCGBitmapByteOrder32Big | kCGImageAlphaLast`) and `CALayer.contents`.
+  - `src/lh/os/window/backend/system.c`: wired `lh_os_window_backend_system_present` on `_WIN32`, `__APPLE__`, and `__unix__`.
+
 - **Rounded rectangle primitive (`fill_round`) in `lh/core/draw`**: added `lh_draw_command_kind_fill_round` (15 bytes: rect, `0xRRGGBBAA`, `u16` radius), `lh_draw_canvas_try_fill_round`/`fill_round`, optional `fill_round` slot in `lh_draw_backend_t` (falling back to `fill_rect` when null), machine dispatch, and integer-only `lh_draw_target_backend_fill_round` (bit-identical across x86 and 68000). Covered by `lh_test_draw_fill_round` (host and `m68k-qemu`).
 
 - **Scrollable `lh/ui/list`** (`include/lh/ui/list.h`, `src/lh/ui/list.c`): added `scroll_y` (`get_scroll_y`, `set_scroll_y`, `get_max_scroll_y`), mouse wheel scrolling (`lh_input_kind_wheel`, routed via `lh/ui/group`), hit-testing and visible-row culling with scroll offset, and auto-scroll on keyboard `navigate`. Covered by `lh_test_ui_list` (host and `m68k-qemu`).

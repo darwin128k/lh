@@ -22,6 +22,8 @@
     lh_bool_t enabled;                                                                             \
     lh_bool_t maximized;                                                                           \
     lh_u32_t tick_ms;                                                                              \
-    lh_u64_t tick_due_us
+    lh_u64_t tick_due_us;                                                                          \
+    lh_byte_t *blit_buffer;                                                                        \
+    lh_usize_t blit_capacity
 
 #endif /* LH_SRC_OS_SYSTEM_POSIX_WINDOW_FIELDS_H */
