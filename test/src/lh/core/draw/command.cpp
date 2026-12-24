@@ -39,10 +39,12 @@ TEST(draw_command, every_kind_has_its_size_and_none_is_not_a_command)
     EXPECT_EQ(lh_draw_command_get_packed_size_by_kind(lh_draw_command_kind_translate), 5u);
     EXPECT_EQ(lh_draw_command_get_packed_size_by_kind(lh_draw_command_kind_clip), 9u);
     EXPECT_EQ(lh_draw_command_get_packed_size_by_kind(lh_draw_command_kind_unclip), 1u);
+    EXPECT_EQ(lh_draw_command_get_packed_size_by_kind(lh_draw_command_kind_blit), 11u);
+    EXPECT_EQ(lh_draw_command_get_packed_size_by_kind(lh_draw_command_kind_blit_mask), 15u);
     EXPECT_EQ(lh_draw_command_get_packed_size_by_kind(
                   static_cast<lh_draw_command_kind_t>(LH_DRAW_COMMAND_KIND_COUNT)),
               0u);
-    EXPECT_EQ(LH_DRAW_COMMAND_MAX_PACKED_SIZE, 13u);
+    EXPECT_EQ(LH_DRAW_COMMAND_MAX_PACKED_SIZE, 15u);
 }
 
 TEST(draw_command, each_kind_is_stored_byte_for_byte)

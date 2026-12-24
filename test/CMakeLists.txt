@@ -570,6 +570,12 @@ lh_add_test_core(lh_test_draw
 lh_add_test_core(lh_test_draw_blit
         ${LH_TEST_SRC_PATH}/lh/core/draw/blit.cpp)
 
+lh_add_test_core(lh_test_draw_blit_mask
+        ${LH_TEST_SRC_PATH}/lh/core/draw/blit_mask.cpp)
+
+lh_add_test_core(lh_test_font
+        ${LH_TEST_SRC_PATH}/lh/core/font.cpp)
+
 # lh/ui: the first host slice harness. It is not an engine and adds no core API:
 # one screen from rects, alpha, clip and translate, played by the core machine
 # into a memory target. Its job is to prove the core can compose a screen and
@@ -580,6 +586,10 @@ lh_add_test_core(lh_test_ui_slice
 
 lh_add_test_core(lh_test_ui_button
         ${LH_TEST_SRC_PATH}/lh/ui/button.cpp
+)
+
+lh_add_test_core(lh_test_ui_label
+        ${LH_TEST_SRC_PATH}/lh/ui/label.cpp
 )
 
 lh_add_test_core(lh_test_ui_scene

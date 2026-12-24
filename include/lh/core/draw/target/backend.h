@@ -46,8 +46,27 @@ lh_draw_target_backend_blit(lh_ptr context, const lh_draw_image_t *image, const 
                             const lh_math_rect_t *dst);
 
 /**
- * @brief Fill @p backend with the target's slots: `fill_rect`, `blit`, no
- *        `begin`, no `end`.
+ * @brief The `blit_mask` slot over a target: composite an 8-bit coverage mask
+ *        with @p color.
+ *
+ * Matches ::lh_draw_backend_blit_mask_fn. The target is the context; pixels are
+ * clipped to its bounds, coverage modulates the alpha of @p color, and
+ * non-zero pixels are composited with ::lh_draw_target_fill_rect.
+ *
+ * @param context The ::lh_draw_target_t; must not be null.
+ * @param mask    8-bit coverage mask (`0..255` per pixel).
+ * @param src     Source rectangle in mask coordinates.
+ * @param dst     Matching destination rectangle in target coordinates.
+ * @param color   Tint colour `0xRRGGBBAA`.
+ */
+lh_void
+lh_draw_target_backend_blit_mask(lh_ptr context, const lh_draw_mask_t *mask,
+                                 const lh_math_rect_t *src, const lh_math_rect_t *dst,
+                                 lh_u32_t color);
+
+/**
+ * @brief Fill @p backend with the target's slots: `fill_rect`, `blit`,
+ *        `blit_mask`, no `begin`, no `end`.
  *
  * Pass the ::lh_draw_target_t as the context when binding the machine
  * (::lh_draw_machine_init).

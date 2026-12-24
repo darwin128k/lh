@@ -23,6 +23,7 @@
 
 #include <lh/core/draw/backend/begin/fn.h>
 #include <lh/core/draw/backend/blit/fn.h>
+#include <lh/core/draw/backend/blit_mask/fn.h>
 #include <lh/core/draw/backend/end/fn.h>
 #include <lh/core/draw/backend/fields.h>
 #include <lh/core/draw/backend/fill_rect/fn.h>
@@ -35,7 +36,8 @@ struct lh_draw_backend
 {
     /** Members: ::lh_draw_backend_fields. */
     lh_draw_backend_fields(lh_draw_backend_begin_fn, lh_draw_backend_fill_rect_fn,
-                           lh_draw_backend_end_fn, lh_draw_backend_blit_fn);
+                           lh_draw_backend_end_fn, lh_draw_backend_blit_fn,
+                           lh_draw_backend_blit_mask_fn);
 };
 
 /** @copybrief lh_draw_backend */
@@ -66,6 +68,14 @@ lh_draw_backend_get_blit(const lh_draw_backend_t *self);
 /** @brief Store the `blit` slot of @p self; ::lh_null clears it. */
 lh_void
 lh_draw_backend_set_blit(lh_draw_backend_t *self, lh_draw_backend_blit_fn *fn);
+
+/** @brief The `blit_mask` slot of @p self: composite a coverage mask. ::lh_null when unset. */
+lh_draw_backend_blit_mask_fn *
+lh_draw_backend_get_blit_mask(const lh_draw_backend_t *self);
+
+/** @brief Store the `blit_mask` slot of @p self; ::lh_null clears it. */
+lh_void
+lh_draw_backend_set_blit_mask(lh_draw_backend_t *self, lh_draw_backend_blit_mask_fn *fn);
 
 /** @brief The `end` slot of @p self: the frame is over. ::lh_null when unset. */
 lh_draw_backend_end_fn *
@@ -123,6 +133,13 @@ lh_draw_backend_fill_rect(const lh_draw_backend_t *self, lh_ptr context, const l
 lh_void
 lh_draw_backend_blit(const lh_draw_backend_t *self, lh_ptr context, const lh_draw_image_t *image,
                      const lh_math_rect_t *src, const lh_math_rect_t *dst);
+
+/**
+ * @brief Composite @p src of @p mask with @p color into @p dst; nothing happens when unset.
+ */
+lh_void
+lh_draw_backend_blit_mask(const lh_draw_backend_t *self, lh_ptr context, const lh_draw_mask_t *mask,
+                          const lh_math_rect_t *src, const lh_math_rect_t *dst, lh_u32_t color);
 
 /**
  * @brief The frame is over on @p self: its `end` slot is called with

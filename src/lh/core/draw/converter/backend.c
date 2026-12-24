@@ -46,5 +46,6 @@ lh_draw_converter_backend_init(lh_draw_backend_t *backend)
     lh_draw_backend_set_begin(backend, lh_draw_converter_backend_begin);
     lh_draw_backend_set_fill_rect(backend, lh_draw_converter_backend_fill_rect);
     lh_draw_backend_set_blit(backend, lh_null);
+    lh_draw_backend_set_blit_mask(backend, lh_null);
     lh_draw_backend_set_end(backend, lh_draw_converter_backend_end);
 }

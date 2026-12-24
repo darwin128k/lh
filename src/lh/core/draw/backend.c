@@ -49,6 +49,20 @@ lh_draw_backend_set_blit(lh_draw_backend_t *self, lh_draw_backend_blit_fn *fn)
     self->blit = fn;
 }
 
+lh_draw_backend_blit_mask_fn *
+lh_draw_backend_get_blit_mask(const lh_draw_backend_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->blit_mask;
+}
+
+lh_void
+lh_draw_backend_set_blit_mask(lh_draw_backend_t *self, lh_draw_backend_blit_mask_fn *fn)
+{
+    lh_assert_runtime_ref(self);
+    self->blit_mask = fn;
+}
+
 lh_draw_backend_end_fn *
 lh_draw_backend_get_end(const lh_draw_backend_t *self)
 {
@@ -69,6 +83,7 @@ lh_draw_backend_init(lh_draw_backend_t *self)
     lh_draw_backend_set_begin(self, lh_null);
     lh_draw_backend_set_fill_rect(self, lh_null);
     lh_draw_backend_set_blit(self, lh_null);
+    lh_draw_backend_set_blit_mask(self, lh_null);
     lh_draw_backend_set_end(self, lh_null);
 }
 
@@ -103,6 +118,17 @@ lh_draw_backend_blit(const lh_draw_backend_t *self, lh_ptr context, const lh_dra
     if (lh_null_ne(lh_ptr_rcast(lh_void, blit)))
     {
         blit(context, image, src, dst);
+    }
+}
+
+lh_void
+lh_draw_backend_blit_mask(const lh_draw_backend_t *self, lh_ptr context, const lh_draw_mask_t *mask,
+                          const lh_math_rect_t *src, const lh_math_rect_t *dst, lh_u32_t color)
+{
+    lh_draw_backend_blit_mask_fn *blit_mask = lh_draw_backend_get_blit_mask(self);
+    if (lh_null_ne(lh_ptr_rcast(lh_void, blit_mask)))
+    {
+        blit_mask(context, mask, src, dst, color);
     }
 }
 

@@ -203,6 +203,17 @@ lh_bool_t
 lh_draw_canvas_try_blit(lh_draw_canvas_t *self, const lh_math_rect_t *rect, lh_u16_t image_index);
 
 /**
+ * @brief Record a `blit_mask` of @p rect tinted by @p color (`0xRRGGBBAA`) from
+ *        caller mask table entry @p mask_index.
+ *
+ * @return ::lh_bool_false when the moved @p rect or grown ink does not fit the
+ *         format, or the command cannot be written; ::lh_bool_true otherwise.
+ */
+lh_bool_t
+lh_draw_canvas_try_blit_mask(lh_draw_canvas_t *self, const lh_math_rect_t *rect, lh_u32_t color,
+                             lh_u16_t mask_index);
+
+/**
  * @brief Record a move of the origin by `(@p dx, @p dy)` for everything after it.
  *
  * @return ::lh_bool_false when the command cannot be written or the new
@@ -238,6 +249,11 @@ lh_draw_canvas_fill_rect(lh_draw_canvas_t *self, const lh_math_rect_t *rect, lh_
 /** @brief ::lh_draw_canvas_try_blit, checked. */
 lh_void
 lh_draw_canvas_blit(lh_draw_canvas_t *self, const lh_math_rect_t *rect, lh_u16_t image_index);
+
+/** @brief ::lh_draw_canvas_try_blit_mask, checked. */
+lh_void
+lh_draw_canvas_blit_mask(lh_draw_canvas_t *self, const lh_math_rect_t *rect, lh_u32_t color,
+                         lh_u16_t mask_index);
 
 /** @brief ::lh_draw_canvas_try_translate, checked. */
 lh_void

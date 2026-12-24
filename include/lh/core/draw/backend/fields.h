@@ -7,7 +7,7 @@
 #define LH_DRAW_BACKEND_FIELDS_H
 
 /**
- * @def lh_draw_backend_fields(begin_fn, fill_rect_fn, end_fn, blit_fn)
+ * @def lh_draw_backend_fields(begin_fn, fill_rect_fn, end_fn, blit_fn, blit_mask_fn)
  * @brief The slots of the contract: one pointer per call.
  *
  * Each parameter is a function type; the members are pointers to it. The
@@ -18,11 +18,13 @@
  * @param fill_rect_fn ::lh_draw_backend_fill_rect_fn.
  * @param end_fn       ::lh_draw_backend_end_fn.
  * @param blit_fn      ::lh_draw_backend_blit_fn.
+ * @param blit_mask_fn ::lh_draw_backend_blit_mask_fn.
  */
-#define lh_draw_backend_fields(begin_fn, fill_rect_fn, end_fn, blit_fn)                            \
+#define lh_draw_backend_fields(begin_fn, fill_rect_fn, end_fn, blit_fn, blit_mask_fn)              \
     begin_fn *begin;                                                                               \
     fill_rect_fn *fill_rect;                                                                       \
     end_fn *end;                                                                                   \
-    blit_fn *blit
+    blit_fn *blit;                                                                                 \
+    blit_mask_fn *blit_mask
 
 #endif /* LH_DRAW_BACKEND_FIELDS_H */

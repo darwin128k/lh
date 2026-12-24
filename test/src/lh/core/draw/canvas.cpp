@@ -205,7 +205,8 @@ TEST(draw_canvas, a_chunk_holds_at_most_a_u16_of_bytes)
     const lh_math_rect_t box = rect(0, 0, 1, 1);
 
     lh_draw_canvas_begin_chunk(&r.canvas, LH_DRAW_CHUNK_FLAG_NONE);
-    const lh_usize_t fills = LH_DRAW_CHUNK_HEADER_MAX_SIZE / LH_DRAW_COMMAND_MAX_PACKED_SIZE;
+    const lh_usize_t fills = LH_DRAW_CHUNK_HEADER_MAX_SIZE /
+                             lh_draw_command_get_packed_size_by_kind(lh_draw_command_kind_fill_rect);
     for (lh_usize_t i = 0; i < fills; ++i)
     {
         ASSERT_TRUE(lh_draw_canvas_try_fill_rect(&r.canvas, &box, 0U));

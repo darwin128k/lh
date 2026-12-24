@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **E5 (minimal text: glyph atlas, `blit_mask`, `lh/ui/label`)**:
+  - `lh/core/draw`: added `lh_draw_mask_t` (`include/lh/core/draw/mask.h`) and the `lh_draw_command_kind_blit_mask` primitive (`15` packed bytes: rect, `0xRRGGBBAA` tint colour, `u16` mask index), canvas `try_blit_mask`/`blit_mask`, backend `blit_mask` slot, machine `try_play_with_masks`/`try_play_with_resources`, and `lh_draw_target_backend_blit_mask` compositing; converter and fill backends leave `blit_mask` null. Covered by `lh_test_draw_blit_mask`.
+  - `lh/core/font`: added non-owning bitmap font and glyph mask atlas (`include/lh/core/font.h`, `lh/core/font/range.h`, `lh/core/font/glyph.h`) with ordered non-overlapping code-point ranges, per-glyph bearing/advance metrics, UTF-8 lookup and single-line measurement (`lh_font_measure_text`). Covered by `lh_test_font`.
+  - `lh/ui/label`: added OS-free text label (`include/lh/ui/label.h`) emitting `blit_mask` commands into `lh_draw_canvas_t` at `rect.y + font->ascent`. Covered by `lh_test_ui_label`.
+
 - **Step 3 of 3**: the memory target composites blits with the fill blend rule; the converter and palette backends do not implement blit.
 
 - **Step 2 of 3**: the machine plays blits with an image table and the backend has a blit slot; no target compositing yet.

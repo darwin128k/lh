@@ -30,10 +30,10 @@
 
 /**
  * @def LH_DRAW_COMMAND_MAX_PACKED_SIZE
- * @brief Bytes of the longest stored command (`fill_rect`): a buffer of this
+ * @brief Bytes of the longest stored command (`blit_mask`): a buffer of this
  *        size holds any command.
  */
-#define LH_DRAW_COMMAND_MAX_PACKED_SIZE (1U + LH_DRAW_RECT_PACKED_SIZE + 4U)
+#define LH_DRAW_COMMAND_MAX_PACKED_SIZE (1U + LH_DRAW_RECT_PACKED_SIZE + 4U + 2U)
 
 /**
  * @struct lh_draw_command
@@ -112,6 +112,12 @@ lh_draw_command_init_fill_rect(lh_draw_command_t *self, const lh_math_rect_t *re
 lh_void
 lh_draw_command_init_blit(lh_draw_command_t *self, const lh_math_rect_t *rect,
                           lh_u16_t image_index);
+
+/** @brief Make @p self a `blit_mask` of @p rect tinted by @p color from caller mask @p mask_index.
+ */
+lh_void
+lh_draw_command_init_blit_mask(lh_draw_command_t *self, const lh_math_rect_t *rect, lh_u32_t color,
+                               lh_u16_t mask_index);
 
 /** @brief Make @p self a move of the origin by `(@p dx, @p dy)`. */
 lh_void

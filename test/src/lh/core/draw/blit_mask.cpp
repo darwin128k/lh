@@ -1,0 +1,228 @@
+#include <gtest/gtest.h>
+
+#include <lh/core/draw/backend.h>
+#include <lh/core/draw/canvas.h>
+#include <lh/core/draw/machine.h>
+#include <lh/core/draw/mask.h>
+#include <lh/core/draw/target.h>
+#include <lh/core/draw/target/backend.h>
+
+#include <vector>
+
+namespace
+{
+using bytes = std::vector<lh_byte_t>;
+
+lh_math_rect_t
+rect(lh_math_scalar_t x, lh_math_scalar_t y, lh_math_scalar_t width, lh_math_scalar_t height)
+{
+    lh_math_rect_t value;
+    lh_math_rect_init(&value, x, y, width, height);
+    return value;
+}
+
+bool
+rects_equal(lh_math_rect_t a, lh_math_rect_t b)
+{
+    return lh_math_rect_eq(&a, &b);
+}
+
+struct recorded_blit_mask
+{
+    const lh_draw_mask_t *mask;
+    lh_math_rect_t src;
+    lh_math_rect_t dst;
+    lh_u32_t color;
+};
+
+struct mask_spy
+{
+    std::vector<recorded_blit_mask> calls;
+};
+
+void
+spy_fill_rect(lh_ptr context, const lh_math_rect_t *r, lh_u32_t color)
+{
+    (void)context;
+    (void)r;
+    (void)color;
+}
+
+void
+spy_blit_mask(lh_ptr context, const lh_draw_mask_t *mask, const lh_math_rect_t *src,
+              const lh_math_rect_t *dst, lh_u32_t color)
+{
+    auto *spy = static_cast<mask_spy *>(context);
+    spy->calls.push_back({mask, *src, *dst, color});
+}
+} // namespace
+
+TEST(draw_blit_mask, mask_keeps_its_members)
+{
+    const lh_byte_t pixels[] = {0U, 128U, 255U, 64U};
+    lh_draw_mask_t mask;
+    lh_draw_mask_init(&mask, pixels, 2U, 2U, 2U);
+    EXPECT_EQ(lh_draw_mask_get_pixels(&mask), pixels);
+    EXPECT_EQ(lh_draw_mask_get_width(&mask), 2U);
+    EXPECT_EQ(lh_draw_mask_get_height(&mask), 2U);
+    EXPECT_EQ(lh_draw_mask_get_stride(&mask), 2U);
+}
+
+TEST(draw_blit_mask, command_packs_and_unpacks_little_endian)
+{
+    const lh_math_rect_t area = rect(0x0102, 0x0304, 5, 6);
+    lh_draw_command_t packed_cmd;
+    lh_draw_command_init_blit_mask(&packed_cmd, &area, 0x11223344U, 0x0506U);
+    EXPECT_EQ(lh_draw_command_get_packed_size(&packed_cmd), 15U);
+
+    lh_byte_t wire[LH_DRAW_COMMAND_MAX_PACKED_SIZE] = {};
+    lh_draw_command_pack(&packed_cmd, wire);
+    EXPECT_EQ(wire[0], static_cast<lh_byte_t>(lh_draw_command_kind_blit_mask));
+    EXPECT_EQ(wire[1], 0x02U);
+    EXPECT_EQ(wire[2], 0x01U);
+    EXPECT_EQ(wire[9], 0x44U);
+    EXPECT_EQ(wire[12], 0x11U);
+    EXPECT_EQ(wire[13], 0x06U);
+    EXPECT_EQ(wire[14], 0x05U);
+
+    lh_draw_command_t unpacked;
+    ASSERT_TRUE(lh_draw_command_try_unpack(&unpacked, wire, sizeof(wire)));
+    EXPECT_EQ(lh_draw_command_get_kind(&unpacked), lh_draw_command_kind_blit_mask);
+    EXPECT_TRUE(rects_equal(*lh_draw_command_get_rect(&unpacked), area));
+    EXPECT_EQ(lh_draw_command_get_color(&unpacked), 0x11223344U);
+    EXPECT_EQ(lh_draw_command_get_image_index(&unpacked), 0x0506U);
+}
+
+TEST(draw_blit_mask, canvas_records_one_blit_mask)
+{
+    lh_array_t target;
+    lh_draw_canvas_t canvas;
+    lh_array_init(&target, 1U);
+    lh_draw_canvas_init(&canvas, &target);
+    const lh_math_rect_t area = rect(1, 2, 3, 4);
+    lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
+    lh_draw_canvas_blit_mask(&canvas, &area, 0xAABBCCDDU, 7U);
+    lh_draw_canvas_end_chunk(&canvas);
+    EXPECT_EQ(lh_array_get_size(&target), LH_DRAW_CHUNK_HEADER_PACKED_SIZE + 15U);
+    lh_array_deinit(&target);
+}
+
+TEST(draw_blit_mask, machine_clips_source_and_refuses_out_of_range_index)
+{
+    lh_array_t list;
+    lh_draw_canvas_t canvas;
+    lh_array_init(&list, 1U);
+    lh_draw_canvas_init(&canvas, &list);
+
+    const lh_math_rect_t area = rect(2, 3, 4, 4);
+    lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
+    lh_draw_canvas_blit_mask(&canvas, &area, 0xFF0000FFU, 0U);
+    lh_draw_canvas_end_chunk(&canvas);
+
+    const lh_byte_t raw[16] = {};
+    lh_draw_mask_t mask;
+    lh_draw_mask_init(&mask, raw, 4U, 4U, 4U);
+
+    mask_spy spy;
+    lh_draw_backend_t backend;
+    lh_draw_backend_init(&backend);
+    lh_draw_backend_set_fill_rect(&backend, spy_fill_rect);
+    lh_draw_backend_set_blit_mask(&backend, spy_blit_mask);
+
+    lh_draw_machine_t machine;
+    lh_draw_machine_init(&machine, &backend, &spy);
+
+    const lh_math_rect_t damage = rect(4, 4, 2, 3);
+    ASSERT_TRUE(lh_draw_machine_try_play_with_masks(
+        &machine, static_cast<const lh_byte_t *>(lh_array_get_data(&list)),
+        lh_array_get_size(&list), &damage, &mask, 1U));
+    ASSERT_EQ(spy.calls.size(), 1U);
+    EXPECT_EQ(spy.calls[0].mask, &mask);
+    EXPECT_TRUE(rects_equal(spy.calls[0].src, rect(2, 1, 2, 3)));
+    EXPECT_TRUE(rects_equal(spy.calls[0].dst, rect(4, 4, 2, 3)));
+    EXPECT_EQ(spy.calls[0].color, 0xFF0000FFU);
+
+    EXPECT_FALSE(lh_draw_machine_try_play_with_masks(
+        &machine, static_cast<const lh_byte_t *>(lh_array_get_data(&list)),
+        lh_array_get_size(&list), &damage, lh_null, 0U));
+
+    lh_array_deinit(&list);
+}
+
+TEST(draw_blit_mask, null_slot_plays_and_skips_mask)
+{
+    lh_array_t list;
+    lh_draw_canvas_t canvas;
+    lh_array_init(&list, 1U);
+    lh_draw_canvas_init(&canvas, &list);
+
+    const lh_math_rect_t area = rect(0, 0, 2, 2);
+    lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
+    lh_draw_canvas_blit_mask(&canvas, &area, 0xFFFFFFFFU, 0U);
+    lh_draw_canvas_end_chunk(&canvas);
+
+    const lh_byte_t raw[4] = {255U, 255U, 255U, 255U};
+    lh_draw_mask_t mask;
+    lh_draw_mask_init(&mask, raw, 2U, 2U, 2U);
+
+    lh_draw_backend_t backend;
+    lh_draw_backend_init(&backend);
+    lh_draw_backend_set_fill_rect(&backend, spy_fill_rect);
+
+    lh_draw_machine_t machine;
+    lh_draw_machine_init(&machine, &backend, lh_null);
+
+    const lh_math_rect_t damage = rect(0, 0, 2, 2);
+    EXPECT_TRUE(lh_draw_machine_try_play_with_masks(
+        &machine, static_cast<const lh_byte_t *>(lh_array_get_data(&list)),
+        lh_array_get_size(&list), &damage, &mask, 1U));
+
+    lh_array_deinit(&list);
+}
+
+TEST(draw_blit_mask, target_composites_coverage_and_clips)
+{
+    bytes pixels(4U * 4U * LH_DRAW_COLOR_PACKED_SIZE, 0U);
+    lh_draw_target_t target;
+    lh_draw_target_init(&target, pixels.data(), 4U, 4U, 4U * LH_DRAW_COLOR_PACKED_SIZE);
+    const lh_math_rect_t damage = rect(0, 0, 4, 4);
+    lh_draw_target_fill_rect(&target, &damage, 0x000000FFU);
+
+    const lh_byte_t mask_bytes[4] = {0U, 255U, 128U, 255U};
+    lh_draw_mask_t mask;
+    lh_draw_mask_init(&mask, mask_bytes, 2U, 2U, 2U);
+
+    lh_array_t list;
+    lh_draw_canvas_t canvas;
+    lh_array_init(&list, 1U);
+    lh_draw_canvas_init(&canvas, &list);
+
+    const lh_math_rect_t area = rect(1, 1, 2, 2);
+    lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
+    lh_draw_canvas_blit_mask(&canvas, &area, 0xFF0000FFU, 0U);
+    lh_draw_canvas_end_chunk(&canvas);
+
+    lh_draw_backend_t backend;
+    lh_draw_target_backend_init(&backend);
+
+    lh_draw_machine_t machine;
+    lh_draw_machine_init(&machine, &backend, &target);
+
+    ASSERT_TRUE(lh_draw_machine_try_play_with_masks(
+        &machine, static_cast<const lh_byte_t *>(lh_array_get_data(&list)),
+        lh_array_get_size(&list), &damage, &mask, 1U));
+
+    const auto pixel_at = [&](lh_u32_t x, lh_u32_t y)
+    { return lh_draw_color_unpack(pixels.data() + (y * 4U + x) * LH_DRAW_COLOR_PACKED_SIZE); };
+
+    /* (1,1) has coverage 0 -> untouched black. */
+    EXPECT_EQ(pixel_at(1U, 1U), 0x000000FFU);
+    /* (2,1) has coverage 255 -> opaque red. */
+    EXPECT_EQ(pixel_at(2U, 1U), 0xFF0000FFU);
+    /* (1,2) has coverage 128 over black -> blended red. */
+    EXPECT_EQ(pixel_at(1U, 2U), lh_draw_color_blend_over(0x000000FFU, 0xFF000080U));
+    /* (2,2) has coverage 255 -> opaque red. */
+    EXPECT_EQ(pixel_at(2U, 2U), 0xFF0000FFU);
+
+    lh_array_deinit(&list);
+}
