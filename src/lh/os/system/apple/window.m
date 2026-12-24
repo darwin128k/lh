@@ -14,6 +14,7 @@
 #include <lh/os/system/window.h>
 
 #include <lh/core/assert/runtime.h>
+#include <lh/core/attribute/unused.h>
 #include <lh/core/cast/static.h>
 #include <lh/core/memory.h>
 #include <lh/core/runtime/allocator.h>
