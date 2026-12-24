@@ -1,0 +1,65 @@
+name: macOS CI
+
+on:
+  push:
+    branches:
+      - '0.5.0'
+      - main
+      - master
+  pull_request:
+    branches:
+      - '0.5.0'
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: macOS ${{ matrix.arch }} (Apple Clang)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-15-intel
+            arch: x64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Configure
+        env:
+          CC: clang
+          CXX: clang++
+        run: >-
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DLH_BUILD_DOCS=OFF
+          -DLH_BUILD_TESTS=ON
+          -DLH_BUILD_BENCH=OFF
+
+      - name: Build non-UI tests
+        # The UI and drawing tests are being stabilized separately.
+        # The library itself (including the macOS backend) still builds.
+        shell: bash
+        run: |
+          set -euo pipefail
+          targets=$(ctest --test-dir build --show-only=json-v1 \
+            -E '^lh_test_(draw.*|ui_.*|font|os_input)$' \
+            | python3 -c 'import json,sys; print(" ".join(t["name"] for t in json.load(sys.stdin)["tests"]))')
+          test -n "$targets"
+          cmake --build build --parallel 3 --target $targets
+
+      - name: Run non-UI tests
+        run: >-
+          ctest --test-dir build --output-on-failure --timeout 120
+          -E '^lh_test_(draw.*|ui_.*|font|os_input)$'
