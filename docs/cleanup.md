@@ -105,17 +105,6 @@ The debt ends when the kernels have a small-size path, measured before and after
 in `bench/` — with the reason and the numbers written into the kernel's own
 documentation and `CHANGELOG.md`, as the rules ask of a root that could not cope.
 
-## The damage journal of `drawing.md` section 4 is not in the core
-
-`drawing.md` puts the journal in the core, where it owns no memory: the
-rectangles that share area merge, and a journal over more than half the screen
-becomes one rectangle for the whole frame. lh has no such brick; the only
-implementation was a Mega Drive bench stand, removed with the rest of the Mega
-Drive code on 2026-12-14.
-
-The debt ends when the core has the journal brick, with its own header,
-implementation and test.
-
 ## The 68000's slow address modes are still paid for in the other memory kernels
 
 The backward word tier of `lh_memory_std_rcopy_bytes` — the brick `lh_memory_std_rcopy_words` since

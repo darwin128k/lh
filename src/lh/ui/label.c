@@ -140,3 +140,50 @@ lh_ui_label_paint(const lh_ui_label_t *self, lh_draw_canvas_t *canvas)
         pen_x += lh_cast_static(lh_math_scalar_t, lh_font_glyph_get_advance(glyph));
     }
 }
+
+const lh_math_rect_t *
+lh_ui_label_widget_get_rect(const lh_ptr instance)
+{
+    return lh_ui_label_get_rect(lh_cast_static(const lh_ui_label_t *, instance));
+}
+
+lh_void
+lh_ui_label_widget_measure(const lh_ptr instance, const lh_math_size_t *available,
+                           lh_math_size_t *out_desired)
+{
+    (void)available;
+    const lh_ui_label_t *self = lh_cast_static(const lh_ui_label_t *, instance);
+    const lh_font_t *font = lh_ui_label_get_font(self);
+    if (lh_null_ne(font))
+    {
+        lh_font_measure_text(font, *lh_ui_label_get_text(self), out_desired);
+        return;
+    }
+    const lh_math_rect_t *rect = lh_ui_label_get_rect(self);
+    lh_math_size_init(out_desired, lh_math_rect_get_width(rect), lh_math_rect_get_height(rect));
+}
+
+lh_void
+lh_ui_label_widget_arrange(lh_ptr instance, const lh_math_rect_t *rect)
+{
+    lh_ui_label_set_rect(lh_cast_static(lh_ui_label_t *, instance), rect);
+}
+
+lh_void
+lh_ui_label_widget_paint(const lh_ptr instance, lh_draw_canvas_t *canvas)
+{
+    lh_ui_label_paint(lh_cast_static(const lh_ui_label_t *, instance), canvas);
+}
+
+static const lh_ui_widget_ops_t lh_ui_label_widget_ops = {lh_ui_label_widget_get_rect,
+                                                          lh_ui_label_widget_measure,
+                                                          lh_ui_label_widget_arrange,
+                                                          lh_ui_label_widget_paint,
+                                                          lh_null,
+                                                          lh_null};
+
+const lh_ui_widget_ops_t *
+lh_ui_label_get_widget_ops(void)
+{
+    return lh_addr_of(lh_ui_label_widget_ops);
+}

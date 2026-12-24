@@ -100,11 +100,14 @@ Web сознательно отложен.
 | Display list/кадр | 214 B (18 команд) | 279 B (19 команд) | 1 449 B (109 команд) | ? | ? | `BM_ui_frame_display_list_bytes` |
 | Draw calls/кадр | 14 полный, 4 damage | 19 полный | 109 полный | ? | ? | `BM_ui_frame_backend_calls` |
 | Alloc count (play) | 0 | 0 | 0 | ? | ? | `BM_ui_frame_play_allocations` |
-| Alloc count (record) | 6 (рост с 1, ×2) | 6 | 8 | ? | ? | `BM_ui_frame_record_allocations` |
-| Record time (canvas) | — | 467 ns | 1.9 µs | ? | ? | `BM_ui_frame_record` |
+| Alloc count (record) | 6 (рост с 1, ×2) | 6 (`malloc`) / 0 (`arena`) | 8 (`malloc`) / 0 (`arena`) | ? | 0 (`arena`) | `BM_ui_frame_record_allocations` |
+| Record time (canvas) | — | 467 ns (`malloc`) / 697 ns (`arena`, 400 B) | 1.9 µs (`malloc`) / 2.98 µs (`arena`, 1.6 KB) | ? | ? | `BM_ui_frame_record` / `_arena` |
 | Machine play time | — | 230 ns | 1.15 µs | ? | ? | `BM_ui_frame_play_machine` |
 | Target play (320×240) | 33 µs | 19.8 µs | 23.8 µs | ? | ? | `BM_ui_frame_play_target` |
 | Target play (1280×720) | 0.5–1.4 ms | 305 µs (0.3 ms) | 272 µs (0.27 ms) | 16.7 ms (60 fps) | ? | `BM_ui_frame_play_target` |
+| Target blit (320×240 / 1280×720) | — | 32.9 / 32.6 µs | 327.8 / 325.8 µs | ? | ? | `BM_ui_frame_blit_target` |
+| Target label (10 / 50 глифов 8×12) | — | 4.1 µs (10) | 20.1 µs (50) | ? | ? | `BM_ui_frame_label_target` |
+| Target list (5 / 100 строк с текстом, 320×240) | — | 29.0 µs (5) | 61.0 µs (100) | ? | ? | `BM_ui_frame_list_target` |
 | Hit-test (за событие) | — | 16 ns | 161 ns | ? | ? | `BM_ui_frame_hit_test` |
 | Command buffer capacity | растёт (`lh_array`) | 279 B | 1.45 KB | ? | ? | размер/рост |
 

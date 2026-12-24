@@ -304,6 +304,7 @@ endif ()
 
 lh_add_test_core(lh_test_memory
         ${LH_TEST_SRC_PATH}/lh/core/memory/allocator.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/memory/arena.cpp
         ${LH_TEST_SRC_PATH}/lh/core/memory/bounds.cpp
         ${LH_TEST_SRC_PATH}/lh/core/memory/bounds/allocated.cpp
         ${LH_TEST_SRC_PATH}/lh/core/memory/heap.cpp
@@ -565,6 +566,7 @@ lh_add_test_core(lh_test_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/fill/backend.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/pieces.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/occlusion.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/draw/damage.cpp
 )
 
 lh_add_test_core(lh_test_draw_blit
@@ -592,8 +594,20 @@ lh_add_test_core(lh_test_ui_label
         ${LH_TEST_SRC_PATH}/lh/ui/label.cpp
 )
 
+lh_add_test_core(lh_test_ui_layout
+        ${LH_TEST_SRC_PATH}/lh/ui/layout.cpp
+)
+
+lh_add_test_core(lh_test_ui_list
+        ${LH_TEST_SRC_PATH}/lh/ui/list.cpp
+)
+
 lh_add_test_core(lh_test_ui_scene
         ${LH_TEST_SRC_PATH}/lh/ui/scene.cpp
+)
+
+lh_add_test_core(lh_test_ui_widget
+        ${LH_TEST_SRC_PATH}/lh/ui/widget.cpp
 )
 
 lh_add_test_core(lh_test_random

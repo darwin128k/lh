@@ -224,3 +224,44 @@ lh_ui_button_paint(const lh_ui_button_t *self, lh_draw_canvas_t *canvas)
         lh_draw_canvas_fill_rect(canvas, &right, color);
     }
 }
+
+const lh_math_rect_t *
+lh_ui_button_widget_get_rect(const lh_ptr instance)
+{
+    return lh_ui_button_get_rect(lh_cast_static(const lh_ui_button_t *, instance));
+}
+
+lh_void
+lh_ui_button_widget_arrange(lh_ptr instance, const lh_math_rect_t *rect)
+{
+    lh_ui_button_set_rect(lh_cast_static(lh_ui_button_t *, instance), rect);
+}
+
+lh_void
+lh_ui_button_widget_paint(const lh_ptr instance, lh_draw_canvas_t *canvas)
+{
+    lh_ui_button_paint(lh_cast_static(const lh_ui_button_t *, instance), canvas);
+}
+
+lh_bool_t
+lh_ui_button_widget_try_handle(lh_ptr instance, const lh_input_event_t *event)
+{
+    return lh_ui_button_try_handle(lh_cast_static(lh_ui_button_t *, instance), event);
+}
+
+lh_void
+lh_ui_button_widget_set_active(lh_ptr instance, lh_bool_t active)
+{
+    lh_ui_button_set_active(lh_cast_static(lh_ui_button_t *, instance), active);
+}
+
+static const lh_ui_widget_ops_t lh_ui_button_widget_ops = {
+    lh_ui_button_widget_get_rect,   lh_null,
+    lh_ui_button_widget_arrange,    lh_ui_button_widget_paint,
+    lh_ui_button_widget_try_handle, lh_ui_button_widget_set_active};
+
+const lh_ui_widget_ops_t *
+lh_ui_button_get_widget_ops(void)
+{
+    return lh_addr_of(lh_ui_button_widget_ops);
+}

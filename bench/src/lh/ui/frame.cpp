@@ -13,9 +13,12 @@
 #include <lh/core/draw/target/backend.h>
 #include <lh/core/input/event.h>
 #include <lh/core/memory/allocator.h>
+#include <lh/core/memory/arena.h>
 #include <lh/core/runtime/allocator.h>
 #include <lh/core/self.h>
+#include <lh/core/str/ptr.h>
 #include <lh/ui/button.h>
+#include <lh/ui/list.h>
 
 #include <cstddef>
 #include <cstdlib>
@@ -503,6 +506,151 @@ BM_ui_frame_hit_test(benchmark::State &state)
 }
 
 BENCHMARK(BM_ui_frame_hit_test)
+    ->Apply(
+        [](benchmark::internal::Benchmark *b)
+        {
+            register_n(b, 10);
+            register_n(b, 100);
+        });
+
+static void
+BM_ui_frame_label_target(benchmark::State &state)
+{
+    const lh_u32_t glyph_count = static_cast<lh_u32_t>(state.range(0));
+    std::vector<lh_byte_t> mask_px(8U * 12U, 128U);
+    lh_draw_mask_t mask;
+    lh_draw_mask_init(&mask, mask_px.data(), 8U, 12U, 8U);
+
+    lh_font_glyph_t glyph;
+    lh_font_glyph_init(&glyph, 0, -10, 9U);
+
+    lh_font_range_t range;
+    lh_font_range_init(&range, 'A', 1U, 0U);
+
+    lh_font_t font;
+    lh_font_init(&font, &range, 1U, &glyph, &mask, 1U, 10, 14, 8);
+
+    std::vector<char> chars(glyph_count, 'A');
+    lh_str_view_t text;
+    lh_str_view_init_by_size(&text, chars.data(), glyph_count);
+
+    lh_math_rect_t rect;
+    lh_math_rect_init(&rect, 10, 10, 600, 20);
+    lh_ui_label_t label;
+    lh_ui_label_init(&label, &rect, &font, text, 0xFFFFFFFFU);
+
+    lh_array_t list;
+    lh_draw_canvas_t canvas;
+    lh_array_init(&list, 1U);
+    lh_draw_canvas_init(&canvas, &list);
+    lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
+    lh_ui_label_paint(&label, &canvas);
+    lh_draw_canvas_end_chunk(&canvas);
+
+    std::vector<lh_byte_t> pixels(640U * 40U * LH_DRAW_COLOR_PACKED_SIZE, 0U);
+    lh_draw_target_t target;
+    lh_draw_target_init(&target, pixels.data(), 640U, 40U, 640U * LH_DRAW_COLOR_PACKED_SIZE);
+    lh_draw_backend_t backend;
+    lh_draw_target_backend_init(&backend);
+    lh_draw_machine_t machine;
+    lh_draw_machine_init(&machine, &backend, &target);
+    lh_math_rect_t damage;
+    lh_math_rect_init(&damage, 0, 0, 640, 40);
+
+    for (auto _ : state)
+    {
+        lh_draw_machine_try_play_with_masks(
+            &machine, static_cast<const lh_byte_t *>(lh_array_get_begin(&list)),
+            lh_array_get_size(&list), &damage, lh_font_get_masks(&font),
+            lh_font_get_glyph_count(&font));
+        benchmark::ClobberMemory();
+    }
+    state.SetBytesProcessed(static_cast<int64_t>(state.iterations()) *
+                            static_cast<int64_t>(glyph_count) * 8 * 12);
+    lh_array_deinit(&list);
+}
+
+BENCHMARK(BM_ui_frame_label_target)->Arg(10)->Arg(50);
+
+static void
+BM_ui_frame_list_target(benchmark::State &state)
+{
+    const lh_usize_t count = static_cast<lh_usize_t>(state.range(0));
+    std::vector<lh_byte_t> mask_px(8U * 12U, 200U);
+    lh_draw_mask_t mask;
+    lh_draw_mask_init(&mask, mask_px.data(), 8U, 12U, 8U);
+    lh_font_glyph_t glyph;
+    lh_font_glyph_init(&glyph, 0, -10, 9U);
+    lh_font_range_t range;
+    lh_font_range_init(&range, 'A', 1U, 0U);
+    lh_font_t font;
+    lh_font_init(&font, &range, 1U, &glyph, &mask, 1U, 10, 14, 8);
+
+    const char *raw = "AAAAAAAAAA";
+    lh_str_view_t item;
+    lh_str_view_init_by_size(&item, raw, lh_str_ptr_len(raw));
+    std::vector<lh_str_view_t> items(count, item);
+
+    lh_math_rect_t rect;
+    lh_math_rect_init(&rect, 0, 0, 320, 240);
+    lh_ui_list_t ui_list;
+    lh_ui_list_init(&ui_list, &rect, items.data(), count, 20);
+    lh_ui_list_set_font(&ui_list, &font);
+    lh_ui_list_set_selected(&ui_list, 1);
+
+    lh_array_t commands;
+    lh_draw_canvas_t canvas;
+    lh_array_init(&commands, 1U);
+    lh_draw_canvas_init(&canvas, &commands);
+    lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
+    lh_ui_list_paint(&ui_list, &canvas);
+    lh_draw_canvas_end_chunk(&canvas);
+
+    std::vector<lh_byte_t> pixels(320U * 240U * LH_DRAW_COLOR_PACKED_SIZE, 0U);
+    lh_draw_target_t target;
+    lh_draw_target_init(&target, pixels.data(), 320U, 240U, 320U * LH_DRAW_COLOR_PACKED_SIZE);
+    lh_draw_backend_t backend;
+    lh_draw_target_backend_init(&backend);
+    lh_draw_machine_t machine;
+    lh_draw_machine_init(&machine, &backend, &target);
+
+    for (auto _ : state)
+    {
+        lh_draw_machine_try_play_with_masks(
+            &machine, static_cast<const lh_byte_t *>(lh_array_get_begin(&commands)),
+            lh_array_get_size(&commands), &rect, lh_font_get_masks(&font),
+            lh_font_get_glyph_count(&font));
+        benchmark::ClobberMemory();
+    }
+    lh_array_deinit(&commands);
+}
+
+BENCHMARK(BM_ui_frame_list_target)->Arg(5)->Arg(100);
+
+static void
+BM_ui_frame_record_arena(benchmark::State &state)
+{
+    const scene source(static_cast<int>(state.range(0)), 1280, 720);
+    alignas(8) lh_byte_t buffer[4096];
+    lh_memory_arena_t arena;
+    lh_memory_allocator_t alloc;
+    lh_memory_arena_init(&arena, buffer, sizeof(buffer));
+    lh_memory_arena_init_allocator(&arena, &alloc);
+
+    lh_usize_t peak = 0U;
+    for (auto _ : state)
+    {
+        lh_memory_arena_reset(&arena);
+        lh_array_t list;
+        lh_array_init_by(&list, 1U, &alloc);
+        record(&list, source);
+        peak = lh_memory_arena_get_offset(&arena);
+        benchmark::DoNotOptimize(lh_array_get_begin(&list));
+    }
+    state.counters["arena_bytes"] = static_cast<double>(peak);
+}
+
+BENCHMARK(BM_ui_frame_record_arena)
     ->Apply(
         [](benchmark::internal::Benchmark *b)
         {

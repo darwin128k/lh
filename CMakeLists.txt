@@ -110,6 +110,7 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/cpu/vendor.c
 
         ${LH_LIB_SRC_PATH}/core/memory/allocator.c
+        ${LH_LIB_SRC_PATH}/core/memory/arena.c
         ${LH_LIB_SRC_PATH}/core/memory/heap.c
         ${LH_LIB_SRC_PATH}/core/memory/heap/block.c
         ${LH_LIB_SRC_PATH}/core/memory/heap/node.c
@@ -268,14 +269,20 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/draw/fill/backend.c
         ${LH_LIB_SRC_PATH}/core/draw/pieces.c
         ${LH_LIB_SRC_PATH}/core/draw/occlusion.c
+        ${LH_LIB_SRC_PATH}/core/draw/damage.c
 
         ${LH_LIB_SRC_PATH}/core/font/range.c
         ${LH_LIB_SRC_PATH}/core/font/glyph.c
         ${LH_LIB_SRC_PATH}/core/font.c
 
         ${LH_LIB_SRC_PATH}/ui/button.c
+        ${LH_LIB_SRC_PATH}/ui/group.c
         ${LH_LIB_SRC_PATH}/ui/label.c
+        ${LH_LIB_SRC_PATH}/ui/layout.c
+        ${LH_LIB_SRC_PATH}/ui/list.c
         ${LH_LIB_SRC_PATH}/ui/scene.c
+        ${LH_LIB_SRC_PATH}/ui/widget.c
+        ${LH_LIB_SRC_PATH}/ui/widget/ops.c
 
         ${LH_LIB_SRC_PATH}/core/version.c
         ${LH_LIB_SRC_PATH}/core/date.c

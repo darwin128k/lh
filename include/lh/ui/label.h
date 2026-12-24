@@ -12,9 +12,9 @@
 #ifndef LH_UI_LABEL_H
 #define LH_UI_LABEL_H
 
-#include <lh/core/draw/canvas.h>
 #include <lh/core/font.h>
 #include <lh/ui/label/fields.h>
+#include <lh/ui/widget/ops.h>
 
 /** @copybrief lh_ui_label */
 typedef struct lh_ui_label lh_ui_label_t;
@@ -72,6 +72,10 @@ lh_ui_label_init(lh_ui_label_t *self, const lh_math_rect_t *rect, const lh_font_
  */
 lh_void
 lh_ui_label_paint(const lh_ui_label_t *self, lh_draw_canvas_t *canvas);
+
+/** @brief Shared widget contract table for ::lh_ui_label_t instances. */
+const lh_ui_widget_ops_t *
+lh_ui_label_get_widget_ops(void);
 
 LH_COMPILER_EXTERN_C_END
 

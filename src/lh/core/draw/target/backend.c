@@ -70,9 +70,8 @@ lh_draw_target_backend_blit_mask(lh_ptr context, const lh_draw_mask_t *mask,
         return;
     }
 
-    const lh_u8_t red = lh_draw_color_get_red(color);
-    const lh_u8_t green = lh_draw_color_get_green(color);
-    const lh_u8_t blue = lh_draw_color_get_blue(color);
+    const lh_u32_t rgb =
+        lh_bit_and(color, lh_bit_not(lh_cast_static(lh_u32_t, LH_DRAW_COLOR_OPAQUE)));
     const lh_math_scalar_t source_x =
         lh_math_rect_get_x(src) + (lh_math_rect_get_x(lh_addr_of(cut)) - lh_math_rect_get_x(dst));
     const lh_math_scalar_t source_y =
@@ -81,34 +80,45 @@ lh_draw_target_backend_blit_mask(lh_ptr context, const lh_draw_mask_t *mask,
     const lh_math_scalar_t height = lh_math_rect_get_height(lh_addr_of(cut));
     const lh_math_scalar_t target_x = lh_math_rect_get_x(lh_addr_of(cut));
     const lh_math_scalar_t target_y = lh_math_rect_get_y(lh_addr_of(cut));
-    const lh_byte_t *pixels = lh_draw_mask_get_pixels(mask);
-    const lh_usize_t stride = lh_draw_mask_get_stride(mask);
+    const lh_usize_t src_stride = lh_draw_mask_get_stride(mask);
+    const lh_usize_t dst_stride = lh_draw_target_get_stride(target);
+    const lh_byte_t *src_row = lh_ptr_add_by_offset(
+        const lh_byte_t, lh_draw_mask_get_pixels(mask),
+        lh_cast_static(lh_usize_t, source_y) * src_stride + lh_cast_static(lh_usize_t, source_x));
+    lh_byte_t *dst_row = lh_draw_target_get_pixel_mut(target, target_x, target_y);
+    const lh_bool_t opaque_tint = lh_math_eq(base_alpha, LH_DRAW_COLOR_OPAQUE);
+
     for (lh_math_scalar_t y = 0; y < height; ++y)
     {
         for (lh_math_scalar_t x = 0; x < width; ++x)
         {
-            const lh_byte_t coverage =
-                *lh_ptr_add_by_offset(const lh_byte_t, pixels,
-                                      lh_cast_static(lh_usize_t, source_y + y) * stride +
-                                          lh_cast_static(lh_usize_t, source_x + x));
+            const lh_byte_t coverage = src_row[x];
             if (lh_math_eq(coverage, 0U))
             {
                 continue;
             }
+            lh_byte_t *px = lh_ptr_add_by_offset(
+                lh_byte_t, dst_row, lh_cast_static(lh_usize_t, x) * LH_DRAW_COLOR_PACKED_SIZE);
+            if (opaque_tint && lh_math_eq(coverage, LH_DRAW_COLOR_OPAQUE))
+            {
+                lh_draw_color_pack(color, px);
+                continue;
+            }
             const lh_u8_t effective_alpha =
-                lh_cast_static(lh_u8_t, lh_math_div_round(lh_cast_static(lh_u32_t, base_alpha) *
-                                                              lh_cast_static(lh_u32_t, coverage),
-                                                          LH_DRAW_COLOR_OPAQUE));
+                opaque_tint ? coverage
+                            : lh_cast_static(
+                                  lh_u8_t, lh_math_div_round(lh_cast_static(lh_u32_t, base_alpha) *
+                                                                 lh_cast_static(lh_u32_t, coverage),
+                                                             LH_DRAW_COLOR_OPAQUE));
             if (lh_math_eq(effective_alpha, 0U))
             {
                 continue;
             }
-            lh_math_rect_t pixel = {0};
-            lh_math_rect_init(&pixel, target_x + x, target_y + y, 1, 1);
-            lh_draw_target_fill_rect(
-                target, lh_addr_of(pixel),
-                lh_draw_color_from_channels(red, green, blue, effective_alpha));
+            const lh_u32_t src_color = lh_bit_or(rgb, lh_cast_static(lh_u32_t, effective_alpha));
+            lh_draw_color_pack(lh_draw_color_blend_over(lh_draw_color_unpack(px), src_color), px);
         }
+        src_row = lh_ptr_add_by_offset(const lh_byte_t, src_row, src_stride);
+        dst_row = lh_ptr_add_by_offset(lh_byte_t, dst_row, dst_stride);
     }
 }
 
