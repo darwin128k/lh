@@ -63,6 +63,8 @@ set(LH_BENCH_SOURCES
         ${LH_BENCH_SRC_PATH}/lh/core/str/view.cpp
         ${LH_BENCH_SRC_PATH}/lh/core/str/ptr.cpp
         ${LH_BENCH_SRC_PATH}/lh/core/web/escape.cpp
+        ${LH_BENCH_SRC_PATH}/lh/core/web/xml.cpp
+        ${LH_BENCH_SRC_PATH}/lh/core/font/ttf.cpp
         ${LH_BENCH_SRC_PATH}/lh/core/str/split/next.cpp
         ${LH_BENCH_SRC_PATH}/lh/core/wstr/ptr.cpp
         ${LH_BENCH_SRC_PATH}/lh/core/wstr/view.cpp
@@ -90,7 +92,9 @@ set(LH_BENCH_SOURCES
 
 # The deflate codec is only in the library when COMPRESS is ON.
 if (LH_LIBRARY_OPTION_COMPRESS)
-    list(APPEND LH_BENCH_SOURCES ${LH_BENCH_SRC_PATH}/lh/core/compress/deflate.cpp)
+    list(APPEND LH_BENCH_SOURCES
+        ${LH_BENCH_SRC_PATH}/lh/core/compress/deflate.cpp
+        ${LH_BENCH_SRC_PATH}/lh/core/compress/brotli.cpp)
 endif ()
 
 list(APPEND LH_BENCH_SOURCES
