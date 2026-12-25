@@ -77,7 +77,19 @@ struct ui_web_state
     lh_ui_frame_t frame;
     lh_ui_widget_t root_widget;
     lh_ui_group_t group;
-    lh_ui_widget_t widgets[12];
+    lh_ui_layout_t root_layout;
+    lh_ui_widget_t widgets[5];
+    lh_ui_group_t header_group;
+    lh_ui_layout_t header_layout;
+    lh_ui_widget_t header_widgets[2];
+    lh_ui_group_t btn_row_group;
+    lh_ui_widget_t btn_row_widgets[4];
+    lh_ui_group_t btn_grid_group;
+    lh_ui_grid_t btn_grid;
+    lh_ui_widget_t btn_grid_widgets[3];
+    lh_ui_group_t mid_group;
+    lh_ui_layout_t mid_layout;
+    lh_ui_widget_t mid_widgets[2];
     lh_ui_label_t title_label;
     lh_ui_toggle_t toggle;
     lh_ui_button_t buttons[3];
@@ -123,7 +135,11 @@ static const char ui_web_index_html[] =
     "const "
     "rgba=(u)=>'rgba('+((u>>>24)&255)+','+((u>>>16)&255)+','+((u>>>8)&255)+','+((u&255)/255)+')';"
     "const ws=new WebSocket('ws://'+location.host+'/ws');"
-    "ws.onopen=()=>{info.textContent='connected';refreshState();};"
+    "const sendSize=()=>{const w=Math.max(320,Math.min(960,window.innerWidth-48)),"
+    "h=Math.max(240,Math.min(640,window.innerHeight-96));c.width=w;c.height=h;"
+    "if(ws.readyState===1)ws.send('S '+w+' '+h);};"
+    "ws.onopen=()=>{info.textContent='connected';sendSize();refreshState();};"
+    "window.addEventListener('resize',sendSize);"
     "ws.onmessage=(ev)=>{for(const line of ev.data.split('\\n')){if(!line)continue;"
     "const p=line.split(' '),op=p[0];"
     "if(op==='R'){ctx.fillStyle=rgba(+p[5]);ctx.fillRect(+p[1],+p[2],+p[3],+p[4]);}"
@@ -394,6 +410,20 @@ ui_init_font(ui_web_state_t *state)
 }
 
 static lh_void
+ui_web_arrange(ui_web_state_t *state, lh_math_scalar_t w, lh_math_scalar_t h)
+{
+    lh_math_rect_t bounds = ui_rect(0, 0, w, h);
+    lh_ui_frame_arrange(&state->frame, &bounds);
+    const lh_math_rect_t *row_rect = lh_ui_group_get_rect(&state->btn_row_group);
+    lh_ui_widget_arrange(&state->btn_row_widgets[0], row_rect);
+    for (lh_u32_t i = 0U; i < 3U; ++i)
+    {
+        lh_ui_label_set_rect(&state->button_labels[i], lh_ui_button_get_rect(&state->buttons[i]));
+    }
+    state->frame_dirty = lh_bool_true;
+}
+
+static lh_void
 ui_web_state_init(ui_web_state_t *state)
 {
     lh_math_rect_t rect;
@@ -403,53 +433,74 @@ ui_web_state_init(ui_web_state_t *state)
         ui_init_font(state);
     }
 
-    rect = ui_rect(24, 16, 360, 22);
+    rect = ui_rect(0, 0, 200, 24);
     lh_ui_label_init(&state->title_label, &rect, &state->font,
                      ui_view(has_ttf ? "LH Web Player (TTF)" : "LH WEB PLAYER"), 0xF0F4F8FFU);
+    lh_ui_label_set_align(&state->title_label, lh_ui_align_start, lh_ui_align_center);
 
-    rect = ui_rect(412, 14, 44, 22);
+    rect = ui_rect(0, 0, 44, 22);
     lh_ui_toggle_init(&state->toggle, &rect, lh_bool_true);
     lh_ui_toggle_set_corner_radius(&state->toggle, 10U);
     lh_ui_toggle_set_on_change(&state->toggle, ui_on_toggle_change, state);
 
+    lh_ui_widget_init(&state->header_widgets[0], lh_ui_label_get_widget_api(), &state->title_label);
+    lh_ui_widget_set_flex(&state->header_widgets[0], 1U);
+    lh_ui_widget_init(&state->header_widgets[1], lh_ui_toggle_get_widget_api(), &state->toggle);
+    lh_ui_layout_init(&state->header_layout, lh_ui_layout_axis_horizontal, 0, 12, lh_bool_false);
+    lh_ui_group_init(&state->header_group, state->header_widgets, 2U);
+    lh_ui_group_set_layout(&state->header_group, &state->header_layout);
+
     const char *btn_texts_ascii[3] = {"PREV", "OK", "NEXT"};
     const char *btn_texts_ttf[3] = {"Назад", "OK", "Далее"};
     const char *const *btn_texts = has_ttf ? btn_texts_ttf : btn_texts_ascii;
-    lh_ui_widget_t btn_widgets[3];
     for (lh_u32_t i = 0U; i < 3U; ++i)
     {
-        rect = ui_rect(0, 0, 128, 36);
+        rect = ui_rect(0, 0, 100, 36);
         lh_ui_button_init(&state->buttons[i], &rect, 0x3A6EA5FFU, 0x4A7EB5FFU, 0x2E5F8AFFU);
         lh_ui_button_set_corner_radius(&state->buttons[i], 8U);
         lh_ui_button_set_activate(&state->buttons[i], ui_activate, state);
-        lh_ui_widget_init(&btn_widgets[i], lh_ui_button_get_widget_api(), &state->buttons[i]);
-    }
-    lh_ui_grid_t btn_grid;
-    lh_ui_grid_init(&btn_grid, 3U, 0, 24, 0, 36);
-    rect = ui_rect(24, 46, 432, 36);
-    lh_ui_grid_arrange(&btn_grid, btn_widgets, 3U, &rect);
-    for (lh_u32_t i = 0U; i < 3U; ++i)
-    {
-        const lh_math_rect_t *brect = lh_ui_button_get_rect(&state->buttons[i]);
-        lh_ui_label_init(&state->button_labels[i], brect, &state->font, ui_view(btn_texts[i]),
+        lh_ui_widget_init(&state->btn_grid_widgets[i], lh_ui_button_get_widget_api(),
+                          &state->buttons[i]);
+        lh_ui_label_init(&state->button_labels[i], &rect, &state->font, ui_view(btn_texts[i]),
                          0xFFFFFFFFU);
         lh_ui_label_set_align(&state->button_labels[i], lh_ui_align_center, lh_ui_align_center);
     }
+    lh_ui_grid_init(&state->btn_grid, 3U, 0, 16, 0, 36);
+    lh_ui_group_init(&state->btn_grid_group, state->btn_grid_widgets, 3U);
+    lh_ui_group_set_grid(&state->btn_grid_group, &state->btn_grid);
 
-    rect = ui_rect(24, 94, 208, 18);
+    lh_ui_widget_init(&state->btn_row_widgets[0], lh_ui_group_get_widget_api(),
+                      &state->btn_grid_group);
+    lh_ui_widget_init(&state->btn_row_widgets[1], lh_ui_label_get_widget_api(),
+                      &state->button_labels[0]);
+    lh_ui_widget_init(&state->btn_row_widgets[2], lh_ui_label_get_widget_api(),
+                      &state->button_labels[1]);
+    lh_ui_widget_init(&state->btn_row_widgets[3], lh_ui_label_get_widget_api(),
+                      &state->button_labels[2]);
+    lh_ui_group_init(&state->btn_row_group, state->btn_row_widgets, 4U);
+
+    rect = ui_rect(0, 0, 160, 18);
     lh_ui_slider_init(&state->slider, &rect, 0, 100, 65);
     lh_ui_slider_set_on_change(&state->slider, ui_on_slider_change, state);
 
-    rect = ui_rect(248, 96, 208, 14);
+    rect = ui_rect(0, 0, 160, 14);
     lh_ui_progress_init(&state->progress, &rect, 0, 100, 65);
     lh_ui_progress_set_corner_radius(&state->progress, 4U);
+
+    lh_ui_widget_init(&state->mid_widgets[0], lh_ui_slider_get_widget_api(), &state->slider);
+    lh_ui_widget_set_flex(&state->mid_widgets[0], 1U);
+    lh_ui_widget_init(&state->mid_widgets[1], lh_ui_progress_get_widget_api(), &state->progress);
+    lh_ui_widget_set_flex(&state->mid_widgets[1], 1U);
+    lh_ui_layout_init(&state->mid_layout, lh_ui_layout_axis_horizontal, 0, 16, lh_bool_true);
+    lh_ui_group_init(&state->mid_group, state->mid_widgets, 2U);
+    lh_ui_group_set_layout(&state->mid_group, &state->mid_layout);
 
     state->text_buf[0] = 'H';
     state->text_buf[1] = 'E';
     state->text_buf[2] = 'L';
     state->text_buf[3] = 'L';
     state->text_buf[4] = 'O';
-    rect = ui_rect(24, 122, 432, 24);
+    rect = ui_rect(0, 0, 200, 26);
     lh_ui_textbox_init(&state->textbox, &rect, state->text_buf, sizeof(state->text_buf), 5U,
                        &state->font);
 
@@ -460,7 +511,7 @@ ui_web_state_init(ui_web_state_t *state)
     {
         state->item_views[i] = ui_view(item_texts[i]);
     }
-    rect = ui_rect(24, 158, 432, 146);
+    rect = ui_rect(0, 0, 200, 120);
     lh_ui_list_init(&state->items_list, &rect, state->item_views, 5U, 28);
     lh_ui_list_set_font(&state->items_list, &state->font);
     lh_ui_list_set_selected(&state->items_list, 0);
@@ -470,21 +521,17 @@ ui_web_state_init(ui_web_state_t *state)
     lh_ui_panel_set_border(&state->list_panel, 2U, 0x3A8855FFU);
     lh_ui_panel_set_padding(&state->list_panel, 4);
     lh_ui_panel_set_child(&state->list_panel, &state->list_child);
-    lh_ui_panel_arrange(&state->list_panel, &rect);
 
-    lh_ui_widget_init(&state->widgets[0], lh_ui_label_get_widget_api(), &state->title_label);
-    lh_ui_widget_init(&state->widgets[1], lh_ui_toggle_get_widget_api(), &state->toggle);
-    lh_ui_widget_init(&state->widgets[2], lh_ui_button_get_widget_api(), &state->buttons[0]);
-    lh_ui_widget_init(&state->widgets[3], lh_ui_label_get_widget_api(), &state->button_labels[0]);
-    lh_ui_widget_init(&state->widgets[4], lh_ui_button_get_widget_api(), &state->buttons[1]);
-    lh_ui_widget_init(&state->widgets[5], lh_ui_label_get_widget_api(), &state->button_labels[1]);
-    lh_ui_widget_init(&state->widgets[6], lh_ui_button_get_widget_api(), &state->buttons[2]);
-    lh_ui_widget_init(&state->widgets[7], lh_ui_label_get_widget_api(), &state->button_labels[2]);
-    lh_ui_widget_init(&state->widgets[8], lh_ui_slider_get_widget_api(), &state->slider);
-    lh_ui_widget_init(&state->widgets[9], lh_ui_progress_get_widget_api(), &state->progress);
-    lh_ui_widget_init(&state->widgets[10], lh_ui_textbox_get_widget_api(), &state->textbox);
-    lh_ui_widget_init(&state->widgets[11], lh_ui_panel_get_widget_api(), &state->list_panel);
-    lh_ui_group_init(&state->group, state->widgets, 12U);
+    lh_ui_widget_init(&state->widgets[0], lh_ui_group_get_widget_api(), &state->header_group);
+    lh_ui_widget_init(&state->widgets[1], lh_ui_group_get_widget_api(), &state->btn_row_group);
+    lh_ui_widget_init(&state->widgets[2], lh_ui_group_get_widget_api(), &state->mid_group);
+    lh_ui_widget_init(&state->widgets[3], lh_ui_textbox_get_widget_api(), &state->textbox);
+    lh_ui_widget_init(&state->widgets[4], lh_ui_panel_get_widget_api(), &state->list_panel);
+    lh_ui_widget_set_flex(&state->widgets[4], 1U);
+
+    lh_ui_layout_init(&state->root_layout, lh_ui_layout_axis_vertical, 16, 10, lh_bool_true);
+    lh_ui_group_init(&state->group, state->widgets, 5U);
+    lh_ui_group_set_layout(&state->group, &state->root_layout);
     lh_ui_widget_init(&state->root_widget, lh_ui_group_get_widget_api(), &state->group);
 
     lh_math_rect_t full = ui_rect(0, 0, LH_UI_WEB_WIDTH, LH_UI_WEB_HEIGHT);
@@ -503,7 +550,7 @@ ui_web_state_init(ui_web_state_t *state)
     lh_ui_frame_set_clear_color(&state->frame, 0x101820FFU);
     lh_ui_frame_set_masks(&state->frame, lh_font_get_masks(&state->font),
                           lh_font_get_glyph_count(&state->font));
-    state->frame_dirty = lh_bool_true;
+    ui_web_arrange(state, LH_UI_WEB_WIDTH, LH_UI_WEB_HEIGHT);
 }
 
 static lh_bool_t
@@ -596,6 +643,19 @@ ws_message(lh_ptr ctx, const lh_str_ptr text, lh_usize_t len)
                                     lh_input_button_primary, lh_input_coord_from_int(a),
                                     lh_input_coord_from_int(b), 0U);
         lh_input_event_set_count(&ev, 1U);
+    }
+    else if (buf[0] == 'S' && sscanf(buf + 1, "%d %d", &a, &b) == 2)
+    {
+        if (a >= 240 && a <= 1280 && b >= 200 && b <= 960)
+        {
+            ui_web_arrange(s, lh_cast_static(lh_math_scalar_t, a),
+                           lh_cast_static(lh_math_scalar_t, b));
+            if (s->app != lh_null)
+            {
+                lh_os_web_app_bump(s->app);
+            }
+        }
+        return;
     }
     else if (buf[0] == 'W' && sscanf(buf + 1, "%d %d %d", &a, &b, &c) == 3)
     {

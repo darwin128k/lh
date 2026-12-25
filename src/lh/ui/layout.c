@@ -160,21 +160,79 @@ lh_ui_layout_arrange(const lh_ui_layout_t *self, lh_ui_widget_t *widgets, lh_usi
     lh_math_size_t child_avail;
     lh_math_size_init(lh_addr_of(child_avail), inner_w, inner_h);
 
+    lh_u32_t total_flex = 0U;
+    for (lh_usize_t i = 0U; i < count; ++i)
+    {
+        total_flex += lh_ui_widget_get_flex(widgets + i);
+    }
+
+    lh_math_scalar_t rem_primary = 0;
+    if (total_flex > 0U)
+    {
+        const lh_math_scalar_t inner_primary = vertical ? inner_h : inner_w;
+        const lh_math_scalar_t total_gap =
+            (count > 1U) ? lh_cast_static(lh_math_scalar_t, count - 1U) * gap : 0;
+        lh_math_scalar_t fixed_primary = 0;
+        for (lh_usize_t i = 0U; i < count; ++i)
+        {
+            if (lh_ui_widget_get_flex(widgets + i) == 0U)
+            {
+                lh_math_size_t desired;
+                lh_ui_widget_measure(widgets + i, lh_addr_of(child_avail), lh_addr_of(desired));
+                fixed_primary += vertical ? lh_math_size_get_height(lh_addr_of(desired))
+                                          : lh_math_size_get_width(lh_addr_of(desired));
+            }
+        }
+        rem_primary = inner_primary - fixed_primary - total_gap;
+        if (lh_math_lt(rem_primary, 0))
+        {
+            rem_primary = 0;
+        }
+    }
+
+    lh_u32_t rem_flex = total_flex;
+    lh_math_scalar_t rem_left = rem_primary;
     lh_math_scalar_t cursor_x = lh_math_rect_get_x(bounds) + padding;
     lh_math_scalar_t cursor_y = lh_math_rect_get_y(bounds) + padding;
     for (lh_usize_t i = 0U; i < count; ++i)
     {
-        lh_math_size_t desired;
-        lh_ui_widget_measure(widgets + i, lh_addr_of(child_avail), lh_addr_of(desired));
-        lh_math_scalar_t w = lh_math_size_get_width(lh_addr_of(desired));
-        lh_math_scalar_t h = lh_math_size_get_height(lh_addr_of(desired));
-        if (vertical && stretch)
+        const lh_u16_t flex = lh_ui_widget_get_flex(widgets + i);
+        lh_math_scalar_t w = 0;
+        lh_math_scalar_t h = 0;
+        if (flex > 0U && total_flex > 0U)
         {
-            w = inner_w;
+            lh_math_scalar_t share =
+                (flex >= rem_flex)
+                    ? rem_left
+                    : lh_cast_static(lh_math_scalar_t,
+                                     (lh_cast_static(lh_s64_t, rem_left) * flex) / rem_flex);
+            rem_left -= share;
+            rem_flex -= flex;
+            if (vertical)
+            {
+                w = stretch ? inner_w : lh_math_rect_get_width(lh_ui_widget_get_rect(widgets + i));
+                h = share;
+            }
+            else
+            {
+                w = share;
+                h = stretch ? inner_h : lh_math_rect_get_height(lh_ui_widget_get_rect(widgets + i));
+            }
         }
-        else if (!vertical && stretch)
+        else
         {
-            h = inner_h;
+            lh_math_size_t desired;
+            lh_ui_widget_measure(widgets + i, lh_addr_of(child_avail), lh_addr_of(desired));
+            w = lh_math_size_get_width(lh_addr_of(desired));
+            h = lh_math_size_get_height(lh_addr_of(desired));
+            if (vertical && stretch)
+            {
+                w = inner_w;
+            }
+            else if (!vertical && stretch)
+            {
+                h = inner_h;
+            }
         }
 
         lh_math_rect_t child_rect;

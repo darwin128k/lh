@@ -2,6 +2,7 @@
 
 #include <lh/core/str/ptr.h>
 #include <lh/ui/button.h>
+#include <lh/ui/group.h>
 #include <lh/ui/layout.h>
 #include <lh/ui/list.h>
 
@@ -90,4 +91,51 @@ TEST(ui_layout, horizontal_stack_places_items_side_by_side)
     EXPECT_EQ(lh_math_rect_get_y(lh_ui_button_get_rect(&b2)), 14);
     EXPECT_EQ(lh_math_rect_get_height(lh_ui_button_get_rect(&b1)), 24);
     EXPECT_EQ(lh_math_rect_get_height(lh_ui_button_get_rect(&b2)), 32);
+}
+
+TEST(ui_layout, vertical_flex_distributes_remaining_height_across_group)
+{
+    lh_math_rect_t r1;
+    lh_math_rect_init(&r1, 0, 0, 100, 30);
+    lh_ui_button_t b1;
+    lh_ui_button_init(&b1, &r1, 0x111111FFU, 0x222222FFU, 0x333333FFU);
+
+    lh_math_rect_t r2;
+    lh_math_rect_init(&r2, 0, 0, 100, 20);
+    lh_ui_button_t b2;
+    lh_ui_button_init(&b2, &r2, 0x111111FFU, 0x222222FFU, 0x333333FFU);
+
+    lh_math_rect_t r3;
+    lh_math_rect_init(&r3, 0, 0, 100, 20);
+    lh_ui_button_t b3;
+    lh_ui_button_init(&b3, &r3, 0x111111FFU, 0x222222FFU, 0x333333FFU);
+
+    lh_ui_widget_t widgets[3];
+    lh_ui_widget_init(&widgets[0], lh_ui_button_get_widget_api(), &b1);
+    lh_ui_widget_init(&widgets[1], lh_ui_button_get_widget_api(), &b2);
+    lh_ui_widget_set_flex(&widgets[1], 1U);
+    lh_ui_widget_init(&widgets[2], lh_ui_button_get_widget_api(), &b3);
+    lh_ui_widget_set_flex(&widgets[2], 2U);
+
+    lh_ui_layout_t layout;
+    lh_ui_layout_init(&layout, lh_ui_layout_axis_vertical, 10, 5, lh_bool_true);
+
+    lh_ui_group_t group;
+    lh_ui_group_init(&group, widgets, 3U);
+    lh_ui_group_set_layout(&group, &layout);
+
+    lh_ui_widget_t root;
+    lh_ui_widget_init(&root, lh_ui_group_get_widget_api(), &group);
+
+    /* inner_h = 200 - 20 = 180; fixed = 30; gaps = 10; rem = 140 => flex1=46, flex2=94 */
+    lh_math_rect_t bounds;
+    lh_math_rect_init(&bounds, 0, 0, 300, 200);
+    lh_ui_widget_arrange(&root, &bounds);
+
+    EXPECT_EQ(lh_math_rect_get_width(lh_ui_button_get_rect(&b1)), 280);
+    EXPECT_EQ(lh_math_rect_get_height(lh_ui_button_get_rect(&b1)), 30);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_button_get_rect(&b2)), 45);
+    EXPECT_EQ(lh_math_rect_get_height(lh_ui_button_get_rect(&b2)), 46);
+    EXPECT_EQ(lh_math_rect_get_y(lh_ui_button_get_rect(&b3)), 96);
+    EXPECT_EQ(lh_math_rect_get_height(lh_ui_button_get_rect(&b3)), 94);
 }

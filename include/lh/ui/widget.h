@@ -23,7 +23,7 @@ typedef struct lh_ui_widget lh_ui_widget_t;
 struct lh_ui_widget
 {
     /** Members: ::lh_ui_widget_fields. */
-    lh_ui_widget_fields(lh_ui_widget_api_t, lh_ptr);
+    lh_ui_widget_fields(lh_ui_widget_api_t, lh_ptr, lh_u16_t);
 };
 
 LH_COMPILER_EXTERN_C_BEGIN
@@ -43,6 +43,14 @@ lh_ui_widget_get_instance(const lh_ui_widget_t *self);
 /** @brief Store the caller-owned widget instance pointer. */
 lh_void
 lh_ui_widget_set_instance(lh_ui_widget_t *self, lh_ptr instance);
+
+/** @brief Proportional grow weight inside ::lh_ui_layout_t (`0` = fixed size). */
+lh_u16_t
+lh_ui_widget_get_flex(const lh_ui_widget_t *self);
+
+/** @brief Store the proportional grow weight inside ::lh_ui_layout_t. */
+lh_void
+lh_ui_widget_set_flex(lh_ui_widget_t *self, lh_u16_t flex);
 
 /** @brief Bind @p self to @p api and @p instance. */
 lh_void

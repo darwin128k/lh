@@ -11,10 +11,12 @@
  * @brief Non-owning handle binding a widget instance to its contract table:
  *
  * - `api`      — pointer to ::lh_ui_widget_api_t;
- * - `instance` — pointer to the caller-owned widget state.
+ * - `instance` — pointer to the caller-owned widget state;
+ * - `flex`     — optional proportional grow weight inside ::lh_ui_layout_t (`0` = fixed).
  */
-#define lh_ui_widget_fields(api_type, ptr_type)                                                    \
+#define lh_ui_widget_fields(api_type, ptr_type, flex_type)                                         \
     const api_type *api;                                                                           \
-    ptr_type instance
+    ptr_type instance;                                                                             \
+    flex_type flex
 
 #endif /* LH_UI_WIDGET_FIELDS_H */

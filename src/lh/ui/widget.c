@@ -35,11 +35,26 @@ lh_ui_widget_set_instance(lh_ui_widget_t *self, lh_ptr instance)
     self->instance = instance;
 }
 
+lh_u16_t
+lh_ui_widget_get_flex(const lh_ui_widget_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->flex;
+}
+
+lh_void
+lh_ui_widget_set_flex(lh_ui_widget_t *self, lh_u16_t flex)
+{
+    lh_assert_runtime_ref(self);
+    self->flex = flex;
+}
+
 lh_void
 lh_ui_widget_init(lh_ui_widget_t *self, const lh_ui_widget_api_t *api, lh_ptr instance)
 {
     lh_ui_widget_set_api(self, api);
     lh_ui_widget_set_instance(self, instance);
+    lh_ui_widget_set_flex(self, 0U);
 }
 
 const lh_math_rect_t *

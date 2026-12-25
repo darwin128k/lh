@@ -11,8 +11,10 @@
 #ifndef LH_UI_GROUP_H
 #define LH_UI_GROUP_H
 
+#include <lh/ui/grid.h>
 #include <lh/ui/group/fields.h>
-#include <lh/ui/widget.h>
+#include <lh/ui/layout.h>
+#include <lh/ui/wrap.h>
 
 /** @copybrief lh_ui_group */
 typedef struct lh_ui_group lh_ui_group_t;
@@ -24,7 +26,8 @@ typedef struct lh_ui_group lh_ui_group_t;
 struct lh_ui_group
 {
     /** Members: ::lh_ui_group_fields. */
-    lh_ui_group_fields(lh_math_rect_t, lh_ui_widget_t, lh_usize_t, lh_sindex_t);
+    lh_ui_group_fields(lh_math_rect_t, lh_ui_widget_t, lh_usize_t, lh_sindex_t, lh_ui_layout_t,
+                       lh_ui_grid_t, lh_ui_wrap_t);
 };
 
 LH_COMPILER_EXTERN_C_BEGIN
@@ -64,6 +67,30 @@ lh_ui_group_get_active(const lh_ui_group_t *self);
 /** @brief Store the active focus widget index (`-1` for none). */
 lh_void
 lh_ui_group_set_active(lh_ui_group_t *self, lh_sindex_t active);
+
+/** @brief Optional stack layout used during measure/arrange, or ::lh_null. */
+const lh_ui_layout_t *
+lh_ui_group_get_layout(const lh_ui_group_t *self);
+
+/** @brief Attach a non-owned stack layout to @p self (clears grid/wrap). */
+lh_void
+lh_ui_group_set_layout(lh_ui_group_t *self, const lh_ui_layout_t *layout);
+
+/** @brief Optional grid layout used during measure/arrange, or ::lh_null. */
+const lh_ui_grid_t *
+lh_ui_group_get_grid(const lh_ui_group_t *self);
+
+/** @brief Attach a non-owned grid layout to @p self (clears layout/wrap). */
+lh_void
+lh_ui_group_set_grid(lh_ui_group_t *self, const lh_ui_grid_t *grid);
+
+/** @brief Optional wrap layout used during measure/arrange, or ::lh_null. */
+const lh_ui_wrap_t *
+lh_ui_group_get_wrap(const lh_ui_group_t *self);
+
+/** @brief Attach a non-owned wrap layout to @p self (clears layout/grid). */
+lh_void
+lh_ui_group_set_wrap(lh_ui_group_t *self, const lh_ui_wrap_t *wrap);
 
 /** @brief Initialize @p self with non-owning @p widgets/@p count and no active focus. */
 lh_void

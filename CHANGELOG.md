@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Responsive UI layout (`lh/ui/widget`, `lh/ui/layout`, `lh/ui/group`) and live-resizing `example/ui_web`**:
+  - `lh/ui/widget`: added `flex` weight (`lh_ui_widget_get_flex` / `lh_ui_widget_set_flex`).
+  - `lh/ui/layout`: `lh_ui_layout_arrange` distributes remaining main-axis space proportionally across `flex > 0` widgets while keeping fixed widgets intact.
+  - `lh/ui/group`: added optional `layout` / `grid` / `wrap` attachment (`lh_ui_group_set_layout` / `_grid` / `_wrap`) and `lh_ui_group_widget_measure` / `lh_ui_group_widget_arrange` so nested groups reflow automatically on `lh_ui_frame_arrange`.
+  - `example/ui_web/main.c`: uses nested `layout` + `grid` + `flex` and resizes dynamically with the browser window; covered by `lh_test_ui_layout` and `BM_ui_layout_*` in `bench/src/lh/ui/layout.cpp`.
+
 - **RFC 7932 Brotli decoder (`lh/core/compress/brotli`)**:
   - `lh/core/compress/brotli` (`include/lh/core/compress/brotli.h`, `src/lh/core/compress/brotli.c`): full RFC 7932 Brotli decoder (`lh_compress_brotli_try_decode` / `lh_compress_brotli_decode`) with separate bricks for the 122784-byte static dictionary and 121 transforms (`brotli/dict.h`, `src/lh/core/compress/brotli/dict.c`) and LSB-first bit reader, canonical Huffman trees, and context-map/prefix decoders (`brotli/prefix.h`, `src/lh/core/compress/brotli/prefix.c`). Covered by `lh_test_compress`.
 
