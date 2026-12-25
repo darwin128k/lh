@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **TrueType (SFNT) font parser and 8-bit AA rasterizer (`lh/core/font/ttf`)**:
+  - `lh/core/font/ttf` (`include/lh/core/font/ttf.h`, `src/lh/core/font/ttf.c`): OS-free non-owning SFNT/TTF parser (`head`, `maxp`, `hhea`, `hmtx`, `loca`, `glyf`, `cmap` formats 4 and 12), simple and compound glyph outline decoder with quadratic Bezier flattening, analytical non-zero winding 8-bit AA coverage rasterizer, and `lh_font_ttf_try_build_font` populating `lh_font_t` in `lh_memory_arena_t`. Covered by `lh_test_font_ttf`.
+
 - **Standalone Web UI player (`example/ui_web`)**:
   - `example/ui_web/main.c` (`lh_ui_web`): standalone app-level web player composing `lh_os_web_app_t` + `lh_os_web_host_t` with `lh_ui_frame_t` and a custom `lh_draw_target_backend_t` serializer — serves an HTML5 `<canvas>` player at `GET /`, app-defined REST JSON at `GET /api/state`, and streams serialized UI draw commands / receives mouse, wheel, text, and key events over WebSocket `/ws` without coupling `lh/core/draw`, `lh/ui`, or `lh/os/web`.
 

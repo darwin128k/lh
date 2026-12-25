@@ -585,6 +585,9 @@ lh_add_test_core(lh_test_draw_border
 lh_add_test_core(lh_test_font
         ${LH_TEST_SRC_PATH}/lh/core/font.cpp)
 
+lh_add_test_core(lh_test_font_ttf
+        ${LH_TEST_SRC_PATH}/lh/core/font/ttf.cpp)
+
 # lh/ui: the first host slice harness. It is not an engine and adds no core API:
 # one screen from rects, alpha, clip and translate, played by the core machine
 # into a memory target. Its job is to prove the core can compose a screen and

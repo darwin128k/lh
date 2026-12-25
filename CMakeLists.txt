@@ -273,6 +273,7 @@ set(LH_LIB_SOURCES
 
         ${LH_LIB_SRC_PATH}/core/font/range.c
         ${LH_LIB_SRC_PATH}/core/font/glyph.c
+        ${LH_LIB_SRC_PATH}/core/font/ttf.c
         ${LH_LIB_SRC_PATH}/core/font.c
 
         ${LH_LIB_SRC_PATH}/ui/button.c
