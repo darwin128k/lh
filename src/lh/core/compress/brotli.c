@@ -4,11 +4,8 @@
 #include <lh/core/compress/brotli/dict.h>
 #include <lh/core/compress/brotli/prefix.h>
 #include <lh/core/memory/std.h>
-#include <lh/core/null.h>
-#include <lh/core/ptr.h>
 #include <lh/core/runtime/allocator.h>
 #include <lh/core/runtime/assert.h>
-#include <lh/core/runtime/error/code.h>
 #include <lh/core/util/return.h>
 
 #define LH_COMPRESS_BROTLI_INLINE_TREES 12U

@@ -5,11 +5,9 @@
 
 #include <lh/core/draw/occlusion.h>
 
-#include <lh/core/assert/runtime.h>
 #include <lh/core/bit.h>
 #include <lh/core/draw/color.h>
 #include <lh/core/memory.h>
-#include <lh/core/numeric/fixed/limits.h>
 #include <lh/core/numeric/mul.h>
 #include <lh/core/util/return.h>
 

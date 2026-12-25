@@ -1,7 +1,5 @@
 #include <lh/core/memory/heap/node.h>
 #include <lh/core/assert.h>
-#include <lh/core/null.h>
-#include <lh/core/util/ptr.h>
 
 lh_memory_heap_block_t *
 lh_memory_heap_node_get_prev(const lh_memory_heap_node_t *self)

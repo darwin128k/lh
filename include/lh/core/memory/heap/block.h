@@ -15,7 +15,6 @@
 #define LH_MEMORY_HEAP_BLOCK_H
 
 #include <lh/core/bool.h>
-#include <lh/core/cast/static.h>
 #include <lh/core/compiler/extern/c.h>
 #include <lh/core/memory/heap/block/fields.h>
 #include <lh/core/ptr.h>

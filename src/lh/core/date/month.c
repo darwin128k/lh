@@ -1,6 +1,5 @@
 #include <lh/core/date/month.h>
 #include <lh/core/assert.h>
-#include <lh/core/math/ops.h>
 
 lh_date_month_index_t
 lh_date_month_to_index(lh_date_month_t month)

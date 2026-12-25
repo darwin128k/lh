@@ -1,5 +1,4 @@
 #include <lh/core/memory/typed.h>
-#include <lh/core/numeric/fixed/limits.h>
 #include <lh/core/numeric/mul.h>
 #include <lh/core/size/limits.h>
 #include <lh/core/util/interval.h>

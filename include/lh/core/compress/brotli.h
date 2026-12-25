@@ -14,7 +14,6 @@
 
 #include <lh/core/bool.h>
 #include <lh/core/compiler/extern/c.h>
-#include <lh/core/numeric/fixed/types.h>
 #include <lh/core/size.h>
 #include <lh/core/void.h>
 
