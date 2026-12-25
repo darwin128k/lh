@@ -236,6 +236,7 @@ set(LH_TEST_COMPRESS_SOURCES
         ${LH_TEST_SRC_PATH}/lh/core/compress/deflate/matcher.cpp
         ${LH_TEST_SRC_PATH}/lh/core/compress/deflate/tokens.cpp
         ${LH_TEST_SRC_PATH}/lh/core/compress/gzip.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/compress/brotli.cpp
 )
 if (LH_LIBRARY_OPTION_COMPRESS)
     lh_add_test_core(lh_test_compress ${LH_TEST_COMPRESS_SOURCES})

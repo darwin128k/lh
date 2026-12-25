@@ -658,6 +658,9 @@ if (LH_LIBRARY_OPTION_COMPRESS)
         ${LH_LIB_SRC_PATH}/core/compress/gzip.c
         ${LH_LIB_SRC_PATH}/core/compress/gzip/reader.c
         ${LH_LIB_SRC_PATH}/core/compress/gzip/header/decoder.c
+        ${LH_LIB_SRC_PATH}/core/compress/brotli/dict.c
+        ${LH_LIB_SRC_PATH}/core/compress/brotli/prefix.c
+        ${LH_LIB_SRC_PATH}/core/compress/brotli.c
         ${LH_LIB_SRC_PATH}/core/zip/inflate.c
     )
 endif ()

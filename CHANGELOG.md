@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **RFC 7932 Brotli decoder (`lh/core/compress/brotli`)**:
+  - `lh/core/compress/brotli` (`include/lh/core/compress/brotli.h`, `src/lh/core/compress/brotli.c`): full RFC 7932 Brotli decoder (`lh_compress_brotli_try_decode` / `lh_compress_brotli_decode`) with separate bricks for the 122784-byte static dictionary and 121 transforms (`brotli/dict.h`, `src/lh/core/compress/brotli/dict.c`) and LSB-first bit reader, canonical Huffman trees, and context-map/prefix decoders (`brotli/prefix.h`, `src/lh/core/compress/brotli/prefix.c`). Covered by `lh_test_compress`.
+
 - **TrueType (SFNT) font parser and 8-bit AA rasterizer (`lh/core/font/ttf`)**:
   - `lh/core/font/ttf` (`include/lh/core/font/ttf.h`, `src/lh/core/font/ttf.c`): OS-free non-owning SFNT/TTF parser (`head`, `maxp`, `hhea`, `hmtx`, `loca`, `glyf`, `cmap` formats 4 and 12), simple and compound glyph outline decoder with quadratic Bezier flattening, analytical non-zero winding 8-bit AA coverage rasterizer, and `lh_font_ttf_try_build_font` populating `lh_font_t` in `lh_memory_arena_t`. Covered by `lh_test_font_ttf`.
 
