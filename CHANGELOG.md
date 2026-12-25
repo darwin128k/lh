@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Correctness and memory bounds for TTF, analytical AA and UI groups**:
+  - Raster coverage now integrates each column crossed by an edge, rather than assigning the entire scanline segment to its midpoint. New `lh_draw_raster_accumulate_span` exposes the coverage primitive; rasterization checks coordinate and allocation bounds.
+  - TTF composite expansion rejects self-references and bounds both depth and total work. The TTF build/rasterize and draw raster APIs take a separate caller-provided scratch arena, reused without advancing its cursor; large automatic arrays are gone. Updated examples and benchmark to the explicit scratch contract.
+  - UI group layout/grid/wrap attachment restores mutual exclusion via independent level-one reference setters. Added regression tests for all three issues.
+
 - **Reusable analytical AA rasterizer (`lh/core/draw/raster`) and codebase decomposition**:
   - `lh/core/draw/raster` (`include/lh/core/draw/raster.h`, `include/lh/core/draw/raster/edge.h`, `src/lh/core/draw/raster.c`): extracted the quadratic Bezier flattener (`lh_draw_raster_flatten_quad`) and non-zero winding scanline AA rasterizer (`lh_draw_raster_try_edges`) out of `ttf.c` into `lh/core/draw`.
   - `src/lh/core/font/ttf.c`: switched big-endian reads to `lh_bit_unpack_be16` / `lh_bit_unpack_be32` (`lh/core/bit/endian.h`) and contour rasterization to `lh/core/draw/raster`.

@@ -569,6 +569,7 @@ lh_add_test_core(lh_test_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/pieces.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/occlusion.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/damage.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/draw/raster.cpp
 )
 
 lh_add_test_core(lh_test_draw_blit

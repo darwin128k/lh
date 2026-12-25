@@ -157,7 +157,10 @@ BM_font_ttf_rasterize_glyph(benchmark::State &state)
     lh_font_ttf_t ttf;
     lh_font_ttf_try_init(&ttf, bytes.data(), bytes.size());
 
-    lh_byte_t arena_buf[8192];
+    alignas(8) lh_byte_t arena_buf[8192];
+    alignas(8) lh_byte_t scratch_buf[48U * 1024U];
+    lh_memory_arena_t scratch;
+    lh_memory_arena_init(&scratch, scratch_buf, sizeof(scratch_buf));
     lh_memory_arena_t arena;
     lh_memory_arena_init(&arena, arena_buf, sizeof(arena_buf));
 
@@ -166,7 +169,8 @@ BM_font_ttf_rasterize_glyph(benchmark::State &state)
     for (auto _ : state)
     {
         lh_memory_arena_reset(&arena);
-        const lh_bool_t ok = lh_font_ttf_try_rasterize_glyph(&ttf, 1U, px, &arena, &g, &m);
+        const lh_bool_t ok =
+            lh_font_ttf_try_rasterize_glyph(&ttf, 1U, px, &arena, &scratch, &g, &m);
         benchmark::DoNotOptimize(ok);
     }
 }

@@ -80,7 +80,7 @@ lh_ui_group_get_layout(const lh_ui_group_t *self)
 }
 
 lh_void
-lh_ui_group_set_layout(lh_ui_group_t *self, const lh_ui_layout_t *layout)
+lh_ui_group_set_layout_ref(lh_ui_group_t *self, const lh_ui_layout_t *layout)
 {
     lh_assert_runtime_ref(self);
     self->layout = layout;
@@ -94,7 +94,7 @@ lh_ui_group_get_grid(const lh_ui_group_t *self)
 }
 
 lh_void
-lh_ui_group_set_grid(lh_ui_group_t *self, const lh_ui_grid_t *grid)
+lh_ui_group_set_grid_ref(lh_ui_group_t *self, const lh_ui_grid_t *grid)
 {
     lh_assert_runtime_ref(self);
     self->grid = grid;
@@ -108,10 +108,34 @@ lh_ui_group_get_wrap(const lh_ui_group_t *self)
 }
 
 lh_void
-lh_ui_group_set_wrap(lh_ui_group_t *self, const lh_ui_wrap_t *wrap)
+lh_ui_group_set_wrap_ref(lh_ui_group_t *self, const lh_ui_wrap_t *wrap)
 {
     lh_assert_runtime_ref(self);
     self->wrap = wrap;
+}
+
+lh_void
+lh_ui_group_set_layout(lh_ui_group_t *self, const lh_ui_layout_t *layout)
+{
+    lh_ui_group_set_layout_ref(self, layout);
+    lh_ui_group_set_grid_ref(self, lh_null);
+    lh_ui_group_set_wrap_ref(self, lh_null);
+}
+
+lh_void
+lh_ui_group_set_grid(lh_ui_group_t *self, const lh_ui_grid_t *grid)
+{
+    lh_ui_group_set_grid_ref(self, grid);
+    lh_ui_group_set_layout_ref(self, lh_null);
+    lh_ui_group_set_wrap_ref(self, lh_null);
+}
+
+lh_void
+lh_ui_group_set_wrap(lh_ui_group_t *self, const lh_ui_wrap_t *wrap)
+{
+    lh_ui_group_set_wrap_ref(self, wrap);
+    lh_ui_group_set_layout_ref(self, lh_null);
+    lh_ui_group_set_grid_ref(self, lh_null);
 }
 
 lh_void
@@ -121,8 +145,6 @@ lh_ui_group_init(lh_ui_group_t *self, lh_ui_widget_t *widgets, lh_usize_t count)
     lh_ui_group_set_count(self, count);
     lh_ui_group_set_active(self, -1);
     lh_ui_group_set_layout(self, lh_null);
-    lh_ui_group_set_grid(self, lh_null);
-    lh_ui_group_set_wrap(self, lh_null);
 
     lh_math_rect_t bounds;
     lh_math_rect_init_empty(lh_addr_of(bounds));

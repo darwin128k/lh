@@ -73,7 +73,12 @@ lh_memory_arena_set_last_size(lh_memory_arena_t *self, lh_usize_t last_size);
 lh_usize_t
 lh_memory_arena_get_free_size(const lh_memory_arena_t *self);
 
-/** @brief Initialize @p self over caller-owned @p buffer of @p capacity bytes. */
+/**
+ * @brief Initialize @p self over caller-owned @p buffer of @p capacity bytes.
+ *
+ * The buffer must be 8-byte aligned for the arena's rounded allocations to
+ * provide 8-byte alignment. The caller retains ownership of the buffer.
+ */
 lh_void
 lh_memory_arena_init(lh_memory_arena_t *self, lh_ptr buffer, lh_usize_t capacity);
 

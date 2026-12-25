@@ -12,14 +12,9 @@
 #ifndef LH_FONT_TTF_H
 #define LH_FONT_TTF_H
 
-#include <lh/core/bool.h>
-#include <lh/core/compiler/extern/c.h>
 #include <lh/core/font.h>
 #include <lh/core/font/ttf/fields.h>
 #include <lh/core/memory/arena.h>
-#include <lh/core/numeric/fixed/types.h>
-#include <lh/core/size.h>
-#include <lh/core/void.h>
 
 /**
  * @struct lh_font_ttf
@@ -211,23 +206,30 @@ lh_font_ttf_try_get_hmetrics(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh_s1
  * Allocates pixel bytes inside @p arena (1-byte tight stride) and populates
  * @p out_glyph (`left`, `top`, `advance` in pixels). Empty glyphs (such as space)
  * succeed with a `0 x 0` mask and valid `advance`.
+ * Borrow temporary storage from the separate, non-overlapping @p scratch
+ * arena; its allocation state is unchanged, and no output refers to it.
+ * 48 KiB permits the full supported outline capacity; smaller scratch arenas
+ * reduce the number of edges available. Returns false if storage is insufficient,
+ * the glyph is invalid or composite expansion exceeds its depth/work bounds.
  */
 lh_bool_t
 lh_font_ttf_try_rasterize_glyph(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh_s32_t pixel_height,
-                                lh_memory_arena_t *arena, lh_font_glyph_t *out_glyph,
-                                lh_draw_mask_t *out_mask);
+                                lh_memory_arena_t *arena, const lh_memory_arena_t *scratch,
+                                lh_font_glyph_t *out_glyph, lh_draw_mask_t *out_mask);
 
 /**
  * @brief Build a complete ::lh_font_t for @p ranges at @p pixel_height in @p arena.
  *
  * Allocates a normalized copy of @p ranges (assigning sequential `base` offsets),
  * the parallel ::lh_font_glyph_t and ::lh_draw_mask_t arrays, and all glyph
- * coverage buffers inside @p arena.
+ * coverage buffers inside @p arena. Reuses @p scratch for each glyph with
+ * the same requirements as ::lh_font_ttf_try_rasterize_glyph.
  */
 lh_bool_t
 lh_font_ttf_try_build_font(const lh_font_ttf_t *self, lh_s32_t pixel_height,
                            const lh_font_range_t *ranges, lh_usize_t range_count,
-                           lh_memory_arena_t *arena, lh_font_t *out_font);
+                           lh_memory_arena_t *arena, const lh_memory_arena_t *scratch,
+                           lh_font_t *out_font);
 
 LH_COMPILER_EXTERN_C_END
 

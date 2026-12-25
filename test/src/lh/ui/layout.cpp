@@ -139,3 +139,32 @@ TEST(ui_layout, vertical_flex_distributes_remaining_height_across_group)
     EXPECT_EQ(lh_math_rect_get_y(lh_ui_button_get_rect(&b3)), 96);
     EXPECT_EQ(lh_math_rect_get_height(lh_ui_button_get_rect(&b3)), 94);
 }
+
+TEST(ui_layout, group_switches_between_layout_grid_and_wrap)
+{
+    lh_ui_group_t group;
+    lh_ui_group_init(&group, nullptr, 0U);
+    lh_ui_layout_t layout{};
+    lh_ui_grid_t grid{};
+    lh_ui_wrap_t wrap{};
+
+    lh_ui_group_set_layout(&group, &layout);
+    EXPECT_EQ(lh_ui_group_get_layout(&group), &layout);
+    EXPECT_EQ(lh_ui_group_get_grid(&group), nullptr);
+    EXPECT_EQ(lh_ui_group_get_wrap(&group), nullptr);
+
+    lh_ui_group_set_grid(&group, &grid);
+    EXPECT_EQ(lh_ui_group_get_layout(&group), nullptr);
+    EXPECT_EQ(lh_ui_group_get_grid(&group), &grid);
+    EXPECT_EQ(lh_ui_group_get_wrap(&group), nullptr);
+
+    lh_ui_group_set_wrap(&group, &wrap);
+    EXPECT_EQ(lh_ui_group_get_layout(&group), nullptr);
+    EXPECT_EQ(lh_ui_group_get_grid(&group), nullptr);
+    EXPECT_EQ(lh_ui_group_get_wrap(&group), &wrap);
+
+    lh_ui_group_set_layout(&group, &layout);
+    EXPECT_EQ(lh_ui_group_get_layout(&group), &layout);
+    EXPECT_EQ(lh_ui_group_get_grid(&group), nullptr);
+    EXPECT_EQ(lh_ui_group_get_wrap(&group), nullptr);
+}

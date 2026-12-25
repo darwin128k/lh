@@ -39,7 +39,7 @@ push_u32(std::vector<lh_byte_t> &buf, lh_u32_t v)
    - glyph 0: empty .notdef (advance 500)
    - glyph 1 ('A'): triangle (100,0) -> (500,800) -> (900,0) (clockwise in TTF) */
 std::vector<lh_byte_t>
-make_minimal_ttf()
+make_minimal_ttf(bool cyclic = false)
 {
     struct table_blob
     {
@@ -92,6 +92,22 @@ make_minimal_ttf()
 
     /* glyf: glyph 0 empty, glyph 1 triangle */
     std::vector<lh_byte_t> glyf;
+    if (cyclic)
+    {
+        for (lh_u16_t id = 0U; id < 2U; ++id)
+        {
+            push_s16(glyf, -1);
+            for (unsigned i = 0; i < 4U; ++i)
+            {
+                push_s16(glyf, 0);
+            }
+            push_u16(glyf, 2U);
+            push_u16(glyf, 1U - id);
+            push_u16(glyf, 0U);
+        }
+        tables.push_back(table_blob{{'g', 'l', 'y', 'f'}, glyf});
+    }
+    else
     {
         /* glyph 1 starts at 0 */
         push_s16(glyf, 1);   /* numContours = 1 */
@@ -124,7 +140,7 @@ make_minimal_ttf()
     {
         table_blob t{{'l', 'o', 'c', 'a'}, {}};
         push_u16(t.data, 0U); /* glyph 0 start */
-        push_u16(t.data, 0U); /* glyph 1 start */
+        push_u16(t.data, cyclic ? 8U : 0U); /* glyph 1 start */
         push_u16(t.data, static_cast<lh_u16_t>(glyf.size() / 2U));
         tables.push_back(t);
     }
@@ -216,13 +232,17 @@ TEST(lh_font_ttf, ParsesCmapRasterizesAAAndBuildsFont)
     EXPECT_EQ(gid, 1U);
     EXPECT_EQ(lh_font_ttf_try_find_glyph(&ttf, 'B', &gid), lh_bool_false);
 
-    lh_byte_t arena_buf[8192];
+    alignas(8) lh_byte_t arena_buf[8192];
+    alignas(8) lh_byte_t scratch_buf[48U * 1024U];
+    lh_memory_arena_t scratch;
+    lh_memory_arena_init(&scratch, scratch_buf, sizeof(scratch_buf));
     lh_memory_arena_t arena;
     lh_memory_arena_init(&arena, arena_buf, sizeof(arena_buf));
 
     lh_font_glyph_t g;
     lh_draw_mask_t m;
-    ASSERT_EQ(lh_font_ttf_try_rasterize_glyph(&ttf, 1U, 20, &arena, &g, &m), lh_bool_true);
+    ASSERT_EQ(lh_font_ttf_try_rasterize_glyph(&ttf, 1U, 20, &arena, &scratch, &g, &m),
+              lh_bool_true);
     EXPECT_EQ(lh_font_glyph_get_advance(&g), 20U);
     EXPECT_GT(lh_draw_mask_get_width(&m), 0U);
     EXPECT_GT(lh_draw_mask_get_height(&m), 0U);
@@ -252,7 +272,8 @@ TEST(lh_font_ttf, ParsesCmapRasterizesAAAndBuildsFont)
     lh_font_range_t range;
     lh_font_range_init(&range, 'A', 1U, 0U);
     lh_font_t font;
-    ASSERT_EQ(lh_font_ttf_try_build_font(&ttf, 20, &range, 1U, &arena, &font), lh_bool_true);
+    ASSERT_EQ(lh_font_ttf_try_build_font(&ttf, 20, &range, 1U, &arena, &scratch, &font),
+              lh_bool_true);
     EXPECT_EQ(lh_font_get_glyph_count(&font), 1U);
 
     lh_u16_t idx = 99U;
@@ -265,4 +286,77 @@ TEST(lh_font_ttf, ParsesCmapRasterizesAAAndBuildsFont)
     lh_font_measure_text(&font, txt, &sz);
     EXPECT_EQ(lh_math_size_get_width(&sz), 60);
     EXPECT_GT(lh_math_size_get_height(&sz), 0);
+}
+
+TEST(lh_font_ttf, RejectsCyclicCompositeGlyphAndPreservesScratch)
+{
+    std::vector<lh_byte_t> bytes = make_minimal_ttf();
+    lh_font_ttf_t ttf;
+    ASSERT_EQ(lh_font_ttf_try_init(&ttf, bytes.data(), bytes.size()), lh_bool_true);
+    const lh_usize_t glyph = lh_font_ttf_get_glyf_offset(&ttf);
+    /* Replace the triangle with a composite referencing glyph 1 (itself). */
+    bytes[glyph] = 0xFF;
+    bytes[glyph + 1] = 0xFF;
+    bytes[glyph + 10] = 0;
+    bytes[glyph + 11] = 2;
+    bytes[glyph + 12] = 0;
+    bytes[glyph + 13] = 1;
+    bytes[glyph + 14] = 0;
+    bytes[glyph + 15] = 0;
+
+    alignas(8) lh_byte_t output[1024], temporary[16U * 1024U];
+    lh_memory_arena_t arena, scratch;
+    lh_memory_arena_init(&arena, output, sizeof(output));
+    lh_memory_arena_init(&scratch, temporary, sizeof(temporary));
+    ASSERT_NE(lh_memory_arena_try_alloc(&scratch, 8U), nullptr);
+    const lh_usize_t mark = lh_memory_arena_get_offset(&scratch);
+    lh_font_glyph_t g;
+    lh_draw_mask_t m;
+    EXPECT_EQ(lh_font_ttf_try_rasterize_glyph(&ttf, 1U, 20, &arena, &scratch, &g, &m),
+              lh_bool_false);
+    EXPECT_EQ(lh_memory_arena_get_offset(&scratch), mark);
+    EXPECT_EQ(lh_memory_arena_get_offset(&arena), 0U);
+}
+
+TEST(lh_font_ttf, SmallScratchFailsCleanlyAndReusableScratchSucceeds)
+{
+    const std::vector<lh_byte_t> bytes = make_minimal_ttf();
+    lh_font_ttf_t ttf;
+    ASSERT_EQ(lh_font_ttf_try_init(&ttf, bytes.data(), bytes.size()), lh_bool_true);
+    alignas(8) lh_byte_t output[1024], temporary[16U * 1024U];
+    lh_memory_arena_t arena, scratch;
+    lh_memory_arena_init(&arena, output, sizeof(output));
+    lh_memory_arena_init(&scratch, temporary, 8U);
+    lh_font_glyph_t g;
+    lh_draw_mask_t m;
+    EXPECT_EQ(lh_font_ttf_try_rasterize_glyph(&ttf, 1U, 20, &arena, &scratch, &g, &m),
+              lh_bool_false);
+    EXPECT_EQ(lh_memory_arena_get_offset(&arena), 0U);
+    EXPECT_EQ(lh_memory_arena_get_offset(&scratch), 0U);
+    lh_memory_arena_init(&scratch, temporary, sizeof(temporary));
+    ASSERT_NE(lh_memory_arena_try_alloc(&scratch, 8U), nullptr);
+    const lh_usize_t mark = lh_memory_arena_get_offset(&scratch);
+    for (unsigned i = 0; i < 2; ++i)
+    {
+        ASSERT_EQ(lh_font_ttf_try_rasterize_glyph(&ttf, 1U, 20, &arena, &scratch, &g, &m),
+                  lh_bool_true);
+        EXPECT_EQ(lh_memory_arena_get_offset(&scratch), mark);
+    }
+}
+
+TEST(lh_font_ttf, RejectsIndirectCompositeCycle)
+{
+    const std::vector<lh_byte_t> bytes = make_minimal_ttf(true);
+    lh_font_ttf_t ttf;
+    ASSERT_EQ(lh_font_ttf_try_init(&ttf, bytes.data(), bytes.size()), lh_bool_true);
+    alignas(8) lh_byte_t output[1024], temporary[16U * 1024U];
+    lh_memory_arena_t arena, scratch;
+    lh_memory_arena_init(&arena, output, sizeof(output));
+    lh_memory_arena_init(&scratch, temporary, sizeof(temporary));
+    lh_font_glyph_t g;
+    lh_draw_mask_t m;
+    EXPECT_EQ(lh_font_ttf_try_rasterize_glyph(&ttf, 1U, 20, &arena, &scratch, &g, &m),
+              lh_bool_false);
+    EXPECT_EQ(lh_memory_arena_get_offset(&scratch), 0U);
+    EXPECT_EQ(lh_memory_arena_get_offset(&arena), 0U);
 }

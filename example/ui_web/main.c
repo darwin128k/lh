@@ -365,7 +365,19 @@ ui_try_init_ttf(ui_web_state_t *state)
         lh_font_range_init(&ranges[3], 0x0451U, 1U, 0U);
         lh_memory_arena_init(&state->font_arena, state->font_arena_buf,
                              sizeof(state->font_arena_buf));
-        ok = lh_font_ttf_try_build_font(&ttf, 16, ranges, 4U, &state->font_arena, &state->font);
+        lh_ptr scratch_buffer = malloc(48U * 1024U);
+        if (lh_null_ne(scratch_buffer))
+        {
+            lh_memory_arena_t scratch;
+            lh_memory_arena_init(&scratch, scratch_buffer, 48U * 1024U);
+            ok = lh_font_ttf_try_build_font(&ttf, 16, ranges, 4U, &state->font_arena, &scratch,
+                                            &state->font);
+            free(scratch_buffer);
+        }
+        else
+        {
+            ok = lh_bool_false;
+        }
     }
     free(ttf_bytes);
     return ok;

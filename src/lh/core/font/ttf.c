@@ -3,8 +3,6 @@
 #include <lh/core/bit/endian.h>
 #include <lh/core/draw/raster.h>
 #include <lh/core/math.h>
-#include <lh/core/null.h>
-#include <lh/core/ptr.h>
 #include <lh/core/util/return.h>
 
 #define LH_FONT_TTF_TAG(a, b, c, d)                                                                \
@@ -21,6 +19,7 @@
 #define LH_FONT_TTF_MAX_PTS 1024U
 #define LH_FONT_TTF_MAX_ENDS 128U
 #define LH_FONT_TTF_MAX_COMP 16U
+#define LH_FONT_TTF_MAX_COMPONENT_VISITS 2048U
 
 typedef struct lh_font_ttf_comp
 {
@@ -540,11 +539,11 @@ lh_font_ttf_try_get_hmetrics(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh_s1
 
 lh_bool_t
 lh_font_ttf_try_rasterize_glyph(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh_s32_t pixel_height,
-                                lh_memory_arena_t *arena, lh_font_glyph_t *out_glyph,
-                                lh_draw_mask_t *out_mask)
+                                lh_memory_arena_t *arena, const lh_memory_arena_t *scratch,
+                                lh_font_glyph_t *out_glyph, lh_draw_mask_t *out_mask)
 {
-    lh_return_if(lh_null_eq(self) || lh_null_eq(arena) || lh_null_eq(out_glyph) ||
-                     lh_null_eq(out_mask),
+    lh_return_if(lh_null_eq(self) || lh_null_eq(arena) || lh_null_eq(scratch) || arena == scratch ||
+                     lh_null_eq(out_glyph) || lh_null_eq(out_mask),
                  lh_bool_false);
     lh_return_if(pixel_height <= 0 || glyph_id >= lh_font_ttf_get_num_glyphs(self), lh_bool_false);
 
@@ -567,10 +566,40 @@ lh_font_ttf_try_rasterize_glyph(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh
     const lh_usize_t glyf_len = lh_font_ttf_get_glyf_length(self);
     const lh_s16_t loc_fmt = lh_font_ttf_get_index_to_loc_format(self);
 
-    lh_draw_raster_edge_t edges[LH_FONT_TTF_MAX_EDGES];
+    /* Borrow caller storage using a local arena cursor, so every return path
+       leaves the original scratch allocation state unchanged. */
+    lh_memory_arena_t work = *scratch;
+    lh_font_ttf_comp_t *comp_stack = lh_ptr_rcast(
+        lh_font_ttf_comp_t,
+        lh_memory_arena_try_alloc(&work, LH_FONT_TTF_MAX_COMP * sizeof(lh_font_ttf_comp_t)));
+    lh_u8_t *depths = lh_ptr_rcast(lh_u8_t, lh_memory_arena_try_alloc(&work, LH_FONT_TTF_MAX_COMP));
+    float *px_pts =
+        lh_ptr_rcast(float, lh_memory_arena_try_alloc(&work, LH_FONT_TTF_MAX_PTS * sizeof(float)));
+    float *py_pts =
+        lh_ptr_rcast(float, lh_memory_arena_try_alloc(&work, LH_FONT_TTF_MAX_PTS * sizeof(float)));
+    lh_byte_t *flags_pts =
+        lh_ptr_rcast(lh_byte_t, lh_memory_arena_try_alloc(&work, LH_FONT_TTF_MAX_PTS));
+    lh_u16_t *end_pts = lh_ptr_rcast(
+        lh_u16_t, lh_memory_arena_try_alloc(&work, LH_FONT_TTF_MAX_ENDS * sizeof(lh_u16_t)));
+    lh_return_if(lh_null_eq(comp_stack) || lh_null_eq(depths) || lh_null_eq(px_pts) ||
+                     lh_null_eq(py_pts) || lh_null_eq(flags_pts) || lh_null_eq(end_pts),
+                 lh_bool_false);
+
+    const lh_usize_t scan_bytes = (LH_DRAW_RASTER_SCAN_MAX + 1U) * sizeof(float);
+    lh_ptr scan_buffer = lh_memory_arena_try_alloc(&work, scan_bytes);
+    lh_return_if(lh_null_eq(scan_buffer), lh_bool_false);
+    lh_memory_arena_t scan_scratch;
+    lh_memory_arena_init(&scan_scratch, scan_buffer, lh_memory_arena_get_last_size(&work));
+    const lh_usize_t edge_capacity =
+        lh_math_min(LH_FONT_TTF_MAX_EDGES,
+                    lh_memory_arena_get_free_size(&work) / sizeof(lh_draw_raster_edge_t));
+    lh_return_if(edge_capacity == 0U, lh_bool_false);
+    lh_draw_raster_edge_t *edges = lh_ptr_rcast(
+        lh_draw_raster_edge_t,
+        lh_memory_arena_try_alloc(&work, edge_capacity * sizeof(lh_draw_raster_edge_t)));
+    lh_return_if(lh_null_eq(edges), lh_bool_false);
     lh_usize_t edge_count = 0U;
 
-    lh_font_ttf_comp_t comp_stack[LH_FONT_TTF_MAX_COMP];
     lh_usize_t comp_sp = 0U;
     comp_stack[comp_sp].glyph_id = glyph_id;
     comp_stack[comp_sp].m00 = 1.0f;
@@ -579,16 +608,16 @@ lh_font_ttf_try_rasterize_glyph(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh
     comp_stack[comp_sp].m11 = 1.0f;
     comp_stack[comp_sp].tx = 0.0f;
     comp_stack[comp_sp].ty = 0.0f;
+    depths[comp_sp] = 0U;
     comp_sp = 1U;
-
-    float px_pts[LH_FONT_TTF_MAX_PTS];
-    float py_pts[LH_FONT_TTF_MAX_PTS];
-    lh_byte_t flags_pts[LH_FONT_TTF_MAX_PTS];
-    lh_u16_t end_pts[LH_FONT_TTF_MAX_ENDS];
+    lh_usize_t visits = 0U;
 
     while (comp_sp > 0U)
     {
+        ++visits;
+        lh_return_if(visits > LH_FONT_TTF_MAX_COMPONENT_VISITS, lh_bool_false);
         --comp_sp;
+        const lh_u8_t depth = depths[comp_sp];
         const lh_font_ttf_comp_t comp = comp_stack[comp_sp];
         if (comp.glyph_id >= lh_font_ttf_get_num_glyphs(self))
         {
@@ -633,6 +662,7 @@ lh_font_ttf_try_rasterize_glyph(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh
 
         if (num_contours < 0)
         {
+            lh_return_if(depth >= LH_FONT_TTF_MAX_COMP - 1U, lh_bool_false);
             lh_usize_t p = goff + 10U;
             lh_u16_t cflags = 0x0020U;
             while ((cflags & 0x0020U) != 0U)
@@ -644,6 +674,7 @@ lh_font_ttf_try_rasterize_glyph(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh
                 cflags = LH_FONT_TTF_U16(data, p);
                 const lh_u16_t sub_gid = LH_FONT_TTF_U16(data, p + 2U);
                 p += 4U;
+                lh_return_if(sub_gid == comp.glyph_id, lh_bool_false);
 
                 float dx = 0.0f;
                 float dy = 0.0f;
@@ -712,6 +743,7 @@ lh_font_ttf_try_rasterize_glyph(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh
                 comp_stack[comp_sp].m11 = comp.m10 * b + comp.m11 * d;
                 comp_stack[comp_sp].tx = comp.tx + comp.m00 * dx + comp.m01 * dy;
                 comp_stack[comp_sp].ty = comp.ty + comp.m10 * dx + comp.m11 * dy;
+                depths[comp_sp] = lh_cast_static(lh_u8_t, depth + 1U);
                 ++comp_sp;
             }
             continue;
@@ -884,7 +916,7 @@ lh_font_ttf_try_rasterize_glyph(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh
                 {
                     if (cur_x != sx || cur_y != sy)
                     {
-                        if (edge_count >= LH_FONT_TTF_MAX_EDGES)
+                        if (edge_count >= edge_capacity)
                         {
                             return lh_bool_false;
                         }
@@ -898,8 +930,8 @@ lh_font_ttf_try_rasterize_glyph(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh
                 {
                     if (was_off)
                     {
-                        if (!lh_draw_raster_flatten_quad(edges, &edge_count, LH_FONT_TTF_MAX_EDGES,
-                                                         cur_x, cur_y, cx, cy, nx, ny, 6))
+                        if (!lh_draw_raster_flatten_quad(edges, &edge_count, edge_capacity, cur_x,
+                                                         cur_y, cx, cy, nx, ny, 6))
                         {
                             return lh_bool_false;
                         }
@@ -907,7 +939,7 @@ lh_font_ttf_try_rasterize_glyph(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh
                     }
                     else
                     {
-                        if (edge_count >= LH_FONT_TTF_MAX_EDGES)
+                        if (edge_count >= edge_capacity)
                         {
                             return lh_bool_false;
                         }
@@ -923,8 +955,8 @@ lh_font_ttf_try_rasterize_glyph(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh
                     {
                         const float mx = 0.5f * (cx + nx);
                         const float my = 0.5f * (cy + ny);
-                        if (!lh_draw_raster_flatten_quad(edges, &edge_count, LH_FONT_TTF_MAX_EDGES,
-                                                         cur_x, cur_y, cx, cy, mx, my, 6))
+                        if (!lh_draw_raster_flatten_quad(edges, &edge_count, edge_capacity, cur_x,
+                                                         cur_y, cx, cy, mx, my, 6))
                         {
                             return lh_bool_false;
                         }
@@ -943,7 +975,8 @@ lh_font_ttf_try_rasterize_glyph(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh
 
     lh_s32_t left_px = 0;
     lh_s32_t top_px = 0;
-    if (!lh_draw_raster_try_edges(edges, edge_count, arena, &left_px, &top_px, out_mask))
+    if (!lh_draw_raster_try_edges(edges, edge_count, arena, &scan_scratch, &left_px, &top_px,
+                                  out_mask))
     {
         return lh_bool_false;
     }
@@ -956,10 +989,11 @@ lh_font_ttf_try_rasterize_glyph(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh
 lh_bool_t
 lh_font_ttf_try_build_font(const lh_font_ttf_t *self, lh_s32_t pixel_height,
                            const lh_font_range_t *ranges, lh_usize_t range_count,
-                           lh_memory_arena_t *arena, lh_font_t *out_font)
+                           lh_memory_arena_t *arena, const lh_memory_arena_t *scratch,
+                           lh_font_t *out_font)
 {
     lh_return_if(lh_null_eq(self) || lh_null_eq(ranges) || lh_null_eq(arena) ||
-                     lh_null_eq(out_font),
+                     lh_null_eq(scratch) || arena == scratch || lh_null_eq(out_font),
                  lh_bool_false);
     lh_return_if(pixel_height <= 0 || range_count == 0U, lh_bool_false);
 
@@ -991,7 +1025,7 @@ lh_font_ttf_try_build_font(const lh_font_ttf_t *self, lh_s32_t pixel_height,
         {
             lh_u16_t gid = 0U;
             (void)lh_font_ttf_try_find_glyph(self, first + k, &gid);
-            if (!lh_font_ttf_try_rasterize_glyph(self, gid, pixel_height, arena,
+            if (!lh_font_ttf_try_rasterize_glyph(self, gid, pixel_height, arena, scratch,
                                                  out_glyphs + base + k, out_masks + base + k))
             {
                 return lh_bool_false;
@@ -1021,7 +1055,8 @@ lh_font_ttf_try_build_font(const lh_font_ttf_t *self, lh_s32_t pixel_height,
     lh_draw_mask_t cap_m;
     lh_u16_t cap_gid = 0U;
     if (lh_font_ttf_try_find_glyph(self, lh_cast_static(lh_u32_t, 'H'), &cap_gid) &&
-        lh_font_ttf_try_rasterize_glyph(self, cap_gid, pixel_height, arena, &cap_g, &cap_m))
+        lh_font_ttf_try_rasterize_glyph(self, cap_gid, pixel_height, arena, scratch, &cap_g,
+                                        &cap_m))
     {
         const lh_s16_t top = lh_font_glyph_get_top(&cap_g);
         if (top < 0)

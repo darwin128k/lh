@@ -1,8 +1,7 @@
 #include <lh/core/draw/raster.h>
 
 #include <lh/core/math.h>
-#include <lh/core/null.h>
-#include <lh/core/ptr.h>
+#include <lh/core/size/limits.h>
 #include <lh/core/util/return.h>
 
 float
@@ -69,15 +68,18 @@ lh_draw_raster_flatten_quad(lh_draw_raster_edge_t *edges, lh_usize_t *edge_count
 {
     lh_return_if(lh_null_eq(edges) || lh_null_eq(edge_count) || segments <= 0, lh_bool_false);
 
+    lh_return_if(*edge_count > max_edges ||
+                     lh_cast_static(lh_usize_t, segments) > max_edges - *edge_count,
+                 lh_bool_false);
+
     float px0 = x0;
     float py0 = y0;
-    for (int k = 1; k <= segments; ++k)
+    for (int k = 0; k < segments; ++k)
     {
-        const float t = lh_cast_static(float, k) / lh_cast_static(float, segments);
+        const float t = lh_cast_static(float, k + 1) / lh_cast_static(float, segments);
         const float u = 1.0f - t;
         const float qx = u * u * x0 + 2.0f * u * t * cx + t * t * x1;
         const float qy = u * u * y0 + 2.0f * u * t * cy + t * t * y1;
-        lh_return_if(*edge_count >= max_edges, lh_bool_false);
         lh_draw_raster_edge_init(edges + *edge_count, px0, py0, qx, qy);
         ++(*edge_count);
         px0 = qx;
@@ -86,16 +88,53 @@ lh_draw_raster_flatten_quad(lh_draw_raster_edge_t *edges, lh_usize_t *edge_count
     return lh_bool_true;
 }
 
+lh_void
+lh_draw_raster_accumulate_span(float *scan, lh_u32_t width, float x0, float x1, float signed_dy)
+{
+    const float left = lh_math_clamp(lh_math_min(x0, x1), 0.0f, lh_cast_static(float, width));
+    const float right = lh_math_clamp(lh_math_max(x0, x1), 0.0f, lh_cast_static(float, width));
+    const float dx = right - left;
+    const lh_u32_t first = lh_cast_static(lh_u32_t, left);
+    if (dx == 0.0f || right <= lh_cast_static(float, first) + 1.0f)
+    {
+        if (first < width)
+        {
+            const float fraction = 0.5f * (left + right) - lh_cast_static(float, first);
+            scan[first] += signed_dy * (1.0f - fraction);
+            scan[first + 1U] += signed_dy * fraction;
+        }
+        return;
+    }
+
+    /* Split at every column boundary. Within each column x(y) is linear,
+       so its midpoint integrates coverage exactly for that subspan. */
+    for (lh_u32_t col = first; col < width; ++col)
+    {
+        const float col_x = lh_cast_static(float, col);
+        const float lo = lh_math_max(left, col_x);
+        const float hi = lh_math_min(right, col_x + 1.0f);
+        if (hi <= lo)
+        {
+            break;
+        }
+        const float dy = signed_dy * ((hi - lo) / dx);
+        const float fraction = 0.5f * (lo + hi) - col_x;
+        scan[col] += dy * (1.0f - fraction);
+        scan[col + 1U] += dy * fraction;
+    }
+}
+
 lh_bool_t
 lh_draw_raster_try_edges(const lh_draw_raster_edge_t *edges, lh_usize_t edge_count,
-                         lh_memory_arena_t *arena, lh_s32_t *out_left, lh_s32_t *out_top,
-                         lh_draw_mask_t *out_mask)
+                         lh_memory_arena_t *arena, const lh_memory_arena_t *scratch,
+                         lh_s32_t *out_left, lh_s32_t *out_top, lh_draw_mask_t *out_mask)
 {
-    lh_return_if(lh_null_eq(arena) || lh_null_eq(out_left) || lh_null_eq(out_top) ||
-                     lh_null_eq(out_mask),
+    lh_return_if(lh_null_eq(arena) || lh_null_eq(scratch) || arena == scratch ||
+                     lh_null_eq(out_left) || lh_null_eq(out_top) || lh_null_eq(out_mask),
                  lh_bool_false);
 
-    if (edge_count == 0U || lh_null_eq(edges))
+    lh_return_if(edge_count != 0U && lh_null_eq(edges), lh_bool_false);
+    if (edge_count == 0U)
     {
         *out_left = 0;
         *out_top = 0;
@@ -113,6 +152,11 @@ lh_draw_raster_try_edges(const lh_draw_raster_edge_t *edges, lh_usize_t edge_cou
         const float y0 = lh_draw_raster_edge_get_y0(edges + i);
         const float x1 = lh_draw_raster_edge_get_x1(edges + i);
         const float y1 = lh_draw_raster_edge_get_y1(edges + i);
+        /* Integer pixel boundaries must be representable in float. */
+        lh_return_if(!(x0 >= -16777216.0f && x0 <= 16777216.0f && x1 >= -16777216.0f &&
+                       x1 <= 16777216.0f && y0 >= -16777216.0f && y0 <= 16777216.0f &&
+                       y1 >= -16777216.0f && y1 <= 16777216.0f),
+                     lh_bool_false);
         min_x = lh_math_min(min_x, lh_math_min(x0, x1));
         max_x = lh_math_max(max_x, lh_math_max(x0, x1));
         min_y = lh_math_min(min_y, lh_math_min(y0, y1));
@@ -150,13 +194,18 @@ lh_draw_raster_try_edges(const lh_draw_raster_edge_t *edges, lh_usize_t edge_cou
 
     const lh_u32_t w = lh_cast_static(lh_u32_t, ix1 - ix0);
     const lh_u32_t h = lh_cast_static(lh_u32_t, iy1 - iy0);
-    lh_return_if(w > LH_DRAW_RASTER_SCAN_MAX, lh_bool_false);
+    lh_return_if(w > LH_DRAW_RASTER_SCAN_MAX || h > LH_USIZE_T_MAX / w, lh_bool_false);
+
+    lh_memory_arena_t work = *scratch;
+    float *scan =
+        lh_ptr_rcast(float, lh_memory_arena_try_alloc(&work, (lh_cast_static(lh_usize_t, w) + 1U) *
+                                                                 sizeof(float)));
+    lh_return_if(lh_null_eq(scan), lh_bool_false);
 
     lh_byte_t *pixels = lh_ptr_rcast(
         lh_byte_t, lh_memory_arena_try_alloc(arena, lh_cast_static(lh_usize_t, w) * h));
     lh_return_if(lh_null_eq(pixels), lh_bool_false);
 
-    float scan[LH_DRAW_RASTER_SCAN_MAX + 1U];
     for (lh_u32_t y = 0U; y < h; ++y)
     {
         const float ry0 = lh_cast_static(float, iy0 + lh_cast_static(lh_s32_t, y));
@@ -197,23 +246,7 @@ lh_draw_raster_try_edges(const lh_draw_raster_edge_t *edges, lh_usize_t edge_cou
             const float sx0 = ex0 + (ex1 - ex0) * ((sy0 - ey0) * inv_dy);
             const float sx1 = ex0 + (ex1 - ex0) * ((sy1 - ey0) * inv_dy);
             const float dy = sy1 - sy0;
-            const float xm = 0.5f * (sx0 + sx1);
-            lh_s32_t col = lh_cast_static(lh_s32_t, xm);
-            if (xm < lh_cast_static(float, col))
-            {
-                --col;
-            }
-            if (col < 0)
-            {
-                scan[0] += dir * dy;
-            }
-            else if (lh_cast_static(lh_u32_t, col) < w)
-            {
-                const float fx = xm - lh_cast_static(float, col);
-                const lh_u32_t ucol = lh_cast_static(lh_u32_t, col);
-                scan[ucol] += dir * dy * (1.0f - fx);
-                scan[ucol + 1U] += dir * dy * fx;
-            }
+            lh_draw_raster_accumulate_span(scan, w, sx0, sx1, dir * dy);
         }
 
         float sum = 0.0f;
@@ -221,7 +254,7 @@ lh_draw_raster_try_edges(const lh_draw_raster_edge_t *edges, lh_usize_t edge_cou
         for (lh_u32_t x = 0U; x < w; ++x)
         {
             sum += scan[x];
-            float cov = (sum < 0.0f) ? -sum : sum;
+            float cov = lh_math_abs(sum);
             if (cov > 1.0f)
             {
                 cov = 1.0f;

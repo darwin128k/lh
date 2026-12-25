@@ -72,21 +72,33 @@ lh_ui_group_set_active(lh_ui_group_t *self, lh_sindex_t active);
 const lh_ui_layout_t *
 lh_ui_group_get_layout(const lh_ui_group_t *self);
 
-/** @brief Attach a non-owned stack layout to @p self (clears grid/wrap). */
+/** @brief Store only the non-owned layout reference; does not change the other references. */
 lh_void
-lh_ui_group_set_layout(lh_ui_group_t *self, const lh_ui_layout_t *layout);
+lh_ui_group_set_layout_ref(lh_ui_group_t *self, const lh_ui_layout_t *layout);
 
 /** @brief Optional grid layout used during measure/arrange, or ::lh_null. */
 const lh_ui_grid_t *
 lh_ui_group_get_grid(const lh_ui_group_t *self);
 
-/** @brief Attach a non-owned grid layout to @p self (clears layout/wrap). */
+/** @brief Store only the non-owned grid reference; does not change the other references. */
 lh_void
-lh_ui_group_set_grid(lh_ui_group_t *self, const lh_ui_grid_t *grid);
+lh_ui_group_set_grid_ref(lh_ui_group_t *self, const lh_ui_grid_t *grid);
 
 /** @brief Optional wrap layout used during measure/arrange, or ::lh_null. */
 const lh_ui_wrap_t *
 lh_ui_group_get_wrap(const lh_ui_group_t *self);
+
+/** @brief Store only the non-owned wrap reference; does not change the other references. */
+lh_void
+lh_ui_group_set_wrap_ref(lh_ui_group_t *self, const lh_ui_wrap_t *wrap);
+
+/** @brief Attach a non-owned stack layout to @p self (clears grid/wrap). */
+lh_void
+lh_ui_group_set_layout(lh_ui_group_t *self, const lh_ui_layout_t *layout);
+
+/** @brief Attach a non-owned grid layout to @p self (clears layout/wrap). */
+lh_void
+lh_ui_group_set_grid(lh_ui_group_t *self, const lh_ui_grid_t *grid);
 
 /** @brief Attach a non-owned wrap layout to @p self (clears layout/grid). */
 lh_void
