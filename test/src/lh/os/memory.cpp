@@ -1,41 +1,67 @@
 #include <gtest/gtest.h>
 
-#include <cstring>
-
+#include <lh/core/memory/std.h>
 #include <lh/os/memory.h>
+#include <lh/test/mapped_pages.h>
 
 namespace
 {
 
-/* A page of our own, so changing its protection touches nothing else. */
-alignas(4096) unsigned char g_page[4096];
-
 TEST(os_memory, protect_changes_and_restores_access)
 {
-    ASSERT_TRUE(lh_os_memory_protect(g_page, sizeof g_page, lh_os_memory_access_read));
-    EXPECT_EQ(g_page[0], 0U);
-    ASSERT_TRUE(lh_os_memory_protect(g_page, sizeof g_page,
-                                     lh_os_memory_access_read | lh_os_memory_access_write |
-                                         lh_os_memory_access_execute));
-    std::memset(g_page, 0x5A, 16);
-    EXPECT_EQ(g_page[15], 0x5AU);
-    ASSERT_TRUE(lh_os_memory_protect(g_page, sizeof g_page,
+    lh_test::mapped_pages page(1);
+    ASSERT_NE(page.data(), nullptr);
+
+    ASSERT_TRUE(lh_os_memory_protect(page.data(), page.size(), lh_os_memory_access_read));
+    EXPECT_EQ(page.data()[0], 0U);
+    // Data pages need read/write access, not executable access. The OS may
+    // forbid write and execute together.
+    ASSERT_TRUE(lh_os_memory_protect(page.data(), page.size(),
                                      lh_os_memory_access_read | lh_os_memory_access_write));
-    g_page[0] = 0U;
+    lh_memory_std_set(page.data(), 0x5A, 16);
+    EXPECT_EQ(page.data()[15], 0x5AU);
+}
+
+TEST(os_memory, protect_execute_follows_native_policy)
+{
+    lh_test::mapped_pages reference(1);
+    ASSERT_NE(reference.data(), nullptr);
+
+    lh_test::mapped_pages page(1);
+    ASSERT_NE(page.data(), nullptr);
+
+    const bool native = reference.protect_read_execute();
+    EXPECT_EQ(static_cast<bool>(lh_os_memory_protect(page.data(), page.size(),
+                                                     lh_os_memory_access_read | lh_os_memory_access_execute)),
+              native);
+    ASSERT_TRUE(lh_os_memory_protect(page.data(), page.size(),
+                                     lh_os_memory_access_read | lh_os_memory_access_write));
+    page.data()[0] = 1U;
+    EXPECT_EQ(page.data()[0], 1U);
 }
 
 TEST(os_memory, protect_widens_an_unaligned_range_to_its_pages)
 {
-    EXPECT_TRUE(lh_os_memory_protect(g_page + 3, 5U,
+    lh_test::mapped_pages pages(2);
+    ASSERT_NE(pages.data(), nullptr);
+    ASSERT_TRUE(lh_os_memory_protect(pages.data(), pages.size(), lh_os_memory_access_read));
+
+    // An unaligned range straddles the boundary. Both complete pages must
+    // become writable, including bytes outside the requested range.
+    ASSERT_TRUE(lh_os_memory_protect(pages.data() + pages.page_size() - 3U, 5U,
                                      lh_os_memory_access_read | lh_os_memory_access_write));
-    g_page[3] = 1U;
-    EXPECT_EQ(g_page[3], 1U);
+    pages.data()[0] = 1U;
+    pages.data()[pages.size() - 1U] = 2U;
+    EXPECT_EQ(pages.data()[0], 1U);
+    EXPECT_EQ(pages.data()[pages.size() - 1U], 2U);
 }
 
 TEST(os_memory, protect_rejects_an_empty_range)
 {
+    lh_test::mapped_pages page(1);
+    ASSERT_NE(page.data(), nullptr);
     EXPECT_FALSE(lh_os_memory_protect(nullptr, 16U, lh_os_memory_access_read));
-    EXPECT_FALSE(lh_os_memory_protect(g_page, 0U, lh_os_memory_access_read));
+    EXPECT_FALSE(lh_os_memory_protect(page.data(), 0U, lh_os_memory_access_read));
 }
 
 } // namespace

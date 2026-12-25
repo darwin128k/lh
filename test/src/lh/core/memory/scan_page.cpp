@@ -2,15 +2,7 @@
 
 #include <lh/core/memory.h>
 
-#include <cstddef>
-
-#if defined(_WIN32)
-#    define WIN32_LEAN_AND_MEAN
-#    include <windows.h>
-#else
-#    include <sys/mman.h>
-#    include <unistd.h>
-#endif
+#include <lh/test/mapped_pages.h>
 
 namespace
 {
@@ -21,49 +13,14 @@ namespace
 class GuardedPage
 {
 public:
-    GuardedPage()
-    {
-#if defined(_WIN32)
-        SYSTEM_INFO info;
-        GetSystemInfo(&info);
-        m_page = static_cast<std::size_t>(info.dwPageSize);
-        m_base = static_cast<unsigned char *>(
-            VirtualAlloc(nullptr, 2 * m_page, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
-        DWORD old;
-        m_ok = m_base != nullptr && VirtualProtect(m_base + m_page, m_page, PAGE_NOACCESS, &old);
-#else
-        m_page = static_cast<std::size_t>(sysconf(_SC_PAGESIZE));
-        void *p = mmap(nullptr, 2 * m_page, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-        m_base = p == MAP_FAILED ? nullptr : static_cast<unsigned char *>(p);
-        m_ok = m_base != nullptr && mprotect(m_base + m_page, m_page, PROT_NONE) == 0;
-#endif
-    }
-
-    ~GuardedPage()
-    {
-        if (m_base == nullptr)
-        {
-            return;
-        }
-#if defined(_WIN32)
-        VirtualFree(m_base, 0, MEM_RELEASE);
-#else
-        munmap(m_base, 2 * m_page);
-#endif
-    }
-
-    GuardedPage(const GuardedPage &) = delete;
-    GuardedPage &operator=(const GuardedPage &) = delete;
-
     bool ok() const { return m_ok; }
 
     // Start of the last @p n bytes of the accessible page.
-    unsigned char *tail(std::size_t n) { return m_base + m_page - n; }
+    unsigned char *tail(std::size_t n) { return m_pages.data() + m_pages.page_size() - n; }
 
 private:
-    unsigned char *m_base = nullptr;
-    std::size_t m_page = 0;
-    bool m_ok = false;
+    lh_test::mapped_pages m_pages{2};
+    bool m_ok = m_pages.protect_none(1);
 };
 
 TEST(memory_scan_page, byte_scan_stops_before_guard_page)
