@@ -605,6 +605,10 @@ lh_add_test_core(lh_test_ui_frame
         ${LH_TEST_SRC_PATH}/lh/ui/frame.cpp
 )
 
+lh_add_test_core(lh_test_ui_grid
+        ${LH_TEST_SRC_PATH}/lh/ui/grid.cpp
+)
+
 lh_add_test_core(lh_test_ui_label
         ${LH_TEST_SRC_PATH}/lh/ui/label.cpp
 )

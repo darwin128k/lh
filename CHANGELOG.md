@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Uniform grid layout, UTF-8/scrolling `textbox`, and smoothed 10×14 demo font**:
+  - `lh/ui/grid` (`include/lh/ui/grid.h`, `src/lh/ui/grid.c`): non-owning uniform-column grid layout with `padding`, `gap_x`/`gap_y`, and optional fixed `row_height`. Covered by `lh_test_ui_grid` (host and `m68k-qemu`).
+  - `lh/ui/textbox`: added full UTF-8 insertion/deletion/cursor boundaries (`lh_str_utf8_*`) and automatic horizontal `scroll_x` cursor tracking. Covered by `lh_test_ui_textbox` (host and `m68k-qemu`).
+  - `example/ui_window/main.c`: uses `lh_ui_grid` for button placement and a smoothed 10×14 anti-aliased glyph table over `blit_mask`.
+
 - **UI radio group and integer spinbox widgets (`lh/ui/radio`, `lh/ui/spinbox`)**:
   - `lh/ui/radio` (`include/lh/ui/radio.h`, `src/lh/ui/radio.c`): non-owning 1-of-N radio group over caller-owned option views with rounded indicators, click/`navigate` selection, `measure`, `on_change`, and `lh_ui_radio_get_widget_api()`. Covered by `lh_test_ui_radio` (host and `m68k-qemu`).
   - `lh/ui/spinbox` (`include/lh/ui/spinbox.h`, `src/lh/ui/spinbox.c`): integer `- [value] +` spinbox using `lh_str_ptr_format_sint`, step buttons, keyboard `navigate`, `on_change`, and `lh_ui_spinbox_get_widget_api()`. Covered by `lh_test_ui_spinbox` (host and `m68k-qemu`).

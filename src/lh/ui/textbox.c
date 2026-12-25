@@ -7,6 +7,7 @@
 
 #include <lh/core/assert/runtime.h>
 #include <lh/core/memory/std.h>
+#include <lh/core/str/utf8.h>
 #include <lh/ui/label.h>
 
 const lh_math_rect_t *
@@ -111,6 +112,56 @@ lh_ui_textbox_set_padding(lh_ui_textbox_t *self, lh_math_scalar_t padding)
     self->padding = lh_math_max(0, padding);
 }
 
+lh_math_scalar_t
+lh_ui_textbox_get_scroll_x(const lh_ui_textbox_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->scroll_x;
+}
+
+lh_void
+lh_ui_textbox_set_scroll_x(lh_ui_textbox_t *self, lh_math_scalar_t scroll_x)
+{
+    lh_assert_runtime_ref(self);
+    self->scroll_x = lh_math_max(0, scroll_x);
+}
+
+lh_void
+lh_ui_textbox_sync_scroll(lh_ui_textbox_t *self)
+{
+    const lh_font_t *font = lh_ui_textbox_get_font(self);
+    if (lh_ptr_is_null(font))
+    {
+        lh_ui_textbox_set_scroll_x(self, 0);
+        return;
+    }
+    const lh_math_rect_t *rect = lh_ui_textbox_get_rect(self);
+    const lh_math_scalar_t view_w =
+        lh_math_max(1, lh_math_rect_get_width(rect) - lh_ui_textbox_get_padding(self) * 2 - 1);
+
+    lh_math_scalar_t caret_x = 0;
+    const lh_usize_t cur = lh_ui_textbox_get_cursor(self);
+    if (cur > 0U)
+    {
+        lh_str_view_t prefix;
+        lh_str_view_init_by_size(lh_addr_of(prefix), lh_ui_textbox_get_buffer(self), cur);
+        lh_math_size_t desired;
+        lh_font_measure_text(font, prefix, lh_addr_of(desired));
+        caret_x = lh_math_size_get_width(lh_addr_of(desired));
+    }
+
+    lh_math_scalar_t sx = lh_ui_textbox_get_scroll_x(self);
+    if (caret_x < sx)
+    {
+        sx = caret_x;
+    }
+    else if (caret_x > sx + view_w)
+    {
+        sx = caret_x - view_w;
+    }
+    lh_ui_textbox_set_scroll_x(self, sx);
+}
+
 lh_void
 lh_ui_textbox_set_colors(lh_ui_textbox_t *self, lh_u32_t bg_color, lh_u32_t border_color,
                          lh_u32_t focus_color, lh_u32_t text_color, lh_u32_t cursor_color)
@@ -153,6 +204,7 @@ lh_ui_textbox_init(lh_ui_textbox_t *self, const lh_math_rect_t *rect, lh_char_t 
     lh_ui_textbox_set_active(self, lh_bool_false);
     lh_ui_textbox_set_colors(self, 0x16202AFFU, 0x4A5B6DFFU, 0x7AB8FFFFU, 0xF0F4F8FFU, 0xF0F4F8FFU);
     lh_ui_textbox_set_padding(self, 4);
+    lh_ui_textbox_set_scroll_x(self, 0);
     lh_ui_textbox_set_on_change(self, lh_null, lh_null);
     lh_ui_textbox_set_on_submit(self, lh_null, lh_null);
 }
@@ -182,17 +234,21 @@ lh_ui_textbox_paint(const lh_ui_textbox_t *self, lh_draw_canvas_t *canvas)
 
     const lh_font_t *font = lh_ui_textbox_get_font(self);
     const lh_usize_t length = lh_ui_textbox_get_length(self);
+    const lh_math_scalar_t sx = lh_ui_textbox_get_scroll_x(self);
     if (lh_null_ne(font) && length > 0U)
     {
+        lh_math_rect_t text_rect;
+        lh_math_rect_init(lh_addr_of(text_rect), lh_math_rect_get_x(lh_addr_of(inner)) - sx,
+                          lh_math_rect_get_y(lh_addr_of(inner)), inner_w + sx, inner_h);
         lh_ui_label_t label;
-        lh_ui_label_init(lh_addr_of(label), lh_addr_of(inner), font, lh_ui_textbox_get_text(self),
-                         self->text_color);
+        lh_ui_label_init(lh_addr_of(label), lh_addr_of(text_rect), font,
+                         lh_ui_textbox_get_text(self), self->text_color);
         lh_ui_label_paint(lh_addr_of(label), canvas);
     }
 
     if (active)
     {
-        lh_math_scalar_t cursor_x = lh_math_rect_get_x(lh_addr_of(inner));
+        lh_math_scalar_t cursor_x = lh_math_rect_get_x(lh_addr_of(inner)) - sx;
         const lh_usize_t cursor = lh_ui_textbox_get_cursor(self);
         if (lh_null_ne(font) && cursor > 0U)
         {
@@ -249,17 +305,23 @@ lh_ui_textbox_try_handle(lh_ui_textbox_t *self, const lh_input_event_t *event)
     if (kind == lh_input_kind_text)
     {
         const lh_u32_t code = lh_input_event_get_code(event);
-        if (lh_ptr_is_null(buf) || code < 0x20U || code == 0x7FU || code > 0x7FU || len >= cap)
+        if (lh_ptr_is_null(buf) || code < 0x20U || code == 0x7FU)
+        {
+            return lh_bool_false;
+        }
+        const lh_u32_t bytes = lh_str_utf8_get_encoded_size(code);
+        if (bytes == 0U || len + bytes > cap)
         {
             return lh_bool_false;
         }
         if (cur < len)
         {
-            lh_memory_std_move(buf + cur + 1U, buf + cur, len - cur);
+            lh_memory_std_move(buf + cur + bytes, buf + cur, len - cur);
         }
-        buf[cur] = lh_cast_static(lh_char_t, code);
-        self->length = len + 1U;
-        self->cursor = cur + 1U;
+        lh_str_utf8_encode(buf + cur, bytes, code);
+        self->length = len + bytes;
+        self->cursor = cur + bytes;
+        lh_ui_textbox_sync_scroll(self);
         if (lh_null_ne(lh_ptr_rcast(lh_void, self->change_fn)))
         {
             self->change_fn(self, lh_ui_textbox_get_text(self), self->change_context);
@@ -279,12 +341,15 @@ lh_ui_textbox_try_handle(lh_ui_textbox_t *self, const lh_input_event_t *event)
         {
             return lh_bool_false;
         }
+        const lh_usize_t prev_cur = lh_str_utf8_get_prev_boundary(buf, cur);
+        const lh_usize_t del_bytes = cur - prev_cur;
         if (cur < len)
         {
-            lh_memory_std_move(buf + cur - 1U, buf + cur, len - cur);
+            lh_memory_std_move(buf + prev_cur, buf + cur, len - cur);
         }
-        self->length = len - 1U;
-        self->cursor = cur - 1U;
+        self->length = len - del_bytes;
+        self->cursor = prev_cur;
+        lh_ui_textbox_sync_scroll(self);
         if (lh_null_ne(lh_ptr_rcast(lh_void, self->change_fn)))
         {
             self->change_fn(self, lh_ui_textbox_get_text(self), self->change_context);
@@ -298,11 +363,14 @@ lh_ui_textbox_try_handle(lh_ui_textbox_t *self, const lh_input_event_t *event)
         {
             return lh_bool_false;
         }
-        if (cur + 1U < len)
+        const lh_usize_t next_cur = lh_str_utf8_get_next_boundary(buf, len, cur);
+        const lh_usize_t del_bytes = next_cur - cur;
+        if (next_cur < len)
         {
-            lh_memory_std_move(buf + cur, buf + cur + 1U, len - cur - 1U);
+            lh_memory_std_move(buf + cur, buf + next_cur, len - next_cur);
         }
-        self->length = len - 1U;
+        self->length = len - del_bytes;
+        lh_ui_textbox_sync_scroll(self);
         if (lh_null_ne(lh_ptr_rcast(lh_void, self->change_fn)))
         {
             self->change_fn(self, lh_ui_textbox_get_text(self), self->change_context);
@@ -316,7 +384,8 @@ lh_ui_textbox_try_handle(lh_ui_textbox_t *self, const lh_input_event_t *event)
         {
             return lh_bool_false;
         }
-        lh_ui_textbox_set_cursor(self, cur - 1U);
+        lh_ui_textbox_set_cursor(self, lh_str_utf8_get_prev_boundary(buf, cur));
+        lh_ui_textbox_sync_scroll(self);
         return lh_bool_true;
     }
 
@@ -326,7 +395,8 @@ lh_ui_textbox_try_handle(lh_ui_textbox_t *self, const lh_input_event_t *event)
         {
             return lh_bool_false;
         }
-        lh_ui_textbox_set_cursor(self, cur + 1U);
+        lh_ui_textbox_set_cursor(self, lh_str_utf8_get_next_boundary(buf, len, cur));
+        lh_ui_textbox_sync_scroll(self);
         return lh_bool_true;
     }
 
@@ -337,6 +407,7 @@ lh_ui_textbox_try_handle(lh_ui_textbox_t *self, const lh_input_event_t *event)
             return lh_bool_false;
         }
         lh_ui_textbox_set_cursor(self, 0U);
+        lh_ui_textbox_sync_scroll(self);
         return lh_bool_true;
     }
 
@@ -347,6 +418,7 @@ lh_ui_textbox_try_handle(lh_ui_textbox_t *self, const lh_input_event_t *event)
             return lh_bool_false;
         }
         lh_ui_textbox_set_cursor(self, len);
+        lh_ui_textbox_sync_scroll(self);
         return lh_bool_true;
     }
 

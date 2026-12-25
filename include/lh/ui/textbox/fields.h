@@ -37,6 +37,7 @@
     color_type text_color;                                                                         \
     color_type cursor_color;                                                                       \
     pad_type padding;                                                                              \
+    pad_type scroll_x;                                                                             \
     change_fn_type *change_fn;                                                                     \
     ptr_type change_context;                                                                       \
     submit_fn_type *submit_fn;                                                                     \

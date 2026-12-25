@@ -11,6 +11,7 @@
 #include <lh/core/draw/machine.h>
 #include <lh/core/draw/target.h>
 #include <lh/core/draw/target/backend.h>
+#include <lh/core/font.h>
 #include <lh/core/input/event.h>
 #include <lh/core/key.h>
 #include <lh/core/math/rect.h>
@@ -155,4 +156,57 @@ TEST(ui_textbox, paints_background_border_and_active_cursor)
     EXPECT_EQ(pixel_at(0U, 0U), 0x00FF00FFU);
     EXPECT_EQ(pixel_at(2U, 4U), 0xFF0000FFU);
     EXPECT_EQ(pixel_at(10U, 6U), 0x101010FFU);
+}
+
+TEST(ui_textbox, utf8_editing_and_horizontal_scroll)
+{
+    lh_char_t buf[32] = {};
+    lh_font_t font;
+    lh_font_range_t range;
+    lh_font_glyph_t glyph;
+    lh_draw_mask_t mask;
+    lh_byte_t px[8] = {255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U};
+    lh_draw_mask_init(&mask, px, 4U, 2U, 4U);
+    lh_font_glyph_init(&glyph, 0, -2, 8U);
+    lh_font_range_init(&range, 'A', 1U, 0U);
+    lh_font_init(&font, &range, 1U, &glyph, &mask, 1U, 2, 4, 2);
+
+    /* Inner width = 20 - 4*2 - 1 = 11 px; each 'A' is 8 px wide. */
+    const lh_math_rect_t bounds = rect(0, 0, 20, 14);
+    lh_ui_textbox_t box;
+    lh_ui_textbox_init(&box, &bounds, buf, sizeof(buf), 0U, &font);
+    lh_ui_textbox_set_active(&box, lh_bool_true);
+
+    /* Insert Cyrillic 'А' (U+0410 -> 2 UTF-8 bytes 0xD0 0x90). */
+    lh_input_event_t cyr;
+    lh_input_event_init_text(&cyr, 0x0410U, 0U);
+    EXPECT_TRUE(lh_ui_textbox_try_handle(&box, &cyr));
+    EXPECT_EQ(lh_ui_textbox_get_length(&box), 2U);
+    EXPECT_EQ(lh_ui_textbox_get_cursor(&box), 2U);
+    EXPECT_EQ(static_cast<lh_byte_t>(buf[0]), 0xD0U);
+    EXPECT_EQ(static_cast<lh_byte_t>(buf[1]), 0x90U);
+
+    /* Left moves by one full UTF-8 codepoint (2 bytes -> 0), Backspace/Delete removes full char. */
+    lh_input_event_t left_key;
+    lh_input_event_init_key(&left_key, lh_key_left, lh_bool_true, lh_bool_false, 0U, 0U);
+    EXPECT_TRUE(lh_ui_textbox_try_handle(&box, &left_key));
+    EXPECT_EQ(lh_ui_textbox_get_cursor(&box), 0U);
+
+    lh_input_event_t del_key;
+    lh_input_event_init_key(&del_key, lh_key_delete, lh_bool_true, lh_bool_false, 0U, 0U);
+    EXPECT_TRUE(lh_ui_textbox_try_handle(&box, &del_key));
+    EXPECT_EQ(lh_ui_textbox_get_length(&box), 0U);
+
+    /* Typing three 'A's (24 px > 11 px) triggers horizontal scroll_x > 0. */
+    lh_input_event_t ins_a;
+    lh_input_event_init_text(&ins_a, 'A', 0U);
+    lh_ui_textbox_try_handle(&box, &ins_a);
+    lh_ui_textbox_try_handle(&box, &ins_a);
+    lh_ui_textbox_try_handle(&box, &ins_a);
+    EXPECT_GT(lh_ui_textbox_get_scroll_x(&box), 0);
+
+    lh_input_event_t home_key;
+    lh_input_event_init_key(&home_key, lh_key_home, lh_bool_true, lh_bool_false, 0U, 0U);
+    lh_ui_textbox_try_handle(&box, &home_key);
+    EXPECT_EQ(lh_ui_textbox_get_scroll_x(&box), 0);
 }

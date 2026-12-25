@@ -278,6 +278,7 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/ui/button.c
         ${LH_LIB_SRC_PATH}/ui/checkbox.c
         ${LH_LIB_SRC_PATH}/ui/frame.c
+        ${LH_LIB_SRC_PATH}/ui/grid.c
         ${LH_LIB_SRC_PATH}/ui/group.c
         ${LH_LIB_SRC_PATH}/ui/label.c
         ${LH_LIB_SRC_PATH}/ui/layout.c

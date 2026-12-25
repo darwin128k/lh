@@ -8,6 +8,7 @@
 #include <lh/os/window/backend/system.h>
 #include <lh/ui/button.h>
 #include <lh/ui/frame.h>
+#include <lh/ui/grid.h>
 #include <lh/ui/group.h>
 #include <lh/ui/label.h>
 #include <lh/ui/list.h>
@@ -90,7 +91,7 @@ struct ui_window_state
     lh_font_range_t font_ranges[3];
     lh_font_glyph_t font_glyphs[37];
     lh_draw_mask_t font_masks[37];
-    lh_byte_t font_pixels[37 * 35];
+    lh_byte_t font_pixels[37 * 140];
     lh_memory_arena_t arena;
     lh_byte_t arena_buf[4096];
     lh_draw_damage_t damage;
@@ -153,24 +154,37 @@ ui_init_font(ui_window_state_t *state)
 {
     for (lh_usize_t g = 0U; g < 37U; ++g)
     {
-        lh_byte_t *dst = state->font_pixels + g * 35U;
-        for (lh_usize_t r = 0U; r < 7U; ++r)
+        lh_byte_t *dst = state->font_pixels + g * 140U;
+        for (lh_usize_t r = 0U; r < 14U; ++r)
         {
-            const lh_u8_t bits = ui_font_5x7_rows[g][r];
-            for (lh_usize_t c = 0U; c < 5U; ++c)
+            const lh_usize_t sr = r / 2U;
+            for (lh_usize_t c = 0U; c < 10U; ++c)
             {
-                dst[r * 5U + c] = (bits & (0x80U >> c)) ? 255U : 0U;
+                const lh_usize_t sc = c / 2U;
+                const lh_bool_t center = (ui_font_5x7_rows[g][sr] & (0x80U >> sc)) != 0U;
+                if (center)
+                {
+                    dst[r * 10U + c] = 255U;
+                    continue;
+                }
+                const lh_usize_t n_sc = (c & 1U) ? (sc + 1U) : (sc > 0U ? sc - 1U : 0U);
+                const lh_usize_t n_sr = (r & 1U) ? (sr + 1U) : (sr > 0U ? sr - 1U : 0U);
+                const lh_bool_t hx =
+                    (n_sc < 5U) && ((ui_font_5x7_rows[g][sr] & (0x80U >> n_sc)) != 0U);
+                const lh_bool_t vy =
+                    (n_sr < 7U) && ((ui_font_5x7_rows[g][n_sr] & (0x80U >> sc)) != 0U);
+                dst[r * 10U + c] = (hx && vy) ? 140U : ((hx || vy) ? 40U : 0U);
             }
         }
-        lh_draw_mask_init(&state->font_masks[g], g == 0U ? lh_null : dst, g == 0U ? 0U : 5U,
-                          g == 0U ? 0U : 7U, g == 0U ? 0U : 5U);
-        lh_font_glyph_init(&state->font_glyphs[g], 0, -7, 7U);
+        lh_draw_mask_init(&state->font_masks[g], g == 0U ? lh_null : dst, g == 0U ? 0U : 10U,
+                          g == 0U ? 0U : 14U, g == 0U ? 0U : 10U);
+        lh_font_glyph_init(&state->font_glyphs[g], 0, -14, 12U);
     }
     lh_font_range_init(&state->font_ranges[0], ' ', 1U, 0U);
     lh_font_range_init(&state->font_ranges[1], '0', 10U, 1U);
     lh_font_range_init(&state->font_ranges[2], 'A', 26U, 11U);
     lh_font_init(&state->font, state->font_ranges, 3U, state->font_glyphs, state->font_masks, 37U,
-                 10, 14, 7);
+                 16, 20, 14);
 }
 
 lh_void
@@ -274,19 +288,24 @@ ui_init(ui_window_state_t *state, lh_os_app_t *app, lh_os_window_t *window)
     lh_ui_toggle_set_on_change(&state->toggle, ui_on_toggle_change, state);
 
     const char *btn_texts[3] = {"PREV", "OK", "NEXT"};
-    rect = ui_rect(24, 46, 128, 36);
-    lh_ui_button_init(&state->buttons[0], &rect, 0x3A6EA5FFU, 0x4A7EB5FFU, 0x2E5F8AFFU);
-    rect = ui_rect(176, 46, 128, 36);
-    lh_ui_button_init(&state->buttons[1], &rect, 0x3A6EA5FFU, 0x4A7EB5FFU, 0x2E5F8AFFU);
-    rect = ui_rect(328, 46, 128, 36);
-    lh_ui_button_init(&state->buttons[2], &rect, 0x3A6EA5FFU, 0x4A7EB5FFU, 0x2E5F8AFFU);
+    lh_ui_widget_t btn_widgets[3];
     for (lh_u32_t i = 0U; i < 3U; ++i)
     {
+        rect = ui_rect(0, 0, 128, 36);
+        lh_ui_button_init(&state->buttons[i], &rect, 0x3A6EA5FFU, 0x4A7EB5FFU, 0x2E5F8AFFU);
         lh_ui_button_set_corner_radius(&state->buttons[i], 8U);
         lh_ui_button_set_activate(&state->buttons[i], ui_activate, state);
+        lh_ui_widget_init(&btn_widgets[i], lh_ui_button_get_widget_api(), &state->buttons[i]);
+    }
+    lh_ui_grid_t btn_grid;
+    lh_ui_grid_init(&btn_grid, 3U, 0, 24, 0, 36);
+    rect = ui_rect(24, 46, 432, 36);
+    lh_ui_grid_arrange(&btn_grid, btn_widgets, 3U, &rect);
+    for (lh_u32_t i = 0U; i < 3U; ++i)
+    {
         const lh_math_rect_t *brect = lh_ui_button_get_rect(&state->buttons[i]);
         lh_math_rect_t lrect =
-            ui_rect(lh_math_rect_get_x(brect) + 16, lh_math_rect_get_y(brect) + 10, 96, 16);
+            ui_rect(lh_math_rect_get_x(brect) + 16, lh_math_rect_get_y(brect) + 8, 96, 20);
         lh_ui_label_init(&state->button_labels[i], &lrect, &state->font, ui_view(btn_texts[i]),
                          0xFFFFFFFFU);
     }

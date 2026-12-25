@@ -102,6 +102,10 @@ lh_ui_textbox_get_padding(const lh_ui_textbox_t *self);
 lh_void
 lh_ui_textbox_set_padding(lh_ui_textbox_t *self, lh_math_scalar_t padding);
 
+/** @brief Horizontal scroll offset in pixels. */
+lh_math_scalar_t
+lh_ui_textbox_get_scroll_x(const lh_ui_textbox_t *self);
+
 /** @brief Set background, border, focus, text, and cursor colours. */
 lh_void
 lh_ui_textbox_set_colors(lh_ui_textbox_t *self, lh_u32_t bg_color, lh_u32_t border_color,
