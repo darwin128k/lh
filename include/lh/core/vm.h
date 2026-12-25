@@ -14,7 +14,7 @@
 
 #include <lh/core/bool.h>
 #include <lh/core/vm/fields.h>
-#include <lh/core/vm/step/fn.h>
+#include <lh/core/vm/step/cb.h>
 
 struct lh_vm
 {
@@ -83,11 +83,12 @@ lh_vm_try_get_range(const lh_vm_t *self, lh_usize_t begin, lh_usize_t end, const
  *
  * @return end when the counter reaches end, halt/fault from the instruction
  * set, fault on invalid bounds or callback result, budget when another step
- * would exceed the limit. A budget of zero executes nothing. The caller can
- * resume a budget-limited run using the saved counter.
+ * would exceed the limit. A budget of zero executes nothing (returning
+ * ::lh_vm_result_end if already at @p end, or ::lh_vm_result_budget otherwise).
+ * The caller can resume a budget-limited run using the saved counter.
  */
 lh_vm_result_t
-lh_vm_run(lh_vm_t *self, lh_usize_t end, lh_vm_step_fn *step, lh_ptr context, lh_usize_t budget);
+lh_vm_run(lh_vm_t *self, lh_usize_t end, lh_vm_step_cb step, lh_ptr context, lh_usize_t budget);
 
 LH_COMPILER_EXTERN_C_END
 

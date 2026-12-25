@@ -69,16 +69,17 @@ lh_vm_try_seek(lh_vm_t *self, lh_usize_t pc)
 lh_bool_t
 lh_vm_try_get_range(const lh_vm_t *self, lh_usize_t begin, lh_usize_t end, const lh_byte_t **out)
 {
-    lh_return_if(lh_null_eq(self) || lh_null_eq(out) || begin > end || end > lh_vm_get_size(self),
-                 lh_bool_false);
+    lh_return_if(lh_null_eq(self) || lh_null_eq(out) || begin > end, lh_bool_false);
+    const lh_usize_t size = lh_vm_get_size(self);
+    lh_return_if(end > size, lh_bool_false);
     const lh_byte_t *data = lh_vm_get_data(self);
-    lh_return_if(lh_null_eq(data) && lh_vm_get_size(self) != 0U, lh_bool_false);
+    lh_return_if(lh_null_eq(data) && size != 0U, lh_bool_false);
     *out = begin == 0U ? data : lh_ptr_add_by_offset(const lh_byte_t, data, begin);
     return lh_bool_true;
 }
 
 lh_vm_result_t
-lh_vm_run(lh_vm_t *self, lh_usize_t end, lh_vm_step_fn *step, lh_ptr context, lh_usize_t budget)
+lh_vm_run(lh_vm_t *self, lh_usize_t end, lh_vm_step_cb step, lh_ptr context, lh_usize_t budget)
 {
     lh_return_if(lh_null_eq(self) || lh_null_eq(step), lh_vm_result_fault);
     lh_usize_t pc = lh_vm_get_pc(self);
