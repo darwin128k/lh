@@ -187,7 +187,8 @@ lh_ui_group_try_handle(lh_ui_group_t *self, const lh_input_event_t *event, lh_ma
         return lh_bool_true;
     }
 
-    if (kind == lh_input_kind_activate)
+    if (kind == lh_input_kind_activate || kind == lh_input_kind_text ||
+        kind == lh_input_kind_key_down || kind == lh_input_kind_key_up)
     {
         const lh_sindex_t active = lh_ui_group_get_active(self);
         lh_return_if(lh_math_lt(active, 0) ||
@@ -224,12 +225,29 @@ lh_ui_group_try_handle(lh_ui_group_t *self, const lh_input_event_t *event, lh_ma
             lh_ui_group_hit_test(self, lh_input_coord_to_int(lh_input_event_get_x(event)),
                                  lh_input_coord_to_int(lh_input_event_get_y(event)));
         lh_return_if(lh_math_lt(hit, 0), lh_bool_false);
+        lh_bool_t focus_changed = lh_bool_false;
+        if (kind == lh_input_kind_pointer_down && lh_ui_widget_is_focusable(widgets + hit))
+        {
+            const lh_sindex_t prev = lh_ui_group_get_active(self);
+            if (lh_math_ne(prev, hit))
+            {
+                if (lh_math_ge(prev, 0) && lh_math_lt(prev, lh_cast_static(lh_sindex_t, count)))
+                {
+                    lh_ui_widget_set_active(widgets + prev, lh_bool_false);
+                    lh_ui_group_add_damage(damage, lh_ui_widget_get_rect(widgets + prev));
+                }
+                lh_ui_widget_set_active(widgets + hit, lh_bool_true);
+                lh_ui_group_set_active(self, hit);
+                lh_ui_group_add_damage(damage, lh_ui_widget_get_rect(widgets + hit));
+                focus_changed = lh_bool_true;
+            }
+        }
         if (lh_ui_widget_try_handle(widgets + hit, event))
         {
             lh_ui_group_add_damage(damage, lh_ui_widget_get_rect(widgets + hit));
             return lh_bool_true;
         }
-        return lh_bool_false;
+        return focus_changed;
     }
 
     return lh_bool_false;
