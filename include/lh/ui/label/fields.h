@@ -20,10 +20,12 @@
  * @param text_type  ::lh_str_view_t.
  * @param color_type ::lh_u32_t.
  */
-#define lh_ui_label_fields(rect_type, font_type, text_type, color_type)                            \
+#define lh_ui_label_fields(rect_type, font_type, text_type, color_type, align_type)                \
     rect_type rect;                                                                                \
     const font_type *font;                                                                         \
     text_type text;                                                                                \
-    color_type color
+    color_type color;                                                                              \
+    align_type h_align;                                                                            \
+    align_type v_align
 
 #endif /* LH_UI_LABEL_FIELDS_H */

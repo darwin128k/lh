@@ -304,10 +304,9 @@ ui_init(ui_window_state_t *state, lh_os_app_t *app, lh_os_window_t *window)
     for (lh_u32_t i = 0U; i < 3U; ++i)
     {
         const lh_math_rect_t *brect = lh_ui_button_get_rect(&state->buttons[i]);
-        lh_math_rect_t lrect =
-            ui_rect(lh_math_rect_get_x(brect) + 16, lh_math_rect_get_y(brect) + 8, 96, 20);
-        lh_ui_label_init(&state->button_labels[i], &lrect, &state->font, ui_view(btn_texts[i]),
+        lh_ui_label_init(&state->button_labels[i], brect, &state->font, ui_view(btn_texts[i]),
                          0xFFFFFFFFU);
+        lh_ui_label_set_align(&state->button_labels[i], lh_ui_align_center, lh_ui_align_center);
     }
 
     rect = ui_rect(24, 94, 208, 18);

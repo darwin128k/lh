@@ -199,12 +199,10 @@ lh_ui_tabs_paint(const lh_ui_tabs_t *self, lh_draw_canvas_t *canvas)
 
             if (lh_null_ne(self->font) && lh_null_ne(self->titles) && tab_w > 8)
             {
-                lh_math_rect_t lbl_rect;
-                lh_math_rect_init(lh_addr_of(lbl_rect), cur_x + 6, y + 4, tab_w - 12,
-                                  lh_math_max(0, tab_h - 6));
                 lh_ui_label_t lbl;
-                lh_ui_label_init(lh_addr_of(lbl), lh_addr_of(lbl_rect), self->font, self->titles[i],
+                lh_ui_label_init(lh_addr_of(lbl), lh_addr_of(tab_rect), self->font, self->titles[i],
                                  self->text_color);
+                lh_ui_label_set_align(lh_addr_of(lbl), lh_ui_align_center, lh_ui_align_center);
                 lh_draw_canvas_clip(canvas, lh_addr_of(tab_rect));
                 lh_ui_label_paint(lh_addr_of(lbl), canvas);
                 lh_draw_canvas_unclip(canvas);

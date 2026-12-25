@@ -175,22 +175,31 @@ lh_ui_toggle_paint(const lh_ui_toggle_t *self, lh_draw_canvas_t *canvas)
         checked ? lh_ui_toggle_get_on_color(self) : lh_ui_toggle_get_off_color(self);
     const lh_u16_t radius = lh_ui_toggle_get_corner_radius(self);
 
+    const lh_bool_t active = lh_ui_toggle_is_active(self);
+    const lh_u32_t outline_color =
+        active ? lh_ui_toggle_get_focus_color(self) : lh_ui_toggle_get_border_color(self);
+    const lh_math_scalar_t bw = active ? 2 : 1;
+
     if (radius > 0U)
     {
-        lh_draw_canvas_fill_round(canvas, rect, radius, track_color);
+        lh_draw_canvas_fill_round(canvas, rect, radius, outline_color);
+        const lh_math_scalar_t iw = lh_math_rect_get_width(rect) - bw * 2;
+        const lh_math_scalar_t ih = lh_math_rect_get_height(rect) - bw * 2;
+        if (iw > 0 && ih > 0)
+        {
+            lh_math_rect_t inner;
+            lh_math_rect_init(lh_addr_of(inner), lh_math_rect_get_x(rect) + bw,
+                              lh_math_rect_get_y(rect) + bw, iw, ih);
+            const lh_u16_t inner_r = (radius > lh_cast_static(lh_u16_t, bw))
+                                         ? lh_cast_static(lh_u16_t, radius - bw)
+                                         : 1U;
+            lh_draw_canvas_fill_round(canvas, lh_addr_of(inner), inner_r, track_color);
+        }
     }
     else
     {
         lh_draw_canvas_fill_rect(canvas, rect, track_color);
-    }
-
-    if (lh_ui_toggle_is_active(self))
-    {
-        lh_draw_canvas_border(canvas, rect, 2U, lh_ui_toggle_get_focus_color(self));
-    }
-    else
-    {
-        lh_draw_canvas_border(canvas, rect, 1U, lh_ui_toggle_get_border_color(self));
+        lh_draw_canvas_border(canvas, rect, lh_cast_static(lh_u16_t, bw), outline_color);
     }
 
     const lh_math_scalar_t w = lh_math_rect_get_width(rect);

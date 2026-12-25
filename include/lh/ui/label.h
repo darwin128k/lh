@@ -13,6 +13,7 @@
 #define LH_UI_LABEL_H
 
 #include <lh/core/font.h>
+#include <lh/ui/align.h>
 #include <lh/ui/label/fields.h>
 #include <lh/ui/widget/api.h>
 
@@ -22,7 +23,7 @@ typedef struct lh_ui_label lh_ui_label_t;
 struct lh_ui_label
 {
     /** Members: ::lh_ui_label_fields. */
-    lh_ui_label_fields(lh_math_rect_t, lh_font_t, lh_str_view_t, lh_u32_t);
+    lh_ui_label_fields(lh_math_rect_t, lh_font_t, lh_str_view_t, lh_u32_t, lh_ui_align_t);
 };
 
 LH_COMPILER_EXTERN_C_BEGIN
@@ -58,6 +59,18 @@ lh_ui_label_get_color(const lh_ui_label_t *self);
 /** @brief Store the text colour `0xRRGGBBAA` of @p self. */
 lh_void
 lh_ui_label_set_color(lh_ui_label_t *self, lh_u32_t color);
+
+/** @brief Horizontal alignment of @p self. */
+lh_ui_align_t
+lh_ui_label_get_h_align(const lh_ui_label_t *self);
+
+/** @brief Vertical alignment of @p self. */
+lh_ui_align_t
+lh_ui_label_get_v_align(const lh_ui_label_t *self);
+
+/** @brief Set horizontal and vertical alignment of @p self. */
+lh_void
+lh_ui_label_set_align(lh_ui_label_t *self, lh_ui_align_t h_align, lh_ui_align_t v_align);
 
 /** @brief Initialize @p self with placement @p rect, @p font, @p text and @p color. */
 lh_void

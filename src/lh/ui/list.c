@@ -440,6 +440,7 @@ lh_ui_list_paint(const lh_ui_list_t *self, lh_draw_canvas_t *canvas)
                 lh_ui_label_t label;
                 lh_ui_label_init(lh_addr_of(label), lh_addr_of(label_rect), font, items[i],
                                  lh_ui_list_get_text_color(self));
+                lh_ui_label_set_align(lh_addr_of(label), lh_ui_align_start, lh_ui_align_center);
                 lh_ui_label_paint(lh_addr_of(label), canvas);
             }
         }

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Text alignment (`lh/ui/align`, `lh/ui/label`) and rounded `toggle` outline**:
+  - Added `lh_ui_align_t` (`include/lh/ui/align.h`) and `lh_ui_label_set_align` (`start` / `center` / `end` on both axes, centering vertically by `cap_height`); enabled centered alignment in `list`, `tabs`, `checkbox`, `radio`, `spinbox`, `textbox`, and the buttons in `example/ui_window/main.c`.
+  - `lh/ui/toggle`: rounded `toggle` now paints a rounded outer border instead of a rectangular outline when `corner_radius > 0`.
+
 - **Uniform grid layout, UTF-8/scrolling `textbox`, and smoothed 10×14 demo font**:
   - `lh/ui/grid` (`include/lh/ui/grid.h`, `src/lh/ui/grid.c`): non-owning uniform-column grid layout with `padding`, `gap_x`/`gap_y`, and optional fixed `row_height`. Covered by `lh_test_ui_grid` (host and `m68k-qemu`).
   - `lh/ui/textbox`: added full UTF-8 insertion/deletion/cursor boundaries (`lh_str_utf8_*`) and automatic horizontal `scroll_x` cursor tracking. Covered by `lh_test_ui_textbox` (host and `m68k-qemu`).

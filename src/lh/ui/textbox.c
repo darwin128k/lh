@@ -243,6 +243,7 @@ lh_ui_textbox_paint(const lh_ui_textbox_t *self, lh_draw_canvas_t *canvas)
         lh_ui_label_t label;
         lh_ui_label_init(lh_addr_of(label), lh_addr_of(text_rect), font,
                          lh_ui_textbox_get_text(self), self->text_color);
+        lh_ui_label_set_align(lh_addr_of(label), lh_ui_align_start, lh_ui_align_center);
         lh_ui_label_paint(lh_addr_of(label), canvas);
     }
 
@@ -263,9 +264,11 @@ lh_ui_textbox_paint(const lh_ui_textbox_t *self, lh_draw_canvas_t *canvas)
             lh_null_ne(font) ? lh_math_min(inner_h, lh_cast_static(lh_math_scalar_t,
                                                                    lh_font_get_line_height(font)))
                              : inner_h;
+        const lh_math_scalar_t caret_h = lh_math_max(1, cursor_h);
         lh_math_rect_t caret;
-        lh_math_rect_init(lh_addr_of(caret), cursor_x, lh_math_rect_get_y(lh_addr_of(inner)), 1,
-                          lh_math_max(1, cursor_h));
+        lh_math_rect_init(lh_addr_of(caret), cursor_x,
+                          lh_math_rect_get_y(lh_addr_of(inner)) + (inner_h - caret_h) / 2, 1,
+                          caret_h);
         lh_draw_canvas_fill_rect(canvas, lh_addr_of(caret), self->cursor_color);
     }
 

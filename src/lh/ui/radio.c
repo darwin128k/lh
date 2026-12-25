@@ -184,6 +184,7 @@ lh_ui_radio_paint(const lh_ui_radio_t *self, lh_draw_canvas_t *canvas)
             lh_ui_label_t lbl;
             lh_ui_label_init(lh_addr_of(lbl), lh_addr_of(lbl_rect), self->font, self->items[i],
                              self->text_color);
+            lh_ui_label_set_align(lh_addr_of(lbl), lh_ui_align_start, lh_ui_align_center);
             lh_ui_label_paint(lh_addr_of(lbl), canvas);
         }
     }

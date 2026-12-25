@@ -178,6 +178,7 @@ lh_ui_spinbox_paint(const lh_ui_spinbox_t *self, lh_draw_canvas_t *canvas)
             lh_ui_label_t lbl;
             lh_ui_label_init(lh_addr_of(lbl), lh_addr_of(mid_r), self->font, text,
                              self->text_color);
+            lh_ui_label_set_align(lh_addr_of(lbl), lh_ui_align_center, lh_ui_align_center);
             lh_draw_canvas_clip(canvas, lh_addr_of(mid_r));
             lh_ui_label_paint(lh_addr_of(lbl), canvas);
             lh_draw_canvas_unclip(canvas);

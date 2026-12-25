@@ -65,6 +65,28 @@ lh_ui_label_set_color(lh_ui_label_t *self, lh_u32_t color)
     self->color = color;
 }
 
+lh_ui_align_t
+lh_ui_label_get_h_align(const lh_ui_label_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->h_align;
+}
+
+lh_ui_align_t
+lh_ui_label_get_v_align(const lh_ui_label_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->v_align;
+}
+
+lh_void
+lh_ui_label_set_align(lh_ui_label_t *self, lh_ui_align_t h_align, lh_ui_align_t v_align)
+{
+    lh_assert_runtime_ref(self);
+    self->h_align = h_align;
+    self->v_align = v_align;
+}
+
 lh_void
 lh_ui_label_init(lh_ui_label_t *self, const lh_math_rect_t *rect, const lh_font_t *font,
                  lh_str_view_t text, lh_u32_t color)
@@ -74,6 +96,7 @@ lh_ui_label_init(lh_ui_label_t *self, const lh_math_rect_t *rect, const lh_font_
     lh_ui_label_set_font(self, font);
     lh_ui_label_set_text(self, text);
     lh_ui_label_set_color(self, color);
+    lh_ui_label_set_align(self, lh_ui_align_start, lh_ui_align_start);
 }
 
 lh_void
@@ -97,8 +120,33 @@ lh_ui_label_paint(const lh_ui_label_t *self, lh_draw_canvas_t *canvas)
 
     const lh_math_rect_t *rect = lh_ui_label_get_rect(self);
     lh_math_scalar_t pen_x = lh_math_rect_get_x(rect);
-    const lh_math_scalar_t baseline_y =
-        lh_math_rect_get_y(rect) + lh_cast_static(lh_math_scalar_t, lh_font_get_ascent(font));
+    const lh_ui_align_t h_align = lh_ui_label_get_h_align(self);
+    if (h_align != lh_ui_align_start)
+    {
+        lh_math_size_t measured;
+        lh_font_measure_text(font, *text, lh_addr_of(measured));
+        const lh_math_scalar_t spare_w =
+            lh_math_rect_get_width(rect) - lh_math_size_get_width(lh_addr_of(measured));
+        pen_x += (h_align == lh_ui_align_center) ? (spare_w / 2) : spare_w;
+    }
+
+    const lh_s32_t ascent = lh_font_get_ascent(font);
+    const lh_ui_align_t v_align = lh_ui_label_get_v_align(self);
+    lh_math_scalar_t baseline_y =
+        lh_math_rect_get_y(rect) + lh_cast_static(lh_math_scalar_t, ascent);
+    if (v_align == lh_ui_align_center)
+    {
+        const lh_s32_t cap = lh_font_get_cap_height(font);
+        const lh_math_scalar_t visual_h =
+            lh_cast_static(lh_math_scalar_t, (cap > 0) ? cap : ascent);
+        baseline_y = lh_math_rect_get_y(rect) + (lh_math_rect_get_height(rect) + visual_h) / 2;
+    }
+    else if (v_align == lh_ui_align_end)
+    {
+        const lh_s32_t descent = lh_math_max(0, lh_font_get_line_height(font) - ascent);
+        baseline_y = lh_math_rect_get_y(rect) + lh_math_rect_get_height(rect) -
+                     lh_cast_static(lh_math_scalar_t, descent);
+    }
     const lh_u32_t color = lh_ui_label_get_color(self);
     const lh_font_glyph_t *glyphs = lh_font_get_glyphs(font);
     const lh_draw_mask_t *masks = lh_font_get_masks(font);
