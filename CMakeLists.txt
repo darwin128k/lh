@@ -874,3 +874,7 @@ endif ()
 if (LH_LIBRARY_OPTION_OS AND WIN32)
     add_subdirectory(example/ui_window)
 endif ()
+
+if (LH_LIBRARY_OPTION_WEB AND LH_LIBRARY_OPTION_OS)
+    add_subdirectory(example/ui_web)
+endif ()

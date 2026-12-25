@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Standalone Web UI player (`example/ui_web`)**:
+  - `example/ui_web/main.c` (`lh_ui_web`): standalone app-level web player composing `lh_os_web_app_t` + `lh_os_web_host_t` with `lh_ui_frame_t` and a custom `lh_draw_target_backend_t` serializer — serves an HTML5 `<canvas>` player at `GET /`, app-defined REST JSON at `GET /api/state`, and streams serialized UI draw commands / receives mouse, wheel, text, and key events over WebSocket `/ws` without coupling `lh/core/draw`, `lh/ui`, or `lh/os/web`.
+
 - **Wrapping flow layout (`lh/ui/wrap`) and dropdown selector (`lh/ui/dropdown`)**:
   - `lh/ui/wrap` (`include/lh/ui/wrap.h`, `src/lh/ui/wrap.c`): non-owning left-to-right wrapping layout with `padding` and `gap_x`/`gap_y`. Covered by `lh_test_ui_wrap` (host and `m68k-qemu`).
   - `lh/ui/dropdown` (`include/lh/ui/dropdown.h`, `src/lh/ui/dropdown.c`): non-owning selector with header, popup option list, hover/selection/keyboard `navigate`, `on_change`, and `lh_ui_dropdown_get_widget_api()`. Covered by `lh_test_ui_dropdown` (host and `m68k-qemu`).
