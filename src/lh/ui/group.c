@@ -84,8 +84,6 @@ lh_ui_group_set_layout(lh_ui_group_t *self, const lh_ui_layout_t *layout)
 {
     lh_assert_runtime_ref(self);
     self->layout = layout;
-    self->grid = lh_null;
-    self->wrap = lh_null;
 }
 
 const lh_ui_grid_t *
@@ -100,8 +98,6 @@ lh_ui_group_set_grid(lh_ui_group_t *self, const lh_ui_grid_t *grid)
 {
     lh_assert_runtime_ref(self);
     self->grid = grid;
-    self->layout = lh_null;
-    self->wrap = lh_null;
 }
 
 const lh_ui_wrap_t *
@@ -116,8 +112,6 @@ lh_ui_group_set_wrap(lh_ui_group_t *self, const lh_ui_wrap_t *wrap)
 {
     lh_assert_runtime_ref(self);
     self->wrap = wrap;
-    self->layout = lh_null;
-    self->grid = lh_null;
 }
 
 lh_void
@@ -127,6 +121,8 @@ lh_ui_group_init(lh_ui_group_t *self, lh_ui_widget_t *widgets, lh_usize_t count)
     lh_ui_group_set_count(self, count);
     lh_ui_group_set_active(self, -1);
     lh_ui_group_set_layout(self, lh_null);
+    lh_ui_group_set_grid(self, lh_null);
+    lh_ui_group_set_wrap(self, lh_null);
 
     lh_math_rect_t bounds;
     lh_math_rect_init_empty(lh_addr_of(bounds));

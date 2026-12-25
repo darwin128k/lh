@@ -116,6 +116,16 @@ lh_bool_t
 lh_compress_brotli_read_context_map(lh_compress_brotli_bits_t *bits, lh_u32_t map_size,
                                     lh_u32_t num_trees, lh_u8_t *out_map);
 
+/**
+ * @brief Advance one symbol in a block-type stream, switching block type and
+ *        reading the next block length when @p rem_len reaches zero.
+ */
+lh_bool_t
+lh_compress_brotli_step_block_type(lh_compress_brotli_bits_t *bits,
+                                   const lh_compress_brotli_huff_t *btype_tree,
+                                   const lh_compress_brotli_huff_t *blen_tree, lh_u32_t nbltypes,
+                                   lh_u32_t *cur_type, lh_u32_t *prev_type, lh_u32_t *rem_len);
+
 LH_COMPILER_EXTERN_C_END
 
 #endif /* LH_COMPRESS_BROTLI_PREFIX_H */

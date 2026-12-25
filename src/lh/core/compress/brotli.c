@@ -294,36 +294,13 @@ lh_compress_brotli_try_decode(const lh_byte_t *input, lh_usize_t input_size, lh_
         lh_usize_t meta_written = 0U;
         while (ok && meta_written < mlen)
         {
-            if (blen_rem[1] == 0U)
+            if (!lh_compress_brotli_step_block_type(&bits, &btype_trees[1], &blen_trees[1],
+                                                    nbltypes[1], &btype_cur[1], &btype_prev[1],
+                                                    &blen_rem[1]))
             {
-                lh_u16_t bt = 0U;
-                if (!lh_compress_brotli_huff_read_sym(&btype_trees[1], &bits, &bt))
-                {
-                    ok = lh_bool_false;
-                    break;
-                }
-                lh_u32_t next_bt = bt;
-                if (bt == 0U)
-                {
-                    next_bt = btype_prev[1];
-                }
-                else if (bt == 1U)
-                {
-                    next_bt = (btype_cur[1] + 1U) % nbltypes[1];
-                }
-                else
-                {
-                    next_bt = bt - 2U;
-                }
-                btype_prev[1] = btype_cur[1];
-                btype_cur[1] = next_bt;
-                if (!lh_compress_brotli_read_block_len(&blen_trees[1], &bits, &blen_rem[1]))
-                {
-                    ok = lh_bool_false;
-                    break;
-                }
+                ok = lh_bool_false;
+                break;
             }
-            --blen_rem[1];
 
             lh_u16_t iac = 0U;
             lh_u32_t ins_len = 0U;
@@ -344,36 +321,13 @@ lh_compress_brotli_try_decode(const lh_byte_t *input, lh_usize_t input_size, lh_
 
             for (lh_u32_t k = 0U; k < ins_len; ++k)
             {
-                if (blen_rem[0] == 0U)
+                if (!lh_compress_brotli_step_block_type(&bits, &btype_trees[0], &blen_trees[0],
+                                                        nbltypes[0], &btype_cur[0], &btype_prev[0],
+                                                        &blen_rem[0]))
                 {
-                    lh_u16_t bt = 0U;
-                    if (!lh_compress_brotli_huff_read_sym(&btype_trees[0], &bits, &bt))
-                    {
-                        ok = lh_bool_false;
-                        break;
-                    }
-                    lh_u32_t next_bt = bt;
-                    if (bt == 0U)
-                    {
-                        next_bt = btype_prev[0];
-                    }
-                    else if (bt == 1U)
-                    {
-                        next_bt = (btype_cur[0] + 1U) % nbltypes[0];
-                    }
-                    else
-                    {
-                        next_bt = bt - 2U;
-                    }
-                    btype_prev[0] = btype_cur[0];
-                    btype_cur[0] = next_bt;
-                    if (!lh_compress_brotli_read_block_len(&blen_trees[0], &bits, &blen_rem[0]))
-                    {
-                        ok = lh_bool_false;
-                        break;
-                    }
+                    ok = lh_bool_false;
+                    break;
                 }
-                --blen_rem[0];
 
                 const lh_byte_t p1 = (total_out >= 1U) ? output[total_out - 1U] : 0U;
                 const lh_byte_t p2 = (total_out >= 2U) ? output[total_out - 2U] : 0U;
@@ -402,36 +356,13 @@ lh_compress_brotli_try_decode(const lh_byte_t *input, lh_usize_t input_size, lh_
             }
             else
             {
-                if (blen_rem[2] == 0U)
+                if (!lh_compress_brotli_step_block_type(&bits, &btype_trees[2], &blen_trees[2],
+                                                        nbltypes[2], &btype_cur[2], &btype_prev[2],
+                                                        &blen_rem[2]))
                 {
-                    lh_u16_t bt = 0U;
-                    if (!lh_compress_brotli_huff_read_sym(&btype_trees[2], &bits, &bt))
-                    {
-                        ok = lh_bool_false;
-                        break;
-                    }
-                    lh_u32_t next_bt = bt;
-                    if (bt == 0U)
-                    {
-                        next_bt = btype_prev[2];
-                    }
-                    else if (bt == 1U)
-                    {
-                        next_bt = (btype_cur[2] + 1U) % nbltypes[2];
-                    }
-                    else
-                    {
-                        next_bt = bt - 2U;
-                    }
-                    btype_prev[2] = btype_cur[2];
-                    btype_cur[2] = next_bt;
-                    if (!lh_compress_brotli_read_block_len(&blen_trees[2], &bits, &blen_rem[2]))
-                    {
-                        ok = lh_bool_false;
-                        break;
-                    }
+                    ok = lh_bool_false;
+                    break;
                 }
-                --blen_rem[2];
 
                 const lh_u32_t dctx = (copy_len >= 5U) ? 3U : (copy_len - 2U);
                 const lh_u8_t dtid = cmap_d[btype_cur[2] * 4U + dctx];

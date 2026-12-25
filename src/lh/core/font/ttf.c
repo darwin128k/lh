@@ -1,5 +1,7 @@
 #include <lh/core/font/ttf.h>
 
+#include <lh/core/bit/endian.h>
+#include <lh/core/draw/raster.h>
 #include <lh/core/math.h>
 #include <lh/core/null.h>
 #include <lh/core/ptr.h>
@@ -9,30 +11,16 @@
     ((lh_cast_static(lh_u32_t, (a)) << 24) | (lh_cast_static(lh_u32_t, (b)) << 16) |               \
      (lh_cast_static(lh_u32_t, (c)) << 8) | lh_cast_static(lh_u32_t, (d)))
 
-#define LH_FONT_TTF_U16(p, off)                                                                    \
-    (lh_cast_static(lh_u16_t, (lh_cast_static(lh_u16_t, (p)[(off)]) << 8) |                        \
-                                  lh_cast_static(lh_u16_t, (p)[(off) + 1U])))
+#define LH_FONT_TTF_U16(p, off) lh_bit_unpack_be16((p) + (off))
 
 #define LH_FONT_TTF_S16(p, off) lh_cast_static(lh_s16_t, LH_FONT_TTF_U16((p), (off)))
 
-#define LH_FONT_TTF_U32(p, off)                                                                    \
-    ((lh_cast_static(lh_u32_t, (p)[(off)]) << 24) |                                                \
-     (lh_cast_static(lh_u32_t, (p)[(off) + 1U]) << 16) |                                           \
-     (lh_cast_static(lh_u32_t, (p)[(off) + 2U]) << 8) | lh_cast_static(lh_u32_t, (p)[(off) + 3U]))
+#define LH_FONT_TTF_U32(p, off) lh_bit_unpack_be32((p) + (off))
 
 #define LH_FONT_TTF_MAX_EDGES 2048U
 #define LH_FONT_TTF_MAX_PTS 1024U
 #define LH_FONT_TTF_MAX_ENDS 128U
 #define LH_FONT_TTF_MAX_COMP 16U
-#define LH_FONT_TTF_SCAN_MAX 512U
-
-typedef struct lh_font_ttf_edge
-{
-    float x0;
-    float y0;
-    float x1;
-    float y1;
-} lh_font_ttf_edge_t;
 
 typedef struct lh_font_ttf_comp
 {
@@ -579,7 +567,7 @@ lh_font_ttf_try_rasterize_glyph(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh
     const lh_usize_t glyf_len = lh_font_ttf_get_glyf_length(self);
     const lh_s16_t loc_fmt = lh_font_ttf_get_index_to_loc_format(self);
 
-    lh_font_ttf_edge_t edges[LH_FONT_TTF_MAX_EDGES];
+    lh_draw_raster_edge_t edges[LH_FONT_TTF_MAX_EDGES];
     lh_usize_t edge_count = 0U;
 
     lh_font_ttf_comp_t comp_stack[LH_FONT_TTF_MAX_COMP];
@@ -900,10 +888,7 @@ lh_font_ttf_try_rasterize_glyph(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh
                         {
                             return lh_bool_false;
                         }
-                        edges[edge_count].x0 = cur_x;
-                        edges[edge_count].y0 = cur_y;
-                        edges[edge_count].x1 = sx;
-                        edges[edge_count].y1 = sy;
+                        lh_draw_raster_edge_init(edges + edge_count, cur_x, cur_y, sx, sy);
                         ++edge_count;
                     }
                     break;
@@ -913,26 +898,10 @@ lh_font_ttf_try_rasterize_glyph(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh
                 {
                     if (was_off)
                     {
-                        const int segs = 6;
-                        float px0 = cur_x;
-                        float py0 = cur_y;
-                        for (int k = 1; k <= segs; ++k)
+                        if (!lh_draw_raster_flatten_quad(edges, &edge_count, LH_FONT_TTF_MAX_EDGES,
+                                                         cur_x, cur_y, cx, cy, nx, ny, 6))
                         {
-                            const float t = lh_cast_static(float, k) / lh_cast_static(float, segs);
-                            const float u = 1.0f - t;
-                            const float qx = u * u * cur_x + 2.0f * u * t * cx + t * t * nx;
-                            const float qy = u * u * cur_y + 2.0f * u * t * cy + t * t * ny;
-                            if (edge_count >= LH_FONT_TTF_MAX_EDGES)
-                            {
-                                return lh_bool_false;
-                            }
-                            edges[edge_count].x0 = px0;
-                            edges[edge_count].y0 = py0;
-                            edges[edge_count].x1 = qx;
-                            edges[edge_count].y1 = qy;
-                            ++edge_count;
-                            px0 = qx;
-                            py0 = qy;
+                            return lh_bool_false;
                         }
                         was_off = lh_bool_false;
                     }
@@ -942,10 +911,7 @@ lh_font_ttf_try_rasterize_glyph(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh
                         {
                             return lh_bool_false;
                         }
-                        edges[edge_count].x0 = cur_x;
-                        edges[edge_count].y0 = cur_y;
-                        edges[edge_count].x1 = nx;
-                        edges[edge_count].y1 = ny;
+                        lh_draw_raster_edge_init(edges + edge_count, cur_x, cur_y, nx, ny);
                         ++edge_count;
                     }
                     cur_x = nx;
@@ -957,26 +923,10 @@ lh_font_ttf_try_rasterize_glyph(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh
                     {
                         const float mx = 0.5f * (cx + nx);
                         const float my = 0.5f * (cy + ny);
-                        const int segs = 6;
-                        float px0 = cur_x;
-                        float py0 = cur_y;
-                        for (int k = 1; k <= segs; ++k)
+                        if (!lh_draw_raster_flatten_quad(edges, &edge_count, LH_FONT_TTF_MAX_EDGES,
+                                                         cur_x, cur_y, cx, cy, mx, my, 6))
                         {
-                            const float t = lh_cast_static(float, k) / lh_cast_static(float, segs);
-                            const float u = 1.0f - t;
-                            const float qx = u * u * cur_x + 2.0f * u * t * cx + t * t * mx;
-                            const float qy = u * u * cur_y + 2.0f * u * t * cy + t * t * my;
-                            if (edge_count >= LH_FONT_TTF_MAX_EDGES)
-                            {
-                                return lh_bool_false;
-                            }
-                            edges[edge_count].x0 = px0;
-                            edges[edge_count].y0 = py0;
-                            edges[edge_count].x1 = qx;
-                            edges[edge_count].y1 = qy;
-                            ++edge_count;
-                            px0 = qx;
-                            py0 = qy;
+                            return lh_bool_false;
                         }
                         cur_x = mx;
                         cur_y = my;
@@ -991,138 +941,15 @@ lh_font_ttf_try_rasterize_glyph(const lh_font_ttf_t *self, lh_u16_t glyph_id, lh
         }
     }
 
-    if (edge_count == 0U)
+    lh_s32_t left_px = 0;
+    lh_s32_t top_px = 0;
+    if (!lh_draw_raster_try_edges(edges, edge_count, arena, &left_px, &top_px, out_mask))
     {
-        lh_font_glyph_init(out_glyph, 0, 0, adv_px);
-        lh_draw_mask_init(out_mask, lh_null, 0U, 0U, 0U);
-        return lh_bool_true;
+        return lh_bool_false;
     }
 
-    float min_x = edges[0].x0;
-    float max_x = edges[0].x0;
-    float min_y = edges[0].y0;
-    float max_y = edges[0].y0;
-    for (lh_usize_t i = 0U; i < edge_count; ++i)
-    {
-        min_x = lh_math_min(min_x, lh_math_min(edges[i].x0, edges[i].x1));
-        max_x = lh_math_max(max_x, lh_math_max(edges[i].x0, edges[i].x1));
-        min_y = lh_math_min(min_y, lh_math_min(edges[i].y0, edges[i].y1));
-        max_y = lh_math_max(max_y, lh_math_max(edges[i].y0, edges[i].y1));
-    }
-
-    lh_s32_t ix0 = lh_cast_static(lh_s32_t, min_x);
-    if (min_x < lh_cast_static(float, ix0))
-    {
-        --ix0;
-    }
-    lh_s32_t iy0 = lh_cast_static(lh_s32_t, min_y);
-    if (min_y < lh_cast_static(float, iy0))
-    {
-        --iy0;
-    }
-    lh_s32_t ix1 = lh_cast_static(lh_s32_t, max_x);
-    if (max_x > lh_cast_static(float, ix1))
-    {
-        ++ix1;
-    }
-    lh_s32_t iy1 = lh_cast_static(lh_s32_t, max_y);
-    if (max_y > lh_cast_static(float, iy1))
-    {
-        ++iy1;
-    }
-
-    if (ix1 <= ix0 || iy1 <= iy0)
-    {
-        lh_font_glyph_init(out_glyph, 0, 0, adv_px);
-        lh_draw_mask_init(out_mask, lh_null, 0U, 0U, 0U);
-        return lh_bool_true;
-    }
-
-    const lh_u32_t w = lh_cast_static(lh_u32_t, ix1 - ix0);
-    const lh_u32_t h = lh_cast_static(lh_u32_t, iy1 - iy0);
-    lh_return_if(w > LH_FONT_TTF_SCAN_MAX, lh_bool_false);
-
-    lh_byte_t *pixels = lh_ptr_rcast(
-        lh_byte_t, lh_memory_arena_try_alloc(arena, lh_cast_static(lh_usize_t, w) * h));
-    lh_return_if(lh_null_eq(pixels), lh_bool_false);
-
-    float scan[LH_FONT_TTF_SCAN_MAX + 1U];
-    for (lh_u32_t y = 0U; y < h; ++y)
-    {
-        const float ry0 = lh_cast_static(float, iy0 + lh_cast_static(lh_s32_t, y));
-        const float ry1 = ry0 + 1.0f;
-        for (lh_u32_t x = 0U; x <= w; ++x)
-        {
-            scan[x] = 0.0f;
-        }
-
-        for (lh_usize_t i = 0U; i < edge_count; ++i)
-        {
-            float ex0 = edges[i].x0 - lh_cast_static(float, ix0);
-            float ey0 = edges[i].y0;
-            float ex1 = edges[i].x1 - lh_cast_static(float, ix0);
-            float ey1 = edges[i].y1;
-            if (ey0 == ey1)
-            {
-                continue;
-            }
-            float dir = 1.0f;
-            if (ey0 > ey1)
-            {
-                float tx = ex0;
-                float ty = ey0;
-                ex0 = ex1;
-                ey0 = ey1;
-                ex1 = tx;
-                ey1 = ty;
-                dir = -1.0f;
-            }
-            if (ey1 <= ry0 || ey0 >= ry1)
-            {
-                continue;
-            }
-            const float inv_dy = 1.0f / (ey1 - ey0);
-            const float sy0 = (ey0 < ry0) ? ry0 : ey0;
-            const float sy1 = (ey1 > ry1) ? ry1 : ey1;
-            const float sx0 = ex0 + (ex1 - ex0) * ((sy0 - ey0) * inv_dy);
-            const float sx1 = ex0 + (ex1 - ex0) * ((sy1 - ey0) * inv_dy);
-            const float dy = sy1 - sy0;
-            const float xm = 0.5f * (sx0 + sx1);
-            lh_s32_t col = lh_cast_static(lh_s32_t, xm);
-            if (xm < lh_cast_static(float, col))
-            {
-                --col;
-            }
-            if (col < 0)
-            {
-                scan[0] += dir * dy;
-            }
-            else if (lh_cast_static(lh_u32_t, col) < w)
-            {
-                const float fx = xm - lh_cast_static(float, col);
-                const lh_u32_t ucol = lh_cast_static(lh_u32_t, col);
-                scan[ucol] += dir * dy * (1.0f - fx);
-                scan[ucol + 1U] += dir * dy * fx;
-            }
-        }
-
-        float sum = 0.0f;
-        lh_byte_t *dst_row = pixels + lh_cast_static(lh_usize_t, y) * w;
-        for (lh_u32_t x = 0U; x < w; ++x)
-        {
-            sum += scan[x];
-            float cov = (sum < 0.0f) ? -sum : sum;
-            if (cov > 1.0f)
-            {
-                cov = 1.0f;
-            }
-            dst_row[x] = lh_cast_static(lh_byte_t, cov * 255.0f + 0.5f);
-        }
-    }
-
-    lh_font_glyph_init(out_glyph, lh_cast_static(lh_s16_t, ix0), lh_cast_static(lh_s16_t, iy0),
-                       adv_px);
-    lh_draw_mask_init(out_mask, pixels, w, h, w);
+    lh_font_glyph_init(out_glyph, lh_cast_static(lh_s16_t, left_px),
+                       lh_cast_static(lh_s16_t, top_px), adv_px);
     return lh_bool_true;
 }
 

@@ -602,3 +602,34 @@ lh_compress_brotli_read_context_map(lh_compress_brotli_bits_t *bits, lh_u32_t ma
 
     return lh_bool_true;
 }
+
+lh_bool_t
+lh_compress_brotli_step_block_type(lh_compress_brotli_bits_t *bits,
+                                   const lh_compress_brotli_huff_t *btype_tree,
+                                   const lh_compress_brotli_huff_t *blen_tree, lh_u32_t nbltypes,
+                                   lh_u32_t *cur_type, lh_u32_t *prev_type, lh_u32_t *rem_len)
+{
+    if (*rem_len == 0U)
+    {
+        lh_u16_t bt = 0U;
+        lh_return_ifn(lh_compress_brotli_huff_read_sym(btype_tree, bits, &bt), lh_bool_false);
+        lh_u32_t next_bt = bt;
+        if (bt == 0U)
+        {
+            next_bt = *prev_type;
+        }
+        else if (bt == 1U)
+        {
+            next_bt = (*cur_type + 1U) % nbltypes;
+        }
+        else
+        {
+            next_bt = bt - 2U;
+        }
+        *prev_type = *cur_type;
+        *cur_type = next_bt;
+        lh_return_ifn(lh_compress_brotli_read_block_len(blen_tree, bits, rem_len), lh_bool_false);
+    }
+    --(*rem_len);
+    return lh_bool_true;
+}

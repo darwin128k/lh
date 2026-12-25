@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Reusable analytical AA rasterizer (`lh/core/draw/raster`) and codebase decomposition**:
+  - `lh/core/draw/raster` (`include/lh/core/draw/raster.h`, `include/lh/core/draw/raster/edge.h`, `src/lh/core/draw/raster.c`): extracted the quadratic Bezier flattener (`lh_draw_raster_flatten_quad`) and non-zero winding scanline AA rasterizer (`lh_draw_raster_try_edges`) out of `ttf.c` into `lh/core/draw`.
+  - `src/lh/core/font/ttf.c`: switched big-endian reads to `lh_bit_unpack_be16` / `lh_bit_unpack_be32` (`lh/core/bit/endian.h`) and contour rasterization to `lh/core/draw/raster`.
+  - `lh/core/compress/brotli`: extracted `lh_compress_brotli_step_block_type` into `brotli/prefix.c` to remove 3× block-switch duplication.
+  - `src/lh/ui/group.c`: cleaned up level-1 `set_layout` / `set_grid` / `set_wrap` setters.
+
 - **Responsive UI layout (`lh/ui/widget`, `lh/ui/layout`, `lh/ui/group`) and live-resizing `example/ui_web`**:
   - `lh/ui/widget`: added `flex` weight (`lh_ui_widget_get_flex` / `lh_ui_widget_set_flex`).
   - `lh/ui/layout`: `lh_ui_layout_arrange` distributes remaining main-axis space proportionally across `flex > 0` widgets while keeping fixed widgets intact.

@@ -270,6 +270,7 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/draw/pieces.c
         ${LH_LIB_SRC_PATH}/core/draw/occlusion.c
         ${LH_LIB_SRC_PATH}/core/draw/damage.c
+        ${LH_LIB_SRC_PATH}/core/draw/raster.c
 
         ${LH_LIB_SRC_PATH}/core/font/range.c
         ${LH_LIB_SRC_PATH}/core/font/glyph.c
