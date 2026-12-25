@@ -1,5 +1,6 @@
 #include <lh/core/draw/target/backend.h>
 #include <lh/core/font.h>
+#include <lh/core/font/ttf.h>
 #include <lh/core/key.h>
 #include <lh/core/memory/std.h>
 #include <lh/core/memory/allocator/initializer.h>
@@ -27,7 +28,7 @@
 
 #define LH_UI_WEB_WIDTH 480U
 #define LH_UI_WEB_HEIGHT 320U
-#define LH_UI_WEB_FRAME_CAP (64U * 1024U)
+#define LH_UI_WEB_FRAME_CAP (128U * 1024U)
 
 typedef struct ui_web_state ui_web_state_t;
 
@@ -94,6 +95,8 @@ struct ui_web_state
     lh_font_glyph_t font_glyphs[37];
     lh_draw_mask_t font_masks[37];
     lh_byte_t font_pixels[37 * 140];
+    lh_memory_arena_t font_arena;
+    lh_byte_t font_arena_buf[128U * 1024U];
     lh_memory_arena_t arena;
     lh_byte_t arena_buf[4096];
     lh_draw_damage_t damage;
@@ -278,6 +281,80 @@ ui_on_toggle_change(lh_ui_toggle_t *toggle, lh_bool_t checked, lh_ptr context)
     lh_ui_panel_set_border(&state->list_panel, 2U, checked ? 0x3A8855FFU : 0x4A5B6DFFU);
 }
 
+static lh_bool_t
+ui_try_init_ttf(ui_web_state_t *state)
+{
+    const char *env_path = getenv("LH_UI_FONT_PATH");
+    const char *paths[4] = {
+        env_path,
+        "C:\\Windows\\Fonts\\segoeui.ttf",
+        "C:\\Windows\\Fonts\\arial.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    };
+
+    lh_byte_t *ttf_bytes = lh_null;
+    lh_usize_t ttf_size = 0U;
+    for (lh_usize_t i = 0U; i < 4U; ++i)
+    {
+        if (paths[i] == lh_null || paths[i][0] == '\0')
+        {
+            continue;
+        }
+        FILE *f = fopen(paths[i], "rb");
+        if (f == lh_null)
+        {
+            continue;
+        }
+        if (fseek(f, 0, SEEK_END) == 0)
+        {
+            const long sz = ftell(f);
+            if (sz > 0 && fseek(f, 0, SEEK_SET) == 0)
+            {
+                ttf_bytes = (lh_byte_t *)malloc(lh_cast_static(lh_usize_t, sz));
+                if (ttf_bytes != lh_null)
+                {
+                    const lh_usize_t rd = fread(ttf_bytes, 1U, lh_cast_static(lh_usize_t, sz), f);
+                    if (rd == lh_cast_static(lh_usize_t, sz))
+                    {
+                        ttf_size = rd;
+                    }
+                    else
+                    {
+                        free(ttf_bytes);
+                        ttf_bytes = lh_null;
+                    }
+                }
+            }
+        }
+        fclose(f);
+        if (ttf_bytes != lh_null)
+        {
+            break;
+        }
+    }
+
+    if (ttf_bytes == lh_null)
+    {
+        return lh_bool_false;
+    }
+
+    lh_font_ttf_t ttf;
+    lh_bool_t ok = lh_font_ttf_try_init(&ttf, ttf_bytes, ttf_size);
+    if (ok)
+    {
+        lh_font_range_t ranges[4];
+        lh_font_range_init(&ranges[0], 0x0020U, 95U, 0U);
+        lh_font_range_init(&ranges[1], 0x0401U, 1U, 0U);
+        lh_font_range_init(&ranges[2], 0x0410U, 64U, 0U);
+        lh_font_range_init(&ranges[3], 0x0451U, 1U, 0U);
+        lh_memory_arena_init(&state->font_arena, state->font_arena_buf,
+                             sizeof(state->font_arena_buf));
+        ok = lh_font_ttf_try_build_font(&ttf, 16, ranges, 4U, &state->font_arena, &state->font);
+    }
+    free(ttf_bytes);
+    return ok;
+}
+
 static lh_void
 ui_init_font(ui_web_state_t *state)
 {
@@ -320,18 +397,24 @@ static lh_void
 ui_web_state_init(ui_web_state_t *state)
 {
     lh_math_rect_t rect;
-    ui_init_font(state);
+    const lh_bool_t has_ttf = ui_try_init_ttf(state);
+    if (!has_ttf)
+    {
+        ui_init_font(state);
+    }
 
     rect = ui_rect(24, 16, 360, 22);
-    lh_ui_label_init(&state->title_label, &rect, &state->font, ui_view("LH WEB PLAYER"),
-                     0xF0F4F8FFU);
+    lh_ui_label_init(&state->title_label, &rect, &state->font,
+                     ui_view(has_ttf ? "LH Web Player (TTF)" : "LH WEB PLAYER"), 0xF0F4F8FFU);
 
     rect = ui_rect(412, 14, 44, 22);
     lh_ui_toggle_init(&state->toggle, &rect, lh_bool_true);
     lh_ui_toggle_set_corner_radius(&state->toggle, 10U);
     lh_ui_toggle_set_on_change(&state->toggle, ui_on_toggle_change, state);
 
-    const char *btn_texts[3] = {"PREV", "OK", "NEXT"};
+    const char *btn_texts_ascii[3] = {"PREV", "OK", "NEXT"};
+    const char *btn_texts_ttf[3] = {"Назад", "OK", "Далее"};
+    const char *const *btn_texts = has_ttf ? btn_texts_ttf : btn_texts_ascii;
     lh_ui_widget_t btn_widgets[3];
     for (lh_u32_t i = 0U; i < 3U; ++i)
     {
@@ -370,7 +453,9 @@ ui_web_state_init(ui_web_state_t *state)
     lh_ui_textbox_init(&state->textbox, &rect, state->text_buf, sizeof(state->text_buf), 5U,
                        &state->font);
 
-    const char *item_texts[5] = {"ITEM 1", "ITEM 2", "ITEM 3", "ITEM 4", "ITEM 5"};
+    const char *item_texts_ascii[5] = {"ITEM 1", "ITEM 2", "ITEM 3", "ITEM 4", "ITEM 5"};
+    const char *item_texts_ttf[5] = {"Пункт 1", "Пункт 2", "Пункт 3", "Пункт 4", "Пункт 5"};
+    const char *const *item_texts = has_ttf ? item_texts_ttf : item_texts_ascii;
     for (lh_u32_t i = 0U; i < 5U; ++i)
     {
         state->item_views[i] = ui_view(item_texts[i]);
