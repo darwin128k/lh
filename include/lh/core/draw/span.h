@@ -14,19 +14,15 @@
  * ::lh_draw_target_blend_span finds the first pixel of a row and hands the run
  * over.
  *
- * What does not change from pixel to pixel — the source's share of the mix and
- * what is left of 255 for the pixel's — is worked out once for the whole span,
- * and the pixels are then mixed in memory order: four a step on a CPU with SSE2
- * (lh/core/cpu/simd.h), one by one on any other. Measured on an i7-3770K (GCC
- * 16.1, `-O3` with LTO), medians of five runs: a translucent fill of a whole
- * 480 x 320 target 539.8 µs with the blend of one pixel at a time → 54.2 µs
- * through the span, against 25.4 µs for the same fill opaque — the ceiling the
- * memory puts on writing the frame at all.
+ * Opaque destinations retain the 16-bit lane fast path, four pixels per SSE2
+ * step. A translucent destination is normalized by the resulting coverage
+ * using the same scalar source-over kernel as an individual pixel.
  */
 
 #ifndef LH_DRAW_SPAN_H
 #define LH_DRAW_SPAN_H
 
+#include <lh/core/bool.h>
 #include <lh/core/byte/ptr.h>
 #include <lh/core/compiler/extern/c.h>
 #include <lh/core/size.h>
@@ -34,14 +30,24 @@
 LH_COMPILER_EXTERN_C_BEGIN
 
 /**
+ * @brief Blend a color into a span, optionally skipping destination-alpha checks.
+ *
+ * When @p dst_opaque is true, the caller guarantees that every destination
+ * pixel has alpha 255; no per-pixel alpha scan is needed. When false, the
+ * function handles arbitrary straight RGBA pixels. The result is identical
+ * for opaque destinations in either mode.
+ */
+lh_void
+lh_draw_span_blend_with_opaque_destination(lh_byte_ptr pixels, lh_usize_t count, lh_u32_t color,
+                                           lh_bool_t dst_opaque);
+
+/**
  * @brief Blend @p color over the @p count pixels at @p pixels, in place.
  *
  * Every pixel becomes ::lh_draw_color_blend_over of itself under @p color, byte
- * for byte, whatever the CPU: the four channels are mixed in 16-bit lanes
- * (lh/core/bit/lanes.h) and divided by 255 without a division. What does not
- * change from pixel to pixel is worked out once for the whole span; on a CPU
- * with SSE2 four pixels are mixed per step, and the pixels left over go one by
- * one. A span of 480 pixels costs 196 ns there, 0.41 ns a pixel.
+ * for byte, whatever the CPU. Opaque destinations use division-free 16-bit
+ * lanes; groups containing translucent pixels use the general color kernel.
+ * Opaque source colors use the memory pattern kernel.
  *
  * @param pixels First byte of the first pixel; `count * ::LH_DRAW_COLOR_PACKED_SIZE`
  *               bytes must be readable and writable. Not checked — the fast form.

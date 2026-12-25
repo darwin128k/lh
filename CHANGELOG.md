@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Correct straight-alpha source-over**: RGB is normalized by both layers’ coverage; zero-alpha destinations preserve the source RGB, and overlapping translucent pixels blend correctly. The general weighted-channel brick is shared by the color and span paths; opaque destinations retain the SIMD/lane fast path, with an explicit `lh_draw_span_blend_with_opaque_destination` guarantee to skip alpha checks. Added independent reference, mixed-span, and layered-fill regression tests.
+  - Host measurement (GCC 14.2, Release without LTO, median of 35 batches of 1000 480×320 frames with opaque destinations, same alternating colors and output bytes): old 54.04 µs/frame; checked 68.08 µs/frame; explicit opaque guarantee 57.73 µs/frame. The checked path includes the alpha scan; the guaranteed path skips it.
+
 - **Correctness and memory bounds for TTF, analytical AA and UI groups**:
   - Raster coverage now integrates each column crossed by an edge, rather than assigning the entire scanline segment to its midpoint. New `lh_draw_raster_accumulate_span` exposes the coverage primitive; rasterization checks coordinate and allocation bounds.
   - TTF composite expansion rejects self-references and bounds both depth and total work. The TTF build/rasterize and draw raster APIs take a separate caller-provided scratch arena, reused without advancing its cursor; large automatic arrays are gone. Updated examples and benchmark to the explicit scratch contract.

@@ -12,18 +12,27 @@
 namespace
 {
 
-/* The blend spelled out channel by channel with the single-channel brick: what
-   ::lh_draw_color_blend_over has to give, whatever it does inside. */
+/* Independent integer reference for Porter-Duff source-over, using straight RGBA. */
 lh_u32_t
 reference_blend(lh_u32_t dst, lh_u32_t src)
 {
-    const lh_u8_t alpha = lh_draw_color_get_alpha(src);
-    return lh_draw_color_from_channels(
-        lh_draw_color_mix_channel(lh_draw_color_get_red(src), lh_draw_color_get_red(dst), alpha),
-        lh_draw_color_mix_channel(lh_draw_color_get_green(src), lh_draw_color_get_green(dst),
-                                  alpha),
-        lh_draw_color_mix_channel(lh_draw_color_get_blue(src), lh_draw_color_get_blue(dst), alpha),
-        lh_draw_color_mix_channel(LH_DRAW_COLOR_OPAQUE, lh_draw_color_get_alpha(dst), alpha));
+    const lh_u32_t sa = src & 255U;
+    const lh_u32_t da = dst & 255U;
+    if (sa == 0U)
+    {
+        return dst;
+    }
+    const lh_u32_t sw = sa * 255U;
+    const lh_u32_t dw = da * (255U - sa);
+    const lh_u32_t sum = sw + dw;
+    lh_u32_t result = (sum + 127U) / 255U;
+    for (unsigned shift = 8U; shift <= 24U; shift += 8U)
+    {
+        const lh_u32_t sc = (src >> shift) & 255U;
+        const lh_u32_t dc = (dst >> shift) & 255U;
+        result |= ((sc * sw + dc * dw + sum / 2U) / sum) << shift;
+    }
+    return result;
 }
 
 } // namespace
@@ -91,13 +100,15 @@ TEST(draw_color, blend_over_is_source_over_with_straight_alpha)
     EXPECT_EQ(lh_draw_color_blend_over(white, 0xFF000000U), white);
     EXPECT_EQ(lh_draw_color_blend_over(white, 0xFF000080U), 0xFF7F7FFFU);
     /* Over nothing, the colour stays and the alpha is the source's. */
-    EXPECT_EQ(lh_draw_color_blend_over(0x00000000U, 0xFF000080U), 0x80000080U);
+    EXPECT_EQ(lh_draw_color_blend_over(0x00000000U, 0xFF000080U), 0xFF000080U);
+    EXPECT_EQ(lh_draw_color_blend_over(0xABCDE000U, 0xFF000080U), 0xFF000080U);
+    EXPECT_EQ(lh_draw_color_blend_over(0x0000FF80U, 0xFF000080U), 0xAA0055C0U);
+    EXPECT_EQ(lh_draw_color_blend_over(0x00FF0080U, 0xFF000000U), 0x00FF0080U);
 }
 
 TEST(draw_color, blend_over_mixes_the_four_channels_at_once)
 {
-    /* Every alpha with every pair of channel values: the same bytes as the
-       single-channel mix, four times over. */
+    /* Exhaust the opaque destination fast path for all channel values. */
     for (lh_u32_t alpha = 0U; alpha < 256U; ++alpha)
     {
         for (lh_u32_t source = 0U; source < 256U; ++source)
@@ -109,7 +120,7 @@ TEST(draw_color, blend_over_mixes_the_four_channels_at_once)
                     static_cast<lh_u8_t>(source), static_cast<lh_u8_t>(alpha));
                 const lh_u32_t dst = lh_draw_color_from_channels(
                     static_cast<lh_u8_t>(target), static_cast<lh_u8_t>(target),
-                    static_cast<lh_u8_t>(target), static_cast<lh_u8_t>(target));
+                    static_cast<lh_u8_t>(target), 255U);
 
                 ASSERT_EQ(lh_draw_color_blend_over(dst, src), reference_blend(dst, src))
                     << "alpha " << alpha << ", source " << source << ", target " << target;
@@ -132,4 +143,26 @@ TEST(draw_color, blend_over_is_the_same_for_any_pair_of_colours)
         ASSERT_EQ(lh_draw_color_blend_over(dst, src), reference_blend(dst, src))
             << "src " << src << ", dst " << dst;
     }
+}
+
+TEST(draw_color, all_source_and_destination_opacities_match_independent_reference)
+{
+    for (lh_u32_t sa = 0U; sa < 256U; ++sa)
+    {
+        for (lh_u32_t da = 0U; da < 256U; ++da)
+        {
+            const lh_u32_t src = 0xFF268000U | sa;
+            const lh_u32_t dst = 0xABCDEF00U | da;
+            ASSERT_EQ(lh_draw_color_blend_over(dst, src), reference_blend(dst, src))
+                << "source alpha " << sa << ", destination alpha " << da;
+        }
+    }
+}
+
+TEST(draw_color, weighted_mix_preserves_channels_and_rounds_once)
+{
+    EXPECT_EQ(lh_draw_color_mix_weighted_channel(255U, 0U, 32640U, 16256U), 170U);
+    EXPECT_EQ(lh_draw_color_mix_weighted_channel(17U, 181U, 0U, 65535U), 181U);
+    EXPECT_EQ(lh_draw_color_mix_weighted_channel(17U, 181U, 65535U, 0U), 17U);
+    EXPECT_EQ(lh_draw_color_mix_weighted_channel(1U, 0U, 65535U, 65535U), 1U);
 }

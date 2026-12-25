@@ -35,7 +35,7 @@ lh_void
 fill_rect(benchmark::State &state, lh_u32_t color)
 {
     std::vector<lh_byte_t> pixels(
-        static_cast<std::size_t>(screen_width * screen_height * LH_DRAW_COLOR_PACKED_SIZE));
+        static_cast<std::size_t>(screen_width * screen_height * LH_DRAW_COLOR_PACKED_SIZE), 0xFFU);
     lh_draw_target_t target;
     lh_draw_target_init(&target, pixels.data(), screen_width, screen_height,
                         static_cast<lh_usize_t>(screen_width) * LH_DRAW_COLOR_PACKED_SIZE);
@@ -84,7 +84,7 @@ static void
 BM_draw_span_blend(benchmark::State &state)
 {
     std::vector<lh_byte_t> pixels(
-        static_cast<std::size_t>(screen_width * screen_height * LH_DRAW_COLOR_PACKED_SIZE));
+        static_cast<std::size_t>(screen_width * screen_height * LH_DRAW_COLOR_PACKED_SIZE), 0xFFU);
     const lh_usize_t count = static_cast<lh_usize_t>(state.range(0));
     for (auto _ : state)
     {
@@ -96,6 +96,23 @@ BM_draw_span_blend(benchmark::State &state)
 }
 
 BENCHMARK(BM_draw_span_blend)->Arg(1)->Arg(2)->Arg(3)->Arg(4)->Arg(16)->Arg(110)->Arg(480);
+
+/* The same kernel when the host guarantees an opaque destination. */
+static void
+BM_draw_span_blend_opaque_destination(benchmark::State &state)
+{
+    const lh_usize_t count = static_cast<lh_usize_t>(state.range(0));
+    std::vector<lh_byte_t> pixels(count * LH_DRAW_COLOR_PACKED_SIZE, 0xFFU);
+    for (auto _ : state)
+    {
+        lh_draw_span_blend_with_opaque_destination(pixels.data(), count, 0x00000080U, lh_bool_true);
+        benchmark::DoNotOptimize(pixels.data());
+        benchmark::ClobberMemory();
+    }
+    state.SetBytesProcessed(state.iterations() * count * LH_DRAW_COLOR_PACKED_SIZE);
+}
+
+BENCHMARK(BM_draw_span_blend_opaque_destination)->Arg(1)->Arg(4)->Arg(16)->Arg(110)->Arg(480);
 
 /* One row of range(0) pixels, the way a fill walks the target. */
 static void

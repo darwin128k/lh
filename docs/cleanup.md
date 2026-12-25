@@ -48,8 +48,10 @@ not remove those categories.
 The rules say lh itself is the first user of every brick. Since 2026-12-04
 `lh_draw_color_blend_over` mixes the four channels of a colour in one 64-bit
 word, and the single-channel mix is what its test compares the result with —
-nothing in lh calls it any more. The debt ends when a format that mixes one
-channel at a time uses it, or when it is removed.
+nothing in lh calls it any more. Correct straight-alpha compositing now uses
+the general weighted-channel brick for non-opaque destinations; the original
+channel mix delegates to it. The original mix remains the public opaque-target
+convenience form.
 
 ## `lh/core/draw/occlusion.h` is wired by the bench only
 

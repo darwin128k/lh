@@ -79,15 +79,20 @@ lh_u32_t
 lh_draw_color_unpack(const lh_byte_ptr in);
 
 /**
- * @brief One channel of a source-over blend: `(src * alpha + dst * (255 - alpha)) / 255`,
- *        rounded to nearest (::lh_math_div_round).
+ * @brief Mix two channels with independent integer weights, rounding to nearest.
  *
- * The single-channel form of the blend, and the definition of it: what
- * ::lh_draw_color_blend_over gives for each of the four channels of a colour,
- * byte for byte (its test compares the two over every alpha and every pair of
- * channel values).
+ * Computes (src * src_weight + dst * dst_weight) / (src_weight + dst_weight).
+ * At least one weight must be nonzero. The result is a channel in 0..255.
+ */
+lh_u8_t
+lh_draw_color_mix_weighted_channel(lh_u8_t src, lh_u8_t dst, lh_u16_t src_weight,
+                                   lh_u16_t dst_weight);
+
+/**
+ * @brief Mix a source channel over an opaque destination, rounded to nearest.
  *
- * @return @p src when @p alpha is ::LH_DRAW_COLOR_OPAQUE, @p dst when it is `0`.
+ * Equivalent to ::lh_draw_color_mix_weighted_channel with @p alpha and
+ * 255 - @p alpha. Returns @p src for alpha 255, @p dst for alpha 0.
  */
 lh_u8_t
 lh_draw_color_mix_channel(lh_u8_t src, lh_u8_t dst, lh_u8_t alpha);
@@ -135,19 +140,12 @@ lh_draw_color_is_opaque(lh_u32_t color);
 /**
  * @brief @p src drawn over @p dst (source-over, straight alpha).
  *
- * Each colour channel is ::lh_draw_color_mix_channel with the alpha `a` of
- * @p src; the alpha is the same mix of `255` over the alpha of @p dst, which
- * is `a + dst_a * (255 - a) / 255`. An opaque @p src gives @p src; a
- * transparent one gives @p dst.
- *
- * The four channels are mixed in one 64-bit word, a 16-bit lane each — the
- * bricks of lh/core/bit/lanes.h: two multiplies and shifts, where four calls
- * of the single-channel mix take eight multiplies and four divisions by 255.
- * The bytes are the same. Measured on a 472 x 312 translucent fill into a
- * memory target (i7-3770K, GCC 16.1 `-O3` with LTO): 645 µs with the four
- * calls, 492 µs with the lanes. A run of pixels is not drawn one pixel at a
- * time: ::lh_draw_span_blend (lh/core/draw/span.h) mixes a whole span for the
- * same bytes, and a translucent fill of a 480 x 320 target takes 54.2 µs there.
+ * Integer coverage weights are src_a * 255 and dst_a * (255 - src_a).
+ * RGB is normalized by their unrounded sum, and output alpha is that sum
+ * divided by 255, all rounded to nearest. A transparent source preserves
+ * the destination bytes; a transparent destination preserves the source RGB.
+ * Opaque destinations retain the division-free 16-bit lane fast path.
+ * ::lh_draw_span_blend applies the same contract to consecutive pixels.
  *
  * @return The blended colour `0xRRGGBBAA`.
  */

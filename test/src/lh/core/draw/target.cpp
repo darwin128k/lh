@@ -109,3 +109,14 @@ TEST(draw_target, a_blended_span_of_no_pixels_draws_nothing)
 
     EXPECT_EQ(b.bytes, before);
 }
+
+TEST(draw_target, two_translucent_fills_keep_straight_rgba)
+{
+    buffer b(2, 1);
+    const lh_math_rect_t all = rect(0, 0, 2, 1);
+    lh_draw_target_fill_rect(&b.target, &all, 0x0000FF80U);
+    EXPECT_EQ(b.at(0, 0), 0x0000FF80U);
+    lh_draw_target_fill_rect(&b.target, &all, 0xFF000080U);
+    EXPECT_EQ(b.at(0, 0), 0xAA0055C0U);
+    EXPECT_EQ(b.at(1, 0), 0xAA0055C0U);
+}

@@ -99,10 +99,10 @@ TEST(draw_span, every_value_a_lane_can_take_is_the_single_colour_blends)
 
     for (lh_usize_t i = 0U; i < count; ++i)
     {
-        lh_draw_color_pack(lh_draw_color_from_channels(
-                               static_cast<lh_u8_t>(i), static_cast<lh_u8_t>(255U - i),
-                               static_cast<lh_u8_t>((i * 7U) & 0xFFU), static_cast<lh_u8_t>(i)),
-                           pristine.data() + i * LH_DRAW_COLOR_PACKED_SIZE);
+        lh_draw_color_pack(
+            lh_draw_color_from_channels(static_cast<lh_u8_t>(i), static_cast<lh_u8_t>(255U - i),
+                                        static_cast<lh_u8_t>((i * 7U) & 0xFFU), 255U),
+            pristine.data() + i * LH_DRAW_COLOR_PACKED_SIZE);
     }
 
     for (lh_u32_t alpha = 0U; alpha < 256U; ++alpha)
@@ -117,6 +117,9 @@ TEST(draw_span, every_value_a_lane_can_take_is_the_single_colour_blends)
                 static_cast<lh_u8_t>(value), static_cast<lh_u8_t>(alpha));
             reference_blend(expected.data(), count, color);
             lh_draw_span_blend(actual.data(), count, color);
+            ASSERT_EQ(actual, expected);
+            actual = pristine;
+            lh_draw_span_blend_with_opaque_destination(actual.data(), count, color, lh_bool_true);
 
             ASSERT_EQ(actual, expected) << "alpha " << alpha << ", source " << value;
         }
@@ -155,4 +158,23 @@ TEST(draw_span, no_pixels_means_no_bytes_touched)
     lh_draw_span_blend(actual.pixels(), 0U, 0x33669980U);
 
     EXPECT_EQ(actual.bytes, before);
+}
+
+TEST(draw_span, opaque_vector_blocks_mixed_blocks_and_scalar_tail_match_on_transparent_layers)
+{
+    const lh_u32_t colors[] = {0x112233FFU, 0x895623FFU, 0x404040FFU, 0xFE23ABFFU, 0x0000FF80U,
+                               0x112233FFU, 0x00000000U, 0x12345601U, 0x10203040U};
+    lh_byte_t pixels[sizeof(colors)], expected[sizeof(colors)];
+    for (lh_usize_t i = 0U; i < sizeof(colors) / sizeof(colors[0]); ++i)
+    {
+        lh_draw_color_pack(colors[i], pixels + 4U * i);
+        lh_draw_color_pack(colors[i], expected + 4U * i);
+    }
+    const lh_u32_t src = 0xFF000080U;
+    reference_blend(expected, sizeof(colors) / sizeof(colors[0]), src);
+    lh_draw_span_blend(pixels, sizeof(colors) / sizeof(colors[0]), src);
+    EXPECT_EQ(std::vector<lh_byte_t>(pixels, pixels + sizeof(pixels)),
+              std::vector<lh_byte_t>(expected, expected + sizeof(expected)));
+    EXPECT_EQ(lh_draw_color_unpack(pixels + 4U * 4U), 0xAA0055C0U);
+    EXPECT_EQ(lh_draw_color_unpack(pixels + 4U * 6U), src);
 }

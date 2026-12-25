@@ -265,3 +265,18 @@ TEST(draw_blit, a_translate_moves_the_destination)
     EXPECT_EQ(record.calls, 1);
     EXPECT_TRUE(rects_equal(record.dst, rect(12, 8, 4, 2)));
 }
+
+TEST(draw_blit, straight_alpha_image_over_transparent_target)
+{
+    const lh_byte_t source[] = {255U, 0U, 0U, 128U};
+    lh_draw_image_t image;
+    lh_draw_image_init(&image, source, 1U, 1U, 4U);
+    lh_byte_t pixels[4] = {0U, 0U, 255U, 0U};
+    lh_draw_target_t target;
+    lh_draw_target_init(&target, pixels, 1U, 1U, 4U);
+    lh_draw_backend_t backend;
+    lh_draw_target_backend_init(&backend);
+    const lh_math_rect_t one = rect(0, 0, 1, 1);
+    lh_draw_backend_blit(&backend, &target, &image, &one, &one);
+    EXPECT_EQ(lh_draw_target_get_color(&target, 0, 0), 0xFF000080U);
+}

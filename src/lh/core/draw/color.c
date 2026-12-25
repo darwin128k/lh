@@ -56,13 +56,19 @@ lh_draw_color_unpack(const lh_byte_ptr in)
 }
 
 lh_u8_t
+lh_draw_color_mix_weighted_channel(lh_u8_t src, lh_u8_t dst, lh_u16_t src_weight,
+                                   lh_u16_t dst_weight)
+{
+    const lh_u32_t numerator =
+        lh_numeric_mul_u16_full(src, src_weight) + lh_numeric_mul_u16_full(dst, dst_weight);
+    const lh_u32_t denominator = lh_cast_static(lh_u32_t, src_weight) + dst_weight;
+    return lh_cast_static(lh_u8_t, lh_math_div_round(numerator, denominator));
+}
+
+lh_u8_t
 lh_draw_color_mix_channel(lh_u8_t src, lh_u8_t dst, lh_u8_t alpha)
 {
-    const lh_u32_t a = alpha;
-    return lh_cast_static(
-        lh_u8_t, lh_math_div_round(lh_cast_static(lh_u32_t, src) * a +
-                                       lh_cast_static(lh_u32_t, dst) * (LH_DRAW_COLOR_OPAQUE - a),
-                                   LH_DRAW_COLOR_OPAQUE));
+    return lh_draw_color_mix_weighted_channel(src, dst, alpha, LH_DRAW_COLOR_OPAQUE - alpha);
 }
 
 lh_bool_t
@@ -105,10 +111,41 @@ lh_draw_color_is_opaque(lh_u32_t color)
 lh_u32_t
 lh_draw_color_blend_over(lh_u32_t dst, lh_u32_t src)
 {
+    const lh_u8_t src_alpha = lh_draw_color_get_alpha(src);
+    const lh_u8_t dst_alpha = lh_draw_color_get_alpha(dst);
+    if (src_alpha == 0U)
+    {
+        return dst;
+    }
+    if (src_alpha == LH_DRAW_COLOR_OPAQUE || dst_alpha == 0U)
+    {
+        return src;
+    }
+
+    /* Straight RGB must be normalized by the resulting alpha, not treated
+       as if a partly transparent destination covered the whole pixel. */
+    if (dst_alpha != LH_DRAW_COLOR_OPAQUE)
+    {
+        const lh_u16_t src_weight =
+            lh_cast_static(lh_u16_t, lh_numeric_mul_u16_full(src_alpha, LH_DRAW_COLOR_OPAQUE));
+        const lh_u16_t dst_weight = lh_cast_static(
+            lh_u16_t, lh_numeric_mul_u16_full(dst_alpha, LH_DRAW_COLOR_OPAQUE - src_alpha));
+        const lh_u32_t sum = lh_cast_static(lh_u32_t, src_weight) + dst_weight;
+        return lh_draw_color_from_channels(
+            lh_draw_color_mix_weighted_channel(lh_draw_color_get_red(src),
+                                               lh_draw_color_get_red(dst), src_weight, dst_weight),
+            lh_draw_color_mix_weighted_channel(
+                lh_draw_color_get_green(src), lh_draw_color_get_green(dst), src_weight, dst_weight),
+            lh_draw_color_mix_weighted_channel(lh_draw_color_get_blue(src),
+                                               lh_draw_color_get_blue(dst), src_weight, dst_weight),
+            lh_cast_static(lh_u8_t, lh_math_div_round(sum, LH_DRAW_COLOR_OPAQUE)));
+    }
+
+    /* Opaque destination: retain the original fast lane blend. */
 #if LH_COMPILER_ARCH < LH_COMPILER_ARCH_64
     /* Same rounding as the 64-bit lane path below, without invoking __muldi3 on
        8/16/32-bit CPUs that have no 64-bit hardware multiply. */
-    const lh_u16_t alpha = lh_cast_static(lh_u16_t, lh_draw_color_get_alpha(src));
+    const lh_u16_t alpha = lh_cast_static(lh_u16_t, src_alpha);
     const lh_u16_t weight = lh_cast_static(lh_u16_t, LH_DRAW_COLOR_OPAQUE) - alpha;
     const lh_u16_t rounding = 0x0080U;
     const lh_u8_t red = lh_bit_lanes_div_255_rounded_u16(lh_cast_static(
@@ -120,10 +157,7 @@ lh_draw_color_blend_over(lh_u32_t dst, lh_u32_t src)
     const lh_u8_t blue = lh_bit_lanes_div_255_rounded_u16(lh_cast_static(
         lh_u16_t, lh_numeric_mul_u16_full(lh_draw_color_get_blue(src), alpha) +
                       lh_numeric_mul_u16_full(lh_draw_color_get_blue(dst), weight) + rounding));
-    const lh_u8_t out_alpha = lh_bit_lanes_div_255_rounded_u16(lh_cast_static(
-        lh_u16_t, lh_numeric_mul_u16_full(LH_DRAW_COLOR_OPAQUE, alpha) +
-                      lh_numeric_mul_u16_full(lh_draw_color_get_alpha(dst), weight) + rounding));
-    return lh_draw_color_from_channels(red, green, blue, out_alpha);
+    return lh_draw_color_from_channels(red, green, blue, LH_DRAW_COLOR_OPAQUE);
 #else
     /* Four 16-bit lanes, one per channel: a channel's share of the mix is at
        most 255 * 255, so it stays inside its lane and nothing spills into the
@@ -132,7 +166,7 @@ lh_draw_color_blend_over(lh_u32_t dst, lh_u32_t src)
        multiplies and four divisions by 255. The lanes are the bricks of
        lh/core/bit/lanes.h, the same ones lh/core/draw/span.h mixes a whole row
        of pixels with. */
-    const lh_u64_t alpha = lh_cast_static(lh_u64_t, lh_draw_color_get_alpha(src));
+    const lh_u64_t alpha = lh_cast_static(lh_u64_t, src_alpha);
     /* The alpha mixes like a channel whose source value is opaque, and it is
        lane 0: the lowest byte of `0xRRGGBBAA`. */
     const lh_u64_t source = lh_bit_or(lh_bit_lanes_widen_u32(src), 0xFFULL);
