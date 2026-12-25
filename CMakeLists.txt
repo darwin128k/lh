@@ -246,6 +246,8 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/math/rect.c
         ${LH_LIB_SRC_PATH}/core/math/pow2.c
 
+        ${LH_LIB_SRC_PATH}/core/vm.c
+
         ${LH_LIB_SRC_PATH}/core/draw/scalar.c
         ${LH_LIB_SRC_PATH}/core/draw/point.c
         ${LH_LIB_SRC_PATH}/core/draw/rect.c

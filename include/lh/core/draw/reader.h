@@ -26,6 +26,7 @@
 #include <lh/core/draw/chunk/header.h>
 #include <lh/core/draw/command.h>
 #include <lh/core/draw/reader/fields.h>
+#include <lh/core/vm.h>
 
 /**
  * @struct lh_draw_reader
@@ -34,13 +35,21 @@
 struct lh_draw_reader
 {
     /** Members: ::lh_draw_reader_fields. */
-    lh_draw_reader_fields(lh_byte_t, lh_usize_t);
+    lh_draw_reader_fields(lh_vm_t, lh_usize_t);
 };
 
 /** @copybrief lh_draw_reader */
 typedef struct lh_draw_reader lh_draw_reader_t;
 
 LH_COMPILER_EXTERN_C_BEGIN
+
+/** @brief Borrow the reader's underlying VM cursor. */
+const lh_vm_t *
+lh_draw_reader_get_vm(const lh_draw_reader_t *self);
+
+/** @brief Access the reader's mutable VM cursor. */
+lh_vm_t *
+lh_draw_reader_get_vm_mut(lh_draw_reader_t *self);
 
 /** @brief The stored list. */
 const lh_byte_t *

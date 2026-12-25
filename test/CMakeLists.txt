@@ -545,6 +545,9 @@ lh_add_test_core(lh_test_os_input
 )
 
 # lh/core/draw: the display list format, the canvas that records it, the reader, the machine.
+lh_add_test_core(lh_test_vm
+        ${LH_TEST_SRC_PATH}/lh/core/vm/vm.cpp)
+
 lh_add_test_core(lh_test_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/scalar.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/point.cpp

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Reusable bytecode runner (`lh/core/vm`)**: caller-owned program/counter, pluggable instruction step, bounded execution, explicit halt/fault/end/budget outcomes and resumability. Drawing is the first production instruction set; its display-list format, chunk culling, clipping and backend contract are unchanged. The drawing reader shares the VM cursor; command decoding exposes the consumed byte count. Independent VM tests exercise a second, non-graphics instruction set. See `docs/design/vm.md`.
+  - Host Release A/B without LTO: counted draw dispatch 34.617 → 32.918 µs, stateful dispatch 52.389 → 49.682 µs, actual memory raster 75.794 → 78.387 µs per frame; identical command counts and output checksums. See the measurement details in the design note.
+
 - **Correct straight-alpha source-over**: RGB is normalized by both layers’ coverage; zero-alpha destinations preserve the source RGB, and overlapping translucent pixels blend correctly. The general weighted-channel brick is shared by the color and span paths; opaque destinations retain the SIMD/lane fast path, with an explicit `lh_draw_span_blend_with_opaque_destination` guarantee to skip alpha checks. Added independent reference, mixed-span, and layered-fill regression tests.
   - Host measurement (GCC 14.2, Release without LTO, median of 35 batches of 1000 480×320 frames with opaque destinations, same alternating colors and output bytes): old 54.04 µs/frame; checked 68.08 µs/frame; explicit opaque guarantee 57.73 µs/frame. The checked path includes the alpha scan; the guaranteed path skips it.
 

@@ -267,15 +267,15 @@ lh_draw_command_pack(const lh_draw_command_t *self, lh_byte_ptr out)
     out[0] = lh_cast_static(lh_byte_t, kind);
 }
 
-lh_bool_t
-lh_draw_command_try_unpack(lh_draw_command_t *self, const lh_byte_ptr in, lh_usize_t size)
+lh_usize_t
+lh_draw_command_try_unpack_size(lh_draw_command_t *self, const lh_byte_ptr in, lh_usize_t size)
 {
-    lh_return_if(lh_math_eq(size, 0U), lh_bool_false);
+    lh_return_if(lh_math_eq(size, 0U), 0U);
     lh_assert_runtime_ref(in);
 
     const lh_draw_command_kind_t kind = lh_cast_static(lh_draw_command_kind_t, in[0]);
     const lh_usize_t need = lh_draw_command_get_packed_size_by_kind(kind);
-    lh_return_if(lh_math_eq(need, 0U) || lh_math_gt(need, size), lh_bool_false);
+    lh_return_if(lh_math_eq(need, 0U) || lh_math_gt(need, size), 0U);
 
     const lh_byte_ptr payload = lh_ptr_add_by_offset(const lh_byte_t, in, 1U);
     switch (kind)
@@ -318,5 +318,11 @@ lh_draw_command_try_unpack(lh_draw_command_t *self, const lh_byte_ptr in, lh_usi
         break;
     }
     lh_draw_command_set_kind(self, kind);
-    return lh_bool_true;
+    return need;
+}
+
+lh_bool_t
+lh_draw_command_try_unpack(lh_draw_command_t *self, const lh_byte_ptr in, lh_usize_t size)
+{
+    return lh_draw_command_try_unpack_size(self, in, size) != 0U;
 }

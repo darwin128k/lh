@@ -262,6 +262,38 @@ lh_draw_machine_try_run_command(lh_draw_machine_t *self, const lh_draw_command_t
     }
 }
 
+lh_vm_result_t
+lh_draw_machine_step(lh_draw_machine_t *self, const lh_byte_t *instruction, lh_usize_t remaining,
+                     lh_usize_t *next_pc, lh_bool_t draws)
+{
+    lh_draw_command_t command;
+    const lh_usize_t consumed =
+        lh_draw_command_try_unpack_size(lh_addr_of(command), instruction, remaining);
+    lh_return_if(consumed == 0U, lh_vm_result_fault);
+
+    *next_pc += consumed;
+    const lh_bool_t ok =
+        draws ? lh_draw_machine_try_run_command(self, lh_addr_of(command))
+              : lh_draw_state_try_apply(lh_draw_machine_get_state_mut(self), lh_addr_of(command));
+    return ok ? lh_vm_result_continue : lh_vm_result_fault;
+}
+
+lh_vm_result_t
+lh_draw_machine_step_draw(lh_ptr context, const lh_byte_t *instruction, lh_usize_t remaining,
+                          lh_usize_t *next_pc)
+{
+    return lh_draw_machine_step(lh_cast_static(lh_draw_machine_t *, context), instruction,
+                                remaining, next_pc, lh_bool_true);
+}
+
+lh_vm_result_t
+lh_draw_machine_step_state(lh_ptr context, const lh_byte_t *instruction, lh_usize_t remaining,
+                           lh_usize_t *next_pc)
+{
+    return lh_draw_machine_step(lh_cast_static(lh_draw_machine_t *, context), instruction,
+                                remaining, next_pc, lh_bool_false);
+}
+
 lh_bool_t
 lh_draw_machine_try_run_chunk(lh_draw_machine_t *self, lh_draw_reader_t *reader,
                               const lh_draw_chunk_header_t *header)
@@ -274,22 +306,14 @@ lh_draw_machine_try_run_chunk(lh_draw_machine_t *self, lh_draw_reader_t *reader,
                    0U));
     lh_return_ifn(draws || has_state, lh_bool_true);
 
-    lh_draw_command_t command;
-    while (lh_draw_reader_try_read_command(reader, lh_addr_of(command)))
-    {
-        if (draws)
-        {
-            lh_return_ifn(lh_draw_machine_try_run_command(self, lh_addr_of(command)),
-                          lh_bool_false);
-        }
-        else
-        {
-            lh_return_ifn(
-                lh_draw_state_try_apply(lh_draw_machine_get_state_mut(self), lh_addr_of(command)),
-                lh_bool_false);
-        }
-    }
-    return lh_draw_reader_is_chunk_end(reader);
+    const lh_usize_t end = lh_draw_reader_get_chunk_end(reader);
+    const lh_usize_t pc = lh_draw_reader_get_offset(reader);
+    lh_return_if(pc > end, lh_bool_false);
+    /* Every drawing instruction consumes at least one byte and never jumps,
+       so remaining bytes are a sufficient instruction budget. */
+    return lh_vm_run(lh_draw_reader_get_vm_mut(reader), end,
+                     draws ? lh_draw_machine_step_draw : lh_draw_machine_step_state, self,
+                     end - pc) == lh_vm_result_end;
 }
 
 lh_bool_t

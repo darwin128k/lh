@@ -177,6 +177,14 @@ lh_void
 lh_draw_command_pack(const lh_draw_command_t *self, lh_byte_ptr out);
 
 /**
+ * @brief Decode one command, returning its encoded byte count, or zero on failure.
+ * On failure the command is left unchanged. This is the decode primitive used
+ * by both the drawing reader and the instruction-set callback.
+ */
+lh_usize_t
+lh_draw_command_try_unpack_size(lh_draw_command_t *self, const lh_byte_ptr in, lh_usize_t size);
+
+/**
  * @brief Read one stored command from the start of @p in into @p self.
  *
  * @param self Command to fill. On failure it is left as it was.

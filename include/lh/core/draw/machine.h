@@ -2,8 +2,9 @@
  * @file machine.h
  * @brief Play a display list on a backend: ::lh_draw_machine_t.
  *
- * The machine is the heart of drawing in LH: it reads the bytes a canvas
- * recorded (lh/core/draw/reader.h) and calls the backend
+ * The machine supplies drawing instructions to the platform-independent
+ * ::lh_vm_run. It reads the bytes a canvas recorded (lh/core/draw/reader.h)
+ * and calls the backend
  * (lh/core/draw/backend.h) once per primitive. It keeps the translate and
  * the clips (lh/core/draw/state.h) and places every primitive itself, so a
  * backend only covers the rectangles it is given.
@@ -138,6 +139,25 @@ lh_draw_machine_init(lh_draw_machine_t *self, const lh_draw_backend_t *backend, 
  */
 lh_bool_t
 lh_draw_machine_try_run_command(lh_draw_machine_t *self, const lh_draw_command_t *command);
+
+/**
+ * @brief Decode and execute one drawing instruction, advancing @p next_pc
+ * by its encoded size; state-only mode ignores drawing effects.
+ * Returns ::lh_vm_result_continue on success, ::lh_vm_result_fault on failure.
+ */
+lh_vm_result_t
+lh_draw_machine_step(lh_draw_machine_t *self, const lh_byte_t *instruction, lh_usize_t remaining,
+                     lh_usize_t *next_pc, lh_bool_t draws);
+
+/** @brief VM instruction-set callback for full drawing. */
+lh_vm_result_t
+lh_draw_machine_step_draw(lh_ptr context, const lh_byte_t *instruction, lh_usize_t remaining,
+                          lh_usize_t *next_pc);
+
+/** @brief VM instruction-set callback for state-only drawing chunks. */
+lh_vm_result_t
+lh_draw_machine_step_state(lh_ptr context, const lh_byte_t *instruction, lh_usize_t remaining,
+                           lh_usize_t *next_pc);
 
 /**
  * @brief Run the commands of the chunk @p reader has just read the header of.
