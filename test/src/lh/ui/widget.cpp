@@ -59,18 +59,18 @@ click_ev(int x, int y)
 
 TEST(ui_widget, custom_widget_plugs_in_without_core_edits)
 {
-    lh_ui_widget_ops_t ops;
-    lh_ui_widget_ops_init(&ops);
-    ops.get_rect = custom_get_rect;
-    ops.paint = custom_paint;
-    EXPECT_TRUE(lh_ui_widget_ops_is_valid(&ops));
+    lh_ui_widget_api_t api;
+    lh_ui_widget_api_init(&api);
+    api.get_rect = custom_get_rect;
+    api.paint = custom_paint;
+    EXPECT_TRUE(lh_ui_widget_api_is_valid(&api));
 
     custom_box box;
     lh_math_rect_init(&box.rect, 5, 6, 30, 12);
     box.color = 0x112233FFU;
 
     lh_ui_widget_t w;
-    lh_ui_widget_init(&w, &ops, &box);
+    lh_ui_widget_init(&w, &api, &box);
     EXPECT_FALSE(lh_ui_widget_is_focusable(&w));
 
     lh_math_size_t avail;
@@ -111,9 +111,9 @@ TEST(ui_widget, group_skips_non_focusable_and_routes_heterogeneous_widgets)
     lh_ui_list_init(&list, &list_rect, items, 2U, 20);
 
     lh_ui_widget_t widgets[3];
-    lh_ui_widget_init(&widgets[0], lh_ui_label_get_widget_ops(), &title);
-    lh_ui_widget_init(&widgets[1], lh_ui_button_get_widget_ops(), &btn);
-    lh_ui_widget_init(&widgets[2], lh_ui_list_get_widget_ops(), &list);
+    lh_ui_widget_init(&widgets[0], lh_ui_label_get_widget_api(), &title);
+    lh_ui_widget_init(&widgets[1], lh_ui_button_get_widget_api(), &btn);
+    lh_ui_widget_init(&widgets[2], lh_ui_list_get_widget_api(), &list);
 
     lh_ui_group_t group;
     lh_ui_group_init(&group, widgets, 3U);
@@ -159,8 +159,8 @@ TEST(ui_widget, nested_group_works_as_child_widget)
     lh_ui_button_init(&b2, &b2_rect, 0x111111FFU, 0x222222FFU, 0x333333FFU);
 
     lh_ui_widget_t row_widgets[2];
-    lh_ui_widget_init(&row_widgets[0], lh_ui_button_get_widget_ops(), &b1);
-    lh_ui_widget_init(&row_widgets[1], lh_ui_button_get_widget_ops(), &b2);
+    lh_ui_widget_init(&row_widgets[0], lh_ui_button_get_widget_api(), &b1);
+    lh_ui_widget_init(&row_widgets[1], lh_ui_button_get_widget_api(), &b2);
 
     lh_ui_group_t row;
     lh_ui_group_init(&row, row_widgets, 2U);
@@ -168,7 +168,7 @@ TEST(ui_widget, nested_group_works_as_child_widget)
     EXPECT_EQ(lh_math_rect_get_width(lh_ui_group_get_rect(&row)), 90);
 
     lh_ui_widget_t root_widgets[1];
-    lh_ui_widget_init(&root_widgets[0], lh_ui_group_get_widget_ops(), &row);
+    lh_ui_widget_init(&root_widgets[0], lh_ui_group_get_widget_api(), &row);
 
     lh_ui_group_t root;
     lh_ui_group_init(&root, root_widgets, 1U);

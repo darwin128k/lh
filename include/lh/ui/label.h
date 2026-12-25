@@ -14,7 +14,7 @@
 
 #include <lh/core/font.h>
 #include <lh/ui/label/fields.h>
-#include <lh/ui/widget/ops.h>
+#include <lh/ui/widget/api.h>
 
 /** @copybrief lh_ui_label */
 typedef struct lh_ui_label lh_ui_label_t;
@@ -74,8 +74,8 @@ lh_void
 lh_ui_label_paint(const lh_ui_label_t *self, lh_draw_canvas_t *canvas);
 
 /** @brief Shared widget contract table for ::lh_ui_label_t instances. */
-const lh_ui_widget_ops_t *
-lh_ui_label_get_widget_ops(void);
+const lh_ui_widget_api_t *
+lh_ui_label_get_widget_api(void);
 
 LH_COMPILER_EXTERN_C_END
 

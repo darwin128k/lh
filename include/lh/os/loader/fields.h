@@ -4,7 +4,7 @@
  *
  * The mechanism only: which modules were loaded, by whom, and how an image
  * names its methods. What a child does lives in the child
- * (::lh_os_module_ops_t), not here.
+ * (::lh_os_module_api_t), not here.
  */
 
 #ifndef LH_OS_LOADER_FIELDS_H
@@ -20,7 +20,7 @@
  * @param module_type Type of `owner`, the module holding this privilege
  *                    (`lh_os_module_t *`).
  * @param entry_type  Type of `entry`, the symbol a child exports its
- *                    ::lh_os_module_ops_t under (::lh_str_t).
+ *                    ::lh_os_module_api_t under (::lh_str_t).
  */
 #define lh_os_loader_fields(list_type, module_type, entry_type)                                    \
     list_type modules;                                                                             \

@@ -133,6 +133,11 @@ lh_void
 lh_draw_command_init_fill_round(lh_draw_command_t *self, const lh_math_rect_t *rect,
                                 lh_u16_t radius, lh_u32_t color);
 
+/** @brief Make @p self a `border` of @p rect with @p thickness and @p color (`0xRRGGBBAA`). */
+lh_void
+lh_draw_command_init_border(lh_draw_command_t *self, const lh_math_rect_t *rect, lh_u16_t thickness,
+                            lh_u32_t color);
+
 /** @brief Make @p self a move of the origin by `(@p dx, @p dy)`. */
 lh_void
 lh_draw_command_init_translate(lh_draw_command_t *self, lh_math_scalar_t dx, lh_math_scalar_t dy);

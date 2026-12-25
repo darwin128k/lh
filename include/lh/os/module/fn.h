@@ -1,6 +1,6 @@
 /**
  * @file fn.h
- * @brief A module's own lifecycle methods (::lh_os_module_ops_t).
+ * @brief A module's own lifecycle methods (::lh_os_module_api_t).
  *
  * The module decides what starting and stopping means; whoever runs it
  * (an ::lh_os_loader_t, or the program for its own root module) only

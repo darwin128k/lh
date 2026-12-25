@@ -73,14 +73,37 @@ lh_draw_target_backend_fill_round(lh_ptr context, const lh_math_rect_t *rect,
                                   const lh_math_rect_t *clip, lh_u16_t radius, lh_u32_t color);
 
 /**
+ * @brief Anti-aliased `fill_round` slot over a target: integer sub-pixel
+ *        coverage along rounded corners, clipped to @p clip.
+ */
+lh_void
+lh_draw_target_backend_fill_round_aa(lh_ptr context, const lh_math_rect_t *rect,
+                                     const lh_math_rect_t *clip, lh_u16_t radius, lh_u32_t color);
+
+/**
+ * @brief The `border` slot over a target: draw a rectangular border of
+ *        @p thickness pixels inside @p rect, clipped to @p clip.
+ */
+lh_void
+lh_draw_target_backend_border(lh_ptr context, const lh_math_rect_t *rect,
+                              const lh_math_rect_t *clip, lh_u16_t thickness, lh_u32_t color);
+
+/**
  * @brief Fill @p backend with the target's slots: `fill_rect`, `blit`,
- *        `blit_mask`, `fill_round`, no `begin`, no `end`.
+ *        `blit_mask`, `fill_round`, `border`, no `begin`, no `end`.
  *
  * Pass the ::lh_draw_target_t as the context when binding the machine
  * (::lh_draw_machine_init).
  */
 lh_void
 lh_draw_target_backend_init(lh_draw_backend_t *backend);
+
+/**
+ * @brief Like ::lh_draw_target_backend_init, but installs
+ *        ::lh_draw_target_backend_fill_round_aa for anti-aliased corners.
+ */
+lh_void
+lh_draw_target_backend_init_aa(lh_draw_backend_t *backend);
 
 LH_COMPILER_EXTERN_C_END
 

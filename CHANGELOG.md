@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **UI radio group and integer spinbox widgets (`lh/ui/radio`, `lh/ui/spinbox`)**:
+  - `lh/ui/radio` (`include/lh/ui/radio.h`, `src/lh/ui/radio.c`): non-owning 1-of-N radio group over caller-owned option views with rounded indicators, click/`navigate` selection, `measure`, `on_change`, and `lh_ui_radio_get_widget_api()`. Covered by `lh_test_ui_radio` (host and `m68k-qemu`).
+  - `lh/ui/spinbox` (`include/lh/ui/spinbox.h`, `src/lh/ui/spinbox.c`): integer `- [value] +` spinbox using `lh_str_ptr_format_sint`, step buttons, keyboard `navigate`, `on_change`, and `lh_ui_spinbox_get_widget_api()`. Covered by `lh_test_ui_spinbox` (host and `m68k-qemu`).
+
+- **UI tabs and checkbox widgets (`lh/ui/tabs`, `lh/ui/checkbox`)**:
+  - `lh/ui/tabs` (`include/lh/ui/tabs.h`, `src/lh/ui/tabs.c`): non-owning tab bar and page switcher over caller-owned titles and `lh_ui_widget_t` pages with click/`navigate` selection, active indicator bar, and `lh_ui_tabs_get_widget_api()`. Covered by `lh_test_ui_tabs` (host and `m68k-qemu`).
+  - `lh/ui/checkbox` (`include/lh/ui/checkbox.h`, `src/lh/ui/checkbox.c`): OS-free checkbox with optional `lh_font_t` label, `checked`/`hovered`/`active` states, `on_change` callback, and `lh_ui_checkbox_get_widget_api()`. Covered by `lh_test_ui_checkbox` (host and `m68k-qemu`).
+
+- **Optional anti-aliased rounded rectangles (`lh_draw_target_backend_fill_round_aa`)**: added `lh_draw_target_backend_fill_round_aa` and `lh_draw_target_backend_init_aa` in `lh/core/draw/target/backend.h`, keeping the fast integer `lh_draw_target_backend_fill_round` intact and letting hosts opt into sub-pixel corner AA via one backend slot; enabled in `example/ui_window/main.c`. Covered by `lh_test_draw_fill_round` (host and `m68k-qemu`).
+
+- **Zero-allocation UI frame coordinator (`lh/ui/frame`)** (`include/lh/ui/frame.h`, `src/lh/ui/frame.c`): connects root `lh_ui_widget_t`, `lh_memory_arena_t`, `lh_draw_damage_t`, and `lh_draw_backend_t` into `arrange` / `try_handle` / `try_render` with zero heap allocations and damage-only replay. Covered by `lh_test_ui_frame` (host and `m68k-qemu`).
+
+- **UI progress bar and single-line text box (`lh/ui/progress`, `lh/ui/textbox`)**:
+  - `lh/ui/progress` (`include/lh/ui/progress.h`, `src/lh/ui/progress.c`): integer-only horizontal progress bar with `corner_radius`, optional border, and `lh_ui_progress_get_widget_api()`. Covered by `lh_test_ui_progress` (host and `m68k-qemu`).
+  - `lh/ui/textbox` (`include/lh/ui/textbox.h`, `src/lh/ui/textbox.c`): zero-allocation single-line text input over caller-owned buffers supporting cursor movement (`left`, `right`, `home`, `end`), `backspace`, `delete`, `enter` submit, `on_change` / `on_submit`, clipped label painting, and `lh_ui_textbox_get_widget_api()`. Covered by `lh_test_ui_textbox` (host and `m68k-qemu`).
+
+- **Interactive UI controls (`lh/ui/toggle`, `lh/ui/slider`)**:
+  - `lh/ui/toggle` (`include/lh/ui/toggle.h`, `src/lh/ui/toggle.c`): boolean switch with off/on track colours, thumb, hover/active states, `corner_radius`, `on_change` callback, and `lh_ui_toggle_get_widget_api()`. Covered by `lh_test_ui_toggle` (host and `m68k-qemu`).
+  - `lh/ui/slider` (`include/lh/ui/slider.h`, `src/lh/ui/slider.c`): integer-only horizontal range slider with pointer drag, keyboard `navigate` stepping, `on_change` callback, and `lh_ui_slider_get_widget_api()`. Covered by `lh_test_ui_slider` (host and `m68k-qemu`).
+
+- **OS-free scrollable viewport (`lh/ui/scroll`)** (`include/lh/ui/scroll.h`, `src/lh/ui/scroll.c`): non-owning scrollable container over any `lh_ui_widget_t` using `lh_draw_canvas_clip` and `lh_draw_canvas_translate`, wheel scrolling (`scroll_x`, `scroll_y` clamped to content bounds), pointer/click coordinate remapping, and `lh_ui_scroll_get_widget_api()`. Covered by `lh_test_ui_scroll` (host and `m68k-qemu`).
+
+- **Rectangular `border` primitive in `lh/core/draw` and OS-free `lh/ui/panel` widget**:
+  - `lh/core/draw`: added `lh_draw_command_kind_border` (15 bytes: rect, `0xRRGGBBAA`, `u16` thickness), `lh_draw_canvas_try_border`/`border`, optional `border` slot in `lh_draw_backend_t` (falling back to up to four `fill_rect` strips when null), machine dispatch, and `lh_draw_target_backend_border`. Covered by `lh_test_draw_border` (host and `m68k-qemu`).
+  - `lh/ui/panel` (`include/lh/ui/panel.h`, `src/lh/ui/panel.c`): non-owning container widget with background (`fill_rect` or `fill_round`), rectangular `border`, uniform `padding`, and optional child `lh_ui_widget_t`, exposing `lh_ui_panel_get_widget_api()`. Covered by `lh_test_ui_panel` (host and `m68k-qemu`).
+
 - **Rounded `lh/ui/button` (`corner_radius`)**: added `lh_ui_button_get_corner_radius`/`set_corner_radius` (default `0`, keeping `fill_rect` when `0` and emitting `fill_round` when `> 0`); enabled `8 px` rounded corners on the buttons in `example/ui_window/main.c`. Covered by `lh_test_ui_button` (host and `m68k-qemu`).
 
 - **Cross-platform `lh_os_window_present` (X11 and AppKit)**:
@@ -20,13 +46,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Direct row-pointer `blit` and nestable `lh/ui/group`**:
   - `src/lh/core/draw/target/backend.c`: `lh_draw_target_backend_blit` now composites directly via row pointers (`1.30–1.37 GiB/s`): `BM_ui_frame_blit_target` improves 32.9 / 32.6 → 7.09 / 7.36 µs (10 buttons) and 327.8 / 325.8 → 73.3 / 71.6 µs (100 buttons), ~4.5× faster.
-  - `lh/ui/group`: added `rect` (`lh_ui_group_get_rect`/`set_rect`) and `lh_ui_group_get_widget_ops` so groups can nest inside another group or layout; covered by `ui_widget.nested_group_works_as_child_widget` (host and `m68k-qemu`).
+  - `lh/ui/group`: added `rect` (`lh_ui_group_get_rect`/`set_rect`) and `lh_ui_group_get_widget_api` so groups can nest inside another group or layout; covered by `ui_widget.nested_group_works_as_child_widget` (host and `m68k-qemu`).
 
 - **Fixed-buffer bump allocator (`lh/core/memory/arena`)** (`include/lh/core/memory/arena.h`, `src/lh/core/memory/arena.c`): non-owning O(1) bump allocator over caller-supplied buffers with in-place tip reallocation (`try_realloc`), `reset`, and `lh_memory_arena_init_allocator` for zero-`malloc` `lh_array_t` / `lh_draw_canvas_t` recording. Covered by `memory_arena` in `lh_test_memory` (host and `m68k-qemu`). `BM_ui_frame_record_arena` records 10 buttons in 697 ns (`400 B` peak) and 100 buttons in 2978 ns (`1.6 KB` peak) with 0 OS allocations.
 
 - **UI stack layout (`lh/ui/layout`)** (`include/lh/ui/layout.h`, `src/lh/ui/layout.c`): non-owning vertical and horizontal stack layout over ::lh_ui_widget_t arrays with padding, gap, and cross-axis stretch using `lh_ui_widget_measure` and `lh_ui_widget_arrange`. Covered by `lh_test_ui_layout` (host and `m68k-qemu`).
 
-- **UI widget ABI (`lh/ui/widget`, `lh/ui/group`)** (`include/lh/ui/widget.h`, `include/lh/ui/widget/ops.h`, `include/lh/ui/group.h`): slot-table component contract (`get_rect`, `measure`, `arrange`, `paint`, `try_handle`, `set_active`) with `lh_ui_button_get_widget_ops`, `lh_ui_label_get_widget_ops`, `lh_ui_list_get_widget_ops`, and non-owning heterogeneous `lh_ui_group_t` container; `example/ui_window` now routes and paints its title, 3 buttons, 3 button labels, and 5-row list through one `lh_ui_group_t`. Covered by `lh_test_ui_widget`.
+- **UI widget ABI (`lh/ui/widget`, `lh/ui/group`)** (`include/lh/ui/widget.h`, `include/lh/ui/widget/api.h`, `include/lh/ui/group.h`): slot-table component contract (`get_rect`, `measure`, `arrange`, `paint`, `try_handle`, `set_active`) with `lh_ui_button_get_widget_api`, `lh_ui_label_get_widget_api`, `lh_ui_list_get_widget_api`, and non-owning heterogeneous `lh_ui_group_t` container; `example/ui_window` now routes and paints its title, 3 buttons, 3 button labels, and 5-row list through one `lh_ui_group_t`. Covered by `lh_test_ui_widget`.
 
 - **Windows UI window example updated** (`example/ui_window/main.c`): wires the built-in 5×7 `lh_font_t`, `lh_ui_label_t` title and button captions (`PREV`, `OK`, `NEXT`), 5-row `lh_ui_list_t` (`ITEM 1`..`ITEM 5`), and `lh_draw_damage_t` partial redraw/present. Verified via headless PPM dump (`460815` bytes for 480×320).
 - **Direct row-pointer `blit_mask` in `lh_draw_target_backend_blit_mask`** (`src/lh/core/draw/target/backend.c`): replaces per-pixel `lh_math_rect_t` 1×1 + `lh_draw_target_fill_rect` calls with direct row-pointer blending and a multiply-free opaque-tint alpha path. `BM_ui_frame_label_target` improves 15.3 → 4.11 µs (10 glyphs) and 76.4 → 20.11 µs (50 glyphs, ~224 MiB/s); `BM_ui_frame_list_target` improves 84.4 → 28.99 µs (5 rows) and 197.6 → 60.96 µs (100 rows).

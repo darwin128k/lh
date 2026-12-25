@@ -13,13 +13,13 @@
 #define LH_OS_MODULE_FIELDS_H
 
 /**
- * @def lh_os_module_fields(image_type, flag_type, ops_type, data_type, loader_type, node_type)
+ * @def lh_os_module_fields(image_type, flag_type, api_type, data_type, loader_type, node_type)
  * @brief Image, lifecycle, state, and place in the tree.
  *
  * @param image_type  Type of `image`, the open shared image (::lh_os_shared_t).
  * @param flag_type   Type of `started` (stop must run) (::lh_bool_t).
- * @param ops_type    Type of `ops`, the module's own methods
- *                    (`const ::lh_os_module_ops_t *`).
+ * @param api_type    Type of `api`, the module's own methods
+ *                    (`const ::lh_os_module_api_t *`).
  * @param data_type   Type of `data`, the module's private state (::lh_ptr).
  * @param loader_type Type of `owner`, the loader holding this module (null
  *                    for a root), and of `loader`, the privilege to load
@@ -27,10 +27,10 @@
  * @param node_type   Type of `node`, the link among the owner's children
  *                    (::lh_list_node_t). Unlinked for a root.
  */
-#define lh_os_module_fields(image_type, flag_type, ops_type, data_type, loader_type, node_type)    \
+#define lh_os_module_fields(image_type, flag_type, api_type, data_type, loader_type, node_type)    \
     image_type image;                                                                              \
     flag_type started;                                                                             \
-    ops_type ops;                                                                                  \
+    api_type api;                                                                                  \
     data_type data;                                                                                \
     loader_type owner;                                                                             \
     loader_type loader;                                                                            \

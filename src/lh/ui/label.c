@@ -175,15 +175,15 @@ lh_ui_label_widget_paint(const lh_ptr instance, lh_draw_canvas_t *canvas)
     lh_ui_label_paint(lh_cast_static(const lh_ui_label_t *, instance), canvas);
 }
 
-static const lh_ui_widget_ops_t lh_ui_label_widget_ops = {lh_ui_label_widget_get_rect,
+static const lh_ui_widget_api_t lh_ui_label_widget_api = {lh_ui_label_widget_get_rect,
                                                           lh_ui_label_widget_measure,
                                                           lh_ui_label_widget_arrange,
                                                           lh_ui_label_widget_paint,
                                                           lh_null,
                                                           lh_null};
 
-const lh_ui_widget_ops_t *
-lh_ui_label_get_widget_ops(void)
+const lh_ui_widget_api_t *
+lh_ui_label_get_widget_api(void)
 {
-    return lh_addr_of(lh_ui_label_widget_ops);
+    return lh_addr_of(lh_ui_label_widget_api);
 }

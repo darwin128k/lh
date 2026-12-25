@@ -3,7 +3,7 @@
  * @brief One module (::lh_os_module_t): an image, its own methods, its state.
  *
  * The module is the main object. It carries its lifecycle
- * (::lh_os_module_ops_t: start / stop), its private state (`data`), and
+ * (::lh_os_module_api_t: start / stop), its private state (`data`), and
  * who holds it (`owner`: the loader that loaded it, null for a root).
  * Loading other modules is a
  * privilege a module may be granted (::lh_os_module_grant_loader), not
@@ -34,7 +34,7 @@
 #include <lh/config/require.h>
 #include <lh/core/list/node.h>
 #include <lh/os/module/fields.h>
-#include <lh/os/module/ops.h>
+#include <lh/os/module/api.h>
 #include <lh/os/shared.h>
 
 lh_config_require(LH_LIBRARY_OPTION_OS, "lh/os/module.h");
@@ -48,7 +48,7 @@ struct lh_os_loader;
 struct lh_os_module
 {
     /** Members: ::lh_os_module_fields. */
-    lh_os_module_fields(lh_os_shared_t, lh_bool_t, const lh_os_module_ops_t *, lh_ptr,
+    lh_os_module_fields(lh_os_shared_t, lh_bool_t, const lh_os_module_api_t *, lh_ptr,
                         struct lh_os_loader *, lh_list_node_t);
 };
 /** @copybrief lh_os_module */
@@ -159,8 +159,8 @@ lh_os_module_set_started(lh_os_module_t *self, lh_bool_t started);
 /**
  * @brief The module's own methods, or ::lh_null if it has none.
  */
-const lh_os_module_ops_t *
-lh_os_module_get_ops(const lh_os_module_t *self);
+const lh_os_module_api_t *
+lh_os_module_get_api(const lh_os_module_t *self);
 
 /**
  * @brief Give @p self its methods. Only while it is not started.
@@ -170,7 +170,7 @@ lh_os_module_get_ops(const lh_os_module_t *self);
  * inside the image).
  */
 lh_void
-lh_os_module_set_ops(lh_os_module_t *self, const lh_os_module_ops_t *ops);
+lh_os_module_set_api(lh_os_module_t *self, const lh_os_module_api_t *api);
 
 /**
  * @brief The module's private state, as its start left it.
@@ -242,7 +242,7 @@ lh_os_module_get_loader(const lh_os_module_t *self);
 /**
  * @brief Give @p self a loader for children.
  *
- * Children are images that export an ::lh_os_module_ops_t named @p entry.
+ * Children are images that export an ::lh_os_module_api_t named @p entry.
  * The module owns the loader: ::lh_os_module_stop unloads every child and
  * releases it, before the module's own stop runs.
  *
@@ -283,7 +283,7 @@ lh_os_module_bind_executable(lh_os_module_t *self);
  * @brief ::lh_os_module_stop, then drop the image. The stored path is kept.
  *
  * The method table is dropped too (it normally lives in the image); a root
- * module that is reopened gets it again with ::lh_os_module_set_ops.
+ * module that is reopened gets it again with ::lh_os_module_set_api.
  *
  * The image gives back its one OS reference (::lh_os_shared_close). Safe
  * on an already-closed module.

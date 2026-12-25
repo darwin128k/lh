@@ -108,6 +108,9 @@ Web сознательно отложен.
 | Target blit (320×240 / 1280×720) | — | 7.1 / 7.4 µs | 73.3 / 71.6 µs | ? | ? | `BM_ui_frame_blit_target` |
 | Target label (10 / 50 глифов 8×12) | — | 4.1 µs (10) | 20.1 µs (50) | ? | ? | `BM_ui_frame_label_target` |
 | Target list (5 / 100 строк с текстом, 320×240) | — | 29.0 µs (5) | 61.0 µs (100) | ? | ? | `BM_ui_frame_list_target` |
+| Target round (`r=8`, 320×240 / 1280×720) | — | 18.4 / 223 µs | 23.0 / 247 µs | ? | ? | `BM_ui_frame_round_target` |
+| Target border (`2 px`, 320×240 / 1280×720) | — | 8.5 / 25.9 µs | 16.8 / 45.6 µs | ? | ? | `BM_ui_frame_border_target` |
+| `lh_ui_frame` end-to-end (320×240, 235 B, 0 malloc) | — | 17.6 µs | — | ? | ? | `BM_ui_frame_coordinator_target` |
 | Hit-test (за событие) | — | 16 ns | 161 ns | ? | ? | `BM_ui_frame_hit_test` |
 | Command buffer capacity | растёт (`lh_array`) | 279 B | 1.45 KB | ? | ? | размер/рост |
 

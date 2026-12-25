@@ -123,13 +123,13 @@ lh_os_loader_bring_up(lh_os_loader_t *self, lh_os_module_t *child, const lh_fs_p
     {
         return lh_bool_false;
     }
-    const lh_os_module_ops_t *const ops = lh_ptr_cast(
-        const lh_os_module_ops_t, lh_os_module_get_sym(child, lh_os_loader_get_entry(self)));
-    if (lh_null_eq(ops))
+    const lh_os_module_api_t *const api = lh_ptr_cast(
+        const lh_os_module_api_t, lh_os_module_get_sym(child, lh_os_loader_get_entry(self)));
+    if (lh_null_eq(api))
     {
         return lh_bool_false; /* not a module: a plain shared library */
     }
-    lh_os_module_set_ops(child, ops);
+    lh_os_module_set_api(child, api);
     return lh_os_module_start(child);
 }
 

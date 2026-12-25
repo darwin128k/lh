@@ -24,6 +24,7 @@
 #include <lh/core/draw/backend/begin/fn.h>
 #include <lh/core/draw/backend/blit/fn.h>
 #include <lh/core/draw/backend/blit_mask/fn.h>
+#include <lh/core/draw/backend/border/fn.h>
 #include <lh/core/draw/backend/end/fn.h>
 #include <lh/core/draw/backend/fields.h>
 #include <lh/core/draw/backend/fill_rect/fn.h>
@@ -38,7 +39,8 @@ struct lh_draw_backend
     /** Members: ::lh_draw_backend_fields. */
     lh_draw_backend_fields(lh_draw_backend_begin_fn, lh_draw_backend_fill_rect_fn,
                            lh_draw_backend_end_fn, lh_draw_backend_blit_fn,
-                           lh_draw_backend_blit_mask_fn, lh_draw_backend_fill_round_fn);
+                           lh_draw_backend_blit_mask_fn, lh_draw_backend_fill_round_fn,
+                           lh_draw_backend_border_fn);
 };
 
 /** @copybrief lh_draw_backend */
@@ -86,6 +88,15 @@ lh_draw_backend_get_fill_round(const lh_draw_backend_t *self);
 /** @brief Store the `fill_round` slot of @p self; ::lh_null clears it. */
 lh_void
 lh_draw_backend_set_fill_round(lh_draw_backend_t *self, lh_draw_backend_fill_round_fn *fn);
+
+/** @brief The `border` slot of @p self: draw a rectangular border. ::lh_null falls back to
+ * `fill_rect` strips. */
+lh_draw_backend_border_fn *
+lh_draw_backend_get_border(const lh_draw_backend_t *self);
+
+/** @brief Store the `border` slot of @p self; ::lh_null clears it. */
+lh_void
+lh_draw_backend_set_border(lh_draw_backend_t *self, lh_draw_backend_border_fn *fn);
 
 /** @brief The `end` slot of @p self: the frame is over. ::lh_null when unset. */
 lh_draw_backend_end_fn *
@@ -159,6 +170,14 @@ lh_void
 lh_draw_backend_fill_round(const lh_draw_backend_t *self, lh_ptr context,
                            const lh_math_rect_t *rect, const lh_math_rect_t *clip, lh_u16_t radius,
                            lh_u32_t color);
+
+/**
+ * @brief Draw a rectangular border inside @p rect of @p thickness pixels in @p color,
+ *        clipped to @p clip; falls back to up to four `fill_rect` strips when `border` is unset.
+ */
+lh_void
+lh_draw_backend_border(const lh_draw_backend_t *self, lh_ptr context, const lh_math_rect_t *rect,
+                       const lh_math_rect_t *clip, lh_u16_t thickness, lh_u32_t color);
 
 /**
  * @brief The frame is over on @p self: its `end` slot is called with

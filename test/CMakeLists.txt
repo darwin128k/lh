@@ -579,6 +579,9 @@ lh_add_test_core(lh_test_draw_blit_mask
 lh_add_test_core(lh_test_draw_fill_round
         ${LH_TEST_SRC_PATH}/lh/core/draw/fill_round.cpp)
 
+lh_add_test_core(lh_test_draw_border
+        ${LH_TEST_SRC_PATH}/lh/core/draw/border.cpp)
+
 lh_add_test_core(lh_test_font
         ${LH_TEST_SRC_PATH}/lh/core/font.cpp)
 
@@ -594,6 +597,14 @@ lh_add_test_core(lh_test_ui_button
         ${LH_TEST_SRC_PATH}/lh/ui/button.cpp
 )
 
+lh_add_test_core(lh_test_ui_checkbox
+        ${LH_TEST_SRC_PATH}/lh/ui/checkbox.cpp
+)
+
+lh_add_test_core(lh_test_ui_frame
+        ${LH_TEST_SRC_PATH}/lh/ui/frame.cpp
+)
+
 lh_add_test_core(lh_test_ui_label
         ${LH_TEST_SRC_PATH}/lh/ui/label.cpp
 )
@@ -606,8 +617,44 @@ lh_add_test_core(lh_test_ui_list
         ${LH_TEST_SRC_PATH}/lh/ui/list.cpp
 )
 
+lh_add_test_core(lh_test_ui_panel
+        ${LH_TEST_SRC_PATH}/lh/ui/panel.cpp
+)
+
+lh_add_test_core(lh_test_ui_progress
+        ${LH_TEST_SRC_PATH}/lh/ui/progress.cpp
+)
+
+lh_add_test_core(lh_test_ui_radio
+        ${LH_TEST_SRC_PATH}/lh/ui/radio.cpp
+)
+
 lh_add_test_core(lh_test_ui_scene
         ${LH_TEST_SRC_PATH}/lh/ui/scene.cpp
+)
+
+lh_add_test_core(lh_test_ui_scroll
+        ${LH_TEST_SRC_PATH}/lh/ui/scroll.cpp
+)
+
+lh_add_test_core(lh_test_ui_slider
+        ${LH_TEST_SRC_PATH}/lh/ui/slider.cpp
+)
+
+lh_add_test_core(lh_test_ui_spinbox
+        ${LH_TEST_SRC_PATH}/lh/ui/spinbox.cpp
+)
+
+lh_add_test_core(lh_test_ui_tabs
+        ${LH_TEST_SRC_PATH}/lh/ui/tabs.cpp
+)
+
+lh_add_test_core(lh_test_ui_textbox
+        ${LH_TEST_SRC_PATH}/lh/ui/textbox.cpp
+)
+
+lh_add_test_core(lh_test_ui_toggle
+        ${LH_TEST_SRC_PATH}/lh/ui/toggle.cpp
 )
 
 lh_add_test_core(lh_test_ui_widget

@@ -512,12 +512,12 @@ lh_ui_list_widget_set_active(lh_ptr instance, lh_bool_t active)
     lh_ui_list_set_active(lh_cast_static(lh_ui_list_t *, instance), active);
 }
 
-static const lh_ui_widget_ops_t lh_ui_list_widget_ops = {
+static const lh_ui_widget_api_t lh_ui_list_widget_api = {
     lh_ui_list_widget_get_rect, lh_ui_list_widget_measure,    lh_ui_list_widget_arrange,
     lh_ui_list_widget_paint,    lh_ui_list_widget_try_handle, lh_ui_list_widget_set_active};
 
-const lh_ui_widget_ops_t *
-lh_ui_list_get_widget_ops(void)
+const lh_ui_widget_api_t *
+lh_ui_list_get_widget_api(void)
 {
-    return lh_addr_of(lh_ui_list_widget_ops);
+    return lh_addr_of(lh_ui_list_widget_api);
 }

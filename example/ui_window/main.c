@@ -1,5 +1,3 @@
-#include <lh/core/draw/damage.h>
-#include <lh/core/draw/machine.h>
 #include <lh/core/draw/target/backend.h>
 #include <lh/core/font.h>
 #include <lh/core/memory/allocator/initializer.h>
@@ -9,8 +7,15 @@
 #include <lh/os/app/backend/system.h>
 #include <lh/os/window/backend/system.h>
 #include <lh/ui/button.h>
+#include <lh/ui/frame.h>
 #include <lh/ui/group.h>
+#include <lh/ui/label.h>
 #include <lh/ui/list.h>
+#include <lh/ui/panel.h>
+#include <lh/ui/progress.h>
+#include <lh/ui/slider.h>
+#include <lh/ui/textbox.h>
+#include <lh/ui/toggle.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -65,11 +70,20 @@ struct ui_window_state
 {
     lh_os_app_t *app;
     lh_os_window_t *window;
+    lh_ui_frame_t frame;
+    lh_ui_widget_t root_widget;
     lh_ui_group_t group;
-    lh_ui_widget_t widgets[8];
-    lh_ui_button_t buttons[3];
+    lh_ui_widget_t widgets[12];
     lh_ui_label_t title_label;
+    lh_ui_toggle_t toggle;
+    lh_ui_button_t buttons[3];
     lh_ui_label_t button_labels[3];
+    lh_ui_slider_t slider;
+    lh_ui_progress_t progress;
+    lh_ui_textbox_t textbox;
+    lh_char_t text_buf[32];
+    lh_ui_panel_t list_panel;
+    lh_ui_widget_t list_child;
     lh_ui_list_t items_list;
     lh_str_view_t item_views[5];
     lh_font_t font;
@@ -77,14 +91,13 @@ struct ui_window_state
     lh_font_glyph_t font_glyphs[37];
     lh_draw_mask_t font_masks[37];
     lh_byte_t font_pixels[37 * 35];
+    lh_memory_arena_t arena;
+    lh_byte_t arena_buf[4096];
     lh_draw_damage_t damage;
     lh_math_rect_t damage_rects[8];
     lh_input_recognizer_t recognizer;
-    lh_array_t list;
-    lh_draw_canvas_t canvas;
     lh_draw_target_t target;
     lh_draw_backend_t backend;
-    lh_draw_machine_t machine;
     lh_os_window_surface_t surface;
     lh_byte_t *pixels;
     lh_u32_t frames;
@@ -109,6 +122,22 @@ ui_activate(lh_ui_button_t *button, lh_u32_t count, lh_ptr context)
     (void)count;
     state->activations++;
     printf("lh ui: button activated (%u)\n", state->activations);
+}
+
+lh_void
+ui_on_slider_change(lh_ui_slider_t *slider, lh_s32_t value, lh_ptr context)
+{
+    ui_window_state_t *state = (ui_window_state_t *)context;
+    (void)slider;
+    lh_ui_progress_set_value(&state->progress, value);
+}
+
+lh_void
+ui_on_toggle_change(lh_ui_toggle_t *toggle, lh_bool_t checked, lh_ptr context)
+{
+    ui_window_state_t *state = (ui_window_state_t *)context;
+    (void)toggle;
+    lh_ui_panel_set_border(&state->list_panel, 2U, checked ? 0x3A8855FFU : 0x4A5B6DFFU);
 }
 
 lh_str_view_t
@@ -152,29 +181,21 @@ ui_paint(ui_window_state_t *state)
         return;
     }
 
-    lh_math_rect_t background = ui_rect(0, 0, LH_UI_WINDOW_WIDTH, LH_UI_WINDOW_HEIGHT);
-    lh_array_clear(&state->list);
-    lh_draw_canvas_init(&state->canvas, &state->list);
-    lh_draw_canvas_begin_chunk(&state->canvas, LH_DRAW_CHUNK_FLAG_NONE);
-    lh_draw_canvas_fill_rect(&state->canvas, &background, 0x101820FFU);
-    lh_draw_canvas_end_chunk(&state->canvas);
-
-    lh_ui_group_paint(&state->group, &state->canvas);
-
-    const lh_usize_t dmg_count = lh_draw_damage_get_count(&state->damage);
+    lh_math_rect_t present_rects[8];
+    const lh_usize_t present_count = lh_draw_damage_get_count(&state->damage);
     const lh_math_rect_t *dmg_rects = lh_draw_damage_get_rects(&state->damage);
-    for (lh_usize_t i = 0U; i < dmg_count; ++i)
+    for (lh_usize_t i = 0U; i < present_count; ++i)
     {
-        lh_draw_machine_try_play_with_masks(
-            &state->machine, (const lh_byte_t *)lh_array_get_begin(&state->list),
-            lh_array_get_size(&state->list), &dmg_rects[i], lh_font_get_masks(&state->font),
-            lh_font_get_glyph_count(&state->font));
-        if (state->window != lh_null)
+        present_rects[i] = dmg_rects[i];
+    }
+
+    if (lh_ui_frame_try_render(&state->frame) && state->window != lh_null)
+    {
+        for (lh_usize_t i = 0U; i < present_count; ++i)
         {
-            lh_os_window_present(state->window, &state->surface, &dmg_rects[i]);
+            lh_os_window_present(state->window, &state->surface, &present_rects[i]);
         }
     }
-    lh_draw_damage_clear(&state->damage);
 }
 
 lh_void
@@ -207,10 +228,8 @@ lh_void
 ui_on_input(lh_self_ptr context, const lh_input_event_ptr event)
 {
     ui_window_state_t *state = (ui_window_state_t *)context;
-    lh_math_rect_t damage;
-    if (lh_ui_group_try_handle(&state->group, event, &damage))
+    if (lh_ui_frame_try_handle(&state->frame, event))
     {
-        lh_draw_damage_add(&state->damage, &damage);
         ui_paint(state);
     }
 }
@@ -245,16 +264,21 @@ ui_init(ui_window_state_t *state, lh_os_app_t *app, lh_os_window_t *window)
     state->window = window;
     ui_init_font(state);
 
-    rect = ui_rect(24, 16, 432, 24);
+    rect = ui_rect(24, 16, 360, 22);
     lh_ui_label_init(&state->title_label, &rect, &state->font, ui_view("LH UI ENGINE"),
                      0xF0F4F8FFU);
 
+    rect = ui_rect(412, 14, 44, 22);
+    lh_ui_toggle_init(&state->toggle, &rect, lh_bool_true);
+    lh_ui_toggle_set_corner_radius(&state->toggle, 10U);
+    lh_ui_toggle_set_on_change(&state->toggle, ui_on_toggle_change, state);
+
     const char *btn_texts[3] = {"PREV", "OK", "NEXT"};
-    rect = ui_rect(24, 52, 128, 48);
+    rect = ui_rect(24, 46, 128, 36);
     lh_ui_button_init(&state->buttons[0], &rect, 0x3A6EA5FFU, 0x4A7EB5FFU, 0x2E5F8AFFU);
-    rect = ui_rect(176, 52, 128, 48);
+    rect = ui_rect(176, 46, 128, 36);
     lh_ui_button_init(&state->buttons[1], &rect, 0x3A6EA5FFU, 0x4A7EB5FFU, 0x2E5F8AFFU);
-    rect = ui_rect(328, 52, 128, 48);
+    rect = ui_rect(328, 46, 128, 36);
     lh_ui_button_init(&state->buttons[2], &rect, 0x3A6EA5FFU, 0x4A7EB5FFU, 0x2E5F8AFFU);
     for (lh_u32_t i = 0U; i < 3U; ++i)
     {
@@ -262,45 +286,78 @@ ui_init(ui_window_state_t *state, lh_os_app_t *app, lh_os_window_t *window)
         lh_ui_button_set_activate(&state->buttons[i], ui_activate, state);
         const lh_math_rect_t *brect = lh_ui_button_get_rect(&state->buttons[i]);
         lh_math_rect_t lrect =
-            ui_rect(lh_math_rect_get_x(brect) + 16, lh_math_rect_get_y(brect) + 16, 96, 16);
+            ui_rect(lh_math_rect_get_x(brect) + 16, lh_math_rect_get_y(brect) + 10, 96, 16);
         lh_ui_label_init(&state->button_labels[i], &lrect, &state->font, ui_view(btn_texts[i]),
                          0xFFFFFFFFU);
     }
+
+    rect = ui_rect(24, 94, 208, 18);
+    lh_ui_slider_init(&state->slider, &rect, 0, 100, 65);
+    lh_ui_slider_set_on_change(&state->slider, ui_on_slider_change, state);
+
+    rect = ui_rect(248, 96, 208, 14);
+    lh_ui_progress_init(&state->progress, &rect, 0, 100, 65);
+    lh_ui_progress_set_corner_radius(&state->progress, 4U);
+
+    state->text_buf[0] = 'H';
+    state->text_buf[1] = 'E';
+    state->text_buf[2] = 'L';
+    state->text_buf[3] = 'L';
+    state->text_buf[4] = 'O';
+    rect = ui_rect(24, 122, 432, 24);
+    lh_ui_textbox_init(&state->textbox, &rect, state->text_buf, sizeof(state->text_buf), 5U,
+                       &state->font);
 
     const char *item_texts[5] = {"ITEM 1", "ITEM 2", "ITEM 3", "ITEM 4", "ITEM 5"};
     for (lh_u32_t i = 0U; i < 5U; ++i)
     {
         state->item_views[i] = ui_view(item_texts[i]);
     }
-    rect = ui_rect(24, 120, 432, 160);
-    lh_ui_list_init(&state->items_list, &rect, state->item_views, 5U, 32);
+    rect = ui_rect(24, 158, 432, 146);
+    lh_ui_list_init(&state->items_list, &rect, state->item_views, 5U, 28);
     lh_ui_list_set_font(&state->items_list, &state->font);
     lh_ui_list_set_selected(&state->items_list, 0);
 
-    lh_ui_widget_init(&state->widgets[0], lh_ui_label_get_widget_ops(), &state->title_label);
-    lh_ui_widget_init(&state->widgets[1], lh_ui_button_get_widget_ops(), &state->buttons[0]);
-    lh_ui_widget_init(&state->widgets[2], lh_ui_label_get_widget_ops(), &state->button_labels[0]);
-    lh_ui_widget_init(&state->widgets[3], lh_ui_button_get_widget_ops(), &state->buttons[1]);
-    lh_ui_widget_init(&state->widgets[4], lh_ui_label_get_widget_ops(), &state->button_labels[1]);
-    lh_ui_widget_init(&state->widgets[5], lh_ui_button_get_widget_ops(), &state->buttons[2]);
-    lh_ui_widget_init(&state->widgets[6], lh_ui_label_get_widget_ops(), &state->button_labels[2]);
-    lh_ui_widget_init(&state->widgets[7], lh_ui_list_get_widget_ops(), &state->items_list);
-    lh_ui_group_init(&state->group, state->widgets, 8U);
+    lh_ui_widget_init(&state->list_child, lh_ui_list_get_widget_api(), &state->items_list);
+    lh_ui_panel_init(&state->list_panel, &rect, 0x18222DFFU);
+    lh_ui_panel_set_border(&state->list_panel, 2U, 0x3A8855FFU);
+    lh_ui_panel_set_padding(&state->list_panel, 4);
+    lh_ui_panel_set_child(&state->list_panel, &state->list_child);
+    lh_ui_panel_arrange(&state->list_panel, &rect);
+
+    lh_ui_widget_init(&state->widgets[0], lh_ui_label_get_widget_api(), &state->title_label);
+    lh_ui_widget_init(&state->widgets[1], lh_ui_toggle_get_widget_api(), &state->toggle);
+    lh_ui_widget_init(&state->widgets[2], lh_ui_button_get_widget_api(), &state->buttons[0]);
+    lh_ui_widget_init(&state->widgets[3], lh_ui_label_get_widget_api(), &state->button_labels[0]);
+    lh_ui_widget_init(&state->widgets[4], lh_ui_button_get_widget_api(), &state->buttons[1]);
+    lh_ui_widget_init(&state->widgets[5], lh_ui_label_get_widget_api(), &state->button_labels[1]);
+    lh_ui_widget_init(&state->widgets[6], lh_ui_button_get_widget_api(), &state->buttons[2]);
+    lh_ui_widget_init(&state->widgets[7], lh_ui_label_get_widget_api(), &state->button_labels[2]);
+    lh_ui_widget_init(&state->widgets[8], lh_ui_slider_get_widget_api(), &state->slider);
+    lh_ui_widget_init(&state->widgets[9], lh_ui_progress_get_widget_api(), &state->progress);
+    lh_ui_widget_init(&state->widgets[10], lh_ui_textbox_get_widget_api(), &state->textbox);
+    lh_ui_widget_init(&state->widgets[11], lh_ui_panel_get_widget_api(), &state->list_panel);
+    lh_ui_group_init(&state->group, state->widgets, 12U);
+    lh_ui_widget_init(&state->root_widget, lh_ui_group_get_widget_api(), &state->group);
 
     lh_math_rect_t full = ui_rect(0, 0, LH_UI_WINDOW_WIDTH, LH_UI_WINDOW_HEIGHT);
+    lh_memory_arena_init(&state->arena, state->arena_buf, sizeof(state->arena_buf));
     lh_draw_damage_init(&state->damage, state->damage_rects, 8U, &full);
-    lh_draw_damage_mark_full(&state->damage);
-
     lh_input_recognizer_init(&state->recognizer, lh_null);
-    lh_array_init(&state->list, 1U);
+
     state->pixels = (lh_byte_t *)malloc(LH_UI_WINDOW_WIDTH * LH_UI_WINDOW_HEIGHT * 4U);
     lh_draw_target_init(&state->target, state->pixels, LH_UI_WINDOW_WIDTH, LH_UI_WINDOW_HEIGHT,
                         LH_UI_WINDOW_WIDTH * 4U);
-    lh_draw_target_backend_init(&state->backend);
-    lh_draw_machine_init(&state->machine, &state->backend, &state->target);
+    lh_draw_target_backend_init_aa(&state->backend);
     lh_os_window_surface_init(&state->surface, state->pixels, LH_UI_WINDOW_WIDTH,
                               LH_UI_WINDOW_HEIGHT, LH_UI_WINDOW_WIDTH * 4U);
-    lh_draw_canvas_init(&state->canvas, &state->list);
+
+    lh_ui_frame_init(&state->frame, &state->root_widget, &state->arena, &state->damage,
+                     &state->backend, &state->target);
+    lh_ui_frame_set_clear_color(&state->frame, 0x101820FFU);
+    lh_ui_frame_set_masks(&state->frame, lh_font_get_masks(&state->font),
+                          lh_font_get_glyph_count(&state->font));
+    lh_ui_frame_invalidate_all(&state->frame);
 }
 
 static lh_ptr
@@ -351,7 +408,6 @@ main(void)
             ui_paint(&state);
         }
         ui_write_ppm(&state);
-        lh_array_deinit(&state.list);
         free(state.pixels);
         return 0;
     }
@@ -362,18 +418,6 @@ main(void)
     lh_os_app_install_window_backend(&app, &window_backend, lh_null);
     lh_os_window_init(&window);
     ui_init(&state, &app, &window);
-    if (state.frame_limit != 0U)
-    {
-        state.window = lh_null;
-        for (lh_u32_t i = 0U; i < state.frame_limit; ++i)
-        {
-            ui_paint(&state);
-        }
-        ui_write_ppm(&state);
-        lh_array_deinit(&state.list);
-        free(state.pixels);
-        return 0;
-    }
     lh_os_window_set_on_input(&window, ui_on_input, &state);
     lh_os_window_set_recognizer(&window, &state.recognizer);
     lh_os_window_set_on_tick(&window, ui_on_tick, &state, 16U);
@@ -385,7 +429,6 @@ main(void)
     lh_os_app_run(&app);
     lh_os_window_deinit(&window);
     lh_os_app_deinit(&app);
-    lh_array_deinit(&state.list);
     free(state.pixels);
     return 0;
 }

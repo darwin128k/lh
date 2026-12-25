@@ -35,7 +35,7 @@
 
 #include <lh/ui/button/fields.h>
 #include <lh/ui/button/state.h>
-#include <lh/ui/widget/ops.h>
+#include <lh/ui/widget/api.h>
 
 /** @copybrief lh_ui_button */
 typedef struct lh_ui_button lh_ui_button_t;
@@ -131,8 +131,8 @@ lh_void
 lh_ui_button_paint(const lh_ui_button_t *self, lh_draw_canvas_t *canvas);
 
 /** @brief Shared widget contract table for ::lh_ui_button_t instances. */
-const lh_ui_widget_ops_t *
-lh_ui_button_get_widget_ops(void);
+const lh_ui_widget_api_t *
+lh_ui_button_get_widget_api(void);
 
 LH_COMPILER_EXTERN_C_END
 

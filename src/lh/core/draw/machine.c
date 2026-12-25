@@ -234,6 +234,25 @@ lh_draw_machine_try_run_command(lh_draw_machine_t *self, const lh_draw_command_t
                                    lh_draw_command_get_color(command));
         return lh_bool_true;
     }
+
+    case lh_draw_command_kind_border:
+    {
+        lh_math_rect_t placed;
+        lh_return_ifn(lh_draw_state_try_measure(lh_draw_machine_get_state(self),
+                                                lh_draw_command_get_rect(command),
+                                                lh_addr_of(placed)),
+                      lh_bool_false);
+        lh_math_rect_t visible;
+        lh_return_ifn(lh_math_rect_try_get_intersection(lh_addr_of(placed),
+                                                        lh_draw_machine_get_damage(self),
+                                                        lh_addr_of(visible)),
+                      lh_bool_true);
+        lh_draw_backend_border(lh_draw_machine_get_backend(self), lh_draw_machine_get_context(self),
+                               lh_addr_of(placed), lh_addr_of(visible),
+                               lh_draw_command_get_radius(command),
+                               lh_draw_command_get_color(command));
+        return lh_bool_true;
+    }
     case lh_draw_command_kind_translate:
     case lh_draw_command_kind_clip:
     case lh_draw_command_kind_unclip:

@@ -115,3 +115,45 @@ TEST(draw_fill_round, null_slot_falls_back_to_fill_rect)
 
     lh_array_deinit(&list);
 }
+
+TEST(draw_fill_round, aa_slot_blends_corner_edge_pixels_smoothly)
+{
+    std::vector<lh_byte_t> pixels(12U * 12U * LH_DRAW_COLOR_PACKED_SIZE, 0U);
+    lh_draw_target_t target;
+    lh_draw_target_init(&target, pixels.data(), 12U, 12U, 12U * LH_DRAW_COLOR_PACKED_SIZE);
+    const lh_math_rect_t full = rect(0, 0, 12, 12);
+    lh_draw_target_fill_rect(&target, &full, 0x000000FFU);
+
+    lh_array_t list;
+    lh_draw_canvas_t canvas;
+    lh_array_init(&list, 1U);
+    lh_draw_canvas_init(&canvas, &list);
+
+    const lh_math_rect_t box = rect(1, 1, 10, 10);
+    lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
+    lh_draw_canvas_fill_round(&canvas, &box, 4U, 0xFF0000FFU);
+    lh_draw_canvas_end_chunk(&canvas);
+
+    lh_draw_backend_t backend;
+    lh_draw_target_backend_init_aa(&backend);
+    lh_draw_machine_t machine;
+    lh_draw_machine_init(&machine, &backend, &target);
+
+    ASSERT_TRUE(lh_draw_machine_try_play(&machine,
+                                         static_cast<const lh_byte_t *>(lh_array_get_data(&list)),
+                                         lh_array_get_size(&list), &full));
+
+    const auto red_at = [&](lh_u32_t x, lh_u32_t y)
+    {
+        return lh_draw_color_unpack(pixels.data() + (y * 12U + x) * LH_DRAW_COLOR_PACKED_SIZE) >>
+               24U;
+    };
+
+    /* Far outer corner stays black, center is full red, corner arc has partial AA coverage. */
+    EXPECT_EQ(red_at(1U, 1U), 0U);
+    EXPECT_EQ(red_at(5U, 5U), 255U);
+    EXPECT_GT(red_at(2U, 2U), 0U);
+    EXPECT_LT(red_at(2U, 2U), 255U);
+
+    lh_array_deinit(&list);
+}

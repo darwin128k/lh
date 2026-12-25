@@ -1,13 +1,13 @@
 /**
  * @file fields.h
- * @brief Member fields of ::lh_ui_widget_ops_t.
+ * @brief Member fields of ::lh_ui_widget_api_t.
  */
 
-#ifndef LH_UI_WIDGET_OPS_FIELDS_H
-#define LH_UI_WIDGET_OPS_FIELDS_H
+#ifndef LH_UI_WIDGET_API_FIELDS_H
+#define LH_UI_WIDGET_API_FIELDS_H
 
 /**
- * @def lh_ui_widget_ops_fields
+ * @def lh_ui_widget_api_fields
  * @brief Slot table for a UI widget implementation:
  *
  * - `get_rect`   — required: returns the widget's placement rectangle;
@@ -17,7 +17,7 @@
  * - `try_handle` — optional: consumes a semantic input event;
  * - `set_active` — optional: marks focus state (null = not focusable).
  */
-#define lh_ui_widget_ops_fields(get_rect_fn, measure_fn, arrange_fn, paint_fn, try_handle_fn,      \
+#define lh_ui_widget_api_fields(get_rect_fn, measure_fn, arrange_fn, paint_fn, try_handle_fn,      \
                                 set_active_fn)                                                     \
     get_rect_fn *get_rect;                                                                         \
     measure_fn *measure;                                                                           \
@@ -26,4 +26,4 @@
     try_handle_fn *try_handle;                                                                     \
     set_active_fn *set_active
 
-#endif /* LH_UI_WIDGET_OPS_FIELDS_H */
+#endif /* LH_UI_WIDGET_API_FIELDS_H */

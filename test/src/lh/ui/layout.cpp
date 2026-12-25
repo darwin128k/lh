@@ -30,8 +30,8 @@ TEST(ui_layout, vertical_stack_measures_and_arranges_with_padding_and_stretch)
     lh_ui_list_init(&list, &r2, items, 3U, 20);
 
     lh_ui_widget_t widgets[2];
-    lh_ui_widget_init(&widgets[0], lh_ui_button_get_widget_ops(), &b1);
-    lh_ui_widget_init(&widgets[1], lh_ui_list_get_widget_ops(), &list);
+    lh_ui_widget_init(&widgets[0], lh_ui_button_get_widget_api(), &b1);
+    lh_ui_widget_init(&widgets[1], lh_ui_list_get_widget_api(), &list);
 
     lh_ui_layout_t layout;
     lh_ui_layout_init(&layout, lh_ui_layout_axis_vertical, 10, 8, lh_bool_true);
@@ -74,8 +74,8 @@ TEST(ui_layout, horizontal_stack_places_items_side_by_side)
     lh_ui_button_init(&b2, &r2, 0x111111FFU, 0x222222FFU, 0x333333FFU);
 
     lh_ui_widget_t widgets[2];
-    lh_ui_widget_init(&widgets[0], lh_ui_button_get_widget_ops(), &b1);
-    lh_ui_widget_init(&widgets[1], lh_ui_button_get_widget_ops(), &b2);
+    lh_ui_widget_init(&widgets[0], lh_ui_button_get_widget_api(), &b1);
+    lh_ui_widget_init(&widgets[1], lh_ui_button_get_widget_api(), &b2);
 
     lh_ui_layout_t layout;
     lh_ui_layout_init(&layout, lh_ui_layout_axis_horizontal, 4, 6, lh_bool_false);

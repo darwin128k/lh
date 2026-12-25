@@ -77,6 +77,20 @@ lh_draw_backend_set_fill_round(lh_draw_backend_t *self, lh_draw_backend_fill_rou
     self->fill_round = fn;
 }
 
+lh_draw_backend_border_fn *
+lh_draw_backend_get_border(const lh_draw_backend_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->border;
+}
+
+lh_void
+lh_draw_backend_set_border(lh_draw_backend_t *self, lh_draw_backend_border_fn *fn)
+{
+    lh_assert_runtime_ref(self);
+    self->border = fn;
+}
+
 lh_draw_backend_end_fn *
 lh_draw_backend_get_end(const lh_draw_backend_t *self)
 {
@@ -99,6 +113,7 @@ lh_draw_backend_init(lh_draw_backend_t *self)
     lh_draw_backend_set_blit(self, lh_null);
     lh_draw_backend_set_blit_mask(self, lh_null);
     lh_draw_backend_set_fill_round(self, lh_null);
+    lh_draw_backend_set_border(self, lh_null);
     lh_draw_backend_set_end(self, lh_null);
 }
 
@@ -159,6 +174,82 @@ lh_draw_backend_fill_round(const lh_draw_backend_t *self, lh_ptr context,
         return;
     }
     lh_draw_backend_fill_rect(self, context, clip, color);
+}
+
+lh_void
+lh_draw_backend_border(const lh_draw_backend_t *self, lh_ptr context, const lh_math_rect_t *rect,
+                       const lh_math_rect_t *clip, lh_u16_t thickness, lh_u32_t color)
+{
+    lh_draw_backend_border_fn *border = lh_draw_backend_get_border(self);
+    if (lh_null_ne(lh_ptr_rcast(lh_void, border)))
+    {
+        border(context, rect, clip, thickness, color);
+        return;
+    }
+
+    if (thickness == 0U)
+    {
+        return;
+    }
+
+    const lh_math_scalar_t x = lh_math_rect_get_x(rect);
+    const lh_math_scalar_t y = lh_math_rect_get_y(rect);
+    const lh_math_scalar_t w = lh_math_rect_get_width(rect);
+    const lh_math_scalar_t h = lh_math_rect_get_height(rect);
+    if (w <= 0 || h <= 0)
+    {
+        return;
+    }
+
+    const lh_math_scalar_t t = lh_cast_static(lh_math_scalar_t, thickness);
+    const lh_math_scalar_t top_h = (t < h) ? t : h;
+    lh_math_rect_t strip;
+    lh_math_rect_t cut;
+
+    lh_math_rect_init(lh_addr_of(strip), x, y, w, top_h);
+    if (lh_math_rect_try_get_intersection(lh_addr_of(strip), clip, lh_addr_of(cut)))
+    {
+        lh_draw_backend_fill_rect(self, context, lh_addr_of(cut), color);
+    }
+
+    const lh_math_scalar_t rem_h = h - top_h;
+    if (rem_h <= 0)
+    {
+        return;
+    }
+
+    const lh_math_scalar_t bot_h = (t < rem_h) ? t : rem_h;
+    lh_math_rect_init(lh_addr_of(strip), x, y + h - bot_h, w, bot_h);
+    if (lh_math_rect_try_get_intersection(lh_addr_of(strip), clip, lh_addr_of(cut)))
+    {
+        lh_draw_backend_fill_rect(self, context, lh_addr_of(cut), color);
+    }
+
+    const lh_math_scalar_t mid_h = rem_h - bot_h;
+    if (mid_h <= 0)
+    {
+        return;
+    }
+
+    const lh_math_scalar_t left_w = (t < w) ? t : w;
+    lh_math_rect_init(lh_addr_of(strip), x, y + top_h, left_w, mid_h);
+    if (lh_math_rect_try_get_intersection(lh_addr_of(strip), clip, lh_addr_of(cut)))
+    {
+        lh_draw_backend_fill_rect(self, context, lh_addr_of(cut), color);
+    }
+
+    const lh_math_scalar_t rem_w = w - left_w;
+    if (rem_w <= 0)
+    {
+        return;
+    }
+
+    const lh_math_scalar_t right_w = (t < rem_w) ? t : rem_w;
+    lh_math_rect_init(lh_addr_of(strip), x + w - right_w, y + top_h, right_w, mid_h);
+    if (lh_math_rect_try_get_intersection(lh_addr_of(strip), clip, lh_addr_of(cut)))
+    {
+        lh_draw_backend_fill_rect(self, context, lh_addr_of(cut), color);
+    }
 }
 
 lh_void

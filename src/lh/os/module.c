@@ -52,18 +52,18 @@ lh_os_module_set_started(lh_os_module_t *self, lh_bool_t started)
     self->started = started;
 }
 
-const lh_os_module_ops_t *
-lh_os_module_get_ops(const lh_os_module_t *self)
+const lh_os_module_api_t *
+lh_os_module_get_api(const lh_os_module_t *self)
 {
     lh_assert_runtime_ref(self);
-    return self->ops;
+    return self->api;
 }
 
 lh_void
-lh_os_module_set_ops(lh_os_module_t *self, const lh_os_module_ops_t *ops)
+lh_os_module_set_api(lh_os_module_t *self, const lh_os_module_api_t *api)
 {
     lh_assert_runtime_if(lh_os_module_is_started(self), lh_runtime_error_code_invalid_argument);
-    self->ops = ops;
+    self->api = api;
 }
 
 lh_ptr
@@ -136,7 +136,7 @@ lh_os_module_init(lh_os_module_t *self)
 {
     lh_os_shared_init(lh_os_module_get_image_mut(self));
     lh_os_module_set_started(self, lh_bool_false);
-    lh_os_module_set_ops(self, lh_null);
+    lh_os_module_set_api(self, lh_null);
     lh_os_module_set_data(self, lh_null);
     lh_os_module_set_owner(self, lh_null);
     lh_os_module_set_loader(self, lh_null);
@@ -196,9 +196,9 @@ lh_os_module_start(lh_os_module_t *self)
     {
         return lh_bool_true;
     }
-    const lh_os_module_ops_t *const ops = lh_os_module_get_ops(self);
-    if (lh_null_ne(ops) && lh_null_ne(lh_os_module_ops_get_start_fn(ops)) &&
-        !lh_os_module_ops_get_start_fn(ops)(self))
+    const lh_os_module_api_t *const api = lh_os_module_get_api(self);
+    if (lh_null_ne(api) && lh_null_ne(lh_os_module_api_get_start_fn(api)) &&
+        !lh_os_module_api_get_start_fn(api)(self))
     {
         /* A refused start may have been granted a loader before refusing. */
         lh_os_module_revoke_loader(self);
@@ -216,10 +216,10 @@ lh_os_module_stop(lh_os_module_t *self)
     {
         return;
     }
-    const lh_os_module_ops_t *const ops = lh_os_module_get_ops(self);
-    if (lh_null_ne(ops) && lh_null_ne(lh_os_module_ops_get_stop_fn(ops)))
+    const lh_os_module_api_t *const api = lh_os_module_get_api(self);
+    if (lh_null_ne(api) && lh_null_ne(lh_os_module_api_get_stop_fn(api)))
     {
-        lh_os_module_ops_get_stop_fn(ops)(self);
+        lh_os_module_api_get_stop_fn(api)(self);
     }
     lh_os_module_set_started(self, lh_bool_false);
 }
@@ -254,7 +254,7 @@ lh_os_module_close(lh_os_module_t *self)
     const lh_bool_t ok = lh_os_shared_close(lh_os_module_get_image_mut(self));
 
     /* The table normally lives in the image just released. */
-    lh_os_module_set_ops(self, lh_null);
+    lh_os_module_set_api(self, lh_null);
     return ok;
 }
 

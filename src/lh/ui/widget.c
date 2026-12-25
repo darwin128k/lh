@@ -7,18 +7,18 @@
 
 #include <lh/core/assert/runtime.h>
 
-const lh_ui_widget_ops_t *
-lh_ui_widget_get_ops(const lh_ui_widget_t *self)
+const lh_ui_widget_api_t *
+lh_ui_widget_get_api(const lh_ui_widget_t *self)
 {
     lh_assert_runtime_ref(self);
-    return self->ops;
+    return self->api;
 }
 
 lh_void
-lh_ui_widget_set_ops(lh_ui_widget_t *self, const lh_ui_widget_ops_t *ops)
+lh_ui_widget_set_api(lh_ui_widget_t *self, const lh_ui_widget_api_t *api)
 {
     lh_assert_runtime_ref(self);
-    self->ops = ops;
+    self->api = api;
 }
 
 lh_ptr
@@ -36,19 +36,19 @@ lh_ui_widget_set_instance(lh_ui_widget_t *self, lh_ptr instance)
 }
 
 lh_void
-lh_ui_widget_init(lh_ui_widget_t *self, const lh_ui_widget_ops_t *ops, lh_ptr instance)
+lh_ui_widget_init(lh_ui_widget_t *self, const lh_ui_widget_api_t *api, lh_ptr instance)
 {
-    lh_ui_widget_set_ops(self, ops);
+    lh_ui_widget_set_api(self, api);
     lh_ui_widget_set_instance(self, instance);
 }
 
 const lh_math_rect_t *
 lh_ui_widget_get_rect(const lh_ui_widget_t *self)
 {
-    const lh_ui_widget_ops_t *ops = lh_ui_widget_get_ops(self);
-    lh_assert_runtime_ref(ops);
-    lh_assert_runtime_ref(ops->get_rect);
-    return ops->get_rect(lh_ui_widget_get_instance(self));
+    const lh_ui_widget_api_t *api = lh_ui_widget_get_api(self);
+    lh_assert_runtime_ref(api);
+    lh_assert_runtime_ref(api->get_rect);
+    return api->get_rect(lh_ui_widget_get_instance(self));
 }
 
 lh_void
@@ -56,11 +56,11 @@ lh_ui_widget_measure(const lh_ui_widget_t *self, const lh_math_size_t *available
                      lh_math_size_t *out_desired)
 {
     lh_assert_runtime_ref(out_desired);
-    const lh_ui_widget_ops_t *ops = lh_ui_widget_get_ops(self);
-    lh_assert_runtime_ref(ops);
-    if (lh_null_ne(lh_ptr_rcast(lh_void, ops->measure)))
+    const lh_ui_widget_api_t *api = lh_ui_widget_get_api(self);
+    lh_assert_runtime_ref(api);
+    if (lh_null_ne(lh_ptr_rcast(lh_void, api->measure)))
     {
-        ops->measure(lh_ui_widget_get_instance(self), available, out_desired);
+        api->measure(lh_ui_widget_get_instance(self), available, out_desired);
         return;
     }
     const lh_math_rect_t *rect = lh_ui_widget_get_rect(self);
@@ -70,33 +70,33 @@ lh_ui_widget_measure(const lh_ui_widget_t *self, const lh_math_size_t *available
 lh_void
 lh_ui_widget_arrange(lh_ui_widget_t *self, const lh_math_rect_t *rect)
 {
-    const lh_ui_widget_ops_t *ops = lh_ui_widget_get_ops(self);
-    lh_assert_runtime_ref(ops);
-    if (lh_null_ne(lh_ptr_rcast(lh_void, ops->arrange)))
+    const lh_ui_widget_api_t *api = lh_ui_widget_get_api(self);
+    lh_assert_runtime_ref(api);
+    if (lh_null_ne(lh_ptr_rcast(lh_void, api->arrange)))
     {
-        ops->arrange(lh_ui_widget_get_instance(self), rect);
+        api->arrange(lh_ui_widget_get_instance(self), rect);
     }
 }
 
 lh_void
 lh_ui_widget_paint(const lh_ui_widget_t *self, lh_draw_canvas_t *canvas)
 {
-    const lh_ui_widget_ops_t *ops = lh_ui_widget_get_ops(self);
-    lh_assert_runtime_ref(ops);
-    if (lh_null_ne(lh_ptr_rcast(lh_void, ops->paint)))
+    const lh_ui_widget_api_t *api = lh_ui_widget_get_api(self);
+    lh_assert_runtime_ref(api);
+    if (lh_null_ne(lh_ptr_rcast(lh_void, api->paint)))
     {
-        ops->paint(lh_ui_widget_get_instance(self), canvas);
+        api->paint(lh_ui_widget_get_instance(self), canvas);
     }
 }
 
 lh_bool_t
 lh_ui_widget_try_handle(lh_ui_widget_t *self, const lh_input_event_t *event)
 {
-    const lh_ui_widget_ops_t *ops = lh_ui_widget_get_ops(self);
-    lh_assert_runtime_ref(ops);
-    if (lh_null_ne(lh_ptr_rcast(lh_void, ops->try_handle)))
+    const lh_ui_widget_api_t *api = lh_ui_widget_get_api(self);
+    lh_assert_runtime_ref(api);
+    if (lh_null_ne(lh_ptr_rcast(lh_void, api->try_handle)))
     {
-        return ops->try_handle(lh_ui_widget_get_instance(self), event);
+        return api->try_handle(lh_ui_widget_get_instance(self), event);
     }
     return lh_bool_false;
 }
@@ -104,18 +104,18 @@ lh_ui_widget_try_handle(lh_ui_widget_t *self, const lh_input_event_t *event)
 lh_bool_t
 lh_ui_widget_is_focusable(const lh_ui_widget_t *self)
 {
-    const lh_ui_widget_ops_t *ops = lh_ui_widget_get_ops(self);
-    lh_assert_runtime_ref(ops);
-    return lh_null_ne(lh_ptr_rcast(lh_void, ops->set_active));
+    const lh_ui_widget_api_t *api = lh_ui_widget_get_api(self);
+    lh_assert_runtime_ref(api);
+    return lh_null_ne(lh_ptr_rcast(lh_void, api->set_active));
 }
 
 lh_void
 lh_ui_widget_set_active(lh_ui_widget_t *self, lh_bool_t active)
 {
-    const lh_ui_widget_ops_t *ops = lh_ui_widget_get_ops(self);
-    lh_assert_runtime_ref(ops);
-    if (lh_null_ne(lh_ptr_rcast(lh_void, ops->set_active)))
+    const lh_ui_widget_api_t *api = lh_ui_widget_get_api(self);
+    lh_assert_runtime_ref(api);
+    if (lh_null_ne(lh_ptr_rcast(lh_void, api->set_active)))
     {
-        ops->set_active(lh_ui_widget_get_instance(self), active);
+        api->set_active(lh_ui_widget_get_instance(self), active);
     }
 }

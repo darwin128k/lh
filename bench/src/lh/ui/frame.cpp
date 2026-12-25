@@ -18,7 +18,14 @@
 #include <lh/core/self.h>
 #include <lh/core/str/ptr.h>
 #include <lh/ui/button.h>
+#include <lh/ui/frame.h>
+#include <lh/ui/group.h>
 #include <lh/ui/list.h>
+#include <lh/ui/panel.h>
+#include <lh/ui/progress.h>
+#include <lh/ui/slider.h>
+#include <lh/ui/textbox.h>
+#include <lh/ui/toggle.h>
 
 #include <cstddef>
 #include <cstdlib>
@@ -657,3 +664,161 @@ BENCHMARK(BM_ui_frame_record_arena)
             register_n(b, 10);
             register_n(b, 100);
         });
+
+static void
+BM_ui_frame_round_target(benchmark::State &state)
+{
+    const int count = static_cast<int>(state.range(0));
+    const lh_math_scalar_t width = state.range(1);
+    const lh_math_scalar_t height = state.range(2);
+    scene source(count, width, height);
+    for (lh_ui_button_t &btn : source.buttons)
+    {
+        lh_ui_button_set_corner_radius(&btn, 8U);
+    }
+    play_scene s(source, width, height, lh_draw_target_backend_fill_rect);
+    for (auto _ : state)
+    {
+        s.play();
+        benchmark::DoNotOptimize(s.pixels.data());
+        benchmark::ClobberMemory();
+    }
+    state.SetBytesProcessed(state.iterations() * width * height * LH_DRAW_COLOR_PACKED_SIZE);
+}
+
+BENCHMARK(BM_ui_frame_round_target)
+    ->Apply(
+        [](benchmark::internal::Benchmark *b)
+        {
+            register_sizes(b, 10);
+            register_sizes(b, 100);
+        });
+
+static void
+BM_ui_frame_border_target(benchmark::State &state)
+{
+    const int count = static_cast<int>(state.range(0));
+    const lh_math_scalar_t width = state.range(1);
+    const lh_math_scalar_t height = state.range(2);
+    const scene source(count, width, height);
+
+    lh_array_t list;
+    lh_draw_canvas_t canvas;
+    lh_array_init(&list, 1U);
+    lh_draw_canvas_init(&canvas, &list);
+    lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
+    for (const lh_ui_button_t &btn : source.buttons)
+    {
+        lh_draw_canvas_border(&canvas, lh_ui_button_get_rect(&btn), 2U, 0xFFFFFFFFU);
+    }
+    lh_draw_canvas_end_chunk(&canvas);
+
+    std::vector<lh_byte_t> pixels(static_cast<std::size_t>(width) *
+                                      static_cast<std::size_t>(height) * LH_DRAW_COLOR_PACKED_SIZE,
+                                  0U);
+    lh_draw_target_t target;
+    lh_draw_target_init(&target, pixels.data(), static_cast<lh_u32_t>(width),
+                        static_cast<lh_u32_t>(height),
+                        static_cast<lh_usize_t>(width) * LH_DRAW_COLOR_PACKED_SIZE);
+    lh_draw_backend_t backend;
+    lh_draw_target_backend_init(&backend);
+    lh_draw_machine_t machine;
+    lh_draw_machine_init(&machine, &backend, &target);
+
+    for (auto _ : state)
+    {
+        lh_draw_machine_try_play(&machine,
+                                 static_cast<const lh_byte_t *>(lh_array_get_begin(&list)),
+                                 lh_array_get_size(&list), &source.bounds);
+        benchmark::DoNotOptimize(pixels.data());
+        benchmark::ClobberMemory();
+    }
+    lh_array_deinit(&list);
+}
+
+BENCHMARK(BM_ui_frame_border_target)
+    ->Apply(
+        [](benchmark::internal::Benchmark *b)
+        {
+            register_sizes(b, 10);
+            register_sizes(b, 100);
+        });
+
+static void
+BM_ui_frame_coordinator_target(benchmark::State &state)
+{
+    const lh_math_rect_t bounds = rect(0, 0, 320, 240);
+    const lh_math_rect_t btn_r = rect(16, 16, 90, 28);
+    const lh_math_rect_t tog_r = rect(120, 18, 44, 22);
+    const lh_math_rect_t sld_r = rect(16, 56, 140, 18);
+    const lh_math_rect_t prg_r = rect(168, 58, 136, 14);
+    const lh_math_rect_t txt_r = rect(16, 86, 288, 24);
+
+    lh_ui_button_t button;
+    lh_ui_button_init(&button, &btn_r, color_button_idle, color_button_hover, color_button_pressed);
+    lh_ui_button_set_corner_radius(&button, 6U);
+
+    lh_ui_toggle_t toggle;
+    lh_ui_toggle_init(&toggle, &tog_r, lh_bool_true);
+    lh_ui_toggle_set_corner_radius(&toggle, 10U);
+
+    lh_ui_slider_t slider;
+    lh_ui_slider_init(&slider, &sld_r, 0, 100, 60);
+
+    lh_ui_progress_t progress;
+    lh_ui_progress_init(&progress, &prg_r, 0, 100, 60);
+    lh_ui_progress_set_corner_radius(&progress, 4U);
+
+    lh_char_t text_buf[16] = {'L', 'H'};
+    lh_ui_textbox_t textbox;
+    lh_ui_textbox_init(&textbox, &txt_r, text_buf, sizeof(text_buf), 2U, lh_null);
+
+    lh_ui_widget_t items[5];
+    lh_ui_widget_init(&items[0], lh_ui_button_get_widget_api(), &button);
+    lh_ui_widget_init(&items[1], lh_ui_toggle_get_widget_api(), &toggle);
+    lh_ui_widget_init(&items[2], lh_ui_slider_get_widget_api(), &slider);
+    lh_ui_widget_init(&items[3], lh_ui_progress_get_widget_api(), &progress);
+    lh_ui_widget_init(&items[4], lh_ui_textbox_get_widget_api(), &textbox);
+
+    lh_ui_group_t group;
+    lh_ui_group_init(&group, items, 5U);
+    lh_ui_widget_t group_w;
+    lh_ui_widget_init(&group_w, lh_ui_group_get_widget_api(), &group);
+
+    lh_ui_panel_t panel;
+    lh_ui_panel_init(&panel, &bounds, color_panel);
+    lh_ui_panel_set_border(&panel, 2U, 0x4A5B6DFFU);
+    lh_ui_panel_set_child(&panel, &group_w);
+    lh_ui_widget_t root;
+    lh_ui_widget_init(&root, lh_ui_panel_get_widget_api(), &panel);
+
+    alignas(8) lh_byte_t arena_buf[2048];
+    lh_memory_arena_t arena;
+    lh_memory_arena_init(&arena, arena_buf, sizeof(arena_buf));
+
+    lh_math_rect_t dmg_rects[4];
+    lh_draw_damage_t damage;
+    lh_draw_damage_init(&damage, dmg_rects, 4U, &bounds);
+
+    std::vector<lh_byte_t> pixels(320U * 240U * LH_DRAW_COLOR_PACKED_SIZE, 0U);
+    lh_draw_target_t target;
+    lh_draw_target_init(&target, pixels.data(), 320U, 240U, 320U * LH_DRAW_COLOR_PACKED_SIZE);
+
+    lh_draw_backend_t backend;
+    lh_draw_target_backend_init(&backend);
+
+    lh_ui_frame_t frame;
+    lh_ui_frame_init(&frame, &root, &arena, &damage, &backend, &target);
+    lh_ui_frame_set_clear_color(&frame, color_background);
+
+    for (auto _ : state)
+    {
+        lh_ui_frame_invalidate_all(&frame);
+        lh_ui_frame_try_render(&frame);
+        benchmark::DoNotOptimize(pixels.data());
+        benchmark::ClobberMemory();
+    }
+    state.counters["list_bytes"] = static_cast<double>(lh_ui_frame_get_last_list_bytes(&frame));
+}
+
+BENCHMARK(BM_ui_frame_coordinator_target);

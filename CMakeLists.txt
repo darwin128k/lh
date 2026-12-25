@@ -276,13 +276,24 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/font.c
 
         ${LH_LIB_SRC_PATH}/ui/button.c
+        ${LH_LIB_SRC_PATH}/ui/checkbox.c
+        ${LH_LIB_SRC_PATH}/ui/frame.c
         ${LH_LIB_SRC_PATH}/ui/group.c
         ${LH_LIB_SRC_PATH}/ui/label.c
         ${LH_LIB_SRC_PATH}/ui/layout.c
         ${LH_LIB_SRC_PATH}/ui/list.c
+        ${LH_LIB_SRC_PATH}/ui/panel.c
+        ${LH_LIB_SRC_PATH}/ui/progress.c
+        ${LH_LIB_SRC_PATH}/ui/radio.c
         ${LH_LIB_SRC_PATH}/ui/scene.c
+        ${LH_LIB_SRC_PATH}/ui/scroll.c
+        ${LH_LIB_SRC_PATH}/ui/slider.c
+        ${LH_LIB_SRC_PATH}/ui/spinbox.c
+        ${LH_LIB_SRC_PATH}/ui/tabs.c
+        ${LH_LIB_SRC_PATH}/ui/textbox.c
+        ${LH_LIB_SRC_PATH}/ui/toggle.c
         ${LH_LIB_SRC_PATH}/ui/widget.c
-        ${LH_LIB_SRC_PATH}/ui/widget/ops.c
+        ${LH_LIB_SRC_PATH}/ui/widget/api.c
 
         ${LH_LIB_SRC_PATH}/core/version.c
         ${LH_LIB_SRC_PATH}/core/date.c
@@ -481,7 +492,7 @@ if (LH_LIBRARY_OPTION_OS)
             ${LH_LIB_SRC_PATH}/os/serial.c
             ${LH_LIB_SRC_PATH}/os/shared.c
             ${LH_LIB_SRC_PATH}/os/module.c
-            ${LH_LIB_SRC_PATH}/os/module/ops.c
+            ${LH_LIB_SRC_PATH}/os/module/api.c
             ${LH_LIB_SRC_PATH}/os/module/event/entry.c
             ${LH_LIB_SRC_PATH}/os/module/event/subscription.c
             ${LH_LIB_SRC_PATH}/os/module/event/bus.c

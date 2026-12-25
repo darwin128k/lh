@@ -1,0 +1,126 @@
+/**
+ * @file toggle.cpp
+ * @brief Tests for the OS-free UI switch/toggle control.
+ */
+
+#include <gtest/gtest.h>
+
+#include <lh/core/array.h>
+#include <lh/core/draw/canvas.h>
+#include <lh/core/draw/color.h>
+#include <lh/core/draw/machine.h>
+#include <lh/core/draw/target.h>
+#include <lh/core/draw/target/backend.h>
+#include <lh/core/input/event.h>
+#include <lh/core/math/rect.h>
+#include <lh/ui/toggle.h>
+#include <lh/ui/widget.h>
+
+#include <vector>
+
+namespace
+{
+
+lh_math_rect_t
+rect(lh_math_scalar_t x, lh_math_scalar_t y, lh_math_scalar_t w, lh_math_scalar_t h)
+{
+    lh_math_rect_t result;
+    lh_math_rect_init(&result, x, y, w, h);
+    return result;
+}
+
+struct change_record
+{
+    int calls;
+    lh_bool_t last;
+};
+
+lh_void
+record_change(lh_ui_toggle_t *, lh_bool_t checked, lh_ptr context)
+{
+    auto *record = static_cast<change_record *>(context);
+    ++record->calls;
+    record->last = checked;
+}
+
+} // namespace
+
+TEST(ui_toggle, click_and_activate_flip_checked_and_fire_callback)
+{
+    const lh_math_rect_t bounds = rect(10, 10, 32, 16);
+    lh_ui_toggle_t toggle;
+    lh_ui_toggle_init(&toggle, &bounds, lh_bool_false);
+
+    change_record record = {0, lh_bool_false};
+    lh_ui_toggle_set_on_change(&toggle, record_change, &record);
+
+    lh_input_event_t click;
+    lh_input_event_init_pointer(&click, lh_input_kind_click, lh_input_device_kind_mouse, 0U,
+                                lh_input_button_primary, lh_input_coord_from_int(20),
+                                lh_input_coord_from_int(15), 0U);
+    lh_input_event_set_count(&click, 1U);
+
+    EXPECT_TRUE(lh_ui_toggle_try_handle(&toggle, &click));
+    EXPECT_TRUE(lh_ui_toggle_is_checked(&toggle));
+    EXPECT_EQ(record.calls, 1);
+    EXPECT_TRUE(record.last);
+
+    lh_input_event_t activate;
+    lh_input_event_init(&activate, lh_input_kind_activate, lh_input_device_kind_keyboard, 0U);
+    /* Not active -> ignored. */
+    EXPECT_FALSE(lh_ui_toggle_try_handle(&toggle, &activate));
+    EXPECT_EQ(record.calls, 1);
+
+    lh_ui_toggle_set_active(&toggle, lh_bool_true);
+    EXPECT_TRUE(lh_ui_toggle_try_handle(&toggle, &activate));
+    EXPECT_FALSE(lh_ui_toggle_is_checked(&toggle));
+    EXPECT_EQ(record.calls, 2);
+    EXPECT_FALSE(record.last);
+}
+
+TEST(ui_toggle, paints_thumb_on_left_when_off_and_right_when_on)
+{
+    const lh_math_rect_t bounds = rect(0, 0, 20, 10);
+    lh_ui_toggle_t toggle;
+    lh_ui_toggle_init(&toggle, &bounds, lh_bool_false);
+    lh_ui_toggle_set_colors(&toggle, 0x111111FFU, 0x228822FFU, 0xFFFFFFFFU, 0x111111FFU);
+
+    auto render_and_sample = [&](lh_u32_t sx, lh_u32_t sy)
+    {
+        std::vector<lh_byte_t> pixels(20U * 10U * LH_DRAW_COLOR_PACKED_SIZE, 0U);
+        lh_draw_target_t target;
+        lh_draw_target_init(&target, pixels.data(), 20U, 10U, 20U * LH_DRAW_COLOR_PACKED_SIZE);
+
+        lh_array_t list;
+        lh_draw_canvas_t canvas;
+        lh_array_init(&list, 1U);
+        lh_draw_canvas_init(&canvas, &list);
+
+        lh_ui_widget_t w;
+        lh_ui_widget_init(&w, lh_ui_toggle_get_widget_api(), &toggle);
+
+        lh_draw_canvas_begin_chunk(&canvas, LH_DRAW_CHUNK_FLAG_NONE);
+        lh_ui_widget_paint(&w, &canvas);
+        lh_draw_canvas_end_chunk(&canvas);
+
+        lh_draw_backend_t backend;
+        lh_draw_target_backend_init(&backend);
+        lh_draw_machine_t machine;
+        lh_draw_machine_init(&machine, &backend, &target);
+        EXPECT_TRUE(lh_draw_machine_try_play(
+            &machine, static_cast<const lh_byte_t *>(lh_array_get_data(&list)),
+            lh_array_get_size(&list), &bounds));
+        lh_array_deinit(&list);
+
+        return lh_draw_color_unpack(pixels.data() + (sy * 20U + sx) * LH_DRAW_COLOR_PACKED_SIZE);
+    };
+
+    /* Off: thumb on left (x=3), track on right (x=15). */
+    EXPECT_EQ(render_and_sample(3U, 5U), 0xFFFFFFFFU);
+    EXPECT_EQ(render_and_sample(15U, 5U), 0x111111FFU);
+
+    /* On: track on left (x=3), thumb on right (x=15). */
+    lh_ui_toggle_set_checked(&toggle, lh_bool_true);
+    EXPECT_EQ(render_and_sample(3U, 5U), 0x228822FFU);
+    EXPECT_EQ(render_and_sample(15U, 5U), 0xFFFFFFFFU);
+}

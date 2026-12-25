@@ -6,9 +6,9 @@
  * (::lh_os_module_grant_loader) and owns it. The loader is the mechanism —
  * open an image, find the method table it exports, run its start; on
  * unload, close children in reverse order. What a child does is the
- * child's business (::lh_os_module_ops_t).
+ * child's business (::lh_os_module_api_t).
  *
- * A child is an image that exports an ::lh_os_module_ops_t under the
+ * A child is an image that exports an ::lh_os_module_api_t under the
  * loader's `entry` name. An image without it is not a module and is
  * rejected. Children are linked through their own node (::lh_list_t) and
  * each is allocated on its own, so a pointer from ::lh_os_loader_load or a
@@ -57,7 +57,7 @@ LH_COMPILER_EXTERN_C_BEGIN
  *
  * @param self  Loader to set up.
  * @param owner Module holding this privilege.
- * @param entry Name a child exports its ::lh_os_module_ops_t under. Copied.
+ * @param entry Name a child exports its ::lh_os_module_api_t under. Copied.
  */
 lh_void
 lh_os_loader_init(lh_os_loader_t *self, lh_os_module_t *owner, const lh_str_ptr entry);

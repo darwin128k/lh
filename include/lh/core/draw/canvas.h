@@ -222,6 +222,14 @@ lh_draw_canvas_try_fill_round(lh_draw_canvas_t *self, const lh_math_rect_t *rect
                               lh_u32_t color);
 
 /**
+ * @brief Record a `border` of @p rect with @p thickness and @p color
+ *        (`0xRRGGBBAA`), and add where it lands to the ink.
+ */
+lh_bool_t
+lh_draw_canvas_try_border(lh_draw_canvas_t *self, const lh_math_rect_t *rect, lh_u16_t thickness,
+                          lh_u32_t color);
+
+/**
  * @brief Record a move of the origin by `(@p dx, @p dy)` for everything after it.
  *
  * @return ::lh_bool_false when the command cannot be written or the new
@@ -267,6 +275,11 @@ lh_draw_canvas_blit_mask(lh_draw_canvas_t *self, const lh_math_rect_t *rect, lh_
 lh_void
 lh_draw_canvas_fill_round(lh_draw_canvas_t *self, const lh_math_rect_t *rect, lh_u16_t radius,
                           lh_u32_t color);
+
+/** @brief ::lh_draw_canvas_try_border, checked. */
+lh_void
+lh_draw_canvas_border(lh_draw_canvas_t *self, const lh_math_rect_t *rect, lh_u16_t thickness,
+                      lh_u32_t color);
 
 /** @brief ::lh_draw_canvas_try_translate, checked. */
 lh_void

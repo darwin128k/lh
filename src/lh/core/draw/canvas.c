@@ -269,6 +269,25 @@ lh_draw_canvas_try_fill_round(lh_draw_canvas_t *self, const lh_math_rect_t *rect
 }
 
 lh_bool_t
+lh_draw_canvas_try_border(lh_draw_canvas_t *self, const lh_math_rect_t *rect, lh_u16_t thickness,
+                          lh_u32_t color)
+{
+    lh_math_rect_t placed;
+    lh_return_ifn(
+        lh_draw_state_try_measure(lh_draw_canvas_get_state(self), rect, lh_addr_of(placed)),
+        lh_bool_false);
+    lh_math_rect_t ink;
+    lh_math_rect_union(lh_draw_canvas_get_ink(self), lh_addr_of(placed), lh_addr_of(ink));
+    lh_return_ifn(lh_draw_rect_is_packable(lh_addr_of(ink)), lh_bool_false);
+
+    lh_draw_command_t command;
+    lh_draw_command_init_border(lh_addr_of(command), rect, thickness, color);
+    lh_return_ifn(lh_draw_canvas_try_write_command(self, lh_addr_of(command)), lh_bool_false);
+    *lh_draw_canvas_get_ink_mut(self) = ink;
+    return lh_bool_true;
+}
+
+lh_bool_t
 lh_draw_canvas_try_translate(lh_draw_canvas_t *self, lh_math_scalar_t dx, lh_math_scalar_t dy)
 {
     lh_draw_command_t command;
@@ -319,6 +338,14 @@ lh_draw_canvas_fill_round(lh_draw_canvas_t *self, const lh_math_rect_t *rect, lh
                           lh_u32_t color)
 {
     lh_runtime_check_ifn(lh_draw_canvas_try_fill_round(self, rect, radius, color),
+                         lh_runtime_error_code_not_accepted);
+}
+
+lh_void
+lh_draw_canvas_border(lh_draw_canvas_t *self, const lh_math_rect_t *rect, lh_u16_t thickness,
+                      lh_u32_t color)
+{
+    lh_runtime_check_ifn(lh_draw_canvas_try_border(self, rect, thickness, color),
                          lh_runtime_error_code_not_accepted);
 }
 
