@@ -601,6 +601,10 @@ lh_add_test_core(lh_test_ui_checkbox
         ${LH_TEST_SRC_PATH}/lh/ui/checkbox.cpp
 )
 
+lh_add_test_core(lh_test_ui_dropdown
+        ${LH_TEST_SRC_PATH}/lh/ui/dropdown.cpp
+)
+
 lh_add_test_core(lh_test_ui_frame
         ${LH_TEST_SRC_PATH}/lh/ui/frame.cpp
 )
@@ -663,6 +667,10 @@ lh_add_test_core(lh_test_ui_toggle
 
 lh_add_test_core(lh_test_ui_widget
         ${LH_TEST_SRC_PATH}/lh/ui/widget.cpp
+)
+
+lh_add_test_core(lh_test_ui_wrap
+        ${LH_TEST_SRC_PATH}/lh/ui/wrap.cpp
 )
 
 lh_add_test_core(lh_test_random

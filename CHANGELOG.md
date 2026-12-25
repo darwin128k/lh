@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Wrapping flow layout (`lh/ui/wrap`) and dropdown selector (`lh/ui/dropdown`)**:
+  - `lh/ui/wrap` (`include/lh/ui/wrap.h`, `src/lh/ui/wrap.c`): non-owning left-to-right wrapping layout with `padding` and `gap_x`/`gap_y`. Covered by `lh_test_ui_wrap` (host and `m68k-qemu`).
+  - `lh/ui/dropdown` (`include/lh/ui/dropdown.h`, `src/lh/ui/dropdown.c`): non-owning selector with header, popup option list, hover/selection/keyboard `navigate`, `on_change`, and `lh_ui_dropdown_get_widget_api()`. Covered by `lh_test_ui_dropdown` (host and `m68k-qemu`).
+
 - **Text alignment (`lh/ui/align`, `lh/ui/label`) and rounded `toggle` outline**:
   - Added `lh_ui_align_t` (`include/lh/ui/align.h`) and `lh_ui_label_set_align` (`start` / `center` / `end` on both axes, centering vertically by `cap_height`); enabled centered alignment in `list`, `tabs`, `checkbox`, `radio`, `spinbox`, `textbox`, and the buttons in `example/ui_window/main.c`.
   - `lh/ui/toggle`: rounded `toggle` now paints a rounded outer border instead of a rectangular outline when `corner_radius > 0`.

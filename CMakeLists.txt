@@ -277,6 +277,7 @@ set(LH_LIB_SOURCES
 
         ${LH_LIB_SRC_PATH}/ui/button.c
         ${LH_LIB_SRC_PATH}/ui/checkbox.c
+        ${LH_LIB_SRC_PATH}/ui/dropdown.c
         ${LH_LIB_SRC_PATH}/ui/frame.c
         ${LH_LIB_SRC_PATH}/ui/grid.c
         ${LH_LIB_SRC_PATH}/ui/group.c
@@ -294,6 +295,7 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/ui/textbox.c
         ${LH_LIB_SRC_PATH}/ui/toggle.c
         ${LH_LIB_SRC_PATH}/ui/widget.c
+        ${LH_LIB_SRC_PATH}/ui/wrap.c
         ${LH_LIB_SRC_PATH}/ui/widget/api.c
 
         ${LH_LIB_SRC_PATH}/core/version.c
