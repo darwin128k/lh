@@ -1,6 +1,7 @@
 #include <lh/core/web/json/writer.h>
 #include <lh/core/assert.h>
 #include <lh/core/char/xdigit.h>
+#include <lh/core/web/json/escape.h>
 
 /* ── accessors ───────────────────────────────────────────────────────────── */
 
@@ -44,15 +45,6 @@ lh_web_json_writer_set_depth(lh_web_json_writer_t *self, lh_usize_t depth)
 {
     lh_assert_runtime_ref(self);
     self->depth = depth;
-}
-
-lh_bool_t
-lh_web_json_writer_needs_escape(lh_char_t ch)
-{
-    return lh_cast_static(lh_bool_t, lh_math_eq(ch, lh_char_map_dquot) ||
-                                         lh_math_eq(ch, lh_char_map_backslash) ||
-                                         lh_math_lt(lh_cast_static(lh_byte_t, ch),
-                                                    lh_cast_static(lh_byte_t, lh_char_map_space)));
 }
 
 lh_bool_t
@@ -175,29 +167,26 @@ lh_web_json_writer_put_escape(lh_web_json_writer_t *self, lh_char_t ch)
 lh_void
 lh_web_json_writer_put_string(lh_web_json_writer_t *self, lh_str_view_t text)
 {
-    const lh_str_cptr chars = lh_str_view_get_data(lh_addr_of(text));
-    const lh_usize_t size = lh_str_view_get_size(lh_addr_of(text));
     lh_str_t *out = lh_web_json_writer_get_out_mut(self);
-    lh_usize_t start = 0U;
+    lh_str_cptr chars = lh_str_view_get_data(lh_addr_of(text));
+    lh_usize_t rest = lh_str_view_get_size(lh_addr_of(text));
 
     lh_web_json_writer_put_char(self, lh_char_map_dquot);
-    for (lh_usize_t i = 0U; lh_math_lt(i, size); i = lh_math_add_one(i))
+    for (;;)
     {
-        if (!lh_web_json_writer_needs_escape(chars[i]))
+        lh_str_view_t run;
+
+        /* Everything up to the next escape goes in as one run. */
+        lh_str_view_init_by_size(lh_addr_of(run), chars, rest);
+        const lh_usize_t size = lh_web_json_escape_get_plain_size(run);
+        lh_str_append(out, chars, size);
+        if (size == rest)
         {
-            continue;
+            break;
         }
-        /* Everything since the last escape goes in as one run. */
-        if (lh_math_gt(i, start))
-        {
-            lh_str_append(out, chars + start, lh_math_sub(i, start));
-        }
-        lh_web_json_writer_put_escape(self, chars[i]);
-        start = lh_math_add_one(i);
-    }
-    if (lh_math_gt(size, start))
-    {
-        lh_str_append(out, chars + start, lh_math_sub(size, start));
+        lh_web_json_writer_put_escape(self, chars[size]);
+        chars += size + 1U;
+        rest -= size + 1U;
     }
     lh_web_json_writer_put_char(self, lh_char_map_dquot);
 }

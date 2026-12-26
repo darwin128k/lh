@@ -66,6 +66,7 @@ set(LH_BENCH_SOURCES
         ${LH_BENCH_SRC_PATH}/lh/core/str/view.cpp
         ${LH_BENCH_SRC_PATH}/lh/core/str/ptr.cpp
         ${LH_BENCH_SRC_PATH}/lh/core/web/escape.cpp
+        ${LH_BENCH_SRC_PATH}/lh/core/web/json.cpp
         ${LH_BENCH_SRC_PATH}/lh/core/web/xml.cpp
         ${LH_BENCH_SRC_PATH}/lh/core/font/ttf.cpp
         ${LH_BENCH_SRC_PATH}/lh/core/str/split/next.cpp

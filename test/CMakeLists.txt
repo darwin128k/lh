@@ -144,6 +144,7 @@ lh_add_test_core(lh_test_core
         ${LH_TEST_SRC_PATH}/lh/core/web/js/name.cpp
         ${LH_TEST_SRC_PATH}/lh/core/ini/entry.cpp
         ${LH_TEST_SRC_PATH}/lh/core/ini/parser.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/web/json/escape.cpp
         ${LH_TEST_SRC_PATH}/lh/core/web/json/node.cpp
         ${LH_TEST_SRC_PATH}/lh/core/web/json/minify.cpp
         ${LH_TEST_SRC_PATH}/lh/core/web/json/reader.cpp

@@ -217,6 +217,7 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/sql/mysql/query.c
         ${LH_LIB_SRC_PATH}/core/sql/stmt.c
         ${LH_LIB_SRC_PATH}/core/web/json/error.c
+        ${LH_LIB_SRC_PATH}/core/web/json/escape.c
         ${LH_LIB_SRC_PATH}/core/web/json/node.c
         ${LH_LIB_SRC_PATH}/core/web/json/minify.c
         ${LH_LIB_SRC_PATH}/core/web/json/reader.c

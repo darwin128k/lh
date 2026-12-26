@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Faster JSON strings (`lh/core/web/json/escape`)**: added `lh_web_json_escape_get_plain_size` (the run of a text before the first `"`, `\` or control character, a machine word at a time) and `lh_web_json_escape_is_needed`. The reader and the writer both copy strings by that run instead of testing every byte through the cursor.
+  - Removed: `lh_web_json_writer_needs_escape`, now `lh_web_json_escape_is_needed`: the reader stops at the same characters.
+  - Host Release benchmark (`bench/src/lh/core/web/json.cpp`, GCC, no LTO), a 151 KiB string: read **778 → 41 µs**, write **136 → 31 µs**; 1 KiB: read 5.5 → 0.94 µs, write 1.29 → 0.64 µs. Text with an escape every eight characters reads about 15 % faster and writes as fast as before; strings of a few characters stay within 0.05 µs.
+
 - **Closing asks the application first (`lh/os/window`)**: `lh_os_window_set_on_close_request` is asked when the user closes the window (caption, Alt+F4, task bar) and may keep it open to save something or to ask; without it the window closes as before. Backends ask through `lh_os_window_can_close`.
 
 - **Audio output (`lh/os/audio`)**: added `lh_os_audio_t`, the system's default output for signed 16-bit samples, as an `lh_io_writer_t`: `lh_os_audio_open` (rate, 1 or 2 channels), `lh_os_audio_write` (queues and never waits), `lh_os_audio_get_queued`, `lh_os_audio_close`. Backends: `waveOut` on Windows, ALSA opened at run time on Linux, AudioQueue on Apple (written, not yet built on a Mac).

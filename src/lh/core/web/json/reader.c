@@ -2,6 +2,7 @@
 #include <lh/core/assert.h>
 #include <lh/core/char/xdigit.h>
 #include <lh/core/str/utf8.h>
+#include <lh/core/web/json/escape.h>
 
 /* ── accessors ───────────────────────────────────────────────────────────── */
 
@@ -384,7 +385,7 @@ lh_web_json_reader_read_escape(lh_web_json_reader_t *self, lh_str_t *out)
 lh_bool_t
 lh_web_json_reader_read_string_into(lh_web_json_reader_t *self, lh_str_t *out)
 {
-    const lh_str_cptr chars = lh_str_view_get_data(lh_web_json_reader_get_text(self));
+    const lh_str_view_t *text = lh_web_json_reader_get_text(self);
 
     if (!lh_web_json_reader_skip_char(self, lh_char_map_dquot))
     {
@@ -392,22 +393,15 @@ lh_web_json_reader_read_string_into(lh_web_json_reader_t *self, lh_str_t *out)
     }
     for (;;)
     {
-        const lh_usize_t start = lh_web_json_reader_get_pos(self);
-        lh_char_t ch = lh_web_json_reader_get_char(self);
+        const lh_usize_t pos = lh_web_json_reader_get_pos(self);
+        lh_str_view_t run;
 
         /* Copy a run of plain characters at once: most strings have no escape. */
-        while (
-            !lh_web_json_reader_is_end(self) && lh_math_ne(ch, lh_char_map_dquot) &&
-            lh_math_ne(ch, lh_char_map_backslash) &&
-            lh_math_ge(lh_cast_static(lh_byte_t, ch), lh_cast_static(lh_byte_t, lh_char_map_space)))
-        {
-            lh_web_json_reader_advance(self, 1U);
-            ch = lh_web_json_reader_get_char(self);
-        }
-        if (lh_math_gt(lh_web_json_reader_get_pos(self), start))
-        {
-            lh_str_append(out, chars + start, lh_math_sub(lh_web_json_reader_get_pos(self), start));
-        }
+        lh_str_view_init_by_size(lh_addr_of(run), lh_str_view_get_data(text) + pos,
+                                 lh_math_sub(lh_str_view_get_size(text), pos));
+        const lh_usize_t size = lh_web_json_escape_get_plain_size(run);
+        lh_str_append(out, lh_str_view_get_data(lh_addr_of(run)), size);
+        lh_web_json_reader_advance(self, size);
 
         if (lh_web_json_reader_is_end(self))
         {
