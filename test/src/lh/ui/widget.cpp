@@ -190,3 +190,32 @@ TEST(ui_widget, nested_group_works_as_child_widget)
     EXPECT_GT(lh_array_get_size(&commands), LH_DRAW_CHUNK_HEADER_PACKED_SIZE);
     lh_array_deinit(&commands);
 }
+
+TEST(ui_widget, disabled_widget_ignores_input_and_focus)
+{
+    lh_math_rect_t rect;
+    lh_math_rect_init(&rect, 0, 0, 40, 20);
+    lh_ui_button_t btn;
+    lh_ui_button_init(&btn, &rect, 0x111111FFU, 0x222222FFU, 0x333333FFU);
+
+    lh_ui_widget_t w;
+    lh_ui_widget_init(&w, lh_ui_button_get_widget_api(), &btn);
+    EXPECT_TRUE(lh_ui_widget_is_enabled(&w));
+    EXPECT_TRUE(lh_ui_widget_is_focusable(&w));
+
+    lh_ui_widget_set_enabled(&w, lh_bool_false);
+    EXPECT_FALSE(lh_ui_widget_is_enabled(&w));
+    EXPECT_FALSE(lh_ui_widget_is_focusable(&w));
+
+    lh_input_event_t down;
+    lh_input_event_init_pointer(&down, lh_input_kind_pointer_down, lh_input_device_kind_mouse, 0U,
+                                lh_input_button_primary, lh_input_coord_from_int(10),
+                                lh_input_coord_from_int(10), 0U);
+    EXPECT_FALSE(lh_ui_widget_try_handle(&w, &down));
+    EXPECT_EQ(lh_ui_button_get_state(&btn), lh_ui_button_state_idle);
+
+    lh_ui_widget_set_enabled(&w, lh_bool_true);
+    EXPECT_TRUE(lh_ui_widget_is_focusable(&w));
+    EXPECT_TRUE(lh_ui_widget_try_handle(&w, &down));
+    EXPECT_EQ(lh_ui_button_get_state(&btn), lh_ui_button_state_pressed);
+}

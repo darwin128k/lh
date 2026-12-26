@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Widget `enabled` flag (`lh/ui/widget`)**: added `lh_ui_widget_is_enabled` / `lh_ui_widget_set_enabled` (default `lh_bool_true`); disabled widgets automatically reject input in `lh_ui_widget_try_handle` and focus in `lh_ui_widget_is_focusable`.
+
 - **Engine-level viewport culling (`lh/core/draw/canvas`, `lh/ui/group`, `lh/ui/scroll`, `lh/ui/list`)**: added `lh_draw_canvas_is_rect_visible` (testing local rects against active `lh_draw_state_t` origin and open clips), automatic off-screen child skip in `lh_ui_group_paint` and `lh_ui_scroll_paint`, and shared `lh_ui_visible_range` used by `lh_ui_list_paint`.
 
 - **JavaScript `while`/`do-while`/`continue`/`try-finally`, `this`/methods, and mark-and-sweep GC (`lh/core/web/js`)**:

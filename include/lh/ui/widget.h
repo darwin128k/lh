@@ -23,7 +23,7 @@ typedef struct lh_ui_widget lh_ui_widget_t;
 struct lh_ui_widget
 {
     /** Members: ::lh_ui_widget_fields. */
-    lh_ui_widget_fields(lh_ui_widget_api_t, lh_ptr, lh_u16_t);
+    lh_ui_widget_fields(lh_ui_widget_api_t, lh_ptr, lh_u16_t, lh_bool_t);
 };
 
 LH_COMPILER_EXTERN_C_BEGIN
@@ -51,6 +51,14 @@ lh_ui_widget_get_flex(const lh_ui_widget_t *self);
 /** @brief Store the proportional grow weight inside ::lh_ui_layout_t. */
 lh_void
 lh_ui_widget_set_flex(lh_ui_widget_t *self, lh_u16_t flex);
+
+/** @brief True when @p self accepts input events and focus (level 1). */
+lh_bool_t
+lh_ui_widget_is_enabled(const lh_ui_widget_t *self);
+
+/** @brief Enable or disable input and focus routing for @p self (level 1). */
+lh_void
+lh_ui_widget_set_enabled(lh_ui_widget_t *self, lh_bool_t enabled);
 
 /** @brief Bind @p self to @p api and @p instance. */
 lh_void
