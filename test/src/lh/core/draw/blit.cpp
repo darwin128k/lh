@@ -162,9 +162,15 @@ TEST(draw_blit, target_composites_and_clips_rgba_images)
     std::fill(pixels.begin(), pixels.end(), 0xA5U);
     lh_draw_target_init(&target, pixels.data() + 4U + 4U * 4U, 4, 4, 16U);
     const lh_math_rect_t clipped_src = rect(0, 0, 2, 2);
-    const lh_math_rect_t clipped_dst = rect(-1, -1, 3, 3);
+    const lh_math_rect_t clipped_dst = rect(-1, -1, 2, 2);
     lh_draw_backend_blit(&backend, &target, &image, &clipped_src, &clipped_dst);
+    /* Only the last pixel of the image lands on the target; nothing around it changes. */
     EXPECT_EQ(lh_draw_target_get_color(&target, 0, 0), 0x00FF00FFU);
+    EXPECT_EQ(lh_draw_target_get_color(&target, 1, 0), 0xA5A5A5A5U);
+    EXPECT_EQ(lh_draw_target_get_color(&target, 0, 1), 0xA5A5A5A5U);
+    EXPECT_EQ(lh_draw_target_get_color(&target, 1, 1), 0xA5A5A5A5U);
+    EXPECT_TRUE(std::all_of(pixels.begin(), pixels.begin() + 20,
+                            [](lh_byte_t byte) { return byte == 0xA5U; }));
 }
 
 TEST(draw_blit, machine_calls_the_blit_slot_with_the_placed_rect)
