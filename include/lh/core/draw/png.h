@@ -13,10 +13,6 @@
 
 LH_COMPILER_EXTERN_C_BEGIN
 
-/** @brief Read an unsigned 32-bit big-endian integer from @p p. */
-lh_u32_t
-lh_draw_png_read_be32(const lh_byte_t *p);
-
 /** @brief Compare a 4-byte PNG chunk tag against @p c0..@p c3. */
 lh_bool_t
 lh_draw_png_tag_equals(const lh_byte_t *tag, lh_byte_t c0, lh_byte_t c1, lh_byte_t c2,

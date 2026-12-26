@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Baseline JPEG decoder and reusable media bricks (`lh/core/draw/jpeg`, `lh/core/math/idct8x8`, `lh/core/draw/color`, `lh/core/draw/image`)**: added `lh_draw_color_from_ycbcr` (fixed-point BT.601 YCbCr→RGBA), `lh_math_idct8x8` (integer Loeffler 8×8 IDCT), `lh_draw_jpeg_huffman_t` (8-bit LUT + canonical 16-bit Huffman), `lh_draw_jpeg_bits_t` (MSB-first bit reader with `0xFF 0x00` unstuffing), `lh_draw_image_try_byte_size` (shared across BMP/PNG/JPEG, with `lh_bit_unpack_*`), and `lh_draw_jpeg_try_probe` / `lh_draw_jpeg_try_decode` (`SOF0` 8-bit grayscale and YCbCr 4:4:4/4:2:2/4:4:0/4:2:0).
+  - Host Release benchmark (`build-bench`, 480×320 RGBA): BMP **44.4 µs** (13.16 GiB/s), PNG **1.75 ms** (329.4 MiB/s), JPEG **4.08 ms** (142.8 MiB/s).
+
 - **BMP and PNG image decoders (`lh/core/draw/bmp`, `lh/core/draw/png`)**: non-owning probe and RGBA8888 decode for 24/32-bit BMP and 8-bit PNG (grayscale, RGB, indexed `PLTE`/`tRNS`, grayscale+alpha, RGBA, all 5 scanline filters, CRC-32 check via `lh_hash_crc32_update`, zlib/DEFLATE via `lh_compress_deflate_try_decode`), plus 480×320 decode benchmarks.
   - Host Release benchmark (`build-bench`, GCC 15.2, LTO): BMP **44–49 µs** (11.4–12.7 GiB/s); PNG improved from **4.28 ms** (136.4 MiB/s) to **1.52 ms** (381.1 MiB/s, **2.82× faster**) after replacing the 8-bit-per-byte loop in `lh_hash_crc32_update` (`crc.c`) with a 256-entry lookup table and unrolling 4-byte `Sub` unfiltering.
 

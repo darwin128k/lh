@@ -13,14 +13,6 @@
 
 LH_COMPILER_EXTERN_C_BEGIN
 
-/** @brief Read an unsigned 16-bit little-endian integer from @p p. */
-lh_u16_t
-lh_draw_bmp_read_le16(const lh_byte_t *p);
-
-/** @brief Read an unsigned 32-bit little-endian integer from @p p. */
-lh_u32_t
-lh_draw_bmp_read_le32(const lh_byte_t *p);
-
 /** @brief Parse and validate BMP file + DIB headers into dimensions, orientation, bpp, and pixel offset. */
 lh_bool_t
 lh_draw_bmp_parse_header(const lh_byte_t *data, lh_usize_t size, lh_u32_t *out_width,

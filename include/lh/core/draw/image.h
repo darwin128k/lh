@@ -6,6 +6,7 @@
 #ifndef LH_DRAW_IMAGE_H
 #define LH_DRAW_IMAGE_H
 
+#include <lh/core/bool.h>
 #include <lh/core/byte/ptr.h>
 #include <lh/core/compiler/extern/c.h>
 #include <lh/core/draw/image/fields.h>
@@ -72,6 +73,13 @@ lh_draw_image_set_stride(lh_draw_image_t *self, lh_usize_t stride);
 void
 lh_draw_image_init(lh_draw_image_t *self, const lh_byte_t *pixels, lh_u32_t width, lh_u32_t height,
                    lh_usize_t stride);
+
+/**
+ * @brief Compute packed RGBA8888 byte count `width * height * 4`, checking for overflow.
+ * @return ::lh_bool_true on success (and writes @p out_bytes), ::lh_bool_false on overflow or null @p out_bytes.
+ */
+lh_bool_t
+lh_draw_image_try_byte_size(lh_u32_t width, lh_u32_t height, lh_usize_t *out_bytes);
 
 LH_COMPILER_EXTERN_C_END
 

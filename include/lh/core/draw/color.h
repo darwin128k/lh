@@ -152,6 +152,12 @@ lh_draw_color_is_opaque(lh_u32_t color);
 lh_u32_t
 lh_draw_color_blend_over(lh_u32_t dst, lh_u32_t src);
 
+/**
+ * @brief Convert full-range ITU-R BT.601 YCbCr (`0..255`) to opaque `0xRRGGBBAA`.
+ */
+lh_u32_t
+lh_draw_color_from_ycbcr(lh_u8_t y, lh_u8_t cb, lh_u8_t cr);
+
 LH_COMPILER_EXTERN_C_END
 
 #endif /* LH_DRAW_COLOR_H */

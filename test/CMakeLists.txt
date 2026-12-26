@@ -570,6 +570,7 @@ lh_add_test_core(lh_test_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/fill.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/fill/backend.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/bmp.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/draw/jpeg.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/pieces.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/occlusion.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/damage.cpp

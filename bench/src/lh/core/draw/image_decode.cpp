@@ -2,6 +2,7 @@
 
 #include <lh/core/compress/deflate.h>
 #include <lh/core/draw/bmp.h>
+#include <lh/core/draw/jpeg.h>
 #include <lh/core/draw/png.h>
 #include <lh/core/hash/crc.h>
 
@@ -127,6 +128,80 @@ make_bench_png_480x320()
     push_chunk(png, "IEND", {});
     return png;
 }
+
+std::vector<lh_byte_t>
+make_bench_jpeg_480x320()
+{
+    const lh_u16_t w = 480U;
+    const lh_u16_t h = 320U;
+    std::vector<lh_byte_t> j = {0xFFU, 0xD8U};
+
+    // DQT 0
+    j.push_back(0xFFU);
+    j.push_back(0xDBU);
+    j.push_back(0U);
+    j.push_back(67U);
+    j.push_back(0U);
+    for (int i = 0; i < 64; ++i)
+    {
+        j.push_back(1U);
+    }
+
+    // SOF0 480x320 YCbCr 4:4:4 (3 components, 1x1)
+    j.push_back(0xFFU);
+    j.push_back(0xC0U);
+    j.push_back(0U);
+    j.push_back(17U);
+    j.push_back(8U);
+    j.push_back(static_cast<lh_byte_t>(h >> 8U));
+    j.push_back(static_cast<lh_byte_t>(h & 0xFFU));
+    j.push_back(static_cast<lh_byte_t>(w >> 8U));
+    j.push_back(static_cast<lh_byte_t>(w & 0xFFU));
+    j.push_back(3U);
+    for (lh_byte_t c = 1U; c <= 3U; ++c)
+    {
+        j.push_back(c);
+        j.push_back(0x11U);
+        j.push_back(0U);
+    }
+
+    // DHT DC0 & AC0 (1 code of length 1 -> symbol 0 '0')
+    for (lh_byte_t tc = 0U; tc <= 1U; ++tc)
+    {
+        j.push_back(0xFFU);
+        j.push_back(0xC4U);
+        j.push_back(0U);
+        j.push_back(20U);
+        j.push_back(static_cast<lh_byte_t>(tc << 4U));
+        j.push_back(1U);
+        for (int i = 1; i < 16; ++i)
+        {
+            j.push_back(0U);
+        }
+        j.push_back(0U);
+    }
+
+    // SOS (3 components)
+    j.push_back(0xFFU);
+    j.push_back(0xDAU);
+    j.push_back(0U);
+    j.push_back(12U);
+    j.push_back(3U);
+    for (lh_byte_t c = 1U; c <= 3U; ++c)
+    {
+        j.push_back(c);
+        j.push_back(0x00U);
+    }
+    j.push_back(0U);
+    j.push_back(63U);
+    j.push_back(0U);
+
+    // 60*40 = 2400 MCUs * 3 blocks * 2 bits = 14400 bits = 1800 zero bytes
+    j.insert(j.end(), 1800U, 0x00U);
+    j.push_back(0xFFU);
+    j.push_back(0xD9U);
+    return j;
+}
 } // namespace
 
 static void
@@ -169,3 +244,24 @@ bm_draw_png_decode_480x320(benchmark::State &state)
 
 BENCHMARK(bm_draw_bmp_decode_480x320);
 BENCHMARK(bm_draw_png_decode_480x320);
+
+static void
+bm_draw_jpeg_decode_480x320(benchmark::State &state)
+{
+    const auto jpg = make_bench_jpeg_480x320();
+    std::vector<lh_byte_t> rgba(480U * 320U * 4U, 0U);
+    lh_u32_t w = 0U;
+    lh_u32_t h = 0U;
+
+    for (auto _ : state)
+    {
+        const lh_bool_t ok =
+            lh_draw_jpeg_try_decode(jpg.data(), jpg.size(), rgba.data(), rgba.size(), &w, &h);
+        benchmark::DoNotOptimize(ok);
+        benchmark::DoNotOptimize(rgba.data());
+    }
+    state.SetBytesProcessed(static_cast<int64_t>(state.iterations()) *
+                            static_cast<int64_t>(rgba.size()));
+}
+
+BENCHMARK(bm_draw_jpeg_decode_480x320);

@@ -6,19 +6,14 @@
 #include <lh/core/draw/png.h>
 
 #include <lh/core/array.h>
+#include <lh/core/bit/endian.h>
 #include <lh/core/compress/deflate.h>
+#include <lh/core/draw/image.h>
 #include <lh/core/hash/crc.h>
 #include <lh/core/util/interval.h>
 #include <lh/core/memory/std.h>
 #include <lh/core/runtime/allocator.h>
 #include <lh/core/util/return.h>
-
-lh_u32_t
-lh_draw_png_read_be32(const lh_byte_t *p)
-{
-    return (lh_cast_static(lh_u32_t, p[0]) << 24U) | (lh_cast_static(lh_u32_t, p[1]) << 16U) |
-           (lh_cast_static(lh_u32_t, p[2]) << 8U) | lh_cast_static(lh_u32_t, p[3]);
-}
 
 lh_bool_t
 lh_draw_png_tag_equals(const lh_byte_t *tag, lh_byte_t c0, lh_byte_t c1, lh_byte_t c2,
@@ -56,17 +51,17 @@ lh_draw_png_parse_ihdr(const lh_byte_t *data, lh_usize_t size, lh_u32_t *out_wid
     lh_return_if(lh_memory_std_compare(data, sig, 8U) != 0, lh_bool_false);
 
     const lh_byte_t *ihdr = data + 8U;
-    const lh_u32_t len = lh_draw_png_read_be32(ihdr);
+    const lh_u32_t len = lh_bit_unpack_be32(ihdr);
     lh_return_if(len != 13U || !lh_draw_png_tag_equals(ihdr + 4U, 'I', 'H', 'D', 'R'),
                  lh_bool_false);
 
-    const lh_u32_t expected_crc = lh_draw_png_read_be32(ihdr + 21U);
+    const lh_u32_t expected_crc = lh_bit_unpack_be32(ihdr + 21U);
     const lh_u32_t actual_crc = lh_hash_crc32_update(0U, ihdr + 4U, 17U);
     lh_return_if(expected_crc != actual_crc, lh_bool_false);
 
     const lh_byte_t *p = ihdr + 8U;
-    const lh_u32_t w = lh_draw_png_read_be32(p);
-    const lh_u32_t h = lh_draw_png_read_be32(p + 4U);
+    const lh_u32_t w = lh_bit_unpack_be32(p);
+    const lh_u32_t h = lh_bit_unpack_be32(p + 4U);
     const lh_byte_t bit_depth = p[8];
     const lh_byte_t color_type = p[9];
     const lh_byte_t compression = p[10];
@@ -260,11 +255,8 @@ lh_draw_png_try_decode(const lh_byte_t *data, lh_usize_t size, lh_byte_t *out_rg
         lh_bool_false);
 
     const lh_usize_t bpp = lh_draw_png_channels(color_type);
-    lh_return_if(lh_interval_closed_is_mul_overflow(w, h, 0U, LH_USIZE_T_MAX) ||
-                     lh_interval_closed_is_mul_overflow(lh_cast_static(lh_usize_t, w) * h, 4U, 0U,
-                                                        LH_USIZE_T_MAX),
-                 lh_bool_false);
-    const lh_usize_t out_bytes = lh_cast_static(lh_usize_t, w) * h * 4U;
+    lh_usize_t out_bytes = 0U;
+    lh_return_ifn(lh_draw_image_try_byte_size(w, h, lh_addr_of(out_bytes)), lh_bool_false);
     lh_return_if(out_capacity < out_bytes, lh_bool_false);
 
     const lh_usize_t row_bytes = lh_cast_static(lh_usize_t, w) * bpp;
@@ -293,7 +285,7 @@ lh_draw_png_try_decode(const lh_byte_t *data, lh_usize_t size, lh_byte_t *out_rg
             ok = lh_bool_false;
             break;
         }
-        const lh_u32_t clen = lh_draw_png_read_be32(data + pos);
+        const lh_u32_t clen = lh_bit_unpack_be32(data + pos);
         const lh_byte_t *ctype = data + pos + 4U;
         if (clen > size - pos - 12U)
         {
@@ -301,7 +293,7 @@ lh_draw_png_try_decode(const lh_byte_t *data, lh_usize_t size, lh_byte_t *out_rg
             break;
         }
         const lh_byte_t *cdata = data + pos + 8U;
-        const lh_u32_t expected_crc = lh_draw_png_read_be32(cdata + clen);
+        const lh_u32_t expected_crc = lh_bit_unpack_be32(cdata + clen);
         const lh_u32_t actual_crc = lh_hash_crc32_update(0U, ctype, clen + 4U);
         if (expected_crc != actual_crc)
         {

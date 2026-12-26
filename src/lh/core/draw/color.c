@@ -177,3 +177,18 @@ lh_draw_color_blend_over(lh_u32_t dst, lh_u32_t src)
     return lh_bit_lanes_narrow_u32(lanes);
 #endif
 }
+
+lh_u32_t
+lh_draw_color_from_ycbcr(lh_u8_t y, lh_u8_t cb, lh_u8_t cr)
+{
+    const lh_s32_t ys = lh_cast_static(lh_s32_t, y);
+    const lh_s32_t cbs = lh_cast_static(lh_s32_t, cb) - 128;
+    const lh_s32_t crs = lh_cast_static(lh_s32_t, cr) - 128;
+
+    const lh_s32_t r = lh_math_clamp(ys + ((91881 * crs + 32768) >> 16), 0, 255);
+    const lh_s32_t g = lh_math_clamp(ys - ((22554 * cbs + 46802 * crs + 32768) >> 16), 0, 255);
+    const lh_s32_t b = lh_math_clamp(ys + ((116130 * cbs + 32768) >> 16), 0, 255);
+
+    return lh_draw_color_from_channels(lh_cast_static(lh_u8_t, r), lh_cast_static(lh_u8_t, g),
+                                       lh_cast_static(lh_u8_t, b), LH_DRAW_COLOR_OPAQUE);
+}

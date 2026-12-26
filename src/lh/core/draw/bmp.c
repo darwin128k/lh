@@ -5,24 +5,11 @@
 
 #include <lh/core/draw/bmp.h>
 
+#include <lh/core/bit/endian.h>
 #include <lh/core/char/map.h>
-#include <lh/core/size/limits.h>
+#include <lh/core/draw/image.h>
 #include <lh/core/util/interval.h>
 #include <lh/core/util/return.h>
-
-lh_u16_t
-lh_draw_bmp_read_le16(const lh_byte_t *p)
-{
-    return lh_cast_static(lh_u16_t, p[0]) |
-           lh_cast_static(lh_u16_t, lh_cast_static(lh_u16_t, p[1]) << 8U);
-}
-
-lh_u32_t
-lh_draw_bmp_read_le32(const lh_byte_t *p)
-{
-    return lh_cast_static(lh_u32_t, p[0]) | (lh_cast_static(lh_u32_t, p[1]) << 8U) |
-           (lh_cast_static(lh_u32_t, p[2]) << 16U) | (lh_cast_static(lh_u32_t, p[3]) << 24U);
-}
 
 lh_bool_t
 lh_draw_bmp_parse_header(const lh_byte_t *data, lh_usize_t size, lh_u32_t *out_width,
@@ -34,18 +21,18 @@ lh_draw_bmp_parse_header(const lh_byte_t *data, lh_usize_t size, lh_u32_t *out_w
                      data[1] != lh_cast_static(lh_byte_t, lh_char_map_capital_m),
                  lh_bool_false);
 
-    const lh_u32_t pixel_offset = lh_draw_bmp_read_le32(data + 10U);
-    const lh_u32_t dib_size = lh_draw_bmp_read_le32(data + 14U);
+    const lh_u32_t pixel_offset = lh_bit_unpack_le32(data + 10U);
+    const lh_u32_t dib_size = lh_bit_unpack_le32(data + 14U);
     lh_return_if(dib_size < 40U || pixel_offset < 14U + dib_size || pixel_offset > size,
                  lh_bool_false);
 
-    const lh_s32_t raw_w = lh_cast_static(lh_s32_t, lh_draw_bmp_read_le32(data + 18U));
-    const lh_s32_t raw_h = lh_cast_static(lh_s32_t, lh_draw_bmp_read_le32(data + 22U));
+    const lh_s32_t raw_w = lh_cast_static(lh_s32_t, lh_bit_unpack_le32(data + 18U));
+    const lh_s32_t raw_h = lh_cast_static(lh_s32_t, lh_bit_unpack_le32(data + 22U));
     lh_return_if(raw_w <= 0 || raw_h == 0 || raw_h == LH_S32_T_MIN, lh_bool_false);
 
-    const lh_u16_t planes = lh_draw_bmp_read_le16(data + 26U);
-    const lh_u16_t bpp = lh_draw_bmp_read_le16(data + 28U);
-    const lh_u32_t compression = lh_draw_bmp_read_le32(data + 30U);
+    const lh_u16_t planes = lh_bit_unpack_le16(data + 26U);
+    const lh_u16_t bpp = lh_bit_unpack_le16(data + 28U);
+    const lh_u32_t compression = lh_bit_unpack_le32(data + 30U);
     lh_return_if(planes != 1U, lh_bool_false);
     lh_return_if(bpp != 24U && bpp != 32U, lh_bool_false);
     lh_return_if(compression != 0U && !(bpp == 32U && compression == 3U), lh_bool_false);
@@ -98,12 +85,8 @@ lh_draw_bmp_try_decode(const lh_byte_t *data, lh_usize_t size, lh_byte_t *out_rg
                                            lh_addr_of(pixel_offset)),
                   lh_bool_false);
 
-    lh_return_if(lh_interval_closed_is_mul_overflow(w, h, 0U, LH_USIZE_T_MAX) ||
-                     lh_interval_closed_is_mul_overflow(lh_cast_static(lh_usize_t, w) * h, 4U, 0U,
-                                                        LH_USIZE_T_MAX),
-                 lh_bool_false);
-    const lh_usize_t pixels_count = lh_cast_static(lh_usize_t, w) * h;
-    const lh_usize_t out_bytes = pixels_count * 4U;
+    lh_usize_t out_bytes = 0U;
+    lh_return_ifn(lh_draw_image_try_byte_size(w, h, lh_addr_of(out_bytes)), lh_bool_false);
     lh_return_if(out_capacity < out_bytes, lh_bool_false);
 
     const lh_usize_t bytes_per_pixel = bpp / 8U;

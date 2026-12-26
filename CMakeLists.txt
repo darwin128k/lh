@@ -245,6 +245,7 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/math/size.c
         ${LH_LIB_SRC_PATH}/core/math/rect.c
         ${LH_LIB_SRC_PATH}/core/math/pow2.c
+        ${LH_LIB_SRC_PATH}/core/math/idct8x8.c
 
         ${LH_LIB_SRC_PATH}/core/vm.c
 
@@ -270,6 +271,9 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/draw/fill.c
         ${LH_LIB_SRC_PATH}/core/draw/fill/backend.c
         ${LH_LIB_SRC_PATH}/core/draw/bmp.c
+        ${LH_LIB_SRC_PATH}/core/draw/jpeg/huffman.c
+        ${LH_LIB_SRC_PATH}/core/draw/jpeg/bits.c
+        ${LH_LIB_SRC_PATH}/core/draw/jpeg.c
         ${LH_LIB_SRC_PATH}/core/draw/pieces.c
         ${LH_LIB_SRC_PATH}/core/draw/occlusion.c
         ${LH_LIB_SRC_PATH}/core/draw/damage.c
