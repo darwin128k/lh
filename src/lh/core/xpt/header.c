@@ -4,7 +4,6 @@
  */
 
 #include <lh/core/xpt/header.h>
-#include <lh/core/math/ops.h>
 #include <lh/core/str/parse/uint.h>
 
 lh_bool_t

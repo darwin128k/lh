@@ -5,9 +5,7 @@
 
 #include <lh/core/xlsx/cell.h>
 #include <lh/core/assert.h>
-#include <lh/core/math/ops.h>
 #include <lh/core/str/parse/ullong.h>
-#include <lh/core/util/numeric.h>
 #include <lh/core/xlsx/item.h>
 #include <lh/core/xlsx/node.h>
 

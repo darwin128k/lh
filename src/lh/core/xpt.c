@@ -6,9 +6,6 @@
 #include <lh/core/xpt.h>
 #include <lh/core/assert.h>
 #include <lh/core/char/map.h>
-#include <lh/core/math/ops.h>
-#include <lh/core/memory/view.h>
-#include <lh/core/real.h>
 #include <lh/core/xpt/header.h>
 #include <lh/core/xpt/ibm.h>
 #include <lh/core/xpt/namestr.h>

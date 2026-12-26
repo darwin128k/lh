@@ -5,7 +5,6 @@
 
 #include <lh/core/xlsx/node.h>
 #include <lh/core/assert.h>
-#include <lh/core/math/ops.h>
 
 /* ── elements ────────────────────────────────────────────────────────────── */
 lh_bool_t

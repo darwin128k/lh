@@ -40,7 +40,6 @@
 #ifndef LH_XLSX_STRINGS_H
 #define LH_XLSX_STRINGS_H
 
-#include <lh/core/str.h>
 #include <lh/core/web/xml/reader.h>
 #include <lh/core/xlsx/strings/fields.h>
 

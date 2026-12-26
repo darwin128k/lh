@@ -6,9 +6,7 @@
 #include <lh/core/xlsx/ref.h>
 #include <lh/core/assert.h>
 #include <lh/core/char/digit.h>
-#include <lh/core/math/ops.h>
 #include <lh/core/str/parse/ullong.h>
-#include <lh/core/util/numeric.h>
 
 /* ── parsing ─────────────────────────────────────────────────────────────── */
 lh_bool_t

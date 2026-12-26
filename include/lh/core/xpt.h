@@ -58,8 +58,6 @@
 
 #include <lh/core/memory/allocator.h>
 #include <lh/core/real.h>
-#include <lh/core/size/limits.h>
-#include <lh/core/str/view.h>
 #include <lh/core/xpt/fields.h>
 #include <lh/core/xpt/variable.h>
 

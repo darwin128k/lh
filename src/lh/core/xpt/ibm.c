@@ -6,11 +6,7 @@
 #include <lh/core/xpt/ibm.h>
 #include <lh/core/assert.h>
 #include <lh/core/bit/endian.h>
-#include <lh/core/bit/ops.h>
-#include <lh/core/char/map.h>
-#include <lh/core/math/ops.h>
 #include <lh/core/math/pow2.h>
-#include <lh/core/real.h>
 #include <lh/core/util/char.h>
 
 lh_bool_t

@@ -6,7 +6,6 @@
 #include <lh/core/xpt/namestr.h>
 #include <lh/core/assert.h>
 #include <lh/core/bit/endian.h>
-#include <lh/core/math/ops.h>
 
 lh_bool_t
 lh_xpt_namestr_try_get_length(const lh_memory_view_t *self, lh_uoffset_t offset, lh_usize_t *out)

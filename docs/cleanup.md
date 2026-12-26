@@ -17,29 +17,14 @@ callers are outside lh. Its BIFF8 `.xls` reader was never ported. The debt ends
 when a caller inside lh reads ZIP and XLSX through the bricks — or when the
 rule is changed to accept an external project as the first user.
 
-## `lh/core/csv`, `lh/core/xpt` and `lh/core/xlsx` include headers twice
-
-`tools/check_includes.py` reports the 28 redundant includes in the code that
-came over from `nn` (2026-12-04): `src/lh/core/csv/reader.c`,
-`src/lh/core/xpt*.c` and `src/lh/core/xlsx/*.c`, and three headers beside them
-(`include/lh/core/xlsx.h`, `include/lh/core/xpt.h`,
-`include/lh/core/xlsx/strings.h`).
-They break the rule that a file includes an entity once, when one of its
-includes already pulls a header in. The tool removes them in one command
-(`--fix`), and they are left as they are until that code is finished moving
-into lh, so that the diff of the move stays the diff of the move. The tool
-does not know which files are nn-origin; run it on paths or review before
-`--fix`, because a repo-wide `--fix` would also remove those 28 lines.
-
 ## Include check on the whole tree (2026-12-26)
 
 `tools/check_includes.py` is in-repo now (no external checker): after removing
-21 redundant includes in 12 core files (`compress`, `memory`, `date`, `draw`),
-it scans 1693 files and reports 122 redundant includes in 76 files. Of these,
-28 are the nn-origin duplicates above (16 files: 13 `.c` + 3 headers);
-34 are inside `#if`, 29 are reachable only through an include inside `#if`,
-and 20 are the own header of a `.c` (all left in place). The remaining
-flagged lines outside `nn` are `lh/config/require.h` in OS umbrella headers
+the 28 `nn`-origin duplicate includes across 16 `csv`/`xpt`/`xlsx` files (all
+three test suites green), it scans 1753 files and reports 95 redundant includes
+in 61 files. Of these, 34 are inside `#if`, 29 are reachable only through an
+include inside `#if`, and 21 are the own header of a `.c` (all left in place).
+The remaining flagged lines are `lh/config/require.h` in OS umbrella headers
 (needed before the bottom umbrella includes) and two lines in
 `src/lh/os/system/apple/shared*.c`. The tool treats `#if` conservatively and
 recognizes include guards by suffix; it reports but does not remove those

@@ -6,7 +6,6 @@
 #include <lh/core/csv/reader.h>
 #include <lh/core/assert.h>
 #include <lh/core/char/map.h>
-#include <lh/core/util/str/ptr.h>
 
 /* What ends a field: the comma that separates fields, and the CR and LF that
    end a record. */

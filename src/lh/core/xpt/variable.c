@@ -5,8 +5,6 @@
 
 #include <lh/core/xpt/variable.h>
 #include <lh/core/assert.h>
-#include <lh/core/math/ops.h>
-#include <lh/core/memory/view.h>
 
 /* ── accessors ───────────────────────────────────────────────────────────── */
 

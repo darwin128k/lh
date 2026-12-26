@@ -77,12 +77,9 @@
 #ifndef LH_XLSX_H
 #define LH_XLSX_H
 
-#include <lh/core/xlsx/cell.h>
 #include <lh/core/xlsx/item.h>
 #include <lh/core/xlsx/node.h>
 #include <lh/core/xlsx/ref.h>
-#include <lh/core/xlsx/row.h>
 #include <lh/core/xlsx/sheet.h>
-#include <lh/core/xlsx/strings.h>
 
 #endif /* LH_XLSX_H */

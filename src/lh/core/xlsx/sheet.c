@@ -5,7 +5,6 @@
 
 #include <lh/core/xlsx/sheet.h>
 #include <lh/core/assert.h>
-#include <lh/core/math/ops.h>
 #include <lh/core/xlsx/node.h>
 
 /* ── accessors ───────────────────────────────────────────────────────────── */
