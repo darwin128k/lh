@@ -19,6 +19,16 @@ lh_web_js_vm_compound_assign_base_op(lh_web_js_op_t op);
 lh_bool_t
 lh_web_js_vm_emit_number(lh_web_js_vm_program_t *program, lh_real_t num);
 
+/** @brief Intern @p str in the constant pool and return its `u16` index. */
+lh_bool_t
+lh_web_js_vm_intern_string(lh_web_js_vm_program_t *program, lh_str_view_t str, lh_u16_t *out_idx);
+
+/** @brief Compile a statement AST node with optional @p locals and @p breaks patch list. */
+lh_bool_t
+lh_web_js_vm_compile_stmt_ctx(lh_web_js_vm_program_t *program, lh_array_t *locals,
+                              lh_array_t *breaks, const lh_web_js_node_t *node,
+                              lh_bool_t keep_value);
+
 /** @brief Look up @p name in function-local table @p locals; false if absent or null @p locals. */
 lh_bool_t
 lh_web_js_vm_find_local(const lh_array_t *locals, lh_str_view_t name, lh_u16_t *out_slot);

@@ -183,6 +183,7 @@ lh_web_js_value_assign(lh_web_js_value_t *self, const lh_web_js_value_t *other)
         lh_web_js_value_set_object(self, lh_web_js_value_get_object(other));
         break;
     case lh_web_js_value_kind_function:
+    case lh_web_js_value_kind_native:
         lh_web_js_value_set_function(self, lh_web_js_value_get_function(other));
         break;
     default:
@@ -220,6 +221,7 @@ lh_web_js_value_to_bool(const lh_web_js_value_t *self)
         return !lh_str_is_empty(lh_web_js_value_get_string(self));
     case lh_web_js_value_kind_object:
     case lh_web_js_value_kind_function:
+    case lh_web_js_value_kind_native:
         return lh_bool_true;
     default:
         return lh_bool_false;
@@ -293,6 +295,7 @@ lh_web_js_value_try_to_string(const lh_web_js_value_t *self, lh_str_t *out)
         lh_str_assign_view(out, lh_str_view_lit("[object Object]"));
         return lh_bool_true;
     case lh_web_js_value_kind_function:
+    case lh_web_js_value_kind_native:
         lh_str_assign_view(out, lh_str_view_lit("[function]"));
         return lh_bool_true;
     default:
@@ -326,6 +329,7 @@ lh_web_js_value_strict_equals(const lh_web_js_value_t *a, const lh_web_js_value_
     case lh_web_js_value_kind_object:
         return lh_web_js_value_get_object(a) == lh_web_js_value_get_object(b);
     case lh_web_js_value_kind_function:
+    case lh_web_js_value_kind_native:
         return lh_web_js_value_get_function(a) == lh_web_js_value_get_function(b);
     default:
         return lh_bool_false;

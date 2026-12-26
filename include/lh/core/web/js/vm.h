@@ -11,9 +11,11 @@
 #define LH_WEB_JS_VM_H
 
 #include <lh/core/vm.h>
+#include <lh/core/web/js/object.h>
 #include <lh/core/web/js/op.h>
 #include <lh/core/web/js/vm/fields.h>
 #include <lh/core/web/js/vm/frame.h>
+#include <lh/core/web/js/vm/native/cb.h>
 #include <lh/core/web/js/vm/program.h>
 
 /**
@@ -79,6 +81,22 @@ lh_web_js_vm_get_frames(const lh_web_js_vm_t *self);
 lh_array_t *
 lh_web_js_vm_get_frames_mut(lh_web_js_vm_t *self);
 
+/** @brief Borrow the managed object pool (level 1). */
+const lh_array_t *
+lh_web_js_vm_get_objects(const lh_web_js_vm_t *self);
+
+/** @brief Access the mutable managed object pool (level 1). */
+lh_array_t *
+lh_web_js_vm_get_objects_mut(lh_web_js_vm_t *self);
+
+/** @brief Borrow the native host function table (level 1). */
+const lh_array_t *
+lh_web_js_vm_get_natives(const lh_web_js_vm_t *self);
+
+/** @brief Access the mutable native host function table (level 1). */
+lh_array_t *
+lh_web_js_vm_get_natives_mut(lh_web_js_vm_t *self);
+
 /** @brief Borrow the result value (level 1). */
 const lh_web_js_value_t *
 lh_web_js_vm_get_result(const lh_web_js_vm_t *self);
@@ -110,6 +128,15 @@ lh_web_js_vm_push(lh_web_js_vm_t *self, const lh_web_js_value_t *value);
 /** @brief Pop top of stack into initialized @p out; false if stack is empty (level 2). */
 lh_bool_t
 lh_web_js_vm_try_pop(lh_web_js_vm_t *self, lh_web_js_value_t *out);
+
+/** @brief Allocate a VM-managed object or array and register it for cleanup on deinit (level 2). */
+lh_web_js_object_t *
+lh_web_js_vm_new_object(lh_web_js_vm_t *self, lh_bool_t is_array);
+
+/** @brief Bind a native C host function to global variable @p name in the VM (level 3). */
+lh_bool_t
+lh_web_js_vm_try_bind_native(lh_web_js_vm_t *self, lh_str_view_t name, lh_web_js_vm_native_cb fn,
+                             lh_ptr context);
 
 /** @brief Apply unary @p op to @p operand into @p out; false on unsupported op (level 3). */
 lh_bool_t

@@ -158,3 +158,72 @@ TEST(web_js_vm, functions_locals_recursion_and_typeof)
 
     lh_web_js_value_deinit(&out);
 }
+
+namespace
+{
+lh_bool_t
+native_host_add(lh_ptr context, const lh_web_js_value_t *args, lh_usize_t argc,
+                lh_web_js_value_t *ret)
+{
+    auto *calls = static_cast<int *>(context);
+    ++(*calls);
+    lh_real_t sum = 0.0;
+    for (lh_usize_t i = 0U; i < argc; ++i)
+    {
+        sum += lh_web_js_value_to_number(&args[i]);
+    }
+    lh_web_js_value_make_number(ret, sum);
+    return lh_bool_true;
+}
+} // namespace
+
+TEST(web_js_vm, objects_arrays_switch_break_and_native_calls)
+{
+    lh_web_js_value_t out;
+    lh_web_js_value_init(&out);
+
+    const char *obj_arr_src = "var a = [10, 20, 30];"
+                              "a[1] = 25;"
+                              "var o = {x: a[0], y: a.length};"
+                              "o.z = o.x + a[1] + o.y;"
+                              "o.z;";
+    EXPECT_EQ(eval_js(obj_arr_src, &out), lh_vm_result_end);
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 38.0);
+
+    const char *switch_src = "var r = 0;"
+                             "for (var i = 0; i < 5; ++i) {"
+                             "  switch (i) {"
+                             "  case 1: r += 10; break;"
+                             "  case 3: r += 100; break;"
+                             "  default: r += 1;"
+                             "  }"
+                             "  if (i == 3) break;"
+                             "}"
+                             "r;";
+    EXPECT_EQ(eval_js(switch_src, &out), lh_vm_result_end);
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 112.0);
+
+    const char *host_src = "host_add(10, 20, 12);";
+    lh_web_js_parser_t parser;
+    lh_web_js_parser_init(&parser, host_src, std::strlen(host_src));
+    lh_web_js_node_t *ast = lh_web_js_parser_try_parse(&parser);
+    ASSERT_NE(ast, nullptr);
+
+    lh_web_js_vm_program_t program;
+    lh_web_js_vm_program_init(&program);
+    ASSERT_TRUE(lh_web_js_vm_try_compile(&program, ast));
+    lh_web_js_node_destroy(ast);
+
+    int host_calls = 0;
+    lh_web_js_vm_t vm;
+    lh_web_js_vm_init(&vm, &program);
+    ASSERT_TRUE(lh_web_js_vm_try_bind_native(&vm, lh_str_view_lit("host_add"), native_host_add,
+                                             &host_calls));
+    EXPECT_EQ(lh_web_js_vm_run(&vm, 100U), lh_vm_result_end);
+    EXPECT_EQ(host_calls, 1);
+    EXPECT_EQ(lh_web_js_value_get_number(lh_web_js_vm_get_result(&vm)), 42.0);
+
+    lh_web_js_vm_deinit(&vm);
+    lh_web_js_vm_program_deinit(&program);
+    lh_web_js_value_deinit(&out);
+}

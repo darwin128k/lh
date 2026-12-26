@@ -18,6 +18,8 @@
     array_type vars;                                                                               \
     array_type locals;                                                                             \
     array_type frames;                                                                             \
+    array_type objects;                                                                            \
+    array_type natives;                                                                            \
     value_type result;                                                                             \
     bool_type has_error
 

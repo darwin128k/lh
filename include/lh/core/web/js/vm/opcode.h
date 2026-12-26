@@ -28,7 +28,13 @@ typedef enum lh_web_js_vm_opcode
     lh_web_js_vm_opcode_make_fn,        /**< Push function value for `u16` function index. */
     lh_web_js_vm_opcode_call,           /**< Call callee below `u8` arguments on stack. */
     lh_web_js_vm_opcode_load_local,     /**< Push local variable at `u16` frame slot. */
-    lh_web_js_vm_opcode_store_local     /**< Store top into `u16` frame slot (keeps value). */
+    lh_web_js_vm_opcode_store_local,    /**< Store top into `u16` frame slot (keeps value). */
+    lh_web_js_vm_opcode_new_array,      /**< Pop `u16` elements and push new array object. */
+    lh_web_js_vm_opcode_new_object,     /**< Pop `u16` (key, val) pairs and push new object. */
+    lh_web_js_vm_opcode_get_prop,       /**< Pop object; push property named by `u16` const. */
+    lh_web_js_vm_opcode_set_prop,       /**< Pop val, object; set property `u16` const; push val. */
+    lh_web_js_vm_opcode_get_index,      /**< Pop index, object; push `object[index]`. */
+    lh_web_js_vm_opcode_set_index       /**< Pop val, index, object; set `object[index]=val`; push val. */
 } lh_web_js_vm_opcode_t;
 
 #endif /* LH_WEB_JS_VM_OPCODE_H */

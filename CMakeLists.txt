@@ -677,6 +677,8 @@ if (LH_LIBRARY_OPTION_JS)
             ${LH_LIB_SRC_PATH}/core/web/js/lexer/token.c
             ${LH_LIB_SRC_PATH}/core/web/js/parser.c
             ${LH_LIB_SRC_PATH}/core/web/js/value.c
+            ${LH_LIB_SRC_PATH}/core/web/js/object/prop.c
+            ${LH_LIB_SRC_PATH}/core/web/js/object.c
             ${LH_LIB_SRC_PATH}/core/web/js/vm/fn.c
             ${LH_LIB_SRC_PATH}/core/web/js/vm/frame.c
             ${LH_LIB_SRC_PATH}/core/web/js/vm/program.c
