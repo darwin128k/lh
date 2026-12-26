@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **JavaScript `while`/`do-while`/`continue`/`try-finally`, `this`/methods, and mark-and-sweep GC (`lh/core/web/js`)**:
+  - Added `while`, `do ... while`, `continue`, and `try ... finally` / `try ... catch ... finally` across AST (`kind.h`), parser, writer, and compiler.
+  - Added `this` binding on `lh_web_js_vm_frame_t`, `push_this` / `call_method` / `call_prop` opcodes, compound property assignment (`obj.prop += x`), and built-in array (`push`, `pop`, `join`, `slice`, `indexOf`) and string (`charAt`, `charCodeAt`, `slice`, `indexOf`) methods.
+  - Added mark-and-sweep garbage collection (`lh_web_js_vm_gc`, automatic threshold trigger in `lh_web_js_vm_new_object`) collecting unreachable and cyclic `lh_web_js_object_t` graphs across stack, globals, locals, frames, and closure upvalues.
+
 - **JavaScript `throw` and `try`/`catch` (`lh/core/web/js`)**: added `lh_web_js_kind_throw` AST/parser/writer support, `lh_web_js_vm_try_t` handler frames (`push_try`, `pop_try`, `throw` opcodes), cross-frame call-stack unwinding, and `catch` binding with closure capture support.
 
 - **JavaScript closures (`lh/core/web/js/vm`)**: lexical scope chain (`scope.h`), upvalue capture descriptors (`upvalue.h`), runtime closure instances (`closure.h`), on-demand local-to-upvalue boxing, and `load_upvalue`/`store_upvalue` opcodes supporting mutable shared state across nested closures.

@@ -301,3 +301,125 @@ TEST(web_js_vm, try_catch_and_throw_unwind_frames_and_bind_error)
 
     lh_web_js_value_deinit(&out);
 }
+
+TEST(web_js_vm, while_do_while_continue_and_try_finally)
+{
+    lh_web_js_value_t out;
+    lh_web_js_value_init(&out);
+
+    const char *while_src = "var i = 0; var sum = 0;"
+                            "while (i < 6) { i += 1; if (i === 3) continue; sum += i; }"
+                            "sum;";
+    EXPECT_EQ(eval_js(while_src, &out), lh_vm_result_end);
+    /* 1 + 2 + 4 + 5 + 6 = 18 */
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 18.0);
+
+    const char *do_src = "var n = 10; var runs = 0;"
+                         "do { runs += 1; n += 1; } while (n < 5);"
+                         "runs * 100 + n;";
+    EXPECT_EQ(eval_js(do_src, &out), lh_vm_result_end);
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 111.0);
+
+    const char *for_cont_src = "var acc = 0;"
+                               "for (var k = 0; k < 5; k += 1) { if (k === 2) continue; acc += k; }"
+                               "acc;";
+    EXPECT_EQ(eval_js(for_cont_src, &out), lh_vm_result_end);
+    /* 0 + 1 + 3 + 4 = 8 */
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 8.0);
+
+    const char *finally_ok_src = "var x = 1;"
+                                 "try { x += 10; } finally { x *= 2; }"
+                                 "x;";
+    EXPECT_EQ(eval_js(finally_ok_src, &out), lh_vm_result_end);
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 22.0);
+
+    const char *finally_err_src = "var y = 1;"
+                                  "try {"
+                                  "  try { throw 5; } finally { y = 99; }"
+                                  "} catch (e) { y += e; }"
+                                  "y;";
+    EXPECT_EQ(eval_js(finally_err_src, &out), lh_vm_result_end);
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 104.0);
+
+    const char *tcf_src = "var z = 0;"
+                          "try { z = 1; throw 20; } catch (e) { z += e; } finally { z += 100; }"
+                          "z;";
+    EXPECT_EQ(eval_js(tcf_src, &out), lh_vm_result_end);
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 121.0);
+
+    lh_web_js_value_deinit(&out);
+}
+
+TEST(web_js_vm, this_methods_and_array_string_builtins)
+{
+    lh_web_js_value_t out;
+    lh_web_js_value_init(&out);
+
+    const char *this_src = "var obj = { val: 10, add: function(x) { this.val += x; return this.val; } };"
+                           "var a = obj.add(5);"
+                           "var m = 'add';"
+                           "var b = obj[m](7);"
+                           "a * 100 + b;";
+    EXPECT_EQ(eval_js(this_src, &out), lh_vm_result_end);
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 1522.0);
+
+    const char *arr_src = "var a = [1, 2];"
+                          "var len = a.push(3, 4);"
+                          "var popped = a.pop();"
+                          "var sub = a.slice(1, 3);"
+                          "var idx = a.indexOf(2);"
+                          "len * 1000 + popped * 100 + sub.length * 10 + idx;";
+    EXPECT_EQ(eval_js(arr_src, &out), lh_vm_result_end);
+    /* len=4, popped=4, sub=[2,3] (len 2), idx=1 -> 4421 */
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 4421.0);
+
+    const char *join_src = "var a = ['x', 'y', 'z']; a.join('-');";
+    EXPECT_EQ(eval_js(join_src, &out), lh_vm_result_end);
+    lh_str_view_t jv;
+    lh_str_as_view(lh_web_js_value_get_string(&out), &jv);
+    const lh_str_view_t exp_join = lh_str_view_lit("x-y-z");
+    EXPECT_TRUE(lh_str_view_equals(&jv, &exp_join, lh_bool_false));
+
+    const char *str_src = "var s = 'hello';"
+                          "s.charAt(1) + ':' + s.slice(1, 4) + ':' + s.indexOf('ll') + ':' + s.charCodeAt(0);";
+    EXPECT_EQ(eval_js(str_src, &out), lh_vm_result_end);
+    lh_str_as_view(lh_web_js_value_get_string(&out), &jv);
+    const lh_str_view_t exp_str = lh_str_view_lit("e:ell:2:104");
+    EXPECT_TRUE(lh_str_view_equals(&jv, &exp_str, lh_bool_false));
+
+    lh_web_js_value_deinit(&out);
+}
+
+TEST(web_js_vm, mark_and_sweep_gc_collects_unreachable_and_cyclic_objects)
+{
+    const char *src = "var keep = { v: 7 };"
+                      "function make_holder() { var h = { n: 99 }; return function() { return h.n; }; }"
+                      "var getter = make_holder();"
+                      "for (var i = 0; i < 40; i += 1) {"
+                      "  var a = { x: i }; var b = { y: a }; a.self = b;"
+                      "}"
+                      "a = 0; b = 0; keep.v + getter();";
+    lh_web_js_parser_t parser;
+    lh_web_js_parser_init(&parser, src, std::strlen(src));
+    lh_web_js_node_t *ast = lh_web_js_parser_try_parse(&parser);
+    ASSERT_NE(ast, nullptr);
+
+    lh_web_js_vm_program_t program;
+    lh_web_js_vm_program_init(&program);
+    ASSERT_TRUE(lh_web_js_vm_try_compile(&program, ast));
+    lh_web_js_node_destroy(ast);
+
+    lh_web_js_vm_t vm;
+    lh_web_js_vm_init(&vm, &program);
+    lh_web_js_vm_set_gc_threshold(&vm, 16U);
+    ASSERT_EQ(lh_web_js_vm_run(&vm, 50000U), lh_vm_result_end);
+    EXPECT_EQ(lh_web_js_value_get_number(lh_web_js_vm_get_result(&vm)), 106.0);
+
+    const lh_usize_t freed = lh_web_js_vm_gc(&vm);
+    EXPECT_GT(freed, 0U);
+    /* Only `keep` and `h` (captured by `getter`) + last loop `a`/`b` if still in globals remain. */
+    EXPECT_LT(lh_array_get_size(lh_web_js_vm_get_objects(&vm)), 10U);
+
+    lh_web_js_vm_deinit(&vm);
+    lh_web_js_vm_program_deinit(&program);
+}

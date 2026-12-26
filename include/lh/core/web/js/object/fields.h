@@ -12,6 +12,7 @@
  */
 #define lh_web_js_object_fields(bool_type, array_type)                                             \
     bool_type is_array;                                                                            \
+    bool_type marked;                                                                              \
     array_type props;                                                                              \
     array_type elements
 

@@ -453,6 +453,44 @@ lh_web_js_writer_try_write_statement(lh_web_js_writer_t *self, const lh_web_js_n
         }
         lh_web_js_writer_put_char(self, lh_char_map_rparen);
         return lh_web_js_writer_try_write_statement(self, lh_web_js_node_get_next(node, third));
+    case lh_web_js_kind_while:
+        lh_web_js_writer_put_view(self, lh_str_view_lit("while("));
+        if (lh_null_eq(first) || lh_null_eq(second) ||
+            !lh_web_js_writer_try_write_expression(self, first, lh_web_js_precedence_lowest))
+        {
+            return lh_bool_false;
+        }
+        lh_web_js_writer_put_char(self, lh_char_map_rparen);
+        return lh_web_js_writer_try_write_statement(self, second);
+    case lh_web_js_kind_do_while:
+        lh_web_js_writer_put_view(self, lh_str_view_lit("do"));
+        if (lh_null_eq(first) || lh_null_eq(second))
+        {
+            return lh_bool_false;
+        }
+        if (lh_web_js_node_has_kind(first, lh_web_js_kind_block))
+        {
+            if (!lh_web_js_writer_try_write_body(self, first))
+            {
+                return lh_bool_false;
+            }
+        }
+        else
+        {
+            lh_web_js_writer_put_char(self, lh_char_map_space);
+            if (!lh_web_js_writer_try_write_statement(self, first))
+            {
+                return lh_bool_false;
+            }
+        }
+        lh_web_js_writer_put_view(self, lh_str_view_lit("while("));
+        if (!lh_web_js_writer_try_write_expression(self, second, lh_web_js_precedence_lowest))
+        {
+            return lh_bool_false;
+        }
+        lh_web_js_writer_put_view(self, lh_str_view_lit(");"));
+        written = lh_bool_true;
+        break;
     case lh_web_js_kind_return:
         lh_web_js_writer_put_view(self, lh_str_view_lit("return"));
         written = lh_bool_true;
@@ -472,6 +510,10 @@ lh_web_js_writer_try_write_statement(lh_web_js_writer_t *self, const lh_web_js_n
         break;
     case lh_web_js_kind_break:
         lh_web_js_writer_put_view(self, lh_str_view_lit("break;"));
+        written = lh_bool_true;
+        break;
+    case lh_web_js_kind_continue:
+        lh_web_js_writer_put_view(self, lh_str_view_lit("continue;"));
         written = lh_bool_true;
         break;
     case lh_web_js_kind_switch:
@@ -514,21 +556,42 @@ lh_web_js_writer_try_write_statement(lh_web_js_writer_t *self, const lh_web_js_n
         lh_web_js_writer_put_char(self, lh_char_map_rbrace);
         written = lh_bool_true;
         break;
-    case lh_web_js_kind_try:
+    case lh_web_js_kind_try: {
+        const lh_web_js_node_t *finally_node = lh_null;
         lh_web_js_writer_put_view(self, lh_str_view_lit("try"));
-        if (lh_null_eq(second) || !lh_web_js_node_has_kind(second, lh_web_js_kind_catch) ||
-            !lh_web_js_writer_try_write_body(self, first))
+        if (lh_null_eq(second) || !lh_web_js_writer_try_write_body(self, first))
         {
             return lh_bool_false;
         }
-        lh_web_js_writer_put_view(self, lh_str_view_lit("catch("));
-        if (!lh_web_js_writer_try_put_name(self, lh_web_js_node_get_name_view(second)))
+        if (lh_web_js_node_has_kind(second, lh_web_js_kind_catch))
         {
-            return lh_bool_false;
+            lh_web_js_writer_put_view(self, lh_str_view_lit("catch("));
+            if (!lh_web_js_writer_try_put_name(self, lh_web_js_node_get_name_view(second)))
+            {
+                return lh_bool_false;
+            }
+            lh_web_js_writer_put_char(self, lh_char_map_rparen);
+            if (!lh_web_js_writer_try_write_body(self, lh_web_js_node_get_first(second)))
+            {
+                return lh_bool_false;
+            }
+            finally_node = lh_web_js_node_get_next(node, second);
         }
-        lh_web_js_writer_put_char(self, lh_char_map_rparen);
-        written = lh_web_js_writer_try_write_body(self, lh_web_js_node_get_first(second));
+        else
+        {
+            finally_node = second;
+        }
+        if (lh_null_ne(finally_node))
+        {
+            lh_web_js_writer_put_view(self, lh_str_view_lit("finally"));
+            written = lh_web_js_writer_try_write_body(self, finally_node);
+        }
+        else
+        {
+            written = lh_bool_true;
+        }
         break;
+    }
     case lh_web_js_kind_empty:
         lh_web_js_writer_put_char(self, lh_char_map_semicolon);
         written = lh_bool_true;
@@ -657,6 +720,9 @@ lh_web_js_writer_try_write_literal(lh_web_js_writer_t *self, const lh_web_js_nod
         return lh_bool_true;
     case lh_web_js_kind_null:
         lh_web_js_writer_put_view(self, lh_str_view_lit("null"));
+        return lh_bool_true;
+    case lh_web_js_kind_this:
+        lh_web_js_writer_put_view(self, lh_str_view_lit("this"));
         return lh_bool_true;
     case lh_web_js_kind_bool:
         lh_web_js_writer_put_view(self, lh_web_js_node_get_flag(node) ? lh_str_view_lit("true")
@@ -932,6 +998,7 @@ lh_web_js_writer_try_write_bare(lh_web_js_writer_t *self, const lh_web_js_node_t
     case lh_web_js_kind_string:
     case lh_web_js_kind_regex:
     case lh_web_js_kind_null:
+    case lh_web_js_kind_this:
     case lh_web_js_kind_bool:
         return lh_web_js_writer_try_write_literal(self, node);
     case lh_web_js_kind_array:

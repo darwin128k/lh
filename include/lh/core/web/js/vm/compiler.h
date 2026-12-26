@@ -48,11 +48,17 @@ lh_bool_t
 lh_web_js_vm_compile_expr_scope(lh_web_js_vm_program_t *program, lh_web_js_vm_scope_t *scope,
                                 const lh_web_js_node_t *node);
 
-/** @brief Compile a statement AST node into @p program within @p scope and @p breaks. */
+/** @brief Patch all jump offset sites in @p jumps to @p target_pc. */
+lh_void
+lh_web_js_vm_patch_jumps(lh_web_js_vm_program_t *program, const lh_array_t *jumps,
+                         lh_u32_t target_pc);
+
+/** @brief Compile a statement AST node into @p program within @p scope, @p breaks, and @p
+ * continues. */
 lh_bool_t
 lh_web_js_vm_compile_stmt_scope(lh_web_js_vm_program_t *program, lh_web_js_vm_scope_t *scope,
-                                lh_array_t *breaks, const lh_web_js_node_t *node,
-                                lh_bool_t keep_value);
+                                lh_array_t *breaks, lh_array_t *continues,
+                                const lh_web_js_node_t *node, lh_bool_t keep_value);
 
 /** @brief Compile a function node within @p outer_scope, returning its descriptor index. */
 lh_bool_t

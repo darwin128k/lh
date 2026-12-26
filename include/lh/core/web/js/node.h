@@ -371,6 +371,14 @@ lh_web_js_node_create_return(lh_web_js_node_t *argument);
 lh_web_js_node_t *
 lh_web_js_node_create_throw(lh_web_js_node_t *argument);
 
+/** A new `while(test)body`; it owns @p test and @p body. */
+lh_web_js_node_t *
+lh_web_js_node_create_while(lh_web_js_node_t *test, lh_web_js_node_t *body);
+
+/** A new `do body while(test);`; it owns @p body and @p test. */
+lh_web_js_node_t *
+lh_web_js_node_create_do_while(lh_web_js_node_t *body, lh_web_js_node_t *test);
+
 /** A new `switch(discriminant){}`; push its cases with ::lh_web_js_node_push_back. */
 lh_web_js_node_t *
 lh_web_js_node_create_switch(lh_web_js_node_t *discriminant);

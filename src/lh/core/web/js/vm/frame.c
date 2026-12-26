@@ -62,3 +62,17 @@ lh_web_js_vm_frame_set_closure_idx(lh_web_js_vm_frame_t *self, lh_usize_t closur
     lh_assert_runtime_ref(self);
     self->closure_idx = closure_idx;
 }
+
+const lh_web_js_value_t *
+lh_web_js_vm_frame_get_this(const lh_web_js_vm_frame_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return lh_addr_of(self->this_val);
+}
+
+lh_web_js_value_t *
+lh_web_js_vm_frame_get_this_mut(lh_web_js_vm_frame_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return lh_addr_of(self->this_val);
+}

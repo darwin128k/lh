@@ -482,6 +482,26 @@ lh_web_js_node_create_throw(lh_web_js_node_t *argument)
 }
 
 lh_web_js_node_t *
+lh_web_js_node_create_while(lh_web_js_node_t *test, lh_web_js_node_t *body)
+{
+    lh_web_js_node_t *self = lh_web_js_node_create_with_kind(lh_web_js_kind_while);
+
+    lh_web_js_node_push_back(self, test);
+    lh_web_js_node_push_back(self, body);
+    return self;
+}
+
+lh_web_js_node_t *
+lh_web_js_node_create_do_while(lh_web_js_node_t *body, lh_web_js_node_t *test)
+{
+    lh_web_js_node_t *self = lh_web_js_node_create_with_kind(lh_web_js_kind_do_while);
+
+    lh_web_js_node_push_back(self, body);
+    lh_web_js_node_push_back(self, test);
+    return self;
+}
+
+lh_web_js_node_t *
 lh_web_js_node_create_switch(lh_web_js_node_t *discriminant)
 {
     lh_web_js_node_t *self = lh_web_js_node_create_with_kind(lh_web_js_kind_switch);

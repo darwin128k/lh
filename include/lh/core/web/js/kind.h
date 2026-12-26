@@ -255,4 +255,28 @@ typedef lh_u8_t lh_web_js_kind_t;
  */
 #define lh_web_js_kind_throw 37U
 
+/**
+ * @def lh_web_js_kind_while
+ * @brief `while(test)body`: two children, the test expression and the body statement.
+ */
+#define lh_web_js_kind_while 38U
+
+/**
+ * @def lh_web_js_kind_do_while
+ * @brief `do body while(test);`: two children, the body statement and the test expression.
+ */
+#define lh_web_js_kind_do_while 39U
+
+/**
+ * @def lh_web_js_kind_continue
+ * @brief `continue;`: no children.
+ */
+#define lh_web_js_kind_continue 40U
+
+/**
+ * @def lh_web_js_kind_this
+ * @brief `this`: no children.
+ */
+#define lh_web_js_kind_this 41U
+
 #endif /* LH_WEB_JS_KIND_H */

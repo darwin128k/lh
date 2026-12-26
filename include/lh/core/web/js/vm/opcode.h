@@ -39,7 +39,10 @@ typedef enum lh_web_js_vm_opcode
     lh_web_js_vm_opcode_store_upvalue,  /**< Store top into captured upvalue `u16` slot (keeps value). */
     lh_web_js_vm_opcode_push_try,       /**< Push exception handler targeting `u32` catch offset. */
     lh_web_js_vm_opcode_pop_try,        /**< Pop active exception handler on normal block exit. */
-    lh_web_js_vm_opcode_throw           /**< Pop value and unwind to nearest handler (or fault). */
+    lh_web_js_vm_opcode_throw,          /**< Pop value and unwind to nearest handler (or fault). */
+    lh_web_js_vm_opcode_push_this,      /**< Push current frame's `this` value (`undefined` at top). */
+    lh_web_js_vm_opcode_call_method,    /**< Call `callee` with `receiver` and `u8` args on stack. */
+    lh_web_js_vm_opcode_call_prop       /**< Call `receiver.prop(u16 const)` with `u8` args on stack. */
 } lh_web_js_vm_opcode_t;
 
 #endif /* LH_WEB_JS_VM_OPCODE_H */

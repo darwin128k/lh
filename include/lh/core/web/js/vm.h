@@ -26,7 +26,8 @@
 struct lh_web_js_vm
 {
     /** Members: ::lh_web_js_vm_fields. */
-    lh_web_js_vm_fields(lh_vm_t, lh_web_js_vm_program_t, lh_array_t, lh_web_js_value_t, lh_bool_t);
+    lh_web_js_vm_fields(lh_vm_t, lh_web_js_vm_program_t, lh_array_t, lh_web_js_value_t, lh_bool_t,
+                        lh_usize_t);
 };
 
 /** @copybrief lh_web_js_vm */
@@ -146,6 +147,14 @@ lh_web_js_vm_has_error(const lh_web_js_vm_t *self);
 lh_void
 lh_web_js_vm_set_has_error(lh_web_js_vm_t *self, lh_bool_t has_error);
 
+/** @brief Current object count threshold before automatic GC (level 1). */
+lh_usize_t
+lh_web_js_vm_get_gc_threshold(const lh_web_js_vm_t *self);
+
+/** @brief Set object count threshold before automatic GC (level 1). */
+lh_void
+lh_web_js_vm_set_gc_threshold(lh_web_js_vm_t *self, lh_usize_t gc_threshold);
+
 /** @brief Initialize @p self to execute borrowed @p program (level 2). */
 lh_void
 lh_web_js_vm_init(lh_web_js_vm_t *self, const lh_web_js_vm_program_t *program);
@@ -158,9 +167,26 @@ lh_web_js_vm_deinit(lh_web_js_vm_t *self);
 lh_void
 lh_web_js_vm_push(lh_web_js_vm_t *self, const lh_web_js_value_t *value);
 
-/** @brief Release local value and upvalue-indirection slots for @p frame (level 2). */
+/** @brief Release local value, upvalue-indirection, and `this` slots for @p frame (level 2). */
 lh_void
-lh_web_js_vm_pop_frame_locals(lh_web_js_vm_t *self, const lh_web_js_vm_frame_t *frame);
+lh_web_js_vm_pop_frame_locals(lh_web_js_vm_t *self, lh_web_js_vm_frame_t *frame);
+
+/** @brief Invoke JS or native @p callee with @p this_val and @p args, popping @p pop_count stack items (level 3). */
+lh_vm_result_t
+lh_web_js_vm_invoke(lh_web_js_vm_t *self, const lh_web_js_value_t *callee,
+                    const lh_web_js_value_t *this_val, const lh_web_js_value_t *args,
+                    lh_usize_t argc, lh_usize_t pop_count, lh_u32_t return_pc, lh_usize_t *next_pc);
+
+/** @brief Dispatch built-in array or string method @p method_name on @p receiver (level 3). */
+lh_bool_t
+lh_web_js_vm_try_builtin_method(lh_web_js_vm_t *self, lh_web_js_value_t *receiver,
+                                lh_str_view_t method_name, const lh_web_js_value_t *args,
+                                lh_usize_t argc, lh_web_js_value_t *out);
+
+/** @brief Clamp JS `slice(start, end)` bounds (supporting negative indices) into `[0, len]` (level 2). */
+lh_void
+lh_web_js_vm_clamp_slice(lh_usize_t len, const lh_web_js_value_t *args, lh_usize_t argc,
+                         lh_usize_t *out_start, lh_usize_t *out_end);
 
 /** @brief Pop top of stack into initialized @p out; false if stack is empty (level 2). */
 lh_bool_t
@@ -169,6 +195,15 @@ lh_web_js_vm_try_pop(lh_web_js_vm_t *self, lh_web_js_value_t *out);
 /** @brief Allocate a VM-managed object or array and register it for cleanup on deinit (level 2). */
 lh_web_js_object_t *
 lh_web_js_vm_new_object(lh_web_js_vm_t *self, lh_bool_t is_array);
+
+/** @brief Mark reachable objects starting from @p value during GC (level 2). */
+lh_void
+lh_web_js_vm_gc_mark_value(lh_web_js_vm_t *self, const lh_web_js_value_t *value,
+                           lh_array_t *closure_marks);
+
+/** @brief Run mark-and-sweep GC over VM-managed objects; returns count of freed objects (level 3). */
+lh_usize_t
+lh_web_js_vm_gc(lh_web_js_vm_t *self);
 
 /** @brief Bind a native C host function to global variable @p name in the VM (level 3). */
 lh_bool_t

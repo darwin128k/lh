@@ -23,6 +23,20 @@ lh_web_js_object_set_is_array(lh_web_js_object_t *self, lh_bool_t is_array)
     self->is_array = is_array;
 }
 
+lh_bool_t
+lh_web_js_object_is_marked(const lh_web_js_object_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->marked;
+}
+
+lh_void
+lh_web_js_object_set_marked(lh_web_js_object_t *self, lh_bool_t marked)
+{
+    lh_assert_runtime_ref(self);
+    self->marked = marked;
+}
+
 const lh_array_t *
 lh_web_js_object_get_props(const lh_web_js_object_t *self)
 {
@@ -55,6 +69,7 @@ lh_void
 lh_web_js_object_init(lh_web_js_object_t *self, lh_bool_t is_array)
 {
     lh_web_js_object_set_is_array(self, is_array);
+    lh_web_js_object_set_marked(self, lh_bool_false);
     lh_array_init(lh_web_js_object_get_props_mut(self), sizeof(lh_web_js_object_prop_t));
     lh_array_init(lh_web_js_object_get_elements_mut(self), sizeof(lh_web_js_value_t));
 }

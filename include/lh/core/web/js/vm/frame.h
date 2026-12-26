@@ -6,10 +6,7 @@
 #ifndef LH_WEB_JS_VM_FRAME_H
 #define LH_WEB_JS_VM_FRAME_H
 
-#include <lh/core/compiler/extern/c.h>
-#include <lh/core/numeric/fixed/types.h>
-#include <lh/core/size.h>
-#include <lh/core/void.h>
+#include <lh/core/web/js/value.h>
 #include <lh/core/web/js/vm/frame/fields.h>
 
 /**
@@ -19,7 +16,7 @@
 struct lh_web_js_vm_frame
 {
     /** Members: ::lh_web_js_vm_frame_fields. */
-    lh_web_js_vm_frame_fields(lh_u32_t, lh_usize_t);
+    lh_web_js_vm_frame_fields(lh_u32_t, lh_usize_t, lh_web_js_value_t);
 };
 
 /** @copybrief lh_web_js_vm_frame */
@@ -58,6 +55,14 @@ lh_web_js_vm_frame_get_closure_idx(const lh_web_js_vm_frame_t *self);
 /** @brief Store active closure index in VM closures table (level 1). */
 lh_void
 lh_web_js_vm_frame_set_closure_idx(lh_web_js_vm_frame_t *self, lh_usize_t closure_idx);
+
+/** @brief Borrow the `this` binding for this call frame (level 1). */
+const lh_web_js_value_t *
+lh_web_js_vm_frame_get_this(const lh_web_js_vm_frame_t *self);
+
+/** @brief Access the mutable `this` binding for this call frame (level 1). */
+lh_web_js_value_t *
+lh_web_js_vm_frame_get_this_mut(lh_web_js_vm_frame_t *self);
 
 LH_COMPILER_EXTERN_C_END
 

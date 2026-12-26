@@ -95,6 +95,14 @@ TEST(web_js_parser, statements_functions_control_flow_and_try)
     EXPECT_EQ(parse_and_write("try { f(); } catch (e) { g(e); }"),
               "try{\nf();\n}catch(e){\ng(e);\n}\n");
     EXPECT_EQ(parse_and_write("throw 42;"), "throw 42;\n");
+    EXPECT_EQ(parse_and_write("while (x > 0) { x--; continue; }"),
+              "while(x>0){\nx--;\ncontinue;\n}\n");
+    EXPECT_EQ(parse_and_write("do { x++; } while (x < 3);"), "do{\nx++;\n}while(x<3);\n");
+    EXPECT_EQ(parse_and_write("try { a(); } finally { b(); }"),
+              "try{\na();\n}finally{\nb();\n}\n");
+    EXPECT_EQ(parse_and_write("try { a(); } catch (e) { b(); } finally { c(); }"),
+              "try{\na();\n}catch(e){\nb();\n}finally{\nc();\n}\n");
+    EXPECT_EQ(parse_and_write("this.x = 1;"), "this.x=1;\n");
 }
 
 TEST(web_js_parser, syntax_and_lexer_errors_are_reported)

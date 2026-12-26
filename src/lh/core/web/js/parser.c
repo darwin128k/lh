@@ -491,6 +491,11 @@ lh_web_js_parser_try_parse_primary(lh_web_js_parser_t *self)
             return lh_web_js_node_create_with_kind(lh_web_js_kind_null);
         }
         if (lh_web_js_parser_try_consume(self, lh_web_js_token_kind_keyword,
+                                         lh_str_view_lit("this")))
+        {
+            return lh_web_js_node_create_with_kind(lh_web_js_kind_this);
+        }
+        if (lh_web_js_parser_try_consume(self, lh_web_js_token_kind_keyword,
                                          lh_str_view_lit("true")))
         {
             return lh_web_js_node_create_bool(lh_bool_true);
@@ -1113,37 +1118,72 @@ lh_web_js_parser_try_parse_try(lh_web_js_parser_t *self)
     lh_web_js_node_t *block = lh_web_js_parser_try_parse_block(self);
     lh_return_if(lh_null_eq(block), lh_null);
 
-    if (!lh_web_js_parser_try_expect(self, lh_web_js_token_kind_keyword, lh_str_view_lit("catch")))
+    lh_web_js_node_t *catch_node = lh_null;
+    if (lh_web_js_parser_try_consume(self, lh_web_js_token_kind_keyword, lh_str_view_lit("catch")))
     {
-        lh_web_js_node_destroy(block);
-        return lh_null;
+        if (!lh_web_js_parser_try_expect(self, lh_web_js_token_kind_punctuation,
+                                         lh_str_view_lit("(")))
+        {
+            lh_web_js_node_destroy(block);
+            return lh_null;
+        }
+
+        lh_str_view_t name;
+        if (!lh_web_js_parser_try_expect_ident(self, lh_addr_of(name)))
+        {
+            lh_web_js_node_destroy(block);
+            return lh_null;
+        }
+        if (!lh_web_js_parser_try_expect(self, lh_web_js_token_kind_punctuation,
+                                         lh_str_view_lit(")")))
+        {
+            lh_web_js_node_destroy(block);
+            return lh_null;
+        }
+
+        lh_web_js_node_t *handler = lh_web_js_parser_try_parse_block(self);
+        if (lh_null_eq(handler))
+        {
+            lh_web_js_node_destroy(block);
+            return lh_null;
+        }
+        catch_node = lh_web_js_node_create_named(lh_web_js_kind_catch, name);
+        lh_web_js_node_push_back(catch_node, handler);
     }
-    if (!lh_web_js_parser_try_expect(self, lh_web_js_token_kind_punctuation, lh_str_view_lit("(")))
+
+    lh_web_js_node_t *finally_block = lh_null;
+    if (lh_web_js_parser_try_consume(self, lh_web_js_token_kind_keyword,
+                                     lh_str_view_lit("finally")))
+    {
+        finally_block = lh_web_js_parser_try_parse_block(self);
+        if (lh_null_eq(finally_block))
+        {
+            if (lh_null_ne(catch_node))
+            {
+                lh_web_js_node_destroy(catch_node);
+            }
+            lh_web_js_node_destroy(block);
+            return lh_null;
+        }
+    }
+
+    if (lh_null_eq(catch_node) && lh_null_eq(finally_block))
     {
         lh_web_js_node_destroy(block);
         return lh_null;
     }
 
-    lh_str_view_t name;
-    if (!lh_web_js_parser_try_expect_ident(self, lh_addr_of(name)))
+    lh_web_js_node_t *node = lh_web_js_node_create_with_kind(lh_web_js_kind_try);
+    lh_web_js_node_push_back(node, block);
+    if (lh_null_ne(catch_node))
     {
-        lh_web_js_node_destroy(block);
-        return lh_null;
+        lh_web_js_node_push_back(node, catch_node);
     }
-    if (!lh_web_js_parser_try_expect(self, lh_web_js_token_kind_punctuation, lh_str_view_lit(")")))
+    if (lh_null_ne(finally_block))
     {
-        lh_web_js_node_destroy(block);
-        return lh_null;
+        lh_web_js_node_push_back(node, finally_block);
     }
-
-    lh_web_js_node_t *handler = lh_web_js_parser_try_parse_block(self);
-    if (lh_null_eq(handler))
-    {
-        lh_web_js_node_destroy(block);
-        return lh_null;
-    }
-
-    return lh_web_js_node_create_try(block, name, handler);
+    return node;
 }
 
 lh_web_js_node_t *
@@ -1195,6 +1235,57 @@ lh_web_js_parser_try_parse_statement(lh_web_js_parser_t *self)
         return lh_web_js_parser_try_parse_for(self);
     }
 
+    if (lh_web_js_parser_try_consume(self, lh_web_js_token_kind_keyword, lh_str_view_lit("while")))
+    {
+        lh_return_ifn(lh_web_js_parser_try_expect(self, lh_web_js_token_kind_punctuation,
+                                                  lh_str_view_lit("(")),
+                      lh_null);
+        lh_web_js_node_t *test = lh_web_js_parser_try_parse_expression(self);
+        lh_return_if(lh_null_eq(test), lh_null);
+        if (!lh_web_js_parser_try_expect(self, lh_web_js_token_kind_punctuation,
+                                         lh_str_view_lit(")")))
+        {
+            lh_web_js_node_destroy(test);
+            return lh_null;
+        }
+        lh_web_js_node_t *body = lh_web_js_parser_try_parse_statement(self);
+        if (lh_null_eq(body))
+        {
+            lh_web_js_node_destroy(test);
+            return lh_null;
+        }
+        return lh_web_js_node_create_while(test, body);
+    }
+
+    if (lh_web_js_parser_try_consume(self, lh_web_js_token_kind_keyword, lh_str_view_lit("do")))
+    {
+        lh_web_js_node_t *body = lh_web_js_parser_try_parse_statement(self);
+        lh_return_if(lh_null_eq(body), lh_null);
+        if (!lh_web_js_parser_try_expect(self, lh_web_js_token_kind_keyword,
+                                         lh_str_view_lit("while")) ||
+            !lh_web_js_parser_try_expect(self, lh_web_js_token_kind_punctuation,
+                                         lh_str_view_lit("(")))
+        {
+            lh_web_js_node_destroy(body);
+            return lh_null;
+        }
+        lh_web_js_node_t *test = lh_web_js_parser_try_parse_expression(self);
+        if (lh_null_eq(test))
+        {
+            lh_web_js_node_destroy(body);
+            return lh_null;
+        }
+        if (!lh_web_js_parser_try_expect(self, lh_web_js_token_kind_punctuation,
+                                         lh_str_view_lit(")")) ||
+            !lh_web_js_parser_try_consume_semicolon(self))
+        {
+            lh_web_js_node_destroy(test);
+            lh_web_js_node_destroy(body);
+            return lh_null;
+        }
+        return lh_web_js_node_create_do_while(body, test);
+    }
+
     if (lh_web_js_parser_try_consume(self, lh_web_js_token_kind_keyword, lh_str_view_lit("return")))
     {
         lh_web_js_node_t *arg = lh_null;
@@ -1223,6 +1314,13 @@ lh_web_js_parser_try_parse_statement(lh_web_js_parser_t *self)
     {
         lh_return_ifn(lh_web_js_parser_try_consume_semicolon(self), lh_null);
         return lh_web_js_node_create_with_kind(lh_web_js_kind_break);
+    }
+
+    if (lh_web_js_parser_try_consume(self, lh_web_js_token_kind_keyword,
+                                     lh_str_view_lit("continue")))
+    {
+        lh_return_ifn(lh_web_js_parser_try_consume_semicolon(self), lh_null);
+        return lh_web_js_node_create_with_kind(lh_web_js_kind_continue);
     }
 
     if (lh_web_js_parser_try_consume(self, lh_web_js_token_kind_keyword, lh_str_view_lit("switch")))

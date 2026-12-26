@@ -32,6 +32,14 @@ lh_web_js_object_is_array(const lh_web_js_object_t *self);
 lh_void
 lh_web_js_object_set_is_array(lh_web_js_object_t *self, lh_bool_t is_array);
 
+/** @brief True when @p self is marked reachable by GC (level 1). */
+lh_bool_t
+lh_web_js_object_is_marked(const lh_web_js_object_t *self);
+
+/** @brief Set the GC reachability mark on @p self (level 1). */
+lh_void
+lh_web_js_object_set_marked(lh_web_js_object_t *self, lh_bool_t marked);
+
 /** @brief Borrow the named property array (level 1). */
 const lh_array_t *
 lh_web_js_object_get_props(const lh_web_js_object_t *self);
