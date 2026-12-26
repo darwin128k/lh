@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **UI frame occlusion culling (`lh/ui/frame`)**: `lh_ui_frame_try_render` now routes `fill_rect` frames through `lh_draw_fill_backend` and `lh_draw_occlusion_try_play` when the frame arena has headroom (`>= 2048` bytes free) and no masks/rounded fills are present, skipping fully covered background clears and panels.
+
 - **Baseline JPEG decoder and reusable media bricks (`lh/core/draw/jpeg`, `lh/core/math/idct8x8`, `lh/core/draw/color`, `lh/core/draw/image`)**: added `lh_draw_color_from_ycbcr` (fixed-point BT.601 YCbCr→RGBA), `lh_math_idct8x8` (integer Loeffler 8×8 IDCT), `lh_draw_jpeg_huffman_t` (8-bit LUT + canonical 16-bit Huffman), `lh_draw_jpeg_bits_t` (MSB-first bit reader with `0xFF 0x00` unstuffing), `lh_draw_image_try_byte_size` (shared across BMP/PNG/JPEG, with `lh_bit_unpack_*`), and `lh_draw_jpeg_try_probe` / `lh_draw_jpeg_try_decode` (`SOF0` 8-bit grayscale and YCbCr 4:4:4/4:2:2/4:4:0/4:2:0).
   - Host Release benchmark (`build-bench`, 480×320 RGBA): BMP **44.4 µs** (13.16 GiB/s), PNG **1.75 ms** (329.4 MiB/s), JPEG **4.08 ms** (142.8 MiB/s).
 

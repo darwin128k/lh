@@ -6,7 +6,9 @@
 #include <lh/ui/frame.h>
 
 #include <lh/core/assert/runtime.h>
+#include <lh/core/draw/fill/backend.h>
 #include <lh/core/draw/machine.h>
+#include <lh/core/draw/occlusion.h>
 
 lh_ui_widget_t *
 lh_ui_frame_get_root(const lh_ui_frame_t *self)
@@ -236,27 +238,72 @@ lh_ui_frame_try_render(lh_ui_frame_t *self)
 
     if (ok)
     {
+        const lh_draw_backend_t *backend = lh_ui_frame_get_backend(self);
+        lh_ptr backend_ctx = lh_ui_frame_get_backend_context(self);
         lh_draw_machine_t machine;
-        lh_draw_machine_init(lh_addr_of(machine), lh_ui_frame_get_backend(self),
-                             lh_ui_frame_get_backend_context(self));
+        lh_draw_machine_init(lh_addr_of(machine), backend, backend_ctx);
         const lh_byte_t *data =
             lh_cast_static(const lh_byte_t *, lh_array_get_data(lh_addr_of(list)));
         const lh_math_rect_t *rects = lh_draw_damage_get_rects(damage);
         const lh_usize_t count = lh_draw_damage_get_count(damage);
         const lh_draw_mask_t *masks = lh_ui_frame_get_masks(self);
         const lh_usize_t mask_count = lh_ui_frame_get_mask_count(self);
+
+        lh_array_t fills;
+        lh_bool_t use_occlusion = lh_bool_false;
+        if (lh_null_eq(masks) && lh_memory_arena_get_free_size(arena) >= 2048U)
+        {
+            lh_array_init_by(lh_addr_of(fills), sizeof(lh_draw_fill_t),
+                             lh_ui_frame_get_allocator_mut(self));
+            use_occlusion = lh_array_try_reserve(lh_addr_of(fills), 64U);
+            if (!use_occlusion)
+            {
+                lh_array_deinit(lh_addr_of(fills));
+            }
+        }
+
+        lh_draw_backend_t fill_backend;
+        lh_draw_machine_t fill_machine;
+        if (use_occlusion)
+        {
+            lh_draw_fill_backend_init(lh_addr_of(fill_backend));
+            lh_draw_machine_init(lh_addr_of(fill_machine), lh_addr_of(fill_backend),
+                                 lh_addr_of(fills));
+        }
+
         for (lh_usize_t i = 0U; i < count; ++i)
         {
-            const lh_bool_t played =
-                lh_null_ne(masks)
-                    ? lh_draw_machine_try_play_with_masks(lh_addr_of(machine), data, list_bytes,
-                                                          rects + i, masks, mask_count)
-                    : lh_draw_machine_try_play(lh_addr_of(machine), data, list_bytes, rects + i);
+            lh_bool_t played = lh_bool_false;
+            if (lh_null_ne(masks))
+            {
+                played = lh_draw_machine_try_play_with_masks(lh_addr_of(machine), data, list_bytes,
+                                                             rects + i, masks, mask_count);
+            }
+            else if (use_occlusion &&
+                     lh_draw_machine_try_play(lh_addr_of(fill_machine), data, list_bytes,
+                                              rects + i))
+            {
+                lh_math_rect_t parts[64];
+                played = lh_draw_occlusion_try_play(
+                    backend, backend_ctx,
+                    lh_cast_static(const lh_draw_fill_t *, lh_array_get_data(lh_addr_of(fills))),
+                    lh_array_get_size(lh_addr_of(fills)), parts, 64U);
+            }
+            else
+            {
+                played =
+                    lh_draw_machine_try_play(lh_addr_of(machine), data, list_bytes, rects + i);
+            }
             if (!played)
             {
                 ok = lh_bool_false;
                 break;
             }
+        }
+
+        if (use_occlusion)
+        {
+            lh_array_deinit(lh_addr_of(fills));
         }
     }
 

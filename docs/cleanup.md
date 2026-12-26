@@ -55,15 +55,6 @@ the general weighted-channel brick for non-opaque destinations; the original
 channel mix delegates to it. The original mix remains the public opaque-target
 convenience form.
 
-## `lh/core/draw/occlusion.h` is wired by the bench only
-
-The brick plays an array of fills on a backend without the pixels later opaque
-fills cover, and the bench (`bench/src/lh/core/draw/frame.cpp`) is what plays
-it today. The composition it was made for — machine → fill backend → fills →
-occlusion → backend — has no host path in lh yet, so no frame of the engine
-goes through it. The debt ends when the piece player or a host of its own
-plays the fills through it.
-
 ## Two real-number tests do not hold on the 68000
 
 `ctest --preset m68k-qemu` passes 231 of the 233 tests of `lh_test_math` and

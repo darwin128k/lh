@@ -119,3 +119,60 @@ TEST(ui_frame, fails_cleanly_when_arena_is_too_small)
 
     EXPECT_FALSE(lh_ui_frame_try_render(&frame));
 }
+
+namespace
+{
+struct fill_counter
+{
+    int calls;
+};
+
+void
+count_begin(lh_ptr, const lh_math_rect_t *)
+{
+}
+
+void
+count_fill_rect(lh_ptr context, const lh_math_rect_t *, lh_u32_t)
+{
+    auto *c = static_cast<fill_counter *>(context);
+    ++c->calls;
+}
+} // namespace
+
+TEST(ui_frame, occlusion_culls_hidden_clear_and_panels_when_arena_allows)
+{
+    const lh_math_rect_t bounds = rect(0, 0, 64, 64);
+    lh_ui_panel_t inner;
+    lh_ui_panel_init(&inner, &bounds, 0x224466FFU);
+    lh_ui_widget_t inner_w;
+    lh_ui_widget_init(&inner_w, lh_ui_panel_get_widget_api(), &inner);
+
+    lh_ui_panel_t outer;
+    lh_ui_panel_init(&outer, &bounds, 0x112233FFU);
+    lh_ui_panel_set_child(&outer, &inner_w);
+    lh_ui_widget_t root;
+    lh_ui_widget_init(&root, lh_ui_panel_get_widget_api(), &outer);
+
+    lh_byte_t arena_buf[4096];
+    lh_memory_arena_t arena;
+    lh_memory_arena_init(&arena, arena_buf, sizeof(arena_buf));
+
+    lh_math_rect_t dmg_rects[4];
+    lh_draw_damage_t damage;
+    lh_draw_damage_init(&damage, dmg_rects, 4U, &bounds);
+
+    lh_draw_backend_t backend{};
+    backend.begin = count_begin;
+    backend.fill_rect = count_fill_rect;
+    fill_counter counter{};
+
+    lh_ui_frame_t frame;
+    lh_ui_frame_init(&frame, &root, &arena, &damage, &backend, &counter);
+    lh_ui_frame_set_clear_color(&frame, 0xFFFFFFFFU);
+    lh_ui_frame_arrange(&frame, &bounds);
+
+    /* clear + outer + inner all cover 0..64x64: only the topmost opaque fill (inner) survives. */
+    EXPECT_TRUE(lh_ui_frame_try_render(&frame));
+    EXPECT_EQ(counter.calls, 1);
+}
