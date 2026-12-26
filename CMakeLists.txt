@@ -254,6 +254,7 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/draw/rect.c
         ${LH_LIB_SRC_PATH}/core/draw/command.c
         ${LH_LIB_SRC_PATH}/core/draw/image.c
+        ${LH_LIB_SRC_PATH}/core/draw/image/scale.c
         ${LH_LIB_SRC_PATH}/core/draw/mask.c
         ${LH_LIB_SRC_PATH}/core/draw/chunk/header.c
         ${LH_LIB_SRC_PATH}/core/draw/canvas.c
@@ -408,6 +409,7 @@ set(LH_LIB_SOURCES
 
         ${LH_LIB_SRC_PATH}/core/hash/fnv.c
         ${LH_LIB_SRC_PATH}/core/hash/crc.c
+        ${LH_LIB_SRC_PATH}/core/hash/adler.c
 
         ${LH_LIB_SRC_PATH}/core/net/ip.c
         ${LH_LIB_SRC_PATH}/core/net/port.c
@@ -501,6 +503,7 @@ if (LH_LIBRARY_OPTION_OS)
             ${LH_LIB_SRC_PATH}/os/net.c
             ${LH_LIB_SRC_PATH}/os/net/socket.c
             ${LH_LIB_SRC_PATH}/os/net/interface.c
+            ${LH_LIB_SRC_PATH}/os/audio.c
             ${LH_LIB_SRC_PATH}/os/serial.c
             ${LH_LIB_SRC_PATH}/os/shared.c
             ${LH_LIB_SRC_PATH}/os/module.c
@@ -535,7 +538,7 @@ if (LH_LIBRARY_OPTION_OS)
     # Each backend also names the system libraries it links against.
     if (WIN32)
         set(LH_OS_SYSTEM_BACKEND win)
-        set(LH_OS_SYSTEM_LINK_LIBS ws2_32 iphlpapi)
+        set(LH_OS_SYSTEM_LINK_LIBS ws2_32 iphlpapi winmm)
     else ()
         set(LH_OS_SYSTEM_BACKEND posix)
         set(LH_OS_SYSTEM_LINK_LIBS ${CMAKE_DL_LIBS})
@@ -563,10 +566,18 @@ if (LH_LIBRARY_OPTION_OS)
     # Mach-O and dyld are Apple-specific, not the ELF/GNU POSIX loader.
     if (APPLE)
         list(APPEND LH_LIB_SOURCES
+                ${LH_LIB_SRC_PATH}/os/system/apple/audio.c
                 ${LH_LIB_SRC_PATH}/os/system/apple/shared.c
                 ${LH_LIB_SRC_PATH}/os/system/apple/shared/image.c)
+        list(APPEND LH_OS_SYSTEM_LINK_LIBS "-framework AudioToolbox")
     else ()
-        list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/shared.c)
+        list(APPEND LH_LIB_SOURCES
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/audio.c
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/shared.c)
+    endif ()
+    # libasound, opened with dlopen when the first output is, as libX11 is.
+    if (NOT WIN32 AND NOT APPLE)
+        list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/posix/alsa.c)
     endif ()
     # Unix kernel of lh/os/system/input.h: what the input driver says, apart from any
     # window system (X11 is posix/). Built wherever the posix backend is, and with it
@@ -585,6 +596,9 @@ if (LH_LIBRARY_OPTION_OS)
         )
         if (WIN32)
             list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/window.c)
+            list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/window/dib.c)
+            list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/window/icon.c)
+            list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/window/layer.c)
             list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/key.c)
             list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/input.c)
             list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/input.c)
@@ -605,6 +619,7 @@ if (LH_LIBRARY_OPTION_OS)
             list(APPEND LH_LIB_SOURCES
                     ${LH_LIB_SRC_PATH}/os/system/posix/x11.c
                     ${LH_LIB_SRC_PATH}/os/system/posix/window.c
+                    ${LH_LIB_SRC_PATH}/os/system/posix/window/shape.c
                     ${LH_LIB_SRC_PATH}/os/system/posix/key.c
                     ${LH_LIB_SRC_PATH}/os/system/posix/input.c
             )

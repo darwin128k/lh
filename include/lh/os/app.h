@@ -243,6 +243,20 @@ lh_void
 lh_os_app_step(lh_os_app_t *self, lh_tick_t now);
 
 /**
+ * @brief The part of the main screen left for windows, without the taskbar and the like.
+ *
+ * What an application that chooses the size of its window has to fit into. Asked of the
+ * window backend (::lh_os_app_install_window_backend); no window has to be open.
+ *
+ * @param self The application; not null.
+ * @param area Receives the area, in screen coordinates; not null.
+ * @return False, and @p area untouched, without a window backend, when the backend has
+ *         no such slot, or when the system did not say.
+ */
+lh_bool_t
+lh_os_app_try_get_work_area(const lh_os_app_t *self, lh_math_rect_t *area);
+
+/**
  * @brief First top-level window (same as ::lh_os_app_get_window), or ::lh_null.
  *
  * @param self The application; must not be null.

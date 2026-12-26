@@ -9,7 +9,8 @@
 /**
  * @def lh_os_system_posix_window_fields
  * @brief One window of ours and what the backend keeps for it that X does not:
- *        the tick, and whether input is let through.
+ *        the tick, whether input is let through, and what a translucent window is shown with
+ *        (its own colormap and drawing context, and the shape the server has now).
  */
 #define lh_os_system_posix_window_fields                                                           \
     struct lh_os_system_posix_window *next;                                                        \
@@ -24,6 +25,12 @@
     lh_u32_t tick_ms;                                                                              \
     lh_u64_t tick_due_us;                                                                          \
     lh_byte_t *blit_buffer;                                                                        \
-    lh_usize_t blit_capacity
+    lh_usize_t blit_capacity;                                                                      \
+    lh_bool_t translucent;                                                                         \
+    int depth;                                                                                     \
+    lh_os_system_posix_xid_t colormap;                                                             \
+    void *gc;                                                                                      \
+    lh_os_system_posix_xrectangle_t *shape;                                                        \
+    lh_usize_t shape_count
 
 #endif /* LH_SRC_OS_SYSTEM_POSIX_WINDOW_FIELDS_H */

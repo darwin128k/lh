@@ -166,3 +166,22 @@ TEST(draw_color, weighted_mix_preserves_channels_and_rounds_once)
     EXPECT_EQ(lh_draw_color_mix_weighted_channel(17U, 181U, 65535U, 0U), 17U);
     EXPECT_EQ(lh_draw_color_mix_weighted_channel(1U, 0U, 65535U, 65535U), 1U);
 }
+
+TEST(draw_color, premultiplied_channels_are_their_share_of_the_alpha)
+{
+    EXPECT_EQ(lh_draw_color_premultiply(0x336699FFU), 0x336699FFU) << "opaque is left alone";
+    EXPECT_EQ(lh_draw_color_premultiply(0x33669900U), 0U) << "transparent has no colour";
+    EXPECT_EQ(lh_draw_color_premultiply(0xFF000080U), 0x80000080U);
+    for (lh_u32_t alpha = 0U; alpha < 256U; ++alpha)
+    {
+        for (lh_u32_t value = 0U; value < 256U; ++value)
+        {
+            const lh_u32_t color =
+                lh_draw_color_premultiply((value << 24U) | (value << 16U) | (value << 8U) | alpha);
+            const lh_u32_t want = (value * alpha + 127U) / 255U;
+
+            ASSERT_EQ(color, (want << 24U) | (want << 16U) | (want << 8U) | alpha)
+                << "value " << value << ", alpha " << alpha;
+        }
+    }
+}

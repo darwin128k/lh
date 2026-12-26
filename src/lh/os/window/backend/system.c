@@ -60,7 +60,8 @@ lh_os_window_backend_system_open(lh_ptr context, lh_os_window_t *window, const l
        window's native state once this returns. */
     lh_os_system_window_handle_t handle = lh_os_system_window_open(
         title, width, height, window, owner_handle, lh_os_window_get_frame(window),
-        lh_os_window_get_corner(window), lh_os_window_get_placement(window));
+        lh_os_window_get_corner(window), lh_os_window_is_translucent(window),
+        lh_os_window_get_placement(window));
 
     lh_return_if(!lh_os_system_window_is_valid(handle), lh_bool_false);
     lh_os_window_set_native(window, handle);
@@ -127,6 +128,35 @@ lh_os_window_backend_system_get_position(lh_ptr context, const lh_os_window_t *w
     return lh_os_system_window_get_position(lh_os_window_backend_system_get_handle(window), x, y);
 }
 
+lh_void
+lh_os_window_backend_system_set_topmost(lh_ptr context, lh_os_window_t *window, lh_bool_t topmost)
+{
+    LH_ATTRIBUTE_UNUSED(context);
+    lh_os_system_window_set_topmost(lh_os_window_backend_system_get_handle(window), topmost);
+}
+
+lh_void
+lh_os_window_backend_system_set_icon(lh_ptr context, lh_os_window_t *window,
+                                     const lh_os_window_surface_t *icon)
+{
+    LH_ATTRIBUTE_UNUSED(context);
+    lh_os_system_window_set_icon(lh_os_window_backend_system_get_handle(window), icon);
+}
+
+lh_void
+lh_os_window_backend_system_start_move(lh_ptr context, lh_os_window_t *window)
+{
+    LH_ATTRIBUTE_UNUSED(context);
+    lh_os_system_window_start_move(lh_os_window_backend_system_get_handle(window));
+}
+
+lh_bool_t
+lh_os_window_backend_system_get_work_area(lh_ptr context, lh_math_rect_t *area)
+{
+    LH_ATTRIBUTE_UNUSED(context);
+    return lh_os_system_window_get_work_area(area);
+}
+
 #if defined(_WIN32) || defined(__APPLE__) || defined(__unix__)
 lh_bool_t
 lh_os_window_backend_system_present(lh_ptr native, lh_ptr context,
@@ -160,6 +190,10 @@ lh_os_window_backend_system_init(lh_os_window_backend_t *table)
     lh_os_window_backend_set_get_client_size(table, lh_os_window_backend_system_get_client_size);
     lh_os_window_backend_set_get_position(table, lh_os_window_backend_system_get_position);
     lh_os_window_backend_set_now_us(table, lh_os_window_backend_system_now_us);
+    lh_os_window_backend_set_set_topmost(table, lh_os_window_backend_system_set_topmost);
+    lh_os_window_backend_set_set_icon(table, lh_os_window_backend_system_set_icon);
+    lh_os_window_backend_set_start_move(table, lh_os_window_backend_system_start_move);
+    lh_os_window_backend_set_get_work_area(table, lh_os_window_backend_system_get_work_area);
 #if defined(_WIN32) || defined(__APPLE__) || defined(__unix__)
     lh_os_window_backend_set_present(table, lh_os_window_backend_system_present);
 #endif

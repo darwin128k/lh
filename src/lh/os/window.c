@@ -374,6 +374,20 @@ lh_os_window_set_corner(lh_os_window_t *self, int corner)
     self->corner = corner;
 }
 
+lh_bool_t
+lh_os_window_is_translucent(const lh_os_window_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->translucent;
+}
+
+lh_void
+lh_os_window_set_translucent(lh_os_window_t *self, lh_bool_t translucent)
+{
+    lh_assert_runtime_ref(self);
+    self->translucent = translucent;
+}
+
 lh_os_window_placement_t
 lh_os_window_get_placement(const lh_os_window_t *self)
 {
@@ -485,6 +499,7 @@ lh_os_window_init(lh_os_window_t *self)
     lh_os_window_set_native(self, lh_null);
     lh_os_window_set_frame(self, lh_os_window_frame_system);
     lh_os_window_set_corner(self, 0);
+    lh_os_window_set_translucent(self, lh_bool_false);
     lh_os_window_set_placement(self, lh_os_window_placement_default);
     lh_os_window_set_maximized(self, lh_bool_false);
     lh_os_window_set_on_zone_fn(self, lh_null);
@@ -723,6 +738,39 @@ lh_os_window_maximize(lh_os_window_t *self, lh_bool_t maximized)
     set_maximized(lh_os_window_get_backend_context(self), self, maximized);
 }
 
+lh_void
+lh_os_window_set_topmost(lh_os_window_t *self, lh_bool_t topmost)
+{
+    lh_return_if(!lh_os_window_is_open(self));
+    lh_os_window_backend_set_topmost_fn *set_topmost =
+        lh_os_window_backend_get_set_topmost(lh_os_window_get_backend(self));
+
+    lh_return_if(lh_null_eq(lh_ptr_rcast(lh_void, set_topmost)));
+    set_topmost(lh_os_window_get_backend_context(self), self, topmost);
+}
+
+lh_void
+lh_os_window_set_icon(lh_os_window_t *self, const lh_os_window_surface_t *icon)
+{
+    lh_return_if(!lh_os_window_is_open(self) || !lh_os_window_surface_is_valid(icon));
+    lh_os_window_backend_set_icon_fn *set_icon =
+        lh_os_window_backend_get_set_icon(lh_os_window_get_backend(self));
+
+    lh_return_if(lh_null_eq(lh_ptr_rcast(lh_void, set_icon)));
+    set_icon(lh_os_window_get_backend_context(self), self, icon);
+}
+
+lh_void
+lh_os_window_start_move(lh_os_window_t *self)
+{
+    lh_return_if(!lh_os_window_is_open(self));
+    lh_os_window_backend_start_move_fn *start_move =
+        lh_os_window_backend_get_start_move(lh_os_window_get_backend(self));
+
+    lh_return_if(lh_null_eq(lh_ptr_rcast(lh_void, start_move)));
+    start_move(lh_os_window_get_backend_context(self), self);
+}
+
 lh_bool_t
 lh_os_window_get_client_size(const lh_os_window_t *self, int *width, int *height)
 {
@@ -782,6 +830,15 @@ lh_os_window_set_frame_v(lh_os_window_t *self, lh_os_window_frame_t frame)
        region are the backend's to change now, not ours to set behind its back. */
     lh_assert_runtime_if(lh_os_window_is_open(self), lh_runtime_error_code_invalid_argument);
     lh_os_window_set_frame(self, frame);
+}
+
+lh_void
+lh_os_window_set_translucent_v(lh_os_window_t *self, lh_bool_t translucent)
+{
+    /* Only while closed, like ::lh_os_window_set_frame_v: the kind of window that can be
+       seen through is chosen at creation. */
+    lh_assert_runtime_if(lh_os_window_is_open(self), lh_runtime_error_code_invalid_argument);
+    lh_os_window_set_translucent(self, translucent);
 }
 
 lh_void

@@ -9,11 +9,13 @@
 #include <lh/core/runtime/allocator.h>
 #include <lh/core/input/contacts.h>
 #include <lh/core/input/contacts/initializer.h>
-#include <lh/os/system/win/gdi32.h>
 #include <lh/os/system/win/input.h>
 #include <lh/os/system/win/kernel32.h>
 #include <lh/os/system/win/key.h>
 #include <lh/os/system/win/window/glue.h>
+#include <lh/os/system/win/window/dib.h>
+#include <lh/os/system/win/window/icon.h>
+#include <lh/os/system/win/window/layer.h>
 #include <lh/os/system/win/window/map.h>
 #include <lh/os/system/window.h>
 #include <lh/os/tick.h>
@@ -33,38 +35,13 @@ struct lh_os_system_win_native
     lh_os_system_win_hwnd_t hwnd;
     lh_byte_t *dib_pixels;
     lh_usize_t dib_capacity;
+    lh_os_system_win_layer_t layer;
+    lh_bool_t translucent;
+    lh_bool_t hovered;
+    lh_os_system_win_handle_t icon_big;
+    lh_os_system_win_handle_t icon_small;
 };
 typedef struct lh_os_system_win_native lh_os_system_win_native_t;
-
-struct lh_os_system_win_bitmap_info_header
-{
-    lh_os_system_win_dword_t size;
-    lh_long_t width;
-    lh_long_t height;
-    lh_os_system_win_word_t planes;
-    lh_os_system_win_word_t bit_count;
-    lh_os_system_win_dword_t compression;
-    lh_os_system_win_dword_t size_image;
-    lh_long_t x_pels_per_meter;
-    lh_long_t y_pels_per_meter;
-    lh_os_system_win_dword_t clr_used;
-    lh_os_system_win_dword_t clr_important;
-};
-typedef struct lh_os_system_win_bitmap_info_header lh_os_system_win_bitmap_info_header_t;
-
-#define LH_OS_SYSTEM_WIN_DIB_RGB_COLORS 0U
-#define LH_OS_SYSTEM_WIN_BI_RGB 0U
-#define LH_OS_SYSTEM_WIN_SRCCOPY 0x00CC0020UL
-
-LH_OS_SYSTEM_WIN_IMPORT lh_ptr LH_OS_SYSTEM_WIN_CALL
-GetDC(lh_os_system_win_hwnd_t hWnd);
-LH_OS_SYSTEM_WIN_IMPORT lh_int_t LH_OS_SYSTEM_WIN_CALL
-ReleaseDC(lh_os_system_win_hwnd_t hWnd, lh_ptr hDC);
-LH_OS_SYSTEM_WIN_IMPORT lh_int_t LH_OS_SYSTEM_WIN_CALL
-StretchDIBits(lh_ptr hdc, lh_int_t xDest, lh_int_t yDest, lh_int_t DestWidth, lh_int_t DestHeight,
-              lh_int_t xSrc, lh_int_t ySrc, lh_int_t SrcWidth, lh_int_t SrcHeight,
-              const lh_ptr lpBits, const lh_os_system_win_bitmap_info_header_t *lpbmi,
-              lh_os_system_win_uint_t iUsage, lh_os_system_win_dword_t rop);
 
 lh_os_system_win_native_t *
 lh_os_system_win_native_from_handle(lh_os_system_window_handle_t handle)
@@ -76,6 +53,23 @@ lh_os_system_win_hwnd_t
 lh_os_system_win_hwnd_from_handle(lh_os_system_window_handle_t handle)
 {
     return lh_os_system_win_native_from_handle(handle)->hwnd;
+}
+
+/** Keep @p big and @p small as the icons of @p self, and end the ones it had. */
+lh_void
+lh_os_system_win_native_set_icons(lh_os_system_win_native_t *self, lh_os_system_win_handle_t big,
+                                  lh_os_system_win_handle_t small)
+{
+    if (lh_null_ne(self->icon_big))
+    {
+        DestroyIcon(self->icon_big);
+    }
+    if (lh_null_ne(self->icon_small))
+    {
+        DestroyIcon(self->icon_small);
+    }
+    self->icon_big = big;
+    self->icon_small = small;
 }
 
 /* -- Input / hit map ------------------------------------------------------- */
@@ -139,6 +133,47 @@ lh_os_system_win_window_send_pointer(lh_os_window_t *window, lh_input_kind_t kin
                                 0U, button, lh_os_system_win_window_coord_x(lparam),
                                 lh_os_system_win_window_coord_y(lparam), lh_os_tick_ms());
     lh_input_event_set_buttons(lh_addr_of(event), lh_os_system_win_input_buttons_of(wparam));
+    lh_input_event_set_mods(lh_addr_of(event), lh_os_system_win_input_get_mods());
+    lh_os_window_on_native_input(window, lh_addr_of(event));
+}
+
+/** The first move since the pointer came: tell @p window it is here, and ask Windows to
+   say when it goes, which it does once per asking. */
+lh_void
+lh_os_system_win_window_track_hover(lh_os_window_t *window, lh_os_system_win_hwnd_t hwnd,
+                                    lh_os_system_win_wparam_t wparam,
+                                    lh_os_system_win_lparam_t lparam)
+{
+    lh_os_system_win_native_t *native =
+        lh_os_system_win_native_from_handle(lh_os_window_get_native(window));
+
+    lh_return_if(lh_null_eq(native) || native->hovered);
+    lh_os_system_win_trackmouseevent_t track;
+
+    lh_memory_set(lh_addr_of(track), sizeof(track), 0);
+    track.cbSize = lh_cast_static(lh_os_system_win_dword_t, sizeof(track));
+    track.dwFlags = LH_OS_SYSTEM_WIN_TME_LEAVE;
+    track.hwndTrack = hwnd;
+    native->hovered =
+        lh_type_cast(lh_bool_t, TrackMouseEvent(lh_addr_of(track)) != LH_OS_SYSTEM_WIN_FALSE);
+    lh_os_system_win_window_send_pointer(window, lh_input_kind_pointer_enter, lh_input_button_none,
+                                         wparam, lparam);
+}
+
+/** The pointer went: `WM_MOUSELEAVE` has no point, so the one it has now is read. */
+lh_void
+lh_os_system_win_window_send_leave(lh_os_window_t *window, lh_os_system_win_hwnd_t hwnd)
+{
+    lh_os_system_win_point_t at = {0, 0};
+    lh_input_event_t event;
+
+    GetCursorPos(lh_addr_of(at));
+    ScreenToClient(hwnd, lh_addr_of(at));
+    lh_input_event_init_pointer(lh_addr_of(event), lh_input_kind_pointer_leave,
+                                lh_input_device_kind_mouse, 0U, lh_input_button_none,
+                                lh_input_coord_from_int(at.x), lh_input_coord_from_int(at.y),
+                                lh_os_tick_ms());
+    lh_input_event_set_buttons(lh_addr_of(event), lh_os_window_get_pressed_buttons(window));
     lh_input_event_set_mods(lh_addr_of(event), lh_os_system_win_input_get_mods());
     lh_os_window_on_native_input(window, lh_addr_of(event));
 }
@@ -366,17 +401,16 @@ lh_os_system_win_window_send_key(lh_os_window_t *window, lh_os_system_win_uint_t
     lh_os_window_on_native_input(window, lh_addr_of(event));
 }
 
-lh_void
-lh_os_system_win_window_centered_origin(const lh_os_system_win_rect_t *window_rect,
-                                        lh_os_system_win_hwnd_t owner_hwnd, int *x, int *y)
+/** What the system says of the monitor @p owner_hwnd is on, or of the main one for a null
+   window; false when it says nothing. */
+lh_bool_t
+lh_os_system_win_window_read_monitor(lh_os_system_win_hwnd_t owner_hwnd,
+                                     lh_os_system_win_monitorinfo_t *info)
 {
-    lh_os_system_win_monitorinfo_t monitor_info;
-
-    lh_memory_set(lh_addr_of(monitor_info), sizeof(monitor_info), 0);
-    monitor_info.cb_size = lh_cast_static(lh_os_system_win_dword_t, sizeof(monitor_info));
-
     lh_os_system_win_handle_t monitor;
 
+    lh_memory_set(info, sizeof(lh_ptr_deref(info)), 0);
+    info->cb_size = lh_cast_static(lh_os_system_win_dword_t, sizeof(lh_ptr_deref(info)));
     if (lh_null_ne(owner_hwnd))
     {
         monitor = MonitorFromWindow(owner_hwnd, LH_OS_SYSTEM_WIN_MONITOR_DEFAULTTONEAREST);
@@ -392,9 +426,17 @@ lh_os_system_win_window_centered_origin(const lh_os_system_win_rect_t *window_re
            the one with the taskbar and the Start menu on it. */
         monitor = MonitorFromPoint(point, LH_OS_SYSTEM_WIN_MONITOR_DEFAULTTOPRIMARY);
     }
+    return lh_type_cast(lh_bool_t, lh_null_ne(monitor) &&
+                                       GetMonitorInfoA(monitor, info) != LH_OS_SYSTEM_WIN_FALSE);
+}
 
-    if (lh_null_eq(monitor) ||
-        GetMonitorInfoA(monitor, lh_addr_of(monitor_info)) == LH_OS_SYSTEM_WIN_FALSE)
+lh_void
+lh_os_system_win_window_centered_origin(const lh_os_system_win_rect_t *window_rect,
+                                        lh_os_system_win_hwnd_t owner_hwnd, int *x, int *y)
+{
+    lh_os_system_win_monitorinfo_t monitor_info;
+
+    if (!lh_os_system_win_window_read_monitor(owner_hwnd, lh_addr_of(monitor_info)))
     {
         /* Nothing said where to put it, so it goes where the system would have put
            it. A missing monitor is not a reason to open nothing. */
@@ -423,6 +465,9 @@ lh_os_system_window_set_corner_radius(lh_os_system_window_handle_t handle, int r
     {
         return;
     }
+    /* A translucent window has the shape of its pixels, and a region would only hide some
+       of them. */
+    lh_return_if(lh_os_system_win_native_from_handle(handle)->translucent);
     lh_os_system_win_hwnd_t hwnd = lh_os_system_win_hwnd_from_handle(handle);
     if (radius <= 0)
     {
@@ -477,6 +522,8 @@ lh_os_system_win_window_proc(lh_os_system_win_hwnd_t hwnd, lh_os_system_win_uint
             if (lh_null_ne(native))
             {
                 native->hwnd = hwnd;
+                native->translucent =
+                    lh_type_cast(lh_bool_t, (cs->dwExStyle & LH_OS_SYSTEM_WIN_WS_EX_LAYERED) != 0U);
                 lh_os_window_set_native(window,
                                         lh_cast_reinterpret(lh_os_system_window_handle_t, native));
             }
@@ -558,8 +605,17 @@ lh_os_system_win_window_proc(lh_os_system_win_hwnd_t hwnd, lh_os_system_win_uint
     case LH_OS_SYSTEM_WIN_WM_MOUSEMOVE:
         if (lh_null_ne(window) && !lh_os_system_win_window_is_contact_echo())
         {
+            lh_os_system_win_window_track_hover(window, hwnd, wparam, lparam);
             lh_os_system_win_window_send_pointer(window, lh_input_kind_pointer_move,
                                                  lh_input_button_none, wparam, lparam);
+        }
+        return 0;
+    case LH_OS_SYSTEM_WIN_WM_MOUSELEAVE:
+        if (lh_null_ne(window) && lh_null_ne(lh_os_window_get_native(window)))
+        {
+            lh_os_system_win_native_from_handle(lh_os_window_get_native(window))->hovered =
+                lh_bool_false;
+            lh_os_system_win_window_send_leave(window, hwnd);
         }
         return 0;
     case LH_OS_SYSTEM_WIN_WM_CAPTURECHANGED:
@@ -656,6 +712,8 @@ lh_os_system_win_window_proc(lh_os_system_win_hwnd_t hwnd, lh_os_system_win_uint
             {
                 lh_os_system_win_native_t *state = lh_ptr_rcast(lh_os_system_win_native_t, native);
                 lh_runtime_allocator_free(state->dib_pixels);
+                lh_os_system_win_layer_deinit(lh_addr_of(state->layer));
+                lh_os_system_win_native_set_icons(state, lh_null, lh_null);
             }
             lh_runtime_allocator_free(native);
         }
@@ -695,7 +753,7 @@ lh_os_system_win_window_register_class(lh_os_system_win_hinstance_t instance)
 lh_os_system_window_handle_t
 lh_os_system_window_open(const lh_char_t *title, int width, int height, lh_ptr user,
                          lh_os_system_window_handle_t owner, lh_os_window_frame_t frame, int corner,
-                         lh_os_window_placement_t placement)
+                         lh_bool_t translucent, lh_os_window_placement_t placement)
 {
     lh_assert_runtime_ref(title);
     if (width <= 0 || height <= 0)
@@ -720,6 +778,11 @@ lh_os_system_window_open(const lh_char_t *title, int width, int height, lh_ptr u
     lh_os_system_win_dword_t style =
         own_frame ? LH_OS_SYSTEM_WIN_WS_POPUP : LH_OS_SYSTEM_WIN_WS_OVERLAPPEDWINDOW;
     lh_os_system_win_dword_t ex_style = own_frame ? LH_OS_SYSTEM_WIN_WS_EX_APPWINDOW : 0;
+
+    if (own_frame && translucent)
+    {
+        ex_style |= LH_OS_SYSTEM_WIN_WS_EX_LAYERED;
+    }
     lh_os_system_win_rect_t rect;
 
     rect.left = 0;
@@ -925,6 +988,14 @@ lh_os_system_win_window_present(lh_ptr native_handle, const lh_os_window_surface
         y1 = client.bottom;
     }
     lh_return_if(x0 >= x1 || y0 >= y1, lh_bool_true);
+    if (native->translucent)
+    {
+        lh_return_if(!lh_os_system_win_layer_try_resize(lh_addr_of(native->layer), client.right,
+                                                        client.bottom),
+                     lh_bool_false);
+        lh_os_system_win_layer_copy(lh_addr_of(native->layer), surface, x0, y0, x1, y1);
+        return lh_os_system_win_layer_show(lh_addr_of(native->layer), native->hwnd);
+    }
     const lh_usize_t row_bytes = lh_type_cast(lh_usize_t, x1 - x0) * 4U;
     const lh_usize_t block_size = row_bytes * lh_type_cast(lh_usize_t, y1 - y0);
     if (native->dib_capacity < block_size)
@@ -952,13 +1023,9 @@ lh_os_system_win_window_present(lh_ptr native_handle, const lh_os_window_surface
             target_row += 4U;
         }
     }
-    lh_os_system_win_bitmap_info_header_t info = {0};
-    info.size = sizeof(info);
-    info.width = x1 - x0;
-    info.height = -(y1 - y0);
-    info.planes = 1U;
-    info.bit_count = 32U;
-    info.compression = LH_OS_SYSTEM_WIN_BI_RGB;
+    lh_os_system_win_bitmap_info_header_t info;
+
+    lh_os_system_win_bitmap_info_header_init(lh_addr_of(info), x1 - x0, y1 - y0);
     lh_ptr dc = GetDC(native->hwnd);
     lh_return_if(lh_null_eq(dc), lh_bool_false);
     const lh_int_t result =
@@ -991,5 +1058,62 @@ lh_os_system_window_get_position(lh_os_system_window_handle_t handle, int *x, in
     lh_return_if(GetWindowRect(hwnd, lh_addr_of(window)) == 0, lh_bool_false);
     lh_ptr_deref(x) = window.left;
     lh_ptr_deref(y) = window.top;
+    return lh_bool_true;
+}
+
+lh_void
+lh_os_system_window_set_topmost(lh_os_system_window_handle_t handle, lh_bool_t topmost)
+{
+    lh_return_if(lh_null_eq(handle));
+    SetWindowPos(lh_os_system_win_hwnd_from_handle(handle),
+                 topmost ? LH_OS_SYSTEM_WIN_HWND_TOPMOST : LH_OS_SYSTEM_WIN_HWND_NOTOPMOST, 0, 0, 0,
+                 0,
+                 LH_OS_SYSTEM_WIN_SWP_NOMOVE | LH_OS_SYSTEM_WIN_SWP_NOSIZE |
+                     LH_OS_SYSTEM_WIN_SWP_NOACTIVATE);
+}
+
+lh_void
+lh_os_system_window_set_icon(lh_os_system_window_handle_t handle,
+                             const lh_os_window_surface_t *icon)
+{
+    lh_return_if(lh_null_eq(handle) || !lh_os_window_surface_is_valid(icon));
+    lh_os_system_win_native_t *native = lh_os_system_win_native_from_handle(handle);
+    lh_os_system_win_handle_t big =
+        lh_os_system_win_icon_create(icon, GetSystemMetrics(LH_OS_SYSTEM_WIN_SM_CXICON));
+    lh_os_system_win_handle_t small =
+        lh_os_system_win_icon_create(icon, GetSystemMetrics(LH_OS_SYSTEM_WIN_SM_CXSMICON));
+
+    SendMessageA(native->hwnd, LH_OS_SYSTEM_WIN_WM_SETICON, LH_OS_SYSTEM_WIN_ICON_BIG,
+                 lh_cast_reinterpret(lh_os_system_win_lparam_t, big));
+    SendMessageA(native->hwnd, LH_OS_SYSTEM_WIN_WM_SETICON, LH_OS_SYSTEM_WIN_ICON_SMALL,
+                 lh_cast_reinterpret(lh_os_system_win_lparam_t, small));
+    /* Only now: until told of the new ones the window still showed the old. */
+    lh_os_system_win_native_set_icons(native, big, small);
+}
+
+lh_void
+lh_os_system_window_start_move(lh_os_system_window_handle_t handle)
+{
+    lh_return_if(lh_null_eq(handle));
+    lh_os_system_win_hwnd_t hwnd = lh_os_system_win_hwnd_from_handle(handle);
+
+    /* The press took the capture, and the move needs it: letting it go is also what
+       cancels the press for the application (WM_CAPTURECHANGED). The call returns when
+       the move is over; Windows pumps messages itself meanwhile, the timer among them. */
+    ReleaseCapture();
+    SendMessageA(hwnd, LH_OS_SYSTEM_WIN_WM_SYSCOMMAND,
+                 LH_OS_SYSTEM_WIN_SC_MOVE | LH_OS_SYSTEM_WIN_HTCAPTION, 0);
+}
+
+lh_bool_t
+lh_os_system_window_get_work_area(lh_math_rect_t *area)
+{
+    lh_os_system_win_monitorinfo_t info;
+
+    lh_return_if(lh_null_eq(area) ||
+                     !lh_os_system_win_window_read_monitor(lh_null, lh_addr_of(info)),
+                 lh_bool_false);
+    lh_math_rect_init(area, info.work.left, info.work.top, info.work.right - info.work.left,
+                      info.work.bottom - info.work.top);
     return lh_bool_true;
 }

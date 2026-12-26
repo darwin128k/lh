@@ -1,14 +1,15 @@
 /**
  * @file png.cpp
- * @brief Tests for ::lh_draw_png_try_probe, ::lh_draw_png_try_unfilter_row, and ::lh_draw_png_try_decode.
+ * @brief Tests for ::lh_draw_png_try_probe, ::lh_draw_png_try_unfilter_row,
+ *        ::lh_draw_png_try_decode, and ::lh_draw_png_try_encode.
  */
 
 #include <gtest/gtest.h>
 
-#include <lh/core/compress/deflate.h>
 #include <lh/core/draw/png.h>
 #include <lh/core/hash/crc.h>
 
+#include <algorithm>
 #include <memory>
 #include <vector>
 
@@ -75,9 +76,8 @@ TEST(draw_png, probe_and_decode_rgba_with_filters)
     // 2x2 RGBA:
     // row 0 (filter 0 None): (10, 20, 30, 255), (40, 50, 60, 128)
     // row 1 (filter 1 Sub):  delta from left -> (70, 80, 90, 255), (100, 110, 120, 200)
-    const std::vector<lh_byte_t> scanlines = {
-        0U, 10U, 20U, 30U, 255U, 40U, 50U, 60U, 128U,
-        1U, 70U, 80U, 90U, 255U, 30U, 30U, 30U, 201U};
+    const std::vector<lh_byte_t> scanlines = {0U, 10U, 20U, 30U, 255U, 40U, 50U, 60U, 128U,
+                                              1U, 70U, 80U, 90U, 255U, 30U, 30U, 30U, 201U};
     const auto png = build_test_png_rgba(2U, 2U, scanlines);
 
     lh_u32_t w = 0U;
@@ -112,6 +112,66 @@ TEST(draw_png, rejects_corrupted_crc)
     auto png = build_test_png_rgba(1U, 1U, scanlines);
     png[15] ^= 0xFFU; // corrupt IHDR
     std::vector<lh_byte_t> rgba(4U, 0U);
-    EXPECT_FALSE(lh_draw_png_try_decode(png.data(), png.size(), rgba.data(), rgba.size(), nullptr,
-                                        nullptr));
+    EXPECT_FALSE(
+        lh_draw_png_try_decode(png.data(), png.size(), rgba.data(), rgba.size(), nullptr, nullptr));
+}
+
+TEST(draw_png, encoded_pixels_decode_to_the_same_bytes)
+{
+    const lh_u32_t width = 37U;
+    const lh_u32_t height = 21U;
+    const lh_usize_t stride = width * 4U + 5U;
+    std::vector<lh_byte_t> pixels(stride * height);
+    for (std::size_t i = 0U; i < pixels.size(); ++i)
+    {
+        pixels[i] = static_cast<lh_byte_t>(i * i / 7U);
+    }
+    lh_draw_image_t image;
+    lh_draw_image_init(&image, pixels.data(), width, height, stride);
+    auto encoder = std::make_unique<lh_compress_deflate_encoder_t>();
+    lh_compress_deflate_encoder_init(encoder.get(), LH_COMPRESS_DEFLATE_MATCHER_CHAIN_LIMIT);
+    lh_usize_t bound = 0U;
+    ASSERT_TRUE(lh_draw_png_try_bound(width, height, &bound));
+    std::vector<lh_byte_t> png(bound);
+    lh_usize_t size = 0U;
+    ASSERT_TRUE(lh_draw_png_try_encode(encoder.get(), &image, png.data(), png.size(), &size));
+    ASSERT_LE(size, bound);
+
+    std::vector<lh_byte_t> rgba(width * height * 4U);
+    lh_u32_t w = 0U;
+    lh_u32_t h = 0U;
+    ASSERT_TRUE(lh_draw_png_try_decode(png.data(), size, rgba.data(), rgba.size(), &w, &h));
+    EXPECT_EQ(w, width);
+    EXPECT_EQ(h, height);
+    for (lh_u32_t y = 0U; y < height; ++y)
+    {
+        EXPECT_TRUE(std::equal(rgba.begin() + y * width * 4U, rgba.begin() + (y + 1U) * width * 4U,
+                               pixels.begin() + static_cast<std::ptrdiff_t>(y * stride)))
+            << "row " << y;
+    }
+
+    /* A buffer one byte short of what was written is refused at every length. */
+    for (lh_usize_t capacity = 0U; capacity < size; ++capacity)
+    {
+        lh_usize_t untouched = 12345U;
+
+        EXPECT_FALSE(
+            lh_draw_png_try_encode(encoder.get(), &image, png.data(), capacity, &untouched));
+        EXPECT_EQ(untouched, 12345U);
+    }
+}
+
+TEST(draw_png, an_empty_image_is_not_encoded)
+{
+    lh_byte_t pixel[4] = {0U, 0U, 0U, 0U};
+    lh_byte_t out[256];
+    lh_usize_t size = 0U;
+    lh_draw_image_t image;
+    auto encoder = std::make_unique<lh_compress_deflate_encoder_t>();
+
+    lh_compress_deflate_encoder_init(encoder.get(), 0U);
+    lh_draw_image_init(&image, pixel, 0U, 1U, 0U);
+    EXPECT_FALSE(lh_draw_png_try_encode(encoder.get(), &image, out, sizeof(out), &size));
+    lh_draw_image_init(&image, nullptr, 1U, 1U, 4U);
+    EXPECT_FALSE(lh_draw_png_try_encode(encoder.get(), &image, out, sizeof(out), &size));
 }

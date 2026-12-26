@@ -182,6 +182,66 @@ lh_os_window_backend_set_present(lh_os_window_backend_t *self, lh_os_window_back
     self->present = fn;
 }
 
+lh_os_window_backend_set_topmost_fn *
+lh_os_window_backend_get_set_topmost(const lh_os_window_backend_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->set_topmost;
+}
+
+lh_void
+lh_os_window_backend_set_set_topmost(lh_os_window_backend_t *self,
+                                     lh_os_window_backend_set_topmost_fn *fn)
+{
+    lh_assert_runtime_ref(self);
+    self->set_topmost = fn;
+}
+
+lh_os_window_backend_set_icon_fn *
+lh_os_window_backend_get_set_icon(const lh_os_window_backend_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->set_icon;
+}
+
+lh_void
+lh_os_window_backend_set_set_icon(lh_os_window_backend_t *self,
+                                  lh_os_window_backend_set_icon_fn *fn)
+{
+    lh_assert_runtime_ref(self);
+    self->set_icon = fn;
+}
+
+lh_os_window_backend_start_move_fn *
+lh_os_window_backend_get_start_move(const lh_os_window_backend_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->start_move;
+}
+
+lh_void
+lh_os_window_backend_set_start_move(lh_os_window_backend_t *self,
+                                    lh_os_window_backend_start_move_fn *fn)
+{
+    lh_assert_runtime_ref(self);
+    self->start_move = fn;
+}
+
+lh_os_window_backend_get_work_area_fn *
+lh_os_window_backend_get_get_work_area(const lh_os_window_backend_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->get_work_area;
+}
+
+lh_void
+lh_os_window_backend_set_get_work_area(lh_os_window_backend_t *self,
+                                       lh_os_window_backend_get_work_area_fn *fn)
+{
+    lh_assert_runtime_ref(self);
+    self->get_work_area = fn;
+}
+
 lh_void
 lh_os_window_backend_present(const lh_os_window_backend_t *self, lh_ptr native, lh_ptr context,
                              const lh_os_window_surface_t *surface, const lh_math_rect_t *damage)
@@ -209,6 +269,10 @@ lh_os_window_backend_init(lh_os_window_backend_t *self)
     lh_os_window_backend_set_get_position(self, lh_null);
     lh_os_window_backend_set_now_us(self, lh_null);
     lh_os_window_backend_set_present(self, lh_null);
+    lh_os_window_backend_set_set_topmost(self, lh_null);
+    lh_os_window_backend_set_set_icon(self, lh_null);
+    lh_os_window_backend_set_start_move(self, lh_null);
+    lh_os_window_backend_set_get_work_area(self, lh_null);
 }
 
 lh_bool_t

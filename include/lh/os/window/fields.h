@@ -56,11 +56,11 @@
  * the window is opened. `native` is the backend's own state for this window,
  * opaque here; ::lh_null means the window is not open.
  *
- * `frame`, `corner` and `placement` are the application's **asks**: whose frame
- * the window has, how its corners are cut and where it opens. The backend reads
- * them in `open`. `maximized` is the state the backend last reported, and
- * `on_zone` the application's answer to the hit test. `pressed_buttons` is what
- * the input left held, whoever fed the input.
+ * `frame`, `corner`, `translucent` and `placement` are the application's **asks**:
+ * whose frame the window has, how its corners are cut, whether its pixels let the
+ * desktop through and where it opens. The backend reads them in `open`. `maximized` is the state
+ * the backend last reported, and `on_zone` the application's answer to the hit test.
+ * `pressed_buttons` is what the input left held, whoever fed the input.
  *
  * @param app_type        Type of the owning app pointer (::lh_os_app_t).
  * @param window_type     Type of the parent / child window pointer.
@@ -94,6 +94,7 @@
     lh_ptr native;                                                                                 \
     lh_os_window_frame_t frame;                                                                    \
     int corner;                                                                                    \
+    lh_bool_t translucent;                                                                         \
     lh_os_window_placement_t placement;                                                            \
     lh_bool_t maximized;                                                                           \
     lh_os_window_on_zone_cb on_zone;                                                               \

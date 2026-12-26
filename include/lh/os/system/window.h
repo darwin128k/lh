@@ -15,6 +15,8 @@
 #include <lh/os/system/window/handle.h>
 #include <lh/os/window/frame.h>
 #include <lh/os/window/placement.h>
+#include <lh/os/window/surface.h>
+#include <lh/core/math/rect.h>
 #include <lh/core/timer/tick.h>
 
 lh_config_require(LH_LIBRARY_OPTION_OS_WINDOW, "lh/os/system/window.h");
@@ -30,13 +32,15 @@ LH_COMPILER_EXTERN_C_BEGIN
  * @p frame says whose frame the window has; ::lh_os_window_frame_own creates it with
  * no OS frame, so the client is the whole window and @p width x @p height is the
  * client size. @p corner (> `0`) cuts the window to a rounded region of that radius.
+ * @p translucent makes the alpha of its pixels decide what is seen of the desktop behind
+ * it, and its shape; read only with a frame of its own, and @p corner is not cut then.
  * @p placement says where it opens; ::lh_os_window_placement_center puts it in the
  * middle of the work area of the monitor it opens on.
  */
 lh_os_system_window_handle_t
 lh_os_system_window_open(const lh_char_t *title, int width, int height, lh_ptr user,
                          lh_os_system_window_handle_t owner, lh_os_window_frame_t frame, int corner,
-                         lh_os_window_placement_t placement);
+                         lh_bool_t translucent, lh_os_window_placement_t placement);
 
 /**
  * @brief Re-cut @p handle's corners, or make them square again at `0`.
@@ -139,6 +143,41 @@ lh_os_system_window_get_client_size(lh_os_system_window_handle_t handle, int *wi
  */
 lh_bool_t
 lh_os_system_window_get_position(lh_os_system_window_handle_t handle, int *x, int *y);
+
+/**
+ * @brief Keep @p handle above the windows of other programs, or put it back among them.
+ *
+ * A no-op when invalid.
+ */
+lh_void
+lh_os_system_window_set_topmost(lh_os_system_window_handle_t handle, lh_bool_t topmost);
+
+/**
+ * @brief Give @p handle its picture, scaled to the sizes the system asks for.
+ *
+ * AppKit has one picture for the whole application and not one per window: there it is
+ * the application's. A no-op when invalid.
+ */
+lh_void
+lh_os_system_window_set_icon(lh_os_system_window_handle_t handle,
+                             const lh_os_window_surface_t *icon);
+
+/**
+ * @brief Let the system move @p handle with the pointer that is down on it.
+ *
+ * A no-op when invalid.
+ */
+lh_void
+lh_os_system_window_start_move(lh_os_system_window_handle_t handle);
+
+/**
+ * @brief The part of the main screen left for windows, into @p area (screen
+ *        coordinates, top-left origin).
+ *
+ * @return True when the area was read; @p area is untouched otherwise.
+ */
+lh_bool_t
+lh_os_system_window_get_work_area(lh_math_rect_t *area);
 
 LH_COMPILER_EXTERN_C_END
 

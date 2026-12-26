@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Audio output (`lh/os/audio`)**: added `lh_os_audio_t`, the system's default output for signed 16-bit samples, as an `lh_io_writer_t`: `lh_os_audio_open` (rate, 1 or 2 channels), `lh_os_audio_write` (queues and never waits), `lh_os_audio_get_queued`, `lh_os_audio_close`. Backends: `waveOut` on Windows, ALSA opened at run time on Linux, AudioQueue on Apple (written, not yet built on a Mac).
+
+- **Translucent windows and what an application asks of an open one (`lh/os/window`)**:
+  - `lh_os_window_set_translucent_v`: a window with its own frame takes the shape of its pixels, and their alpha is mixed with the desktop (layered window on Win32, 32-bit visual and SHAPE on X11, a clear `NSWindow` on AppKit).
+  - `lh_os_window_set_topmost`, `lh_os_window_set_icon`, `lh_os_window_start_move`, and `lh_os_app_try_get_work_area` for the part of the screen left for windows; four optional slots of `lh_os_window_backend_t` behind them (`set_topmost`, `set_icon`, `start_move`, `get_work_area`), filled by the system backend on every platform.
+  - Win32 and X11 now report `lh_input_kind_pointer_enter` / `_leave`, as AppKit did.
+  - `lh_os_window_surface_is_valid`; `lh_os_system_window_open` takes a `translucent` argument.
+
+- **PNG encoder (`lh/core/draw/png`)**: `lh_draw_png_try_bound` and `lh_draw_png_try_encode` write an RGBA8888 image through a caller-supplied deflate encoder; the chunk writers under them are public. The zlib checksum is a brick of its own, `lh_hash_adler32` / `lh_hash_adler32_update` (`lh/core/hash/adler`).
+
+- **Image scaling (`lh/core/draw/image/scale`)**: `lh_draw_image_try_scale`, by the area each source pixel covers and weighted by alpha, exact where one source pixel covers the target one. `lh_draw_color_premultiply` (`lh/core/draw/color`).
+
 - **Widget `enabled` flag (`lh/ui/widget`)**: added `lh_ui_widget_is_enabled` / `lh_ui_widget_set_enabled` (default `lh_bool_true`); disabled widgets automatically reject input in `lh_ui_widget_try_handle` and focus in `lh_ui_widget_is_focusable`.
 
 - **Engine-level viewport culling (`lh/core/draw/canvas`, `lh/ui/group`, `lh/ui/scroll`, `lh/ui/list`)**: added `lh_draw_canvas_is_rect_visible` (testing local rects against active `lh_draw_state_t` origin and open clips), automatic off-screen child skip in `lh_ui_group_paint` and `lh_ui_scroll_paint`, and shared `lh_ui_visible_range` used by `lh_ui_list_paint`.

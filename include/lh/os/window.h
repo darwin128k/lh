@@ -11,7 +11,8 @@
  *
  * A caller can style the window instead of taking the OS frame, and none of it is
  * hardcoded here: ::lh_os_window_set_frame_v says whose frame it is,
- * ::lh_os_window_set_corner_radius cuts its corners, and
+ * ::lh_os_window_set_corner_radius cuts its corners,
+ * ::lh_os_window_set_translucent_v gives it the shape of its own pixels, and
  * ::lh_os_window_set_on_zone answers point by point what the window system should do
  * — move it, resize it, or leave the press to the app. What that looks like is the
  * caller's, so a project draws and hit-tests its own title bar and its own buttons.
@@ -597,6 +598,27 @@ lh_void
 lh_os_window_set_corner(lh_os_window_t *self, int corner);
 
 /**
+ * @brief Whether the alpha of the window's pixels lets the desktop through (level 1).
+ *
+ * @param self The window; checked by ::lh_assert_runtime_ref.
+ */
+lh_bool_t
+lh_os_window_is_translucent(const lh_os_window_t *self);
+
+/**
+ * @brief Store whether the alpha of the window's pixels lets the desktop through
+ *        (level 1).
+ *
+ * A level-1 setter: the value is stored as given. ::lh_os_window_set_translucent_v
+ * checks that the window is not open.
+ *
+ * @param self The window; checked by ::lh_assert_runtime_ref.
+ * @param translucent The new value.
+ */
+lh_void
+lh_os_window_set_translucent(lh_os_window_t *self, lh_bool_t translucent);
+
+/**
  * @brief Store where the window opens (level 1).
  *
  * A level-1 setter: the value is stored as given. ::lh_os_window_set_placement_v
@@ -894,6 +916,54 @@ lh_void
 lh_os_window_maximize(lh_os_window_t *self, lh_bool_t maximized);
 
 /**
+ * @brief Keep @p self above the windows of other programs, or put it back among them.
+ *
+ * A no-op when the window is closed, or when the backend has no such slot.
+ *
+ * @param self    The window; not null.
+ * @param topmost Whether it stays above.
+ */
+lh_void
+lh_os_window_set_topmost(lh_os_window_t *self, lh_bool_t topmost);
+
+/**
+ * @brief The picture the system shows for @p self: in the taskbar, in the window
+ *        switcher, on a system frame.
+ *
+ * One picture for every size: the backend scales it to what the system asks for
+ * (::lh_draw_image_try_scale), so give it the largest one there is. Nothing is kept:
+ * the pixels are needed only until the call returns.
+ *
+ * A no-op when the window is closed, when the backend has no such slot, or for a
+ * surface that is not valid (the rules of ::lh_os_window_present).
+ *
+ * @param self The window; not null.
+ * @param icon Packed top-down R, G, B, A pixels; not null.
+ */
+lh_void
+lh_os_window_set_icon(lh_os_window_t *self, const lh_os_window_surface_t *icon);
+
+/**
+ * @brief Let the system move @p self with the pointer that is down on it now.
+ *
+ * Called from the input sink, on the press that begins the move. It is what
+ * ::lh_os_window_zone_caption asks for ahead of the press -- the system's own move
+ * loop, with its rules about the screen edges -- for an application that has to see
+ * the press first: a caption is the system's, and its right button and its wheel
+ * never reach the application.
+ *
+ * The system takes the pointer, so the press ends in ::lh_input_kind_pointer_cancel
+ * and not in a release. The call may return at once or when the move is over; the
+ * window's tick (::lh_os_window_set_on_tick) runs either way.
+ *
+ * A no-op when the window is closed, or when the backend has no such slot.
+ *
+ * @param self The window; not null.
+ */
+lh_void
+lh_os_window_start_move(lh_os_window_t *self);
+
+/**
  * @brief Get @p self's client area size, or false when it is closed.
  *
  * The same two numbers ::lh_os_window_set_on_resize hands over, for a caller that
@@ -961,6 +1031,27 @@ lh_os_window_set_frame_v(lh_os_window_t *self, lh_os_window_frame_t frame);
  */
 lh_void
 lh_os_window_set_corner_radius(lh_os_window_t *self, int radius);
+
+/**
+ * @brief Let the alpha of the pixels presented to @p self decide what is seen of the
+ *        desktop behind it.
+ *
+ * The window has the shape of its pixels: where they are transparent there is no
+ * window, and a press there goes to whatever is behind it; where they are partly
+ * transparent the desktop is seen through them. ::lh_os_window_set_corner_radius cuts
+ * nothing on such a window, and nothing is seen of it until its first pixels are
+ * presented (::lh_os_window_present).
+ *
+ * Call before ::lh_os_window_open, like ::lh_os_window_set_frame_v. It takes a window
+ * with a frame of its own (::lh_os_window_frame_own); with the system's frame it is not
+ * read. On a system that cannot mix a window with the desktop (X11 without a
+ * compositor) the partly transparent pixels are seen over black, and the shape stays.
+ *
+ * @param self The window; not null, not open.
+ * @param translucent Whether the desktop is seen through.
+ */
+lh_void
+lh_os_window_set_translucent_v(lh_os_window_t *self, lh_bool_t translucent);
 
 /** The window timer of @p self for its recognizer, when no `on_tick` period runs it: armed
    for the recognizer's next deadline -- again when @p rearm, else only when it is not

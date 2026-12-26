@@ -4,6 +4,8 @@
 #include <lh/os/app.h>
 #include <lh/os/window.h>
 
+#include <vector>
+
 #if LH_LIBRARY_OPTION_OS_WINDOW
 #    include <lh/os/app/backend/system.h>
 #    include <lh/os/system/window.h>
@@ -345,6 +347,41 @@ fake_set_enabled(lh_ptr context, lh_os_window_t * /*window*/, lh_bool_t enabled)
     fake->last_enabled = enabled;
 }
 
+/* What the slots that act on an open window were asked for. */
+struct FakeActions
+{
+    FakeBackend fake; /* first: the slots above read the context as one */
+    int topmosts;
+    lh_bool_t last_topmost;
+    int icons;
+    lh_u32_t last_icon_width;
+    int moves;
+};
+
+lh_void
+fake_set_topmost(lh_ptr context, lh_os_window_t * /*window*/, lh_bool_t topmost)
+{
+    auto *actions = static_cast<FakeActions *>(context);
+
+    actions->topmosts++;
+    actions->last_topmost = topmost;
+}
+
+lh_void
+fake_set_icon(lh_ptr context, lh_os_window_t * /*window*/, const lh_os_window_surface_t *icon)
+{
+    auto *actions = static_cast<FakeActions *>(context);
+
+    actions->icons++;
+    actions->last_icon_width = lh_os_window_surface_get_width(icon);
+}
+
+lh_void
+fake_start_move(lh_ptr context, lh_os_window_t * /*window*/)
+{
+    static_cast<FakeActions *>(context)->moves++;
+}
+
 /* The required slots only, plus a timer and the modal switch; the rest stay empty so
    the window's own answers are the ones tested. */
 lh_void
@@ -400,6 +437,91 @@ TEST(os_window, a_backend_that_cannot_open_leaves_the_window_closed)
     EXPECT_EQ(lh_os_window_open(lh_addr_of(app), lh_addr_of(window), "no", 10, 10), lh_bool_false);
     EXPECT_EQ(lh_os_window_is_open(lh_addr_of(window)), lh_bool_false);
     EXPECT_EQ(lh_os_app_get_window(lh_addr_of(app)), nullptr);
+    lh_os_window_deinit(lh_addr_of(window));
+    lh_os_app_deinit(lh_addr_of(app));
+}
+
+TEST(os_window, what_is_asked_of_an_open_window_reaches_the_backend)
+{
+    FakeActions actions{};
+    lh_os_app_t app{};
+    lh_os_window_t window{};
+    const lh_byte_t pixels[2 * 4] = {};
+    lh_os_window_surface_t icon;
+
+    fake_app(lh_addr_of(app), lh_addr_of(actions.fake));
+    lh_os_app_set_window_backend_context(lh_addr_of(app), lh_addr_of(actions));
+    lh_os_window_backend_set_set_topmost(lh_addr_of(actions.fake.table), fake_set_topmost);
+    lh_os_window_backend_set_set_icon(lh_addr_of(actions.fake.table), fake_set_icon);
+    lh_os_window_backend_set_start_move(lh_addr_of(actions.fake.table), fake_start_move);
+    lh_os_window_surface_init(lh_addr_of(icon), pixels, 2U, 1U, 2U * 4U);
+    lh_os_window_init(lh_addr_of(window));
+
+    lh_os_window_set_topmost(lh_addr_of(window), lh_bool_true);
+    lh_os_window_set_icon(lh_addr_of(window), lh_addr_of(icon));
+    lh_os_window_start_move(lh_addr_of(window));
+    EXPECT_EQ(actions.topmosts + actions.icons + actions.moves, 0) << "the window is closed";
+
+    ASSERT_EQ(lh_os_window_open(lh_addr_of(app), lh_addr_of(window), "board", 480, 320),
+              lh_bool_true);
+    lh_os_window_set_topmost(lh_addr_of(window), lh_bool_true);
+    EXPECT_EQ(actions.topmosts, 1);
+    EXPECT_EQ(actions.last_topmost, lh_bool_true);
+    lh_os_window_set_topmost(lh_addr_of(window), lh_bool_false);
+    EXPECT_EQ(actions.topmosts, 2);
+    EXPECT_EQ(actions.last_topmost, lh_bool_false);
+    lh_os_window_set_icon(lh_addr_of(window), lh_addr_of(icon));
+    EXPECT_EQ(actions.icons, 1);
+    EXPECT_EQ(actions.last_icon_width, 2U);
+    lh_os_window_surface_set_stride(lh_addr_of(icon), 4U);
+    lh_os_window_set_icon(lh_addr_of(window), lh_addr_of(icon));
+    lh_os_window_set_icon(lh_addr_of(window), lh_null);
+    EXPECT_EQ(actions.icons, 1) << "a surface that is not valid stays here";
+    lh_os_window_start_move(lh_addr_of(window));
+    EXPECT_EQ(actions.moves, 1);
+
+    lh_os_window_close(lh_addr_of(window));
+    lh_os_window_deinit(lh_addr_of(window));
+    lh_os_app_deinit(lh_addr_of(app));
+}
+
+TEST(os_window, a_backend_without_a_slot_is_not_asked)
+{
+    FakeBackend fake{};
+    lh_os_app_t app{};
+    lh_os_window_t window{};
+    const lh_byte_t pixels[4] = {};
+    lh_os_window_surface_t icon;
+
+    fake_app(lh_addr_of(app), lh_addr_of(fake));
+    lh_os_window_surface_init(lh_addr_of(icon), pixels, 1U, 1U, 4U);
+    lh_os_window_init(lh_addr_of(window));
+    ASSERT_EQ(lh_os_window_open(lh_addr_of(app), lh_addr_of(window), "board", 480, 320),
+              lh_bool_true);
+    lh_os_window_set_topmost(lh_addr_of(window), lh_bool_true);
+    lh_os_window_set_icon(lh_addr_of(window), lh_addr_of(icon));
+    lh_os_window_start_move(lh_addr_of(window));
+    EXPECT_EQ(lh_os_window_is_open(lh_addr_of(window)), lh_bool_true);
+    lh_os_window_close(lh_addr_of(window));
+    lh_os_window_deinit(lh_addr_of(window));
+    lh_os_app_deinit(lh_addr_of(app));
+}
+
+TEST(os_window, translucency_is_asked_for_before_the_window_opens)
+{
+    FakeBackend fake{};
+    lh_os_app_t app{};
+    lh_os_window_t window{};
+
+    fake_app(lh_addr_of(app), lh_addr_of(fake));
+    lh_os_window_init(lh_addr_of(window));
+    EXPECT_EQ(lh_os_window_is_translucent(lh_addr_of(window)), lh_bool_false);
+    lh_os_window_set_translucent_v(lh_addr_of(window), lh_bool_true);
+    EXPECT_EQ(lh_os_window_is_translucent(lh_addr_of(window)), lh_bool_true);
+    ASSERT_EQ(lh_os_window_open(lh_addr_of(app), lh_addr_of(window), "board", 480, 320),
+              lh_bool_true);
+    LH_EXPECT_CHECK_DEATH(lh_os_window_set_translucent_v(lh_addr_of(window), lh_bool_false));
+    lh_os_window_close(lh_addr_of(window));
     lh_os_window_deinit(lh_addr_of(window));
     lh_os_app_deinit(lh_addr_of(app));
 }
@@ -581,6 +703,61 @@ TEST(os_window, top_level_open_close_api)
 #endif
 
 #if LH_LIBRARY_OPTION_OS_WINDOW
+TEST(os_window, a_real_translucent_window_takes_pixels_and_what_is_asked_of_it)
+{
+    LH_TEST_NEEDS_DISPLAY();
+    lh_os_app_t app{};
+    lh_os_window_t window{};
+    lh_math_rect_t area{};
+    /* Left half a half-seen red, right half not there at all. */
+    std::vector<lh_byte_t> pixels(64U * 48U * 4U, lh_type_cast(lh_byte_t, 0));
+
+    for (lh_usize_t i = 0U; i < 64U * 48U; ++i)
+    {
+        if (i % 64U < 32U)
+        {
+            pixels[i * 4U] = 0xFFU;
+            pixels[i * 4U + 3U] = 0x80U;
+        }
+    }
+    lh_os_window_surface_t surface;
+
+    lh_os_window_surface_init(lh_addr_of(surface), pixels.data(), 64U, 48U, 64U * 4U);
+    lh_os_app_init(lh_addr_of(app));
+    lh_test_use_system(lh_addr_of(app));
+    ASSERT_EQ(lh_os_app_try_get_work_area(lh_addr_of(app), lh_addr_of(area)), lh_bool_true);
+    EXPECT_GT(lh_math_rect_get_width(lh_addr_of(area)), 0);
+    EXPECT_GT(lh_math_rect_get_height(lh_addr_of(area)), 0);
+
+    lh_os_window_init(lh_addr_of(window));
+    lh_os_window_set_frame_v(lh_addr_of(window), lh_os_window_frame_own);
+    lh_os_window_set_translucent_v(lh_addr_of(window), lh_bool_true);
+    lh_os_window_set_placement_v(lh_addr_of(window), lh_os_window_placement_center);
+    ASSERT_EQ(lh_os_window_open(lh_addr_of(app), lh_addr_of(window), "translucent", 64, 48),
+              lh_bool_true);
+    EXPECT_EQ(lh_os_window_present(lh_addr_of(window), lh_addr_of(surface), lh_null), lh_bool_true);
+    lh_math_rect_t damage;
+
+    lh_math_rect_init(lh_addr_of(damage), 30, 10, 8, 8);
+    EXPECT_EQ(lh_os_window_present(lh_addr_of(window), lh_addr_of(surface), lh_addr_of(damage)),
+              lh_bool_true);
+    lh_os_window_set_topmost(lh_addr_of(window), lh_bool_true);
+    lh_os_window_set_topmost(lh_addr_of(window), lh_bool_false);
+    lh_os_window_set_icon(lh_addr_of(window), lh_addr_of(surface));
+    lh_os_window_set_icon(lh_addr_of(window), lh_addr_of(surface));
+    int width = 0;
+    int height = 0;
+
+    ASSERT_EQ(
+        lh_os_window_get_client_size(lh_addr_of(window), lh_addr_of(width), lh_addr_of(height)),
+        lh_bool_true);
+    EXPECT_EQ(width, 64);
+    EXPECT_EQ(height, 48);
+    lh_os_window_close(lh_addr_of(window));
+    lh_os_window_deinit(lh_addr_of(window));
+    lh_os_app_deinit(lh_addr_of(app));
+}
+
 TEST(os_window, second_top_level_is_not_main)
 {
     LH_TEST_NEEDS_DISPLAY();

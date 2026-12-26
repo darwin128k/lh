@@ -79,6 +79,27 @@ test_now_us(lh_ptr)
     return 0U;
 }
 
+lh_void
+test_set_topmost(lh_ptr, lh_os_window_t *, lh_bool_t)
+{
+}
+
+lh_void
+test_set_icon(lh_ptr, lh_os_window_t *, const lh_os_window_surface_t *)
+{
+}
+
+lh_void
+test_start_move(lh_ptr, lh_os_window_t *)
+{
+}
+
+lh_bool_t
+test_get_work_area(lh_ptr, lh_math_rect_t *)
+{
+    return lh_bool_false;
+}
+
 TEST(os_window_backend, a_new_table_has_every_slot_empty)
 {
     lh_os_window_backend_t table;
@@ -95,6 +116,10 @@ TEST(os_window_backend, a_new_table_has_every_slot_empty)
     EXPECT_TRUE(lh_os_window_backend_get_get_client_size(&table) == nullptr);
     EXPECT_TRUE(lh_os_window_backend_get_get_position(&table) == nullptr);
     EXPECT_TRUE(lh_os_window_backend_get_now_us(&table) == nullptr);
+    EXPECT_TRUE(lh_os_window_backend_get_set_topmost(&table) == nullptr);
+    EXPECT_TRUE(lh_os_window_backend_get_set_icon(&table) == nullptr);
+    EXPECT_TRUE(lh_os_window_backend_get_start_move(&table) == nullptr);
+    EXPECT_TRUE(lh_os_window_backend_get_get_work_area(&table) == nullptr);
     EXPECT_EQ(lh_os_window_backend_is_complete(&table), lh_bool_false);
 }
 
@@ -125,6 +150,14 @@ TEST(os_window_backend, every_slot_reads_back_what_was_stored)
     EXPECT_TRUE(lh_os_window_backend_get_get_position(&table) == test_get_position);
     lh_os_window_backend_set_now_us(&table, test_now_us);
     EXPECT_TRUE(lh_os_window_backend_get_now_us(&table) == test_now_us);
+    lh_os_window_backend_set_set_topmost(&table, test_set_topmost);
+    EXPECT_TRUE(lh_os_window_backend_get_set_topmost(&table) == test_set_topmost);
+    lh_os_window_backend_set_set_icon(&table, test_set_icon);
+    EXPECT_TRUE(lh_os_window_backend_get_set_icon(&table) == test_set_icon);
+    lh_os_window_backend_set_start_move(&table, test_start_move);
+    EXPECT_TRUE(lh_os_window_backend_get_start_move(&table) == test_start_move);
+    lh_os_window_backend_set_get_work_area(&table, test_get_work_area);
+    EXPECT_TRUE(lh_os_window_backend_get_get_work_area(&table) == test_get_work_area);
     EXPECT_EQ(lh_os_window_backend_is_complete(&table), lh_bool_true);
 }
 
@@ -174,6 +207,10 @@ TEST(os_window_backend, the_system_backend_fills_every_slot)
     EXPECT_TRUE(lh_os_window_backend_get_get_client_size(&table) != nullptr);
     EXPECT_TRUE(lh_os_window_backend_get_get_position(&table) != nullptr);
     EXPECT_TRUE(lh_os_window_backend_get_now_us(&table) != nullptr);
+    EXPECT_TRUE(lh_os_window_backend_get_set_topmost(&table) != nullptr);
+    EXPECT_TRUE(lh_os_window_backend_get_set_icon(&table) != nullptr);
+    EXPECT_TRUE(lh_os_window_backend_get_start_move(&table) != nullptr);
+    EXPECT_TRUE(lh_os_window_backend_get_get_work_area(&table) != nullptr);
     EXPECT_EQ(lh_os_window_backend_is_complete(&table), lh_bool_true);
 }
 

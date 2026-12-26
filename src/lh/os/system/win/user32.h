@@ -229,6 +229,9 @@ typedef struct lh_os_system_win_createstructa lh_os_system_win_createstructa_t;
    frameless window in the taskbar in its own right; a `WS_POPUP` window without it
    is invisible there. */
 #define LH_OS_SYSTEM_WIN_WS_EX_APPWINDOW 0x00040000UL
+/** `WS_EX_LAYERED`: a window whose pixels are given with their alpha
+   (::UpdateLayeredWindow). Present since Windows 2000. */
+#define LH_OS_SYSTEM_WIN_WS_EX_LAYERED 0x00080000UL
 
 /** @{ */
 /** Window styles. Present since Windows 95. `WS_POPUP` alone is the frame of last
@@ -640,5 +643,82 @@ GetWindowLongA(lh_os_system_win_hwnd_t hWnd, lh_int_t nIndex);
         (lh_cast_static(lh_os_system_win_lparam_t, GetWindowLongA((hwnd), (index))))
 
 #endif
+
+/** @{ */
+/** What the window's own calls below take: where in the order of windows it goes, and
+   what ::SetWindowPos leaves alone. Present since Windows 95. */
+#define LH_OS_SYSTEM_WIN_HWND_TOPMOST                                                              \
+    (lh_cast_reinterpret(lh_os_system_win_hwnd_t, lh_cast_static(lh_ssize_t, -1)))
+#define LH_OS_SYSTEM_WIN_HWND_NOTOPMOST                                                            \
+    (lh_cast_reinterpret(lh_os_system_win_hwnd_t, lh_cast_static(lh_ssize_t, -2)))
+#define LH_OS_SYSTEM_WIN_SWP_NOSIZE 0x0001U
+#define LH_OS_SYSTEM_WIN_SWP_NOMOVE 0x0002U
+#define LH_OS_SYSTEM_WIN_SWP_NOACTIVATE 0x0010U
+/** @} */
+
+/** Move, size or reorder a window. Present since Windows 95. */
+LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_bool_t LH_OS_SYSTEM_WIN_CALL
+SetWindowPos(lh_os_system_win_hwnd_t hWnd, lh_os_system_win_hwnd_t hWndInsertAfter, lh_int_t X,
+             lh_int_t Y, lh_int_t cx, lh_int_t cy, lh_os_system_win_uint_t uFlags);
+
+/** Where the pointer is on the screen. Present since Windows 95. */
+LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_bool_t LH_OS_SYSTEM_WIN_CALL
+GetCursorPos(lh_os_system_win_point_t *lpPoint);
+
+/** @{ */
+/** `WM_SYSCOMMAND` with `SC_MOVE | HTCAPTION`: move the window with the pointer, as if
+   its title had been pressed. Present since Windows 95. */
+#define LH_OS_SYSTEM_WIN_WM_SYSCOMMAND 0x0112U
+#define LH_OS_SYSTEM_WIN_SC_MOVE 0xF010U
+/** @} */
+
+/** @{ */
+/** `WM_SETICON`: the picture of a window, and which of the two sizes it is. Present
+   since Windows 95. */
+#define LH_OS_SYSTEM_WIN_WM_SETICON 0x0080U
+#define LH_OS_SYSTEM_WIN_ICON_SMALL 0U
+#define LH_OS_SYSTEM_WIN_ICON_BIG 1U
+#define LH_OS_SYSTEM_WIN_SM_CXICON 11
+#define LH_OS_SYSTEM_WIN_SM_CXSMICON 49
+/** @} */
+
+/** Send a message and wait for its answer. Present since Windows 95. */
+LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_lresult_t LH_OS_SYSTEM_WIN_CALL
+SendMessageA(lh_os_system_win_hwnd_t hWnd, lh_os_system_win_uint_t Msg,
+             lh_os_system_win_wparam_t wParam, lh_os_system_win_lparam_t lParam);
+
+/** `WM_MOUSELEAVE`: the pointer left the client area; sent once per
+   ::TrackMouseEvent. Present since Windows 98 / NT 4.0. */
+#define LH_OS_SYSTEM_WIN_WM_MOUSELEAVE 0x02A3U
+/** `TME_LEAVE`: what is asked of ::TrackMouseEvent. Present since Windows 98 / NT 4.0. */
+#define LH_OS_SYSTEM_WIN_TME_LEAVE 0x00000002UL
+
+/**
+ * @struct lh_os_system_win_trackmouseevent
+ * @brief `TRACKMOUSEEVENT`. Present since Windows 98 / NT 4.0.
+ */
+struct lh_os_system_win_trackmouseevent
+{
+    lh_os_system_win_dword_t cbSize;      /**< `sizeof` the struct; set before the call */
+    lh_os_system_win_dword_t dwFlags;     /**< ::LH_OS_SYSTEM_WIN_TME_LEAVE */
+    lh_os_system_win_hwnd_t hwndTrack;    /**< the window that asks */
+    lh_os_system_win_dword_t dwHoverTime; /**< for `TME_HOVER`; not used */
+};
+/** @copybrief lh_os_system_win_trackmouseevent */
+typedef struct lh_os_system_win_trackmouseevent lh_os_system_win_trackmouseevent_t;
+
+/** Ask to be told once when the pointer leaves. Present since Windows 98 / NT 4.0. */
+LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_bool_t LH_OS_SYSTEM_WIN_CALL
+TrackMouseEvent(lh_os_system_win_trackmouseevent_t *lpEventTrack);
+
+/** @{ */
+/** The device context of a window's client area, taken and given back; a null window is
+   the screen. Present since Windows 95. */
+LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_handle_t LH_OS_SYSTEM_WIN_CALL
+GetDC(lh_os_system_win_hwnd_t hWnd);
+
+LH_OS_SYSTEM_WIN_IMPORT lh_int_t LH_OS_SYSTEM_WIN_CALL
+ReleaseDC(lh_os_system_win_hwnd_t hWnd, lh_os_system_win_handle_t hDC);
+/** @} */
 
 #endif /* LH_SRC_OS_SYSTEM_WIN_USER32_H */

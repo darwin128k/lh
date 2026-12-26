@@ -28,14 +28,18 @@
 #include <lh/os/window/backend/fields.h>
 #include <lh/os/window/backend/get_client_size/fn.h>
 #include <lh/os/window/backend/get_position/fn.h>
+#include <lh/os/window/backend/get_work_area/fn.h>
 #include <lh/os/window/backend/minimize/fn.h>
 #include <lh/os/window/backend/now_us/fn.h>
 #include <lh/os/window/backend/open/fn.h>
 #include <lh/os/window/backend/present/fn.h>
 #include <lh/os/window/backend/set_corner_radius/fn.h>
 #include <lh/os/window/backend/set_enabled/fn.h>
+#include <lh/os/window/backend/set_icon/fn.h>
 #include <lh/os/window/backend/set_maximized/fn.h>
 #include <lh/os/window/backend/set_timer/fn.h>
+#include <lh/os/window/backend/set_topmost/fn.h>
+#include <lh/os/window/backend/start_move/fn.h>
 
 /**
  * @struct lh_os_window_backend
@@ -44,15 +48,15 @@
 struct lh_os_window_backend
 {
     /** Members: ::lh_os_window_backend_fields. */
-    lh_os_window_backend_fields(lh_os_window_backend_open_fn, lh_os_window_backend_close_fn,
-                                lh_timer_clock_fn, lh_os_window_backend_set_timer_fn,
-                                lh_os_window_backend_set_enabled_fn,
-                                lh_os_window_backend_minimize_fn,
-                                lh_os_window_backend_set_maximized_fn,
-                                lh_os_window_backend_set_corner_radius_fn,
-                                lh_os_window_backend_get_client_size_fn,
-                                lh_os_window_backend_get_position_fn,
-                                lh_os_window_backend_now_us_fn, lh_os_window_backend_present_fn);
+    lh_os_window_backend_fields(
+        lh_os_window_backend_open_fn, lh_os_window_backend_close_fn, lh_timer_clock_fn,
+        lh_os_window_backend_set_timer_fn, lh_os_window_backend_set_enabled_fn,
+        lh_os_window_backend_minimize_fn, lh_os_window_backend_set_maximized_fn,
+        lh_os_window_backend_set_corner_radius_fn, lh_os_window_backend_get_client_size_fn,
+        lh_os_window_backend_get_position_fn, lh_os_window_backend_now_us_fn,
+        lh_os_window_backend_present_fn, lh_os_window_backend_set_topmost_fn,
+        lh_os_window_backend_set_icon_fn, lh_os_window_backend_start_move_fn,
+        lh_os_window_backend_get_work_area_fn);
 };
 /** @copybrief lh_os_window_backend */
 typedef struct lh_os_window_backend lh_os_window_backend_t;
@@ -279,6 +283,83 @@ lh_os_window_backend_get_present(const lh_os_window_backend_t *self);
  */
 lh_void
 lh_os_window_backend_set_present(lh_os_window_backend_t *self, lh_os_window_backend_present_fn *fn);
+
+/**
+ * @brief The `set_topmost` slot of @p self (level 1): keep the window above the others.
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @return The call, or ::lh_null when the backend does not have it.
+ */
+lh_os_window_backend_set_topmost_fn *
+lh_os_window_backend_get_set_topmost(const lh_os_window_backend_t *self);
+
+/**
+ * @brief Store the `set_topmost` slot of @p self (level 1).
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @param fn   The call; ::lh_null when the backend does not have it.
+ */
+lh_void
+lh_os_window_backend_set_set_topmost(lh_os_window_backend_t *self,
+                                     lh_os_window_backend_set_topmost_fn *fn);
+
+/**
+ * @brief The `set_icon` slot of @p self (level 1): give the window its picture.
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @return The call, or ::lh_null when the backend does not have it.
+ */
+lh_os_window_backend_set_icon_fn *
+lh_os_window_backend_get_set_icon(const lh_os_window_backend_t *self);
+
+/**
+ * @brief Store the `set_icon` slot of @p self (level 1).
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @param fn   The call; ::lh_null when the backend does not have it.
+ */
+lh_void
+lh_os_window_backend_set_set_icon(lh_os_window_backend_t *self,
+                                  lh_os_window_backend_set_icon_fn *fn);
+
+/**
+ * @brief The `start_move` slot of @p self (level 1): let the system move the window.
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @return The call, or ::lh_null when the backend does not have it.
+ */
+lh_os_window_backend_start_move_fn *
+lh_os_window_backend_get_start_move(const lh_os_window_backend_t *self);
+
+/**
+ * @brief Store the `start_move` slot of @p self (level 1).
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @param fn   The call; ::lh_null when the backend does not have it.
+ */
+lh_void
+lh_os_window_backend_set_start_move(lh_os_window_backend_t *self,
+                                    lh_os_window_backend_start_move_fn *fn);
+
+/**
+ * @brief The `get_work_area` slot of @p self (level 1): read the part of the screen left for
+ * windows.
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @return The call, or ::lh_null when the backend does not have it.
+ */
+lh_os_window_backend_get_work_area_fn *
+lh_os_window_backend_get_get_work_area(const lh_os_window_backend_t *self);
+
+/**
+ * @brief Store the `get_work_area` slot of @p self (level 1).
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @param fn   The call; ::lh_null when the backend does not have it.
+ */
+lh_void
+lh_os_window_backend_set_get_work_area(lh_os_window_backend_t *self,
+                                       lh_os_window_backend_get_work_area_fn *fn);
 
 /**
  * @brief Present pixels through the optional backend slot.

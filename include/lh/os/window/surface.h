@@ -9,6 +9,7 @@
 #ifndef LH_OS_WINDOW_SURFACE_H
 #define LH_OS_WINDOW_SURFACE_H
 
+#include <lh/core/bool.h>
 #include <lh/core/byte/ptr.h>
 #include <lh/core/compiler/extern/c.h>
 #include <lh/core/size.h>
@@ -61,6 +62,14 @@ lh_os_window_surface_set_stride(lh_os_window_surface_t *self, lh_usize_t stride)
 lh_void
 lh_os_window_surface_init(lh_os_window_surface_t *self, const lh_byte_t *pixels, lh_u32_t width,
                           lh_u32_t height, lh_usize_t stride);
+
+/**
+ * @brief Whether @p self describes pixels that can be read: there are some, and a row is
+ *        not shorter than its pixels.
+ * @param self The surface, or null, which is not valid.
+ */
+lh_bool_t
+lh_os_window_surface_is_valid(const lh_os_window_surface_t *self);
 
 LH_COMPILER_EXTERN_C_END
 

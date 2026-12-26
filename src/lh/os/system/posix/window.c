@@ -9,13 +9,14 @@
  * input dropped.
  *
  * Core Xlib only, plus the EWMH hints every current window manager reads
- * (`_NET_WM_NAME`, `_NET_WM_STATE`, `_NET_WM_MOVERESIZE`, `_NET_WORKAREA`) and
- * `_MOTIF_WM_HINTS` for a window that draws its own frame.
+ * (`_NET_WM_NAME`, `_NET_WM_ICON`, `_NET_WM_STATE`, `_NET_WM_MOVERESIZE`,
+ * `_NET_WORKAREA`) and `_MOTIF_WM_HINTS` for a window that draws its own frame.
  */
 
 #include <lh/core/assert/runtime.h>
 #include <lh/core/attribute/unused.h>
 #include <lh/core/char/map.h>
+#include <lh/core/draw/image/scale.h>
 #include <lh/core/memory.h>
 #include <lh/os/alloc.h>
 #include <lh/os/system/posix/input.h>
@@ -24,6 +25,7 @@
 #include <lh/os/system/posix/window/corner.h>
 #include <lh/os/system/posix/window/glue.h>
 #include <lh/os/system/posix/window/pump.h>
+#include <lh/os/system/posix/window/shape.h>
 #include <lh/os/system/window.h>
 #include <lh/os/tick.h>
 #include <lh/os/window.h>
@@ -34,6 +36,10 @@
 
 /** How long an open waits for the window to be on the screen. */
 #define LH_OS_SYSTEM_POSIX_WINDOW_MAP_WAIT_MS 1000
+
+/** The largest side of an icon given to the window manager: what its switcher shows, and
+   what fits a request. */
+#define LH_OS_SYSTEM_POSIX_WINDOW_ICON_MAX 128U
 
 /** @{ */
 /** `_NET_WM_MOVERESIZE` directions. */
@@ -80,6 +86,8 @@ static lh_os_system_posix_xid_t lh_os_system_posix_atom_utf8_string;
 static lh_os_system_posix_xid_t lh_os_system_posix_atom_net_wm_state;
 static lh_os_system_posix_xid_t lh_os_system_posix_atom_net_wm_state_max_vert;
 static lh_os_system_posix_xid_t lh_os_system_posix_atom_net_wm_state_max_horz;
+static lh_os_system_posix_xid_t lh_os_system_posix_atom_net_wm_state_above;
+static lh_os_system_posix_xid_t lh_os_system_posix_atom_net_wm_icon;
 static lh_os_system_posix_xid_t lh_os_system_posix_atom_net_workarea;
 static lh_os_system_posix_xid_t lh_os_system_posix_atom_net_wm_moveresize;
 static lh_os_system_posix_xid_t lh_os_system_posix_atom_motif_wm_hints;
@@ -129,6 +137,10 @@ lh_os_system_posix_connect(void)
         x->XInternAtom(lh_os_system_posix_display, "_NET_WM_STATE_MAXIMIZED_VERT", 0);
     lh_os_system_posix_atom_net_wm_state_max_horz =
         x->XInternAtom(lh_os_system_posix_display, "_NET_WM_STATE_MAXIMIZED_HORZ", 0);
+    lh_os_system_posix_atom_net_wm_state_above =
+        x->XInternAtom(lh_os_system_posix_display, "_NET_WM_STATE_ABOVE", 0);
+    lh_os_system_posix_atom_net_wm_icon =
+        x->XInternAtom(lh_os_system_posix_display, "_NET_WM_ICON", 0);
     lh_os_system_posix_atom_net_workarea =
         x->XInternAtom(lh_os_system_posix_display, "_NET_WORKAREA", 0);
     lh_os_system_posix_atom_net_wm_moveresize =
@@ -216,21 +228,14 @@ lh_os_system_posix_corner_rows(lh_os_system_posix_xrectangle_t *rows, int width,
     return count + 1;
 }
 
-/** Cut the window's corners round, or give it back its rectangle. The shape is the
-   window's, of the size it was cut at, so it is cut again on every resize -- and
-   taken off while the window is maximized, as a maximized window has no corners
-   on any desktop. Without the SHAPE extension the corners simply stay square.
-
-   SHAPE takes the corners off and lets a click there fall through. */
-lh_void
-lh_os_system_posix_window_cut(lh_os_system_posix_window_t *self)
+/** libXext, when there is one and the server has SHAPE; ::lh_null otherwise. The server
+   is asked once. */
+const lh_os_system_posix_xext_t *
+lh_os_system_posix_get_shape_ext(void)
 {
     const lh_os_system_posix_xext_t *ext = lh_os_system_posix_xext_load();
-    const int radius = lh_os_window_corner_clamp(
-        lh_os_system_posix_window_get_corner(self), lh_os_system_posix_window_get_width(self),
-        lh_os_system_posix_window_get_height(self), lh_os_system_posix_window_is_maximized(self));
 
-    lh_return_if(lh_null_eq(ext));
+    lh_return_if(lh_null_eq(ext), lh_null);
     if (lh_os_system_posix_shape < 0)
     {
         int event_base = 0;
@@ -242,7 +247,26 @@ lh_os_system_posix_window_cut(lh_os_system_posix_window_t *self)
                 ? 1
                 : 0;
     }
-    lh_return_if(lh_os_system_posix_shape == 0);
+    return lh_os_system_posix_shape != 0 ? ext : lh_null;
+}
+
+/** Cut the window's corners round, or give it back its rectangle. The shape is the
+   window's, of the size it was cut at, so it is cut again on every resize -- and
+   taken off while the window is maximized, as a maximized window has no corners
+   on any desktop. Without the SHAPE extension the corners simply stay square.
+
+   SHAPE takes the corners off and lets a click there fall through. */
+lh_void
+lh_os_system_posix_window_cut(lh_os_system_posix_window_t *self)
+{
+    const lh_os_system_posix_xext_t *ext = lh_os_system_posix_get_shape_ext();
+    const int radius = lh_os_window_corner_clamp(
+        lh_os_system_posix_window_get_corner(self), lh_os_system_posix_window_get_width(self),
+        lh_os_system_posix_window_get_height(self), lh_os_system_posix_window_is_maximized(self));
+
+    lh_return_if(lh_null_eq(ext));
+    /* A translucent window has the shape of its pixels (window_shape). */
+    lh_return_if(self->translucent);
     if (radius <= 0)
     {
         ext->XShapeCombineMask(lh_os_system_posix_display,
@@ -341,6 +365,30 @@ lh_os_system_posix_workarea(int *x, int *y, int *width, int *height)
     }
 }
 
+/** Ask the window manager for something about @p self: the message @p type of EWMH, with
+   its @p data, which holds 5. */
+lh_void
+lh_os_system_posix_window_request(const lh_os_system_posix_window_t *self,
+                                  lh_os_system_posix_xid_t type, const long *data)
+{
+    lh_os_system_posix_xevent_t event;
+
+    lh_memory_set(lh_addr_of(event), sizeof(event), 0);
+    event.client.type = LH_OS_SYSTEM_POSIX_X_CLIENT_MESSAGE;
+    event.client.window = lh_os_system_posix_window_get_window(self);
+    event.client.message_type = type;
+    event.client.format = 32;
+    for (int i = 0; i < 5; ++i)
+    {
+        event.client.data[i] = data[i];
+    }
+    LH_ATTRIBUTE_UNUSED(
+        lh_os_system_posix_x->XSendEvent(lh_os_system_posix_display, lh_os_system_posix_root, 0,
+                                         LH_OS_SYSTEM_POSIX_X_SUBSTRUCTURE_REDIRECT_MASK |
+                                             LH_OS_SYSTEM_POSIX_X_SUBSTRUCTURE_NOTIFY_MASK,
+                                         lh_addr_of(event)));
+}
+
 /** Hand a press on the caller's own chrome to the window manager, which moves or
    resizes the window as if its own frame had been pressed. The press already
    grabbed the pointer for us, and the window manager cannot take it while we
@@ -386,23 +434,11 @@ lh_os_system_posix_window_begin_moveresize(lh_os_system_posix_window_t *self,
     }
     LH_ATTRIBUTE_UNUSED(lh_os_system_posix_x->XUngrabPointer(lh_os_system_posix_display,
                                                              LH_OS_SYSTEM_POSIX_X_CURRENT_TIME));
-    lh_os_system_posix_xevent_t event;
+    const long data[5] = {x_root, y_root, direction,
+                          lh_cast_static(long, LH_OS_SYSTEM_POSIX_X_BUTTON_LEFT),
+                          1L /* source: an application */};
 
-    lh_memory_set(lh_addr_of(event), sizeof(event), 0);
-    event.client.type = LH_OS_SYSTEM_POSIX_X_CLIENT_MESSAGE;
-    event.client.window = lh_os_system_posix_window_get_window(self);
-    event.client.message_type = lh_os_system_posix_atom_net_wm_moveresize;
-    event.client.format = 32;
-    event.client.data[0] = x_root;
-    event.client.data[1] = y_root;
-    event.client.data[2] = direction;
-    event.client.data[3] = lh_cast_static(long, LH_OS_SYSTEM_POSIX_X_BUTTON_LEFT);
-    event.client.data[4] = 1L; /* source: an application */
-    LH_ATTRIBUTE_UNUSED(
-        lh_os_system_posix_x->XSendEvent(lh_os_system_posix_display, lh_os_system_posix_root, 0,
-                                         LH_OS_SYSTEM_POSIX_X_SUBSTRUCTURE_REDIRECT_MASK |
-                                             LH_OS_SYSTEM_POSIX_X_SUBSTRUCTURE_NOTIFY_MASK,
-                                         lh_addr_of(event)));
+    lh_os_system_posix_window_request(self, lh_os_system_posix_atom_net_wm_moveresize, data);
     return lh_bool_true;
 }
 
@@ -487,17 +523,67 @@ lh_os_system_posix_window_wait_placed(lh_os_system_posix_window_t *self)
     }
 }
 
+/** End what only a translucent window has. */
+lh_void
+lh_os_system_posix_window_free_translucent(lh_os_system_posix_window_t *self)
+{
+    if (lh_null_ne(self->gc))
+    {
+        LH_ATTRIBUTE_UNUSED(lh_os_system_posix_x->XFreeGC(lh_os_system_posix_display, self->gc));
+        self->gc = lh_null;
+    }
+    if (self->colormap != LH_OS_SYSTEM_POSIX_X_NONE)
+    {
+        LH_ATTRIBUTE_UNUSED(
+            lh_os_system_posix_x->XFreeColormap(lh_os_system_posix_display, self->colormap));
+        self->colormap = LH_OS_SYSTEM_POSIX_X_NONE;
+    }
+    lh_runtime_allocator_free(self->shape);
+    self->shape = lh_null;
+    self->shape_count = 0U;
+}
+
+/** Give a translucent window the shape of @p surface: where that is transparent there is
+   no window, and a press goes to what is behind. Asked of the server only when the shape
+   is not the one it has. */
+lh_void
+lh_os_system_posix_window_reshape(lh_os_system_posix_window_t *self,
+                                  const lh_os_window_surface_t *surface)
+{
+    const lh_os_system_posix_xext_t *ext = lh_os_system_posix_get_shape_ext();
+    const lh_usize_t count = lh_os_system_posix_shape_rows(lh_null, 0U, surface);
+
+    lh_return_if(lh_null_eq(ext) || count == 0U || count > LH_OS_SYSTEM_POSIX_SHAPE_MAX);
+    const lh_usize_t size = count * sizeof(lh_ptr_deref(self->shape));
+    lh_os_system_posix_xrectangle_t *shape =
+        lh_ptr_rcast(lh_os_system_posix_xrectangle_t, lh_runtime_allocator_try_alloc(size));
+
+    lh_return_if(lh_null_eq(shape));
+    LH_ATTRIBUTE_UNUSED(lh_os_system_posix_shape_rows(shape, count, surface));
+    if (count == self->shape_count && lh_memory_is_equal(shape, self->shape, size))
+    {
+        lh_runtime_allocator_free(shape);
+        return;
+    }
+    lh_runtime_allocator_free(self->shape);
+    self->shape = shape;
+    self->shape_count = count;
+    ext->XShapeCombineRectangles(
+        lh_os_system_posix_display, lh_os_system_posix_window_get_window(self),
+        LH_OS_SYSTEM_POSIX_X_SHAPE_BOUNDING, 0, 0, shape, lh_cast_static(int, count),
+        LH_OS_SYSTEM_POSIX_X_SHAPE_SET, LH_OS_SYSTEM_POSIX_X_SHAPE_UNSORTED);
+}
+
 lh_os_system_window_handle_t
 lh_os_system_window_open(const lh_char_t *title, int width, int height, lh_ptr user,
                          lh_os_system_window_handle_t owner, lh_os_window_frame_t frame, int corner,
-                         lh_os_window_placement_t placement)
+                         lh_bool_t translucent, lh_os_window_placement_t placement)
 {
     const lh_os_system_posix_x11_t *x;
     lh_os_system_posix_window_t *self;
     lh_os_system_posix_window_t *owner_window;
-    const unsigned long mask = LH_OS_SYSTEM_POSIX_X_CW_BACK_PIXMAP |
-                               LH_OS_SYSTEM_POSIX_X_CW_BIT_GRAVITY |
-                               LH_OS_SYSTEM_POSIX_X_CW_EVENT_MASK;
+    unsigned long mask = LH_OS_SYSTEM_POSIX_X_CW_BACK_PIXMAP | LH_OS_SYSTEM_POSIX_X_CW_BIT_GRAVITY |
+                         LH_OS_SYSTEM_POSIX_X_CW_EVENT_MASK;
     unsigned int got_width = 0U;
     unsigned int got_height = 0U;
     unsigned int border = 0U;
@@ -548,17 +634,50 @@ lh_os_system_window_open(const lh_char_t *title, int width, int height, lh_ptr u
         LH_OS_SYSTEM_POSIX_X_KEY_PRESS_MASK | LH_OS_SYSTEM_POSIX_X_KEY_RELEASE_MASK |
         LH_OS_SYSTEM_POSIX_X_BUTTON_PRESS_MASK | LH_OS_SYSTEM_POSIX_X_BUTTON_RELEASE_MASK |
         LH_OS_SYSTEM_POSIX_X_POINTER_MOTION_MASK | LH_OS_SYSTEM_POSIX_X_STRUCTURE_NOTIFY_MASK |
-        LH_OS_SYSTEM_POSIX_X_PROPERTY_CHANGE_MASK | LH_OS_SYSTEM_POSIX_X_FOCUS_CHANGE_MASK;
+        LH_OS_SYSTEM_POSIX_X_PROPERTY_CHANGE_MASK | LH_OS_SYSTEM_POSIX_X_FOCUS_CHANGE_MASK |
+        LH_OS_SYSTEM_POSIX_X_ENTER_WINDOW_MASK | LH_OS_SYSTEM_POSIX_X_LEAVE_WINDOW_MASK;
+
+    lh_os_system_posix_visual_t *visual = lh_null;
+
+    self->depth = LH_OS_SYSTEM_POSIX_X_COPY_FROM_PARENT;
+    self->translucent =
+        translucent && frame == lh_os_window_frame_own ? lh_bool_true : lh_bool_false;
+    if (self->translucent)
+    {
+        lh_os_system_posix_xvisual_info_t info;
+
+        /* A visual with room for alpha, which a compositor mixes. Without one the window
+           still has the shape of its pixels, and is opaque inside it. A visual that is
+           not the parent's needs a colormap and a border of its own. */
+        if (x->XMatchVisualInfo(lh_os_system_posix_display, lh_os_system_posix_screen, 32,
+                                LH_OS_SYSTEM_POSIX_X_TRUE_COLOR, lh_addr_of(info)) != 0)
+        {
+            visual = info.visual;
+            self->depth = info.depth;
+            self->colormap = x->XCreateColormap(lh_os_system_posix_display, lh_os_system_posix_root,
+                                                visual, LH_OS_SYSTEM_POSIX_X_ALLOC_NONE);
+            attributes.colormap = self->colormap;
+            attributes.border_pixel = 0UL;
+            mask |= LH_OS_SYSTEM_POSIX_X_CW_COLORMAP | LH_OS_SYSTEM_POSIX_X_CW_BORDER_PIXEL;
+        }
+    }
     lh_os_system_posix_window_set_window(
         self,
         x->XCreateWindow(lh_os_system_posix_display, lh_os_system_posix_root, at_x, at_y,
                          lh_cast_static(unsigned int, width), lh_cast_static(unsigned int, height),
-                         0U, LH_OS_SYSTEM_POSIX_X_COPY_FROM_PARENT,
-                         LH_OS_SYSTEM_POSIX_X_INPUT_OUTPUT, lh_null, mask, lh_addr_of(attributes)));
+                         0U, self->depth, LH_OS_SYSTEM_POSIX_X_INPUT_OUTPUT, visual, mask,
+                         lh_addr_of(attributes)));
     if (lh_os_system_posix_window_get_window(self) == LH_OS_SYSTEM_POSIX_X_NONE)
     {
+        lh_os_system_posix_window_free_translucent(self);
         lh_runtime_allocator_free(self);
         return LH_OS_SYSTEM_WINDOW_HANDLE_INVALID;
+    }
+    if (lh_null_ne(visual))
+    {
+        /* The screen's own drawing context is for its own depth. */
+        self->gc = x->XCreateGC(lh_os_system_posix_display,
+                                lh_os_system_posix_window_get_window(self), 0UL, lh_null);
     }
     /* The title twice: WM_NAME for the window managers that read only that, and
        _NET_WM_NAME in UTF-8 for every current one -- WM_NAME is Latin-1, and a
@@ -682,21 +801,12 @@ lh_os_system_window_set_maximized(lh_os_system_window_handle_t handle, lh_bool_t
     lh_return_if(lh_null_eq(self));
     /* Asked of the window manager, which owns the window's state: the answer comes
        back as a change of _NET_WM_STATE and is reported from there. */
-    lh_os_system_posix_xevent_t event;
-    lh_memory_set(lh_addr_of(event), sizeof(event), 0);
-    event.client.type = LH_OS_SYSTEM_POSIX_X_CLIENT_MESSAGE;
-    event.client.window = lh_os_system_posix_window_get_window(self);
-    event.client.message_type = lh_os_system_posix_atom_net_wm_state;
-    event.client.format = 32;
-    event.client.data[0] = maximized ? 1L : 0L; /* _NET_WM_STATE_ADD / _REMOVE */
-    event.client.data[1] = lh_cast_static(long, lh_os_system_posix_atom_net_wm_state_max_vert);
-    event.client.data[2] = lh_cast_static(long, lh_os_system_posix_atom_net_wm_state_max_horz);
-    event.client.data[3] = 1L;
-    LH_ATTRIBUTE_UNUSED(
-        lh_os_system_posix_x->XSendEvent(lh_os_system_posix_display, lh_os_system_posix_root, 0,
-                                         LH_OS_SYSTEM_POSIX_X_SUBSTRUCTURE_REDIRECT_MASK |
-                                             LH_OS_SYSTEM_POSIX_X_SUBSTRUCTURE_NOTIFY_MASK,
-                                         lh_addr_of(event)));
+    const long data[5] = {maximized ? 1L : 0L, /* _NET_WM_STATE_ADD / _REMOVE */
+                          lh_cast_static(long, lh_os_system_posix_atom_net_wm_state_max_vert),
+                          lh_cast_static(long, lh_os_system_posix_atom_net_wm_state_max_horz), 1L,
+                          0L};
+
+    lh_os_system_posix_window_request(self, lh_os_system_posix_atom_net_wm_state, data);
     LH_ATTRIBUTE_UNUSED(lh_os_system_posix_x->XFlush(lh_os_system_posix_display));
 }
 
@@ -744,6 +854,7 @@ lh_os_system_window_close(lh_os_system_window_handle_t handle)
     lh_os_system_posix_window_unlist(self);
     LH_ATTRIBUTE_UNUSED(lh_os_system_posix_x->XDestroyWindow(
         lh_os_system_posix_display, lh_os_system_posix_window_get_window(self)));
+    lh_os_system_posix_window_free_translucent(self);
     LH_ATTRIBUTE_UNUSED(lh_os_system_posix_x->XFlush(lh_os_system_posix_display));
     /* Destroying is synchronous on Windows and ends in WM_DESTROY; the portable
        layer is told here, the same way and at the same point. */
@@ -963,6 +1074,30 @@ lh_os_system_posix_dispatch(lh_os_system_posix_xevent_t *event)
                 lh_os_window_get_pressed_buttons(lh_os_system_posix_window_get_user(self))));
         lh_input_event_set_mods(lh_addr_of(input),
                                 lh_os_system_posix_input_mods_of(event->motion.state));
+        lh_os_window_on_native_input(lh_os_system_posix_window_get_user(self), lh_addr_of(input));
+        return;
+    }
+    case LH_OS_SYSTEM_POSIX_X_ENTER_NOTIFY:
+    case LH_OS_SYSTEM_POSIX_X_LEAVE_NOTIFY:
+    {
+        lh_input_event_t input;
+
+        /* A grab, a press among them, says the same without the pointer going anywhere. */
+        lh_return_if(event->crossing.mode != LH_OS_SYSTEM_POSIX_X_NOTIFY_NORMAL);
+        lh_input_event_init_pointer(lh_addr_of(input),
+                                    event->type == LH_OS_SYSTEM_POSIX_X_ENTER_NOTIFY
+                                        ? lh_input_kind_pointer_enter
+                                        : lh_input_kind_pointer_leave,
+                                    lh_input_device_kind_mouse, 0U, lh_input_button_none,
+                                    lh_input_coord_from_int(event->crossing.x),
+                                    lh_input_coord_from_int(event->crossing.y), lh_os_tick_ms());
+        lh_input_event_set_buttons(
+            lh_addr_of(input),
+            lh_os_system_posix_input_buttons_held(
+                event->crossing.state,
+                lh_os_window_get_pressed_buttons(lh_os_system_posix_window_get_user(self))));
+        lh_input_event_set_mods(lh_addr_of(input),
+                                lh_os_system_posix_input_mods_of(event->crossing.state));
         lh_os_window_on_native_input(lh_os_system_posix_window_get_user(self), lh_addr_of(input));
         return;
     }
@@ -1228,10 +1363,14 @@ lh_os_system_posix_window_present(lh_ptr native_handle, const lh_os_window_surfa
         for (lh_u32_t col = 0U; col < copy_width; ++col)
         {
             const lh_usize_t off = lh_cast_static(lh_usize_t, col) * 4U;
-            dst_row[off + 0U] = src_row[off + 2U];
-            dst_row[off + 1U] = src_row[off + 1U];
-            dst_row[off + 2U] = src_row[off + 0U];
-            dst_row[off + 3U] = src_row[off + 3U];
+            const lh_u32_t color = lh_draw_color_from_channels(
+                src_row[off + 0U], src_row[off + 1U], src_row[off + 2U], src_row[off + 3U]);
+            const lh_u32_t shown = self->translucent ? lh_draw_color_premultiply(color) : color;
+
+            dst_row[off + 0U] = lh_draw_color_get_blue(shown);
+            dst_row[off + 1U] = lh_draw_color_get_green(shown);
+            dst_row[off + 2U] = lh_draw_color_get_red(shown);
+            dst_row[off + 3U] = lh_draw_color_get_alpha(shown);
         }
     }
 
@@ -1245,8 +1384,9 @@ lh_os_system_posix_window_present(lh_ptr native_handle, const lh_os_window_surfa
     image.bitmap_unit = 32;
     image.bitmap_bit_order = LH_OS_SYSTEM_POSIX_X_LSB_FIRST;
     image.bitmap_pad = 32;
-    image.depth =
-        lh_os_system_posix_x->XDefaultDepth(lh_os_system_posix_display, lh_os_system_posix_screen);
+    image.depth = lh_null_ne(self->gc) ? self->depth
+                                       : lh_os_system_posix_x->XDefaultDepth(
+                                             lh_os_system_posix_display, lh_os_system_posix_screen);
     image.bytes_per_line = lh_cast_static(int, copy_width * 4U);
     image.bits_per_pixel = 32;
     image.red_mask = 0x00FF0000UL;
@@ -1254,12 +1394,132 @@ lh_os_system_posix_window_present(lh_ptr native_handle, const lh_os_window_surfa
     image.blue_mask = 0x000000FFUL;
     lh_return_if(lh_os_system_posix_x->XInitImage(lh_addr_of(image)) == 0, lh_bool_false);
 
-    void *gc =
-        lh_os_system_posix_x->XDefaultGC(lh_os_system_posix_display, lh_os_system_posix_screen);
+    void *gc = lh_null_ne(self->gc) ? self->gc
+                                    : lh_os_system_posix_x->XDefaultGC(lh_os_system_posix_display,
+                                                                       lh_os_system_posix_screen);
+
+    if (self->translucent)
+    {
+        lh_os_system_posix_window_reshape(self, surface);
+    }
     LH_ATTRIBUTE_UNUSED(lh_os_system_posix_x->XPutImage(
         lh_os_system_posix_display, lh_os_system_posix_window_get_window(self), gc,
         lh_addr_of(image), 0, 0, x0, y0, copy_width, copy_height));
     LH_ATTRIBUTE_UNUSED(lh_os_system_posix_x->XFlush(lh_os_system_posix_display));
+    return lh_bool_true;
+}
+
+lh_void
+lh_os_system_window_set_topmost(lh_os_system_window_handle_t handle, lh_bool_t topmost)
+{
+    const lh_os_system_posix_window_t *self = lh_os_system_posix_window_find(handle);
+
+    lh_return_if(lh_null_eq(self));
+    const long data[5] = {topmost ? 1L : 0L, /* _NET_WM_STATE_ADD / _REMOVE */
+                          lh_cast_static(long, lh_os_system_posix_atom_net_wm_state_above), 0L, 1L,
+                          0L};
+
+    lh_os_system_posix_window_request(self, lh_os_system_posix_atom_net_wm_state, data);
+    LH_ATTRIBUTE_UNUSED(lh_os_system_posix_x->XFlush(lh_os_system_posix_display));
+}
+
+lh_void
+lh_os_system_window_set_icon(lh_os_system_window_handle_t handle,
+                             const lh_os_window_surface_t *icon)
+{
+    const lh_os_system_posix_window_t *self = lh_os_system_posix_window_find(handle);
+
+    lh_return_if(lh_null_eq(self) || !lh_os_window_surface_is_valid(icon));
+    const lh_u32_t width = lh_os_window_surface_get_width(icon);
+    const lh_u32_t side =
+        width < LH_OS_SYSTEM_POSIX_WINDOW_ICON_MAX ? width : LH_OS_SYSTEM_POSIX_WINDOW_ICON_MAX;
+    const lh_usize_t count = lh_cast_static(lh_usize_t, side) * side;
+    /* A side, a side and the pixels as `0xAARRGGBB`: format 32, which Xlib takes as
+       `long`s whatever the width of a long is. The scaled bytes are read out of the end
+       of the same buffer the longs fill from its start. */
+    unsigned long *data =
+        lh_ptr_rcast(unsigned long, lh_runtime_allocator_try_alloc((count + 2U) * sizeof(*data)));
+
+    lh_return_if(lh_null_eq(data));
+    lh_byte_t *pixels =
+        lh_ptr_rcast(lh_byte_t, data) + (count + 2U) * sizeof(lh_ptr_deref(data)) - count * 4U;
+    lh_draw_image_t image;
+    lh_draw_target_t target;
+
+    lh_draw_image_init(lh_addr_of(image), lh_os_window_surface_get_pixels(icon), width,
+                       lh_os_window_surface_get_height(icon),
+                       lh_os_window_surface_get_stride(icon));
+    lh_draw_target_init(lh_addr_of(target), pixels, lh_cast_static(int, side),
+                        lh_cast_static(int, side), lh_cast_static(lh_usize_t, side) * 4U);
+    if (lh_draw_image_try_scale(lh_addr_of(image), lh_addr_of(target)))
+    {
+        data[0] = side;
+        data[1] = side;
+        for (lh_usize_t i = 0U; i < count; ++i)
+        {
+            const lh_u32_t color = lh_draw_color_from_channels(
+                pixels[i * 4U], pixels[i * 4U + 1U], pixels[i * 4U + 2U], pixels[i * 4U + 3U]);
+
+            data[i + 2U] = lh_bit_or(
+                lh_bit_shl(lh_cast_static(unsigned long, lh_draw_color_get_alpha(color)), 24),
+                lh_cast_static(unsigned long, lh_bit_shr(color, 8)));
+        }
+        LH_ATTRIBUTE_UNUSED(lh_os_system_posix_x->XChangeProperty(
+            lh_os_system_posix_display, lh_os_system_posix_window_get_window(self),
+            lh_os_system_posix_atom_net_wm_icon, LH_OS_SYSTEM_POSIX_X_XA_CARDINAL, 32,
+            LH_OS_SYSTEM_POSIX_X_PROP_MODE_REPLACE, lh_ptr_rcast(const lh_byte_t, data),
+            lh_cast_static(int, count + 2U)));
+        LH_ATTRIBUTE_UNUSED(lh_os_system_posix_x->XFlush(lh_os_system_posix_display));
+    }
+    lh_runtime_allocator_free(data);
+}
+
+lh_void
+lh_os_system_window_start_move(lh_os_system_window_handle_t handle)
+{
+    lh_os_system_posix_window_t *self = lh_os_system_posix_window_find(handle);
+    lh_os_system_posix_xid_t root = LH_OS_SYSTEM_POSIX_X_NONE;
+    lh_os_system_posix_xid_t child = LH_OS_SYSTEM_POSIX_X_NONE;
+    int root_x = 0;
+    int root_y = 0;
+    int x = 0;
+    int y = 0;
+    unsigned int state = 0U;
+
+    lh_return_if(lh_null_eq(self));
+    lh_return_if(lh_os_system_posix_x->XQueryPointer(
+                     lh_os_system_posix_display, lh_os_system_posix_window_get_window(self),
+                     lh_addr_of(root), lh_addr_of(child), lh_addr_of(root_x), lh_addr_of(root_y),
+                     lh_addr_of(x), lh_addr_of(y), lh_addr_of(state)) == 0);
+    LH_ATTRIBUTE_UNUSED(lh_os_system_posix_window_begin_moveresize(self, lh_os_window_zone_caption,
+                                                                   root_x, root_y));
+    LH_ATTRIBUTE_UNUSED(lh_os_system_posix_x->XFlush(lh_os_system_posix_display));
+    /* The window manager has the pointer now, the release among it: the press is over for
+       the application, as WM_CAPTURECHANGED says it on Windows. */
+    if (lh_os_window_get_pressed_buttons(lh_os_system_posix_window_get_user(self)) != 0U)
+    {
+        lh_input_event_t input;
+
+        lh_input_event_init_pointer(lh_addr_of(input), lh_input_kind_pointer_cancel,
+                                    lh_input_device_kind_mouse, 0U, lh_input_button_none,
+                                    lh_input_coord_from_int(x), lh_input_coord_from_int(y),
+                                    lh_os_tick_ms());
+        lh_os_window_on_native_input(lh_os_system_posix_window_get_user(self), lh_addr_of(input));
+    }
+}
+
+lh_bool_t
+lh_os_system_window_get_work_area(lh_math_rect_t *area)
+{
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+
+    lh_return_if(lh_null_eq(area) || !lh_os_system_posix_connect(), lh_bool_false);
+    lh_os_system_posix_workarea(lh_addr_of(x), lh_addr_of(y), lh_addr_of(width),
+                                lh_addr_of(height));
+    lh_math_rect_init(area, x, y, width, height);
     return lh_bool_true;
 }
 

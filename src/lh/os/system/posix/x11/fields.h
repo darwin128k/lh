@@ -77,6 +77,19 @@
     int (*XIconifyWindow)(lh_os_system_posix_display_t * display, lh_os_system_posix_xid_t window, \
                           int screen);                                                             \
     int (*XDefaultDepth)(lh_os_system_posix_display_t * display, int screen);                      \
+    int (*XMatchVisualInfo)(lh_os_system_posix_display_t * display, int screen, int depth,         \
+                            int klass, lh_os_system_posix_xvisual_info_t *info);                   \
+    lh_os_system_posix_xid_t (*XCreateColormap)(lh_os_system_posix_display_t * display,            \
+                                                lh_os_system_posix_xid_t window,                   \
+                                                lh_os_system_posix_visual_t * visual, int alloc);  \
+    int (*XFreeColormap)(lh_os_system_posix_display_t * display,                                   \
+                         lh_os_system_posix_xid_t colormap);                                       \
+    void *(*XCreateGC)(lh_os_system_posix_display_t * display, lh_os_system_posix_xid_t drawable,  \
+                       unsigned long value_mask, void *values);                                    \
+    int (*XFreeGC)(lh_os_system_posix_display_t * display, void *gc);                              \
+    int (*XQueryPointer)(lh_os_system_posix_display_t * display, lh_os_system_posix_xid_t window,  \
+                         lh_os_system_posix_xid_t * root, lh_os_system_posix_xid_t * child,        \
+                         int *root_x, int *root_y, int *x, int *y, unsigned int *mask);            \
     void *(*XDefaultGC)(lh_os_system_posix_display_t * display, int screen);                       \
     int (*XInitImage)(lh_os_system_posix_ximage_t * image);                                        \
     int (*XPutImage)(lh_os_system_posix_display_t * display, lh_os_system_posix_xid_t drawable,    \

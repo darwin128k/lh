@@ -52,6 +52,7 @@ struct lh_os_system_apple_window
     lh_ptr native;
     struct lh_os_window *user;
     int corner;
+    lh_bool_t translucent;
     lh_bool_t enabled;
     lh_bool_t maximized;
     lh_bool_t has_restore;
@@ -126,6 +127,21 @@ lh_os_system_apple_window_set_corner(struct lh_os_system_apple_window *self, int
 {
     lh_assert_runtime_ref(self);
     self->corner = corner;
+}
+
+lh_bool_t
+lh_os_system_apple_window_is_translucent(const struct lh_os_system_apple_window *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->translucent;
+}
+
+lh_void
+lh_os_system_apple_window_set_translucent(struct lh_os_system_apple_window *self,
+                                          lh_bool_t translucent)
+{
+    lh_assert_runtime_ref(self);
+    self->translucent = translucent;
 }
 
 lh_bool_t
@@ -969,7 +985,7 @@ lh_os_system_apple_window_place(NSWindow *window, NSWindow *owner,
 lh_os_system_window_handle_t
 lh_os_system_window_open(const lh_char_t *title, int width, int height, lh_ptr user,
                          lh_os_system_window_handle_t owner, lh_os_window_frame_t frame, int corner,
-                         lh_os_window_placement_t placement)
+                         lh_bool_t translucent, lh_os_window_placement_t placement)
 {
     lh_return_if(width <= 0 || height <= 0, LH_OS_SYSTEM_WINDOW_HANDLE_INVALID);
     lh_os_system_apple_window_start();
@@ -1008,6 +1024,15 @@ lh_os_system_window_open(const lh_char_t *title, int width, int height, lh_ptr u
     lh_os_system_apple_window_set_enabled_flag(self, lh_bool_true);
     lh_os_system_apple_window_set_corner(self, corner > 0 ? corner : 0);
     lh_os_system_apple_window_apply_corner(window, lh_os_system_apple_window_get_corner(self));
+    if (translucent && frame == lh_os_window_frame_own)
+    {
+        /* AppKit mixes the window with what is behind it as soon as it is not opaque, and
+           lets a press through where a pixel is transparent. */
+        lh_os_system_apple_window_set_translucent(self, lh_bool_true);
+        lh_os_system_apple_window_apply_corner(window, 0);
+        [window setOpaque:NO];
+        [window setBackgroundColor:[NSColor clearColor]];
+    }
     NSWindow *parent = (__bridge NSWindow *)owner;
 
     if (lh_null_ne(owner))
@@ -1036,7 +1061,10 @@ lh_os_system_window_set_corner_radius(lh_os_system_window_handle_t handle, int r
     int corner = radius > 0 ? radius : 0;
 
     lh_os_system_apple_window_set_corner(self, corner);
-    lh_os_system_apple_window_apply_corner((__bridge NSWindow *)handle, corner);
+    if (!lh_os_system_apple_window_is_translucent(self))
+    {
+        lh_os_system_apple_window_apply_corner((__bridge NSWindow *)handle, corner);
+    }
 }
 
 lh_void
@@ -1228,13 +1256,12 @@ lh_os_system_window_get_client_size(lh_os_system_window_handle_t handle, int *wi
     return lh_bool_true;
 }
 
-lh_bool_t
-lh_os_system_window_get_position(lh_os_system_window_handle_t handle, int *x, int *y)
+/** The height of the screen AppKit counts from the bottom of: the one at the origin. */
+CGFloat
+lh_os_system_apple_get_primary_height(void)
 {
-    struct lh_os_system_apple_window *self = lh_os_system_apple_window_find(handle);
     CGFloat primary = 0;
 
-    lh_return_if(lh_null_eq(self) || lh_null_eq(x) || lh_null_eq(y), lh_bool_false);
     for (NSScreen *screen in [NSScreen screens])
     {
         if (NSMinX([screen frame]) == 0.0 && NSMinY([screen frame]) == 0.0)
@@ -1242,11 +1269,48 @@ lh_os_system_window_get_position(lh_os_system_window_handle_t handle, int *x, in
             primary = [screen frame].size.height;
         }
     }
+    return primary;
+}
+
+lh_bool_t
+lh_os_system_window_get_position(lh_os_system_window_handle_t handle, int *x, int *y)
+{
+    struct lh_os_system_apple_window *self = lh_os_system_apple_window_find(handle);
+
+    lh_return_if(lh_null_eq(self) || lh_null_eq(x) || lh_null_eq(y), lh_bool_false);
+    const CGFloat primary = lh_os_system_apple_get_primary_height();
     NSRect frame = [(__bridge NSWindow *)handle frame];
 
     lh_ptr_deref(x) = lh_cast_static(int, frame.origin.x);
     lh_ptr_deref(y) = lh_cast_static(int, primary - (frame.origin.y + frame.size.height));
     return lh_bool_true;
+}
+
+/** @p surface as an image of its own, which the caller releases; NULL on failure. */
+CGImageRef
+lh_os_system_apple_image_create(const lh_os_window_surface_t *surface)
+{
+    const lh_u32_t surface_width = lh_os_window_surface_get_width(surface);
+    const lh_u32_t surface_height = lh_os_window_surface_get_height(surface);
+    const lh_usize_t source_stride = lh_os_window_surface_get_stride(surface);
+    NSData *snapshot = [NSData dataWithBytes:lh_os_window_surface_get_pixels(surface)
+                                      length:(NSUInteger)surface_height * source_stride];
+    lh_return_if(snapshot == nil, NULL);
+    CGDataProviderRef provider = CGDataProviderCreateWithCFData((__bridge CFDataRef)snapshot);
+    lh_return_if(provider == NULL, NULL);
+    CGColorSpaceRef color_space = CGColorSpaceCreateDeviceRGB();
+    if (color_space == NULL)
+    {
+        CGDataProviderRelease(provider);
+        return NULL;
+    }
+    CGImageRef image =
+        CGImageCreate(surface_width, surface_height, 8U, 32U, source_stride, color_space,
+                      (CGBitmapInfo)(kCGBitmapByteOrder32Big | kCGImageAlphaLast), provider,
+                      NULL, false, kCGRenderingIntentDefault);
+    CGColorSpaceRelease(color_space);
+    CGDataProviderRelease(provider);
+    return image;
 }
 
 lh_bool_t
@@ -1271,28 +1335,70 @@ lh_os_system_apple_window_present(lh_ptr native_handle, const lh_os_window_surfa
 
     @autoreleasepool
     {
-        NSData *snapshot = [NSData dataWithBytes:lh_os_window_surface_get_pixels(surface)
-                                          length:(NSUInteger)surface_height * source_stride];
-        lh_return_if(snapshot == nil, lh_bool_false);
-        CGDataProviderRef provider = CGDataProviderCreateWithCFData((__bridge CFDataRef)snapshot);
-        lh_return_if(provider == NULL, lh_bool_false);
-        CGColorSpaceRef color_space = CGColorSpaceCreateDeviceRGB();
-        if (color_space == NULL)
-        {
-            CGDataProviderRelease(provider);
-            return lh_bool_false;
-        }
-        CGImageRef image =
-            CGImageCreate(surface_width, surface_height, 8U, 32U, source_stride, color_space,
-                          (CGBitmapInfo)(kCGBitmapByteOrder32Big | kCGImageAlphaLast), provider,
-                          NULL, false, kCGRenderingIntentDefault);
-        CGColorSpaceRelease(color_space);
-        CGDataProviderRelease(provider);
+        CGImageRef image = lh_os_system_apple_image_create(surface);
         lh_return_if(image == NULL, lh_bool_false);
 
         [view setWantsLayer:YES];
         [[view layer] setContents:(__bridge id)image];
         CGImageRelease(image);
     }
+    return lh_bool_true;
+}
+
+lh_void
+lh_os_system_window_set_topmost(lh_os_system_window_handle_t handle, lh_bool_t topmost)
+{
+    lh_return_if(lh_null_eq(lh_os_system_apple_window_find(handle)));
+    [(__bridge NSWindow *)handle setLevel:topmost ? NSFloatingWindowLevel : NSNormalWindowLevel];
+}
+
+lh_void
+lh_os_system_window_set_icon(lh_os_system_window_handle_t handle,
+                             const lh_os_window_surface_t *icon)
+{
+    lh_return_if(lh_null_eq(lh_os_system_apple_window_find(handle)) ||
+                 !lh_os_window_surface_is_valid(icon));
+    @autoreleasepool
+    {
+        CGImageRef image = lh_os_system_apple_image_create(icon);
+
+        lh_return_if(image == NULL);
+        [NSApp setApplicationIconImage:[[NSImage alloc] initWithCGImage:image size:NSZeroSize]];
+        CGImageRelease(image);
+    }
+}
+
+lh_void
+lh_os_system_window_start_move(lh_os_system_window_handle_t handle)
+{
+    struct lh_os_system_apple_window *self = lh_os_system_apple_window_find(handle);
+    NSEvent *event = [NSApp currentEvent];
+
+    lh_return_if(lh_null_eq(self) || event == nil);
+    [(__bridge NSWindow *)handle performWindowDragWithEvent:event];
+    /* The system has the pointer until the button goes up, and does not say when it does:
+       the press is over for the application, as it is on Windows and X11. */
+    if (lh_os_window_get_pressed_buttons(lh_os_system_apple_window_get_user(self)) != 0U)
+    {
+        lh_input_event_t input;
+
+        lh_input_event_init_pointer(lh_addr_of(input), lh_input_kind_pointer_cancel,
+                                    lh_input_device_kind_mouse, 0U, lh_input_button_none, 0, 0,
+                                    lh_os_tick_ms());
+        lh_os_window_on_native_input(lh_os_system_apple_window_get_user(self), lh_addr_of(input));
+    }
+}
+
+lh_bool_t
+lh_os_system_window_get_work_area(lh_math_rect_t *area)
+{
+    NSScreen *screen = [[NSScreen screens] firstObject];
+
+    lh_return_if(lh_null_eq(area) || screen == nil, lh_bool_false);
+    const NSRect work = [screen visibleFrame];
+
+    lh_math_rect_init(area, lh_cast_static(int, work.origin.x),
+                      lh_cast_static(int, lh_os_system_apple_get_primary_height() - NSMaxY(work)),
+                      lh_cast_static(int, work.size.width), lh_cast_static(int, work.size.height));
     return lh_bool_true;
 }

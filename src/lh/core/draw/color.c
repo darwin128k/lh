@@ -8,6 +8,7 @@
 #include <lh/core/bit/endian.h>
 #include <lh/core/bit/lanes.h>
 #include <lh/core/numeric/mul.h>
+#include <lh/core/util/return.h>
 
 lh_u8_t
 lh_draw_color_get_red(lh_u32_t color)
@@ -176,6 +177,19 @@ lh_draw_color_blend_over(lh_u32_t dst, lh_u32_t src)
 
     return lh_bit_lanes_narrow_u32(lanes);
 #endif
+}
+
+lh_u32_t
+lh_draw_color_premultiply(lh_u32_t color)
+{
+    const lh_u8_t alpha = lh_draw_color_get_alpha(color);
+
+    lh_return_if(alpha == LH_DRAW_COLOR_OPAQUE, color);
+    lh_return_if(alpha == 0U, 0U);
+    return lh_draw_color_from_channels(
+        lh_draw_color_mix_channel(lh_draw_color_get_red(color), 0U, alpha),
+        lh_draw_color_mix_channel(lh_draw_color_get_green(color), 0U, alpha),
+        lh_draw_color_mix_channel(lh_draw_color_get_blue(color), 0U, alpha), alpha);
 }
 
 lh_u32_t

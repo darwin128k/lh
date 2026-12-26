@@ -91,6 +91,12 @@ lh_os_system_posix_x11_open(void)
     LH_OS_SYSTEM_POSIX_X11_LOAD(XUngrabPointer);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XIconifyWindow);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XDefaultDepth);
+    LH_OS_SYSTEM_POSIX_X11_LOAD(XMatchVisualInfo);
+    LH_OS_SYSTEM_POSIX_X11_LOAD(XCreateColormap);
+    LH_OS_SYSTEM_POSIX_X11_LOAD(XFreeColormap);
+    LH_OS_SYSTEM_POSIX_X11_LOAD(XCreateGC);
+    LH_OS_SYSTEM_POSIX_X11_LOAD(XFreeGC);
+    LH_OS_SYSTEM_POSIX_X11_LOAD(XQueryPointer);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XDefaultGC);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XInitImage);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XPutImage);

@@ -153,6 +153,15 @@ lh_u32_t
 lh_draw_color_blend_over(lh_u32_t dst, lh_u32_t src);
 
 /**
+ * @brief @p color with its red, green and blue multiplied by its alpha, rounded to
+ *        nearest: the form window systems mix a translucent window in.
+ *
+ * Opaque colours come back as they are, transparent ones as zero.
+ */
+lh_u32_t
+lh_draw_color_premultiply(lh_u32_t color);
+
+/**
  * @brief Convert full-range ITU-R BT.601 YCbCr (`0..255`) to opaque `0xRRGGBBAA`.
  */
 lh_u32_t

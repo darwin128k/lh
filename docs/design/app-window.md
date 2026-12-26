@@ -210,6 +210,10 @@ what `window.c` called before:
 | `set_corner_radius` | `_set_corner_radius` | no: the radius is kept for the next `open` |
 | `get_client_size`, `get_position` | `_get_client_size`, `_get_position` | no: the window answers with its place |
 | `now_us` | `lh_os_tick_us` | no: the time is `0` |
+| `set_topmost(context, window, topmost)` | `_set_topmost` | no: the call does nothing |
+| `set_icon(context, window, icon)` | `_set_icon` | no: the call does nothing |
+| `start_move(context, window)` | `_start_move` | no: the call does nothing |
+| `get_work_area(context, area)` → bool | `_get_work_area` | no: `lh_os_app_try_get_work_area` answers false |
 
 The paint slots (`invalidate`, `invalidate_rect`, `get_paint_region`,
 `begin_paint`, `end_paint`, `release_paint`) were removed with drawing on

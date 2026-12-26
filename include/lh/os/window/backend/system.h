@@ -104,6 +104,23 @@ lh_os_window_backend_system_present(lh_ptr native, lh_ptr context,
                                     const lh_math_rect_t *damage);
 #endif
 
+/** @brief `set_topmost`: ::lh_os_system_window_set_topmost. */
+lh_void
+lh_os_window_backend_system_set_topmost(lh_ptr context, lh_os_window_t *window, lh_bool_t topmost);
+
+/** @brief `set_icon`: ::lh_os_system_window_set_icon. */
+lh_void
+lh_os_window_backend_system_set_icon(lh_ptr context, lh_os_window_t *window,
+                                     const lh_os_window_surface_t *icon);
+
+/** @brief `start_move`: ::lh_os_system_window_start_move. */
+lh_void
+lh_os_window_backend_system_start_move(lh_ptr context, lh_os_window_t *window);
+
+/** @brief `get_work_area`: ::lh_os_system_window_get_work_area. */
+lh_bool_t
+lh_os_window_backend_system_get_work_area(lh_ptr context, lh_math_rect_t *area);
+
 /**
  * @brief Fill @p table with every slot of the system backend.
  *

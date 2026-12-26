@@ -11,7 +11,6 @@
 
 #include <gtest/gtest.h>
 
-#include <lh/core/util/addr.h>
 #include <lh/expect/death.h>
 #include <lh/os/app.h>
 
@@ -217,6 +216,38 @@ TEST(os_app, running_needs_a_window_only_where_there_are_windows)
     lh_os_app_install_window_backend(lh_addr_of(app), lh_null, lh_null);
     lh_os_app_quit(lh_addr_of(app));
     EXPECT_EQ(lh_os_app_is_running(lh_addr_of(app)), lh_bool_false);
+    lh_os_app_deinit(lh_addr_of(app));
+}
+
+/* -- The work area --------------------------------------------------------- */
+
+lh_bool_t
+area_known(lh_ptr context, lh_math_rect_t *area)
+{
+    lh_ptr_deref(area) = lh_ptr_deref(static_cast<lh_math_rect_t *>(context));
+    return lh_bool_true;
+}
+
+TEST(os_app, the_work_area_is_the_window_backends_answer)
+{
+    lh_os_app_t app{};
+    lh_os_window_backend_t table;
+    lh_math_rect_t want;
+    lh_math_rect_t area;
+
+    lh_math_rect_init(lh_addr_of(want), 10, 20, 1900, 1000);
+    lh_math_rect_init(lh_addr_of(area), 1, 2, 3, 4);
+    lh_os_app_init(lh_addr_of(app));
+    EXPECT_EQ(lh_os_app_try_get_work_area(lh_addr_of(app), lh_addr_of(area)), lh_bool_false)
+        << "no window backend";
+    lh_os_window_backend_init(lh_addr_of(table));
+    lh_os_app_install_window_backend(lh_addr_of(app), lh_addr_of(table), lh_addr_of(want));
+    EXPECT_EQ(lh_os_app_try_get_work_area(lh_addr_of(app), lh_addr_of(area)), lh_bool_false)
+        << "no slot";
+    EXPECT_EQ(lh_math_rect_get_width(lh_addr_of(area)), 3) << "left alone on failure";
+    lh_os_window_backend_set_get_work_area(lh_addr_of(table), area_known);
+    ASSERT_EQ(lh_os_app_try_get_work_area(lh_addr_of(app), lh_addr_of(area)), lh_bool_true);
+    EXPECT_EQ(lh_math_rect_equals(lh_addr_of(area), lh_addr_of(want)), lh_bool_true);
     lh_os_app_deinit(lh_addr_of(app));
 }
 

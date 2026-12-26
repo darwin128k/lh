@@ -168,6 +168,20 @@ lh_os_app_step(lh_os_app_t *self, lh_tick_t now)
     fn(lh_os_app_get_step_context(self));
 }
 
+lh_bool_t
+lh_os_app_try_get_work_area(const lh_os_app_t *self, lh_math_rect_t *area)
+{
+    lh_assert_runtime_ref(area);
+    const lh_os_window_backend_t *backend = lh_os_app_get_window_backend(self);
+
+    lh_return_if(lh_null_eq(backend), lh_bool_false);
+    lh_os_window_backend_get_work_area_fn *get_work_area =
+        lh_os_window_backend_get_get_work_area(backend);
+
+    lh_return_if(lh_null_eq(lh_ptr_rcast(lh_void, get_work_area)), lh_bool_false);
+    return get_work_area(lh_os_app_get_window_backend_context(self), area);
+}
+
 lh_os_window_t *
 lh_os_app_get_first_window(const lh_os_app_t *self)
 {

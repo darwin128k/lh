@@ -227,6 +227,7 @@ lh_add_test_core(lh_test_crypto
 lh_add_test_core(lh_test_hash
         ${LH_TEST_SRC_PATH}/lh/core/hash/fnv.cpp
         ${LH_TEST_SRC_PATH}/lh/core/hash/crc.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/hash/adler.cpp
 )
 
 # The deflate / gzip codec exists only with LH_LIBRARY_OPTION_COMPRESS.
@@ -355,6 +356,7 @@ set(LH_TEST_OS_SOURCES
         ${LH_TEST_SRC_PATH}/lh/os/net/modbus_emu.cpp
         ${LH_TEST_SRC_PATH}/lh/os/net/modbus_tcp.cpp
         ${LH_TEST_SRC_PATH}/lh/os/net/socket.cpp
+        ${LH_TEST_SRC_PATH}/lh/os/audio.cpp
         ${LH_TEST_SRC_PATH}/lh/os/serial.cpp
         ${LH_TEST_SRC_PATH}/lh/os/shared.cpp
         ${LH_TEST_SRC_PATH}/lh/os/tick.cpp
@@ -377,8 +379,10 @@ set(LH_TEST_OS_SOURCES
         ${LH_TEST_SRC_PATH}/lh/os/app/backend.cpp
         ${LH_TEST_SRC_PATH}/lh/os/system/posix/input.cpp
         ${LH_TEST_SRC_PATH}/lh/os/system/posix/key.cpp
+        ${LH_TEST_SRC_PATH}/lh/os/system/posix/shape.cpp
         ${LH_TEST_SRC_PATH}/lh/os/system/unix/input.cpp
         ${LH_TEST_SRC_PATH}/lh/os/system/win/input.cpp
+        ${LH_TEST_SRC_PATH}/lh/os/system/win/layer.cpp
 )
 # The web host's tests (LH_LIBRARY_OPTION_WEB, over the OS's sockets).
 set(LH_TEST_WEB_OS_SOURCES
@@ -436,6 +440,8 @@ if (NOT LH_LIBRARY_OPTION_OS)
     list(REMOVE_ITEM LH_TEST_OS_SOURCES ${LH_TEST_SRC_PATH}/lh/os/net/modbus_tcp.cpp)
     list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/os/net/socket.cpp)
     list(REMOVE_ITEM LH_TEST_OS_SOURCES ${LH_TEST_SRC_PATH}/lh/os/net/socket.cpp)
+    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/os/audio.cpp)
+    list(REMOVE_ITEM LH_TEST_OS_SOURCES ${LH_TEST_SRC_PATH}/lh/os/audio.cpp)
     list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/os/serial.cpp)
     list(REMOVE_ITEM LH_TEST_OS_SOURCES ${LH_TEST_SRC_PATH}/lh/os/serial.cpp)
     list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/os/shared.cpp)
@@ -470,10 +476,14 @@ if (WIN32 OR APPLE OR NOT (LH_LIBRARY_OPTION_OS AND LH_LIBRARY_OPTION_OS_WINDOW)
     list(REMOVE_ITEM LH_TEST_OS_SOURCES ${LH_TEST_SRC_PATH}/lh/os/system/posix/key.cpp)
     list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/os/system/posix/input.cpp)
     list(REMOVE_ITEM LH_TEST_OS_SOURCES ${LH_TEST_SRC_PATH}/lh/os/system/posix/input.cpp)
+    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/os/system/posix/shape.cpp)
+    list(REMOVE_ITEM LH_TEST_OS_SOURCES ${LH_TEST_SRC_PATH}/lh/os/system/posix/shape.cpp)
 endif ()
 if (NOT (WIN32 AND LH_LIBRARY_OPTION_OS AND LH_LIBRARY_OPTION_OS_WINDOW))
     list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/os/system/win/input.cpp)
     list(REMOVE_ITEM LH_TEST_OS_SOURCES ${LH_TEST_SRC_PATH}/lh/os/system/win/input.cpp)
+    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/os/system/win/layer.cpp)
+    list(REMOVE_ITEM LH_TEST_OS_SOURCES ${LH_TEST_SRC_PATH}/lh/os/system/win/layer.cpp)
 endif ()
 if (LH_TEST_OS_SOURCES)
     # os is being rebuilt from scratch, one piece at a time.
@@ -563,6 +573,7 @@ lh_add_test_core(lh_test_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/color.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/span.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/target.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/draw/image_scale.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/target/backend.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/palette.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/converter.cpp

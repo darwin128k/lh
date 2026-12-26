@@ -9,7 +9,7 @@
 /**
  * @def lh_os_window_backend_fields(open_fn, close_fn, now_fn, set_timer_fn, set_enabled_fn,
  * minimize_fn, set_maximized_fn, set_corner_radius_fn, get_client_size_fn, get_position_fn,
- * now_us_fn, present_fn)
+ * now_us_fn, present_fn, set_topmost_fn, set_icon_fn, start_move_fn, get_work_area_fn)
  * @brief The slots of the contract: one pointer per call.
  *
  * Each parameter is a function type; the members are pointers to it. The
@@ -28,10 +28,15 @@
  * @param get_position_fn ::lh_os_window_backend_get_position_fn.
  * @param now_us_fn ::lh_os_window_backend_now_us_fn.
  * @param present_fn ::lh_os_window_backend_present_fn; optional pixel presentation.
+ * @param set_topmost_fn ::lh_os_window_backend_set_topmost_fn.
+ * @param set_icon_fn ::lh_os_window_backend_set_icon_fn.
+ * @param start_move_fn ::lh_os_window_backend_start_move_fn.
+ * @param get_work_area_fn ::lh_os_window_backend_get_work_area_fn.
  */
 #define lh_os_window_backend_fields(open_fn, close_fn, now_fn, set_timer_fn, set_enabled_fn,       \
                                     minimize_fn, set_maximized_fn, set_corner_radius_fn,           \
-                                    get_client_size_fn, get_position_fn, now_us_fn, present_fn)    \
+                                    get_client_size_fn, get_position_fn, now_us_fn, present_fn,    \
+                                    set_topmost_fn, set_icon_fn, start_move_fn, get_work_area_fn)  \
     open_fn *open;                                                                                 \
     close_fn *close;                                                                               \
     now_fn *now;                                                                                   \
@@ -43,6 +48,10 @@
     get_client_size_fn *get_client_size;                                                           \
     get_position_fn *get_position;                                                                 \
     now_us_fn *now_us;                                                                             \
-    present_fn *present
+    present_fn *present;                                                                           \
+    set_topmost_fn *set_topmost;                                                                   \
+    set_icon_fn *set_icon;                                                                         \
+    start_move_fn *start_move;                                                                     \
+    get_work_area_fn *get_work_area
 
 #endif /* LH_OS_WINDOW_BACKEND_FIELDS_H */

@@ -42,6 +42,7 @@ typedef struct lh_os_system_posix_xerror_event lh_os_system_posix_xerror_event_t
 #include <lh/os/system/posix/x11/xbutton_event/fields.h>
 #include <lh/os/system/posix/x11/xclient_message_event/fields.h>
 #include <lh/os/system/posix/x11/xconfigure_event/fields.h>
+#include <lh/os/system/posix/x11/xcrossing_event/fields.h>
 #include <lh/os/system/posix/x11/xfocus_change_event/fields.h>
 #include <lh/os/system/posix/x11/xkey_event/fields.h>
 #include <lh/os/system/posix/x11/xmotion_event/fields.h>
@@ -49,6 +50,7 @@ typedef struct lh_os_system_posix_xerror_event lh_os_system_posix_xerror_event_t
 #include <lh/os/system/posix/x11/xrectangle/fields.h>
 #include <lh/os/system/posix/x11/xset_window_attributes/fields.h>
 #include <lh/os/system/posix/x11/xsize_hints/fields.h>
+#include <lh/os/system/posix/x11/xvisual_info/fields.h>
 
 /** @brief `XAnyEvent`. */
 struct lh_os_system_posix_xany_event
@@ -85,6 +87,15 @@ struct lh_os_system_posix_xmotion_event
 };
 /** @copybrief lh_os_system_posix_xmotion_event */
 typedef struct lh_os_system_posix_xmotion_event lh_os_system_posix_xmotion_event_t;
+
+/** @brief `XCrossingEvent`. */
+struct lh_os_system_posix_xcrossing_event
+{
+    /** Members: ::lh_os_system_posix_xcrossing_event_fields. */
+    lh_os_system_posix_xcrossing_event_fields;
+};
+/** @copybrief lh_os_system_posix_xcrossing_event */
+typedef struct lh_os_system_posix_xcrossing_event lh_os_system_posix_xcrossing_event_t;
 
 /** @brief `XFocusChangeEvent`. */
 struct lh_os_system_posix_xfocus_change_event
@@ -136,6 +147,7 @@ union lh_os_system_posix_xevent
     lh_os_system_posix_xkey_event_t key;               /**< `KeyPress` / `KeyRelease` */
     lh_os_system_posix_xbutton_event_t button;         /**< `ButtonPress` / `ButtonRelease` */
     lh_os_system_posix_xmotion_event_t motion;         /**< `MotionNotify` */
+    lh_os_system_posix_xcrossing_event_t crossing;     /**< `EnterNotify` / `LeaveNotify` */
     lh_os_system_posix_xfocus_change_event_t focus;    /**< `FocusIn` / `FocusOut` */
     lh_os_system_posix_xconfigure_event_t configure;   /**< `ConfigureNotify` */
     lh_os_system_posix_xclient_message_event_t client; /**< `ClientMessage` */
@@ -188,6 +200,15 @@ struct lh_os_system_posix_ximage
 };
 typedef struct lh_os_system_posix_ximage lh_os_system_posix_ximage_t;
 
+/** @brief `XVisualInfo`: how the pixels of a window are read. */
+struct lh_os_system_posix_xvisual_info
+{
+    /** Members: ::lh_os_system_posix_xvisual_info_fields. */
+    lh_os_system_posix_xvisual_info_fields;
+};
+/** @copybrief lh_os_system_posix_xvisual_info */
+typedef struct lh_os_system_posix_xvisual_info lh_os_system_posix_xvisual_info_t;
+
 /** @brief `XSizeHints`. */
 struct lh_os_system_posix_xsize_hints
 {
@@ -220,6 +241,8 @@ typedef struct lh_os_system_posix_xrectangle lh_os_system_posix_xrectangle_t;
 #define LH_OS_SYSTEM_POSIX_X_BUTTON_PRESS 4
 #define LH_OS_SYSTEM_POSIX_X_BUTTON_RELEASE 5
 #define LH_OS_SYSTEM_POSIX_X_MOTION_NOTIFY 6
+#define LH_OS_SYSTEM_POSIX_X_ENTER_NOTIFY 7
+#define LH_OS_SYSTEM_POSIX_X_LEAVE_NOTIFY 8
 #define LH_OS_SYSTEM_POSIX_X_FOCUS_IN 9
 #define LH_OS_SYSTEM_POSIX_X_FOCUS_OUT 10
 #define LH_OS_SYSTEM_POSIX_X_MAP_NOTIFY 19
@@ -234,6 +257,8 @@ typedef struct lh_os_system_posix_xrectangle lh_os_system_posix_xrectangle_t;
 #define LH_OS_SYSTEM_POSIX_X_KEY_RELEASE_MASK lh_bit_shl(1L, 1)
 #define LH_OS_SYSTEM_POSIX_X_BUTTON_PRESS_MASK lh_bit_shl(1L, 2)
 #define LH_OS_SYSTEM_POSIX_X_BUTTON_RELEASE_MASK lh_bit_shl(1L, 3)
+#define LH_OS_SYSTEM_POSIX_X_ENTER_WINDOW_MASK lh_bit_shl(1L, 4)
+#define LH_OS_SYSTEM_POSIX_X_LEAVE_WINDOW_MASK lh_bit_shl(1L, 5)
 #define LH_OS_SYSTEM_POSIX_X_POINTER_MOTION_MASK lh_bit_shl(1L, 6)
 #define LH_OS_SYSTEM_POSIX_X_STRUCTURE_NOTIFY_MASK lh_bit_shl(1L, 17)
 #define LH_OS_SYSTEM_POSIX_X_SUBSTRUCTURE_NOTIFY_MASK lh_bit_shl(1L, 19)
@@ -257,6 +282,9 @@ typedef struct lh_os_system_posix_xrectangle lh_os_system_posix_xrectangle_t;
 #define LH_OS_SYSTEM_POSIX_X_BUTTON3_MASK lh_bit_mask(10)
 /** @} */
 
+/** `EnterNotify` / `LeaveNotify` mode: the pointer itself moved, and not a grab. */
+#define LH_OS_SYSTEM_POSIX_X_NOTIFY_NORMAL 0
+
 /** @{ */
 /** `FocusIn` / `FocusOut` modes: the focus moving because of a keyboard grab, which
    is not the window losing it. */
@@ -271,9 +299,18 @@ typedef struct lh_os_system_posix_xrectangle lh_os_system_posix_xrectangle_t;
 #define LH_OS_SYSTEM_POSIX_X_INPUT_OUTPUT 1U
 #define LH_OS_SYSTEM_POSIX_X_COPY_FROM_PARENT 0
 #define LH_OS_SYSTEM_POSIX_X_CW_BACK_PIXMAP lh_bit_shl(1UL, 0)
+#define LH_OS_SYSTEM_POSIX_X_CW_BORDER_PIXEL lh_bit_shl(1UL, 3)
 #define LH_OS_SYSTEM_POSIX_X_CW_BIT_GRAVITY lh_bit_shl(1UL, 4)
 #define LH_OS_SYSTEM_POSIX_X_CW_EVENT_MASK lh_bit_shl(1UL, 11)
+#define LH_OS_SYSTEM_POSIX_X_CW_COLORMAP lh_bit_shl(1UL, 13)
 #define LH_OS_SYSTEM_POSIX_X_NORTH_WEST_GRAVITY 1
+/** @} */
+
+/** @{ */
+/** Visuals: the class of one that has colours in its pixels and not in a palette, and
+   the colormap that such a one is given, with nothing in it. */
+#define LH_OS_SYSTEM_POSIX_X_TRUE_COLOR 4
+#define LH_OS_SYSTEM_POSIX_X_ALLOC_NONE 0
 /** @} */
 
 /** @{ */
