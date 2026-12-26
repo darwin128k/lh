@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **BMP and PNG image decoders (`lh/core/draw/bmp`, `lh/core/draw/png`)**: non-owning probe and RGBA8888 decode for 24/32-bit BMP and 8-bit PNG (grayscale, RGB, indexed `PLTE`/`tRNS`, grayscale+alpha, RGBA, all 5 scanline filters, CRC-32 check via `lh_hash_crc32_update`, zlib/DEFLATE via `lh_compress_deflate_try_decode`), plus 480×320 decode benchmarks.
+  - Host Release benchmark (`build-bench`, GCC 15.2, LTO): 480×320 RGBA decode — BMP **44.35 µs** (12.74 GiB/s), PNG **4.28 ms** (136.4 MiB/s, including CRC-32 + DEFLATE + Sub unfilter).
+
 - **JavaScript runtime objects, arrays, and native host calls (`lh/core/web/js/object`, `lh/core/web/js/vm`)**: managed `lh_web_js_object_t` objects and arrays (properties, indexed elements, `.length`), `switch`/`case`/`default` and `break` compilation, and `lh_web_js_vm_try_bind_native` for calling C host functions from JS.
 
 - **JavaScript bytecode compiler and VM (`lh/core/web/js/vm`)**: stack-based JS bytecode (`opcode.h`, `program.h`), AST-to-bytecode compiler (`compiler.h`), and bounded execution via `lh_vm_run` (`lh_web_js_vm_step`, `lh_web_js_vm_run`) supporting variables, arithmetic/string/bitwise/logical ops, `if`/`else`, `for`, `return`, functions/call frames (`fn.h`, `frame.h`, recursion, local variables), and budget pause/resume.

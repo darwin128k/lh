@@ -269,6 +269,7 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/draw/converter/backend.c
         ${LH_LIB_SRC_PATH}/core/draw/fill.c
         ${LH_LIB_SRC_PATH}/core/draw/fill/backend.c
+        ${LH_LIB_SRC_PATH}/core/draw/bmp.c
         ${LH_LIB_SRC_PATH}/core/draw/pieces.c
         ${LH_LIB_SRC_PATH}/core/draw/occlusion.c
         ${LH_LIB_SRC_PATH}/core/draw/damage.c
@@ -664,6 +665,7 @@ if (LH_LIBRARY_OPTION_COMPRESS)
         ${LH_LIB_SRC_PATH}/core/compress/brotli/dict.c
         ${LH_LIB_SRC_PATH}/core/compress/brotli/prefix.c
         ${LH_LIB_SRC_PATH}/core/compress/brotli.c
+        ${LH_LIB_SRC_PATH}/core/draw/png.c
         ${LH_LIB_SRC_PATH}/core/zip/inflate.c
     )
 endif ()

@@ -569,6 +569,7 @@ lh_add_test_core(lh_test_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/converter/backend.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/fill.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/fill/backend.cpp
+        ${LH_TEST_SRC_PATH}/lh/core/draw/bmp.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/pieces.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/occlusion.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/damage.cpp
@@ -771,9 +772,13 @@ set(LH_TEST_ZIP_SOURCES
         ${LH_TEST_SRC_PATH}/lh/core/zip/local.cpp
 )
 if (LH_LIBRARY_OPTION_COMPRESS)
-    list(APPEND LH_TEST_ZIP_SOURCES ${LH_TEST_SRC_PATH}/lh/core/zip/inflate.cpp)
+    list(APPEND LH_TEST_ZIP_SOURCES
+            ${LH_TEST_SRC_PATH}/lh/core/draw/png.cpp
+            ${LH_TEST_SRC_PATH}/lh/core/zip/inflate.cpp)
 else ()
-    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/core/zip/inflate.cpp)
+    list(APPEND LH_TEST_OPTION_OFF_SOURCES
+            ${LH_TEST_SRC_PATH}/lh/core/draw/png.cpp
+            ${LH_TEST_SRC_PATH}/lh/core/zip/inflate.cpp)
 endif ()
 lh_add_test_core(lh_test_zip ${LH_TEST_ZIP_SOURCES})
 

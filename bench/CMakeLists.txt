@@ -40,6 +40,7 @@ set(LH_BENCH_SOURCES
         ${LH_BENCH_SRC_PATH}/main.cpp
         ${LH_BENCH_SRC_PATH}/lh/core/memory/std.cpp
         ${LH_BENCH_SRC_PATH}/lh/core/draw/frame.cpp
+        ${LH_BENCH_SRC_PATH}/lh/core/draw/image_decode.cpp
         ${LH_BENCH_SRC_PATH}/lh/ui/frame.cpp
         ${LH_BENCH_SRC_PATH}/lh/ui/layout.cpp
         ${LH_BENCH_SRC_PATH}/lh/core/draw/target.cpp
