@@ -8,6 +8,7 @@
 #include <lh/core/web/js/parser.h>
 #include <lh/core/web/js/vm.h>
 #include <lh/core/web/js/vm/compiler.h>
+#include <lh/core/web/js/vm/gc.h>
 
 #include <cstring>
 #include <string>
