@@ -227,3 +227,31 @@ TEST(web_js_vm, objects_arrays_switch_break_and_native_calls)
     lh_web_js_vm_program_deinit(&program);
     lh_web_js_value_deinit(&out);
 }
+
+TEST(web_js_vm, closures_capture_and_mutate_outer_locals)
+{
+    lh_web_js_value_t out;
+    lh_web_js_value_init(&out);
+
+    const char *counter_src = "function make_counter(start) {"
+                              "  var n = start;"
+                              "  return function() { n += 1; return n; };"
+                              "}"
+                              "var c1 = make_counter(10);"
+                              "var c2 = make_counter(100);"
+                              "c1() + c1() * 10 + c2();";
+    EXPECT_EQ(eval_js(counter_src, &out), lh_vm_result_end);
+    /* c1()=11, c1()=12, c2()=101 -> 11 + 120 + 101 = 232 */
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 232.0);
+
+    const char *nested_src = "function outer(a) {"
+                             "  return function(b) {"
+                             "    return function(c) { return a + b + c; };"
+                             "  };"
+                             "}"
+                             "outer(100)(20)(3);";
+    EXPECT_EQ(eval_js(nested_src, &out), lh_vm_result_end);
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 123.0);
+
+    lh_web_js_value_deinit(&out);
+}

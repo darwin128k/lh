@@ -51,6 +51,14 @@ lh_web_js_vm_frame_get_local_count(const lh_web_js_vm_frame_t *self);
 lh_void
 lh_web_js_vm_frame_set_local_count(lh_web_js_vm_frame_t *self, lh_usize_t local_count);
 
+/** @brief Active closure index in VM closures table (level 1). */
+lh_usize_t
+lh_web_js_vm_frame_get_closure_idx(const lh_web_js_vm_frame_t *self);
+
+/** @brief Store active closure index in VM closures table (level 1). */
+lh_void
+lh_web_js_vm_frame_set_closure_idx(lh_web_js_vm_frame_t *self, lh_usize_t closure_idx);
+
 LH_COMPILER_EXTERN_C_END
 
 #endif /* LH_WEB_JS_VM_FRAME_H */

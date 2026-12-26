@@ -688,6 +688,7 @@ if (LH_LIBRARY_OPTION_JS)
             ${LH_LIB_SRC_PATH}/core/web/js/object.c
             ${LH_LIB_SRC_PATH}/core/web/js/vm/fn.c
             ${LH_LIB_SRC_PATH}/core/web/js/vm/frame.c
+            ${LH_LIB_SRC_PATH}/core/web/js/vm/closure.c
             ${LH_LIB_SRC_PATH}/core/web/js/vm/program.c
             ${LH_LIB_SRC_PATH}/core/web/js/vm/compiler.c
             ${LH_LIB_SRC_PATH}/core/web/js/vm.c

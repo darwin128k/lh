@@ -64,6 +64,20 @@ lh_web_js_vm_program_get_funcs_mut(lh_web_js_vm_program_t *self)
     return lh_addr_of(self->funcs);
 }
 
+const lh_array_t *
+lh_web_js_vm_program_get_upvals(const lh_web_js_vm_program_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return lh_addr_of(self->upvals);
+}
+
+lh_array_t *
+lh_web_js_vm_program_get_upvals_mut(lh_web_js_vm_program_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return lh_addr_of(self->upvals);
+}
+
 lh_void
 lh_web_js_vm_program_init(lh_web_js_vm_program_t *self)
 {
@@ -71,6 +85,7 @@ lh_web_js_vm_program_init(lh_web_js_vm_program_t *self)
     lh_array_init(lh_web_js_vm_program_get_consts_mut(self), sizeof(lh_web_js_value_t));
     lh_array_init(lh_web_js_vm_program_get_names_mut(self), sizeof(lh_str_t));
     lh_array_init(lh_web_js_vm_program_get_funcs_mut(self), sizeof(lh_web_js_vm_fn_t));
+    lh_array_init(lh_web_js_vm_program_get_upvals_mut(self), sizeof(lh_web_js_vm_upvalue_desc_t));
 }
 
 lh_void
@@ -95,6 +110,7 @@ lh_web_js_vm_program_deinit(lh_web_js_vm_program_t *self)
     lh_array_deinit(names);
 
     lh_array_deinit(lh_web_js_vm_program_get_funcs_mut(self));
+    lh_array_deinit(lh_web_js_vm_program_get_upvals_mut(self));
     lh_array_deinit(lh_web_js_vm_program_get_code_mut(self));
 }
 

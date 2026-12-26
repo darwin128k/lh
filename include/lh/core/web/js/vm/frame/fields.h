@@ -13,6 +13,7 @@
 #define lh_web_js_vm_frame_fields(u32_type, size_type)                                             \
     u32_type return_pc;                                                                            \
     size_type local_base;                                                                          \
-    size_type local_count
+    size_type local_count;                                                                         \
+    size_type closure_idx
 
 #endif /* LH_WEB_JS_VM_FRAME_FIELDS_H */

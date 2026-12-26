@@ -34,7 +34,9 @@ typedef enum lh_web_js_vm_opcode
     lh_web_js_vm_opcode_get_prop,       /**< Pop object; push property named by `u16` const. */
     lh_web_js_vm_opcode_set_prop,       /**< Pop val, object; set property `u16` const; push val. */
     lh_web_js_vm_opcode_get_index,      /**< Pop index, object; push `object[index]`. */
-    lh_web_js_vm_opcode_set_index       /**< Pop val, index, object; set `object[index]=val`; push val. */
+    lh_web_js_vm_opcode_set_index,      /**< Pop val, index, object; set `object[index]=val`; push val. */
+    lh_web_js_vm_opcode_load_upvalue,   /**< Push captured upvalue at `u16` slot. */
+    lh_web_js_vm_opcode_store_upvalue   /**< Store top into captured upvalue `u16` slot (keeps value). */
 } lh_web_js_vm_opcode_t;
 
 #endif /* LH_WEB_JS_VM_OPCODE_H */

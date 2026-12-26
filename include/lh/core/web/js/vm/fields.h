@@ -17,7 +17,10 @@
     array_type stack;                                                                              \
     array_type vars;                                                                               \
     array_type locals;                                                                             \
+    array_type local_upvals;                                                                       \
     array_type frames;                                                                             \
+    array_type upvalues;                                                                           \
+    array_type closures;                                                                           \
     array_type objects;                                                                            \
     array_type natives;                                                                            \
     value_type result;                                                                             \

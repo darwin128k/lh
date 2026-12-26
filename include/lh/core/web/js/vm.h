@@ -13,6 +13,7 @@
 #include <lh/core/vm.h>
 #include <lh/core/web/js/object.h>
 #include <lh/core/web/js/op.h>
+#include <lh/core/web/js/vm/closure.h>
 #include <lh/core/web/js/vm/fields.h>
 #include <lh/core/web/js/vm/frame.h>
 #include <lh/core/web/js/vm/native/cb.h>
@@ -96,6 +97,30 @@ lh_web_js_vm_get_natives(const lh_web_js_vm_t *self);
 /** @brief Access the mutable native host function table (level 1). */
 lh_array_t *
 lh_web_js_vm_get_natives_mut(lh_web_js_vm_t *self);
+
+/** @brief Borrow the per-local upvalue index table (level 1). */
+const lh_array_t *
+lh_web_js_vm_get_local_upvals(const lh_web_js_vm_t *self);
+
+/** @brief Access the mutable per-local upvalue index table (level 1). */
+lh_array_t *
+lh_web_js_vm_get_local_upvals_mut(lh_web_js_vm_t *self);
+
+/** @brief Borrow the boxed upvalue cell pool (level 1). */
+const lh_array_t *
+lh_web_js_vm_get_upvalues(const lh_web_js_vm_t *self);
+
+/** @brief Access the mutable boxed upvalue cell pool (level 1). */
+lh_array_t *
+lh_web_js_vm_get_upvalues_mut(lh_web_js_vm_t *self);
+
+/** @brief Borrow the active closure table (level 1). */
+const lh_array_t *
+lh_web_js_vm_get_closures(const lh_web_js_vm_t *self);
+
+/** @brief Access the mutable active closure table (level 1). */
+lh_array_t *
+lh_web_js_vm_get_closures_mut(lh_web_js_vm_t *self);
 
 /** @brief Borrow the result value (level 1). */
 const lh_web_js_value_t *

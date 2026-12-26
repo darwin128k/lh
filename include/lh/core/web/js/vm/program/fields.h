@@ -14,6 +14,7 @@
     array_type code;                                                                               \
     array_type consts;                                                                             \
     array_type names;                                                                              \
-    array_type funcs
+    array_type funcs;                                                                              \
+    array_type upvals
 
 #endif /* LH_WEB_JS_VM_PROGRAM_FIELDS_H */

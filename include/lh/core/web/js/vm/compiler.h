@@ -8,6 +8,7 @@
 
 #include <lh/core/web/js/node.h>
 #include <lh/core/web/js/vm/program.h>
+#include <lh/core/web/js/vm/scope.h>
 
 LH_COMPILER_EXTERN_C_BEGIN
 
@@ -36,6 +37,28 @@ lh_web_js_vm_find_local(const lh_array_t *locals, lh_str_view_t name, lh_u16_t *
 /** @brief Find or allocate a local slot for @p name in @p locals. */
 lh_bool_t
 lh_web_js_vm_intern_local(lh_array_t *locals, lh_str_view_t name, lh_u16_t *out_slot);
+
+/** @brief Resolve @p name against @p scope locals, enclosing upvalues, or @p program globals. */
+lh_bool_t
+lh_web_js_vm_resolve_scope(lh_web_js_vm_program_t *program, lh_web_js_vm_scope_t *scope,
+                           lh_str_view_t name, lh_u8_t *out_kind, lh_u16_t *out_slot);
+
+/** @brief Compile an expression AST node into @p program within @p scope. */
+lh_bool_t
+lh_web_js_vm_compile_expr_scope(lh_web_js_vm_program_t *program, lh_web_js_vm_scope_t *scope,
+                                const lh_web_js_node_t *node);
+
+/** @brief Compile a statement AST node into @p program within @p scope and @p breaks. */
+lh_bool_t
+lh_web_js_vm_compile_stmt_scope(lh_web_js_vm_program_t *program, lh_web_js_vm_scope_t *scope,
+                                lh_array_t *breaks, const lh_web_js_node_t *node,
+                                lh_bool_t keep_value);
+
+/** @brief Compile a function node within @p outer_scope, returning its descriptor index. */
+lh_bool_t
+lh_web_js_vm_compile_function_scope(lh_web_js_vm_program_t *program,
+                                    lh_web_js_vm_scope_t *outer_scope, const lh_web_js_node_t *node,
+                                    lh_u16_t *out_fn_idx);
 
 /** @brief Resolve @p name against @p locals first, then @p program globals. */
 lh_bool_t

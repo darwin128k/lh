@@ -48,3 +48,17 @@ lh_web_js_vm_frame_set_local_count(lh_web_js_vm_frame_t *self, lh_usize_t local_
     lh_assert_runtime_ref(self);
     self->local_count = local_count;
 }
+
+lh_usize_t
+lh_web_js_vm_frame_get_closure_idx(const lh_web_js_vm_frame_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->closure_idx;
+}
+
+lh_void
+lh_web_js_vm_frame_set_closure_idx(lh_web_js_vm_frame_t *self, lh_usize_t closure_idx)
+{
+    lh_assert_runtime_ref(self);
+    self->closure_idx = closure_idx;
+}

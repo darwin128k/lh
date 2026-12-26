@@ -10,6 +10,7 @@
 #include <lh/core/web/js/vm/fn.h>
 #include <lh/core/web/js/vm/opcode.h>
 #include <lh/core/web/js/vm/program/fields.h>
+#include <lh/core/web/js/vm/upvalue.h>
 
 /**
  * @struct lh_web_js_vm_program
@@ -57,6 +58,14 @@ lh_web_js_vm_program_get_funcs(const lh_web_js_vm_program_t *self);
 /** @brief Access the mutable compiled function table (level 1). */
 lh_array_t *
 lh_web_js_vm_program_get_funcs_mut(lh_web_js_vm_program_t *self);
+
+/** @brief Borrow the upvalue capture descriptor table (level 1). */
+const lh_array_t *
+lh_web_js_vm_program_get_upvals(const lh_web_js_vm_program_t *self);
+
+/** @brief Access the mutable upvalue capture descriptor table (level 1). */
+lh_array_t *
+lh_web_js_vm_program_get_upvals_mut(lh_web_js_vm_program_t *self);
 
 /** @brief Initialize empty bytecode, constant pool, and variable table (level 2). */
 lh_void
