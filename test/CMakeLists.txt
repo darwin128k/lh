@@ -774,10 +774,12 @@ set(LH_TEST_ZIP_SOURCES
 )
 if (LH_LIBRARY_OPTION_COMPRESS)
     list(APPEND LH_TEST_ZIP_SOURCES
+            ${LH_TEST_SRC_PATH}/lh/core/draw/image_decode.cpp
             ${LH_TEST_SRC_PATH}/lh/core/draw/png.cpp
             ${LH_TEST_SRC_PATH}/lh/core/zip/inflate.cpp)
 else ()
     list(APPEND LH_TEST_OPTION_OFF_SOURCES
+            ${LH_TEST_SRC_PATH}/lh/core/draw/image_decode.cpp
             ${LH_TEST_SRC_PATH}/lh/core/draw/png.cpp
             ${LH_TEST_SRC_PATH}/lh/core/zip/inflate.cpp)
 endif ()

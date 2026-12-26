@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Unified image decoder (`lh/core/draw/image/decode`, `lh/core/draw/image/format`)**: signature-based format detection (`lh_draw_image_detect_format`), `lh_draw_image_try_probe_any`, and `lh_draw_image_try_decode_any` dispatching across BMP, PNG, and baseline JPEG.
+
 - **UI showcase benchmark (`bench/src/lh/ui/showcase.cpp`)**: 480×320 embedded-style dashboard (`panel`, `group`, `button`, `toggle`, `checkbox`, `progress`, `slider`) running on a static 32 KiB `lh_memory_heap_t` buffer with zero `malloc`: full frame **20.14 µs**, damage toggle redraw **19.84 µs**, `list_bytes = 226`, `heap_used_bytes = 8.21 KiB`.
 
 - **UI frame occlusion culling (`lh/ui/frame`)**: `lh_ui_frame_try_render` now routes `fill_rect` frames through `lh_draw_fill_backend` and `lh_draw_occlusion_try_play` when the frame arena has headroom (`>= 2048` bytes free) and no masks/rounded fills are present, skipping fully covered background clears and panels.
