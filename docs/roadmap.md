@@ -151,6 +151,27 @@ their constants can be made available without a configuration include cycle.
 required combinations). Bricks only read options and never validate them.
 CMake keeps its own checks for a clear configure-time error.
 
+## 7. Optional modular Template JIT for the JS VM
+
+**Today.** `lh/core/web/js/vm` runs as a portable C11 bytecode interpreter over
+`lh_vm_t`, with exact instruction budgets and `try`/`catch` unwinding.
+
+**Target.** Add an optional contract (`lh_web_js_jit_backend_t`) and an OS
+executable-page contract (`RW -> RX` via `VirtualAlloc`/`VirtualProtect` on
+Windows, `mmap`/`mprotect` on Linux, `mmap(MAP_JIT)` +
+`pthread_jit_write_protect_np` + I-cache flush on Apple Silicon macOS). Without
+a backend installed (or on unknown/freestanding targets), the VM stays on the
+portable interpreter with zero `#if` branches in portable code.
+
+**Scope.** Template / Baseline JIT emitting per-opcode machine sequences and
+calling existing C helpers for complex operations, while preserving
+instruction-budget checks at loop back-edges and function entries:
+1. x86-64 (Intel and AMD across Windows Win64 ABI and Linux/macOS SysV ABI).
+2. ARM64 / AArch64 (Apple Silicon macOS, Linux ARM64, Windows ARM64).
+
+**When.** Only when script workloads move beyond UI handlers/configs into heavy
+compute loops.
+
 ## Not a game layer
 
 The gamepad belongs to the applications that use the desktop stack — the 3D
