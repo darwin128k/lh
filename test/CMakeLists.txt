@@ -716,9 +716,13 @@ endif ()
 # The JavaScript engine of lh/core/web/js: the lexer needs no OS, but the option that
 # carries it decides whether it is built here.
 if (LH_LIBRARY_OPTION_JS)
-    lh_add_test_core(lh_test_js ${LH_TEST_SRC_PATH}/lh/core/web/js/lexer.cpp)
+    lh_add_test_core(lh_test_js
+            ${LH_TEST_SRC_PATH}/lh/core/web/js/lexer.cpp
+            ${LH_TEST_SRC_PATH}/lh/core/web/js/parser.cpp)
 else ()
-    list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_SRC_PATH}/lh/core/web/js/lexer.cpp)
+    list(APPEND LH_TEST_OPTION_OFF_SOURCES
+            ${LH_TEST_SRC_PATH}/lh/core/web/js/lexer.cpp
+            ${LH_TEST_SRC_PATH}/lh/core/web/js/parser.cpp)
 endif ()
 
 # lh/core/csv: the pull parser, the records it yields and their fields.

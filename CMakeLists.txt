@@ -675,6 +675,7 @@ if (LH_LIBRARY_OPTION_JS)
     list(APPEND LH_LIB_SOURCES
             ${LH_LIB_SRC_PATH}/core/web/js/lexer.c
             ${LH_LIB_SRC_PATH}/core/web/js/lexer/token.c
+            ${LH_LIB_SRC_PATH}/core/web/js/parser.c
     )
 endif ()
 

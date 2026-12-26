@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **JavaScript parser (`lh/core/web/js/parser`)**: recursive-descent parser over `lh_web_js_lexer_t` producing `lh_web_js_node_t` ASTs (expressions with `lh/core/web/js/precedence.h`, ASI, `var`, functions, control flow, `switch`, `try`/`catch`, arrays/objects, and string unescaping), built on `LH_LIBRARY_OPTION_JS` and verified by round-trip tests through `lh_web_js_writer_t`.
+
 - **Reusable bytecode runner (`lh/core/vm`)**: caller-owned program/counter, pluggable instruction step, bounded execution, explicit halt/fault/end/budget outcomes and resumability. Drawing is the first production instruction set; its display-list format, chunk culling, clipping and backend contract are unchanged. The drawing reader shares the VM cursor; command decoding exposes the consumed byte count. Independent VM tests exercise a second, non-graphics instruction set. See `docs/design/vm.md`.
   - Host Release A/B without LTO: counted draw dispatch 34.617 → 32.918 µs, stateful dispatch 52.389 → 49.682 µs, actual memory raster 75.794 → 78.387 µs per frame; identical command counts and output checksums. See the measurement details in the design note.
 
