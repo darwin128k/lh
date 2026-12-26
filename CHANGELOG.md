@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Engine-level viewport culling (`lh/core/draw/canvas`, `lh/ui/group`, `lh/ui/scroll`, `lh/ui/list`)**: added `lh_draw_canvas_is_rect_visible` (testing local rects against active `lh_draw_state_t` origin and open clips), automatic off-screen child skip in `lh_ui_group_paint` and `lh_ui_scroll_paint`, and shared `lh_ui_visible_range` used by `lh_ui_list_paint`.
+
 - **JavaScript `while`/`do-while`/`continue`/`try-finally`, `this`/methods, and mark-and-sweep GC (`lh/core/web/js`)**:
   - Added `while`, `do ... while`, `continue`, and `try ... finally` / `try ... catch ... finally` across AST (`kind.h`), parser, writer, and compiler.
   - Added `this` binding on `lh_web_js_vm_frame_t`, `push_this` / `call_method` / `call_prop` opcodes, compound property assignment (`obj.prop += x`), and built-in array (`push`, `pop`, `join`, `slice`, `indexOf`) and string (`charAt`, `charCodeAt`, `slice`, `indexOf`) methods.

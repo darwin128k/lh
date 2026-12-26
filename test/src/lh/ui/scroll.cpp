@@ -187,3 +187,66 @@ TEST(ui_scroll, remaps_pointer_and_click_into_scrolled_child)
     EXPECT_EQ(bot_rec.calls, 1);
     EXPECT_EQ(bot_rec.count, 1U);
 }
+
+TEST(ui_scroll, visible_range_and_clip_culling_skip_offscreen_children)
+{
+    lh_usize_t begin = 99U;
+    lh_usize_t end = 99U;
+    lh_ui_visible_range(100U, 20, 45, 50, &begin, &end);
+    EXPECT_EQ(begin, 2U);
+    EXPECT_EQ(end, 5U);
+
+    lh_ui_visible_range(0U, 20, 0, 50, &begin, &end);
+    EXPECT_EQ(begin, 0U);
+    EXPECT_EQ(end, 0U);
+
+    lh_ui_button_t vis_btn;
+    lh_ui_button_t off_btn;
+    const lh_math_rect_t vis_rect = rect(0, 0, 20, 10);
+    const lh_math_rect_t off_rect = rect(0, 100, 20, 10);
+    lh_ui_button_init(&vis_btn, &vis_rect, 0x112233FFU, 0x445566FFU, 0x778899FFU);
+    lh_ui_button_init(&off_btn, &off_rect, 0xAABBCCDDU, 0x445566FFU, 0x778899FFU);
+
+    lh_ui_widget_t both[2];
+    lh_ui_widget_init(&both[0], lh_ui_button_get_widget_api(), &vis_btn);
+    lh_ui_widget_init(&both[1], lh_ui_button_get_widget_api(), &off_btn);
+    lh_ui_group_t g_both;
+    lh_ui_group_init(&g_both, both, 2U);
+    lh_ui_widget_t w_both;
+    lh_ui_widget_init(&w_both, lh_ui_group_get_widget_api(), &g_both);
+
+    lh_ui_widget_t only_vis[1];
+    lh_ui_widget_init(&only_vis[0], lh_ui_button_get_widget_api(), &vis_btn);
+    lh_ui_group_t g_vis;
+    lh_ui_group_init(&g_vis, only_vis, 1U);
+    lh_ui_widget_t w_vis;
+    lh_ui_widget_init(&w_vis, lh_ui_group_get_widget_api(), &g_vis);
+
+    const lh_math_rect_t viewport = rect(0, 0, 20, 20);
+    lh_ui_scroll_t s_both;
+    lh_ui_scroll_init(&s_both, &viewport, &w_both);
+    lh_ui_scroll_t s_vis;
+    lh_ui_scroll_init(&s_vis, &viewport, &w_vis);
+
+    lh_array_t list_both;
+    lh_array_t list_vis;
+    lh_array_init(&list_both, 1U);
+    lh_array_init(&list_vis, 1U);
+    lh_draw_canvas_t c_both;
+    lh_draw_canvas_t c_vis;
+    lh_draw_canvas_init(&c_both, &list_both);
+    lh_draw_canvas_init(&c_vis, &list_vis);
+
+    lh_draw_canvas_begin_chunk(&c_both, LH_DRAW_CHUNK_FLAG_NONE);
+    lh_ui_scroll_paint(&s_both, &c_both);
+    lh_draw_canvas_end_chunk(&c_both);
+
+    lh_draw_canvas_begin_chunk(&c_vis, LH_DRAW_CHUNK_FLAG_NONE);
+    lh_ui_scroll_paint(&s_vis, &c_vis);
+    lh_draw_canvas_end_chunk(&c_vis);
+
+    EXPECT_EQ(lh_array_get_size(&list_both), lh_array_get_size(&list_vis));
+
+    lh_array_deinit(&list_both);
+    lh_array_deinit(&list_vis);
+}

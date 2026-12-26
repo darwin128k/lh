@@ -201,7 +201,10 @@ lh_ui_scroll_paint(const lh_ui_scroll_t *self, lh_draw_canvas_t *canvas)
     {
         lh_draw_canvas_translate(canvas, -sx, -sy);
     }
-    lh_ui_widget_paint(child, canvas);
+    if (lh_draw_canvas_is_rect_visible(canvas, lh_ui_widget_get_rect(child)))
+    {
+        lh_ui_widget_paint(child, canvas);
+    }
     if (sx != 0 || sy != 0)
     {
         lh_draw_canvas_translate(canvas, sx, sy);
@@ -380,4 +383,39 @@ const lh_ui_widget_api_t *
 lh_ui_scroll_get_widget_api(void)
 {
     return lh_addr_of(lh_ui_scroll_widget_api);
+}
+
+lh_void
+lh_ui_visible_range(lh_usize_t count, lh_math_scalar_t stride, lh_math_scalar_t scroll,
+                    lh_math_scalar_t view_size, lh_usize_t *out_begin, lh_usize_t *out_end)
+{
+    lh_assert_runtime_ref(out_begin);
+    lh_assert_runtime_ref(out_end);
+    if (count == 0U || lh_math_le(stride, 0) || lh_math_le(view_size, 0))
+    {
+        *out_begin = 0U;
+        *out_end = 0U;
+        return;
+    }
+
+    lh_usize_t begin = lh_math_gt(scroll, 0) ? lh_cast_static(lh_usize_t, scroll / stride) : 0U;
+    if (begin > count)
+    {
+        begin = count;
+    }
+
+    const lh_math_scalar_t end_limit = scroll + view_size;
+    lh_usize_t end = lh_math_gt(end_limit, 0)
+                         ? lh_cast_static(lh_usize_t, (end_limit + stride - 1) / stride)
+                         : 0U;
+    if (end > count)
+    {
+        end = count;
+    }
+    if (end < begin)
+    {
+        end = begin;
+    }
+    *out_begin = begin;
+    *out_end = end;
 }

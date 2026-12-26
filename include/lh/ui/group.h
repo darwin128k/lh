@@ -115,7 +115,11 @@ lh_ui_group_init(lh_ui_group_t *self, lh_ui_widget_t *widgets, lh_usize_t count)
 lh_bool_t
 lh_ui_group_try_handle(lh_ui_group_t *self, const lh_input_event_t *event, lh_math_rect_t *damage);
 
-/** @brief Paint every widget in array order inside one draw chunk. */
+/** @brief Paint visible widgets in array order into an already-open draw chunk. */
+lh_void
+lh_ui_group_paint_children(const lh_ui_group_t *self, lh_draw_canvas_t *canvas);
+
+/** @brief Paint every visible widget in array order inside one draw chunk. */
 lh_void
 lh_ui_group_paint(const lh_ui_group_t *self, lh_draw_canvas_t *canvas);
 

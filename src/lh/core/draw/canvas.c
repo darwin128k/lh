@@ -367,3 +367,31 @@ lh_draw_canvas_unclip(lh_draw_canvas_t *self)
 {
     lh_runtime_check_ifn(lh_draw_canvas_try_unclip(self), lh_runtime_error_code_not_accepted);
 }
+
+lh_bool_t
+lh_draw_canvas_is_rect_visible(const lh_draw_canvas_t *self, const lh_math_rect_t *rect)
+{
+    lh_assert_runtime_ref(rect);
+    const lh_draw_state_t *state = lh_draw_canvas_get_state(self);
+    const lh_usize_t depth = lh_draw_state_get_clip_depth(state);
+    if (depth == 0U)
+    {
+        return lh_bool_true;
+    }
+
+    const lh_math_point_t *origin = lh_draw_state_get_origin(state);
+    lh_math_rect_t shifted;
+    lh_math_rect_init(lh_addr_of(shifted),
+                      lh_math_rect_get_x(rect) + lh_math_point_get_x(origin),
+                      lh_math_rect_get_y(rect) + lh_math_point_get_y(origin),
+                      lh_math_rect_get_width(rect), lh_math_rect_get_height(rect));
+
+    for (lh_usize_t i = 0U; i < depth; ++i)
+    {
+        if (!lh_math_rect_intersects(lh_addr_of(shifted), lh_draw_state_get_clip(state, i)))
+        {
+            return lh_bool_false;
+        }
+    }
+    return lh_bool_true;
+}

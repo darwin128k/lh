@@ -6,6 +6,7 @@
 #include <lh/ui/list.h>
 
 #include <lh/core/assert/runtime.h>
+#include <lh/ui/scroll.h>
 #include <lh/core/util/return.h>
 
 const lh_math_rect_t *
@@ -396,27 +397,20 @@ lh_ui_list_paint(const lh_ui_list_t *self, lh_draw_canvas_t *canvas)
         const lh_math_scalar_t list_x = lh_math_rect_get_x(rect);
         const lh_math_scalar_t list_y = lh_math_rect_get_y(rect);
         const lh_math_scalar_t list_w = lh_math_rect_get_width(rect);
-        const lh_math_scalar_t list_bottom = list_y + lh_math_rect_get_height(rect);
         const lh_sindex_t selected = lh_ui_list_get_selected(self);
         const lh_sindex_t hovered = lh_ui_list_get_hovered(self);
         const lh_font_t *font = lh_ui_list_get_font(self);
         const lh_str_view_t *items = lh_ui_list_get_items(self);
         const lh_math_scalar_t scroll_y = lh_ui_list_get_scroll_y(self);
-        const lh_usize_t first_row =
-            lh_math_gt(scroll_y, 0) ? lh_cast_static(lh_usize_t, scroll_y / row_height) : 0U;
+        lh_usize_t first_row = 0U;
+        lh_usize_t end_row = 0U;
+        lh_ui_visible_range(count, row_height, scroll_y, lh_math_rect_get_height(rect),
+                            lh_addr_of(first_row), lh_addr_of(end_row));
 
-        for (lh_usize_t i = first_row; i < count; ++i)
+        for (lh_usize_t i = first_row; i < end_row; ++i)
         {
             const lh_math_scalar_t row_y =
                 list_y + lh_cast_static(lh_math_scalar_t, i) * row_height - scroll_y;
-            if (lh_math_le(row_y + row_height, list_y))
-            {
-                continue;
-            }
-            if (lh_math_ge(row_y, list_bottom))
-            {
-                break;
-            }
 
             lh_math_rect_t row_rect;
             lh_math_rect_init(lh_addr_of(row_rect), list_x, row_y, list_w, row_height);

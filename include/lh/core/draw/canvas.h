@@ -293,6 +293,16 @@ lh_draw_canvas_clip(lh_draw_canvas_t *self, const lh_math_rect_t *rect);
 lh_void
 lh_draw_canvas_unclip(lh_draw_canvas_t *self);
 
+/**
+ * @brief True when local @p rect intersects every open clip on @p self.
+ *
+ * Translates @p rect by the canvas's current origin and tests intersection
+ * against each open clip in ::lh_draw_state_t. Always returns ::lh_bool_true
+ * when no clip is open. Containers use this to skip painting off-screen children.
+ */
+lh_bool_t
+lh_draw_canvas_is_rect_visible(const lh_draw_canvas_t *self, const lh_math_rect_t *rect);
+
 LH_COMPILER_EXTERN_C_END
 
 #endif /* LH_DRAW_CANVAS_H */

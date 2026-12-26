@@ -321,18 +321,29 @@ lh_ui_group_try_handle(lh_ui_group_t *self, const lh_input_event_t *event, lh_ma
 }
 
 lh_void
-lh_ui_group_paint(const lh_ui_group_t *self, lh_draw_canvas_t *canvas)
+lh_ui_group_paint_children(const lh_ui_group_t *self, lh_draw_canvas_t *canvas)
 {
     lh_assert_runtime_ref(self);
     lh_assert_runtime_ref(canvas);
 
     const lh_ui_widget_t *widgets = lh_ui_group_get_widgets(self);
     const lh_usize_t count = lh_ui_group_get_count(self);
-    lh_draw_canvas_begin_chunk(canvas, LH_DRAW_CHUNK_FLAG_NONE);
     for (lh_usize_t i = 0U; i < count; ++i)
     {
-        lh_ui_widget_paint(widgets + i, canvas);
+        const lh_ui_widget_t *child = widgets + i;
+        if (!lh_draw_canvas_is_rect_visible(canvas, lh_ui_widget_get_rect(child)))
+        {
+            continue;
+        }
+        lh_ui_widget_paint(child, canvas);
     }
+}
+
+lh_void
+lh_ui_group_paint(const lh_ui_group_t *self, lh_draw_canvas_t *canvas)
+{
+    lh_draw_canvas_begin_chunk(canvas, LH_DRAW_CHUNK_FLAG_NONE);
+    lh_ui_group_paint_children(self, canvas);
     lh_draw_canvas_end_chunk(canvas);
 }
 
@@ -398,13 +409,7 @@ lh_ui_group_widget_arrange(lh_ptr instance, const lh_math_rect_t *rect)
 lh_void
 lh_ui_group_widget_paint(const lh_ptr instance, lh_draw_canvas_t *canvas)
 {
-    const lh_ui_group_t *self = lh_cast_static(const lh_ui_group_t *, instance);
-    const lh_ui_widget_t *widgets = lh_ui_group_get_widgets(self);
-    const lh_usize_t count = lh_ui_group_get_count(self);
-    for (lh_usize_t i = 0U; i < count; ++i)
-    {
-        lh_ui_widget_paint(widgets + i, canvas);
-    }
+    lh_ui_group_paint_children(lh_cast_static(const lh_ui_group_t *, instance), canvas);
 }
 
 lh_bool_t

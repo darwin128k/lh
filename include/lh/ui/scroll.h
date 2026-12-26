@@ -131,6 +131,14 @@ lh_ui_scroll_set_active(lh_ui_scroll_t *self, lh_bool_t active);
 const lh_ui_widget_api_t *
 lh_ui_scroll_get_widget_api(void);
 
+/**
+ * @brief Compute half-open visible item range `[out_begin, out_end)` for a
+ *        uniform-stride list or table scrolled by @p scroll inside @p view_size.
+ */
+lh_void
+lh_ui_visible_range(lh_usize_t count, lh_math_scalar_t stride, lh_math_scalar_t scroll,
+                    lh_math_scalar_t view_size, lh_usize_t *out_begin, lh_usize_t *out_end);
+
 LH_COMPILER_EXTERN_C_END
 
 #endif /* LH_UI_SCROLL_H */
