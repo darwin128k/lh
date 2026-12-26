@@ -464,6 +464,12 @@ lh_web_js_writer_try_write_statement(lh_web_js_writer_t *self, const lh_web_js_n
         }
         lh_web_js_writer_put_char(self, lh_char_map_semicolon);
         break;
+    case lh_web_js_kind_throw:
+        lh_web_js_writer_put_view(self, lh_str_view_lit("throw "));
+        written = lh_null_ne(first) &&
+                  lh_web_js_writer_try_write_expression(self, first, lh_web_js_precedence_lowest);
+        lh_web_js_writer_put_char(self, lh_char_map_semicolon);
+        break;
     case lh_web_js_kind_break:
         lh_web_js_writer_put_view(self, lh_str_view_lit("break;"));
         written = lh_bool_true;

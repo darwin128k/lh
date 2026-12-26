@@ -917,6 +917,65 @@ lh_web_js_vm_compile_stmt_scope(lh_web_js_vm_program_t *program, lh_web_js_vm_sc
         return lh_bool_true;
     }
 
+    case lh_web_js_kind_throw: {
+        const lh_web_js_node_t *arg = lh_web_js_node_get_first(node);
+        lh_return_if(lh_null_eq(arg), lh_bool_false);
+        lh_return_ifn(lh_web_js_vm_compile_expr_scope(program, scope, arg), lh_bool_false);
+        lh_web_js_vm_program_emit_u8(program, lh_web_js_vm_opcode_throw);
+        return lh_bool_true;
+    }
+
+    case lh_web_js_kind_try: {
+        const lh_web_js_node_t *try_block = lh_web_js_node_get_first(node);
+        const lh_web_js_node_t *catch_node =
+            lh_null_ne(try_block) ? lh_web_js_node_get_next(node, try_block) : lh_null;
+        lh_return_if(lh_null_eq(try_block) || lh_null_eq(catch_node) ||
+                         !lh_web_js_node_has_kind(catch_node, lh_web_js_kind_catch),
+                     lh_bool_false);
+        const lh_web_js_node_t *catch_block = lh_web_js_node_get_first(catch_node);
+        lh_return_if(lh_null_eq(catch_block), lh_bool_false);
+
+        const lh_usize_t patch_catch =
+            lh_web_js_vm_program_emit_jump(program, lh_web_js_vm_opcode_push_try);
+        lh_return_ifn(
+            lh_web_js_vm_compile_stmt_scope(program, scope, breaks, try_block, lh_bool_false),
+            lh_bool_false);
+        lh_web_js_vm_program_emit_u8(program, lh_web_js_vm_opcode_pop_try);
+        const lh_usize_t patch_end =
+            lh_web_js_vm_program_emit_jump(program, lh_web_js_vm_opcode_jump);
+
+        const lh_u32_t catch_pc =
+            lh_cast_static(lh_u32_t, lh_web_js_vm_program_get_code_size(program));
+        lh_web_js_vm_program_patch_u32(program, patch_catch, catch_pc);
+
+        const lh_str_view_t catch_name = lh_web_js_node_get_name_view(catch_node);
+        lh_u16_t slot = 0U;
+        if (lh_null_ne(scope))
+        {
+            lh_return_ifn(
+                lh_web_js_vm_intern_local(lh_addr_of(scope->locals), catch_name, lh_addr_of(slot)),
+                lh_bool_false);
+            lh_web_js_vm_program_emit_u8(program, lh_web_js_vm_opcode_store_local);
+        }
+        else
+        {
+            lh_return_ifn(lh_web_js_vm_program_try_intern_var(program, catch_name, lh_addr_of(slot)),
+                          lh_bool_false);
+            lh_web_js_vm_program_emit_u8(program, lh_web_js_vm_opcode_store_var);
+        }
+        lh_web_js_vm_program_emit_u16(program, slot);
+        lh_web_js_vm_program_emit_u8(program, lh_web_js_vm_opcode_pop);
+
+        lh_return_ifn(
+            lh_web_js_vm_compile_stmt_scope(program, scope, breaks, catch_block, lh_bool_false),
+            lh_bool_false);
+
+        const lh_u32_t end_pc =
+            lh_cast_static(lh_u32_t, lh_web_js_vm_program_get_code_size(program));
+        lh_web_js_vm_program_patch_u32(program, patch_end, end_pc);
+        return lh_bool_true;
+    }
+
     case lh_web_js_kind_program: {
         const lh_web_js_node_t *stmt = lh_web_js_node_get_first(node);
         while (lh_null_ne(stmt))
@@ -1008,6 +1067,8 @@ lh_web_js_vm_try_compile(lh_web_js_vm_program_t *program, const lh_web_js_node_t
         lh_web_js_node_has_kind(node, lh_web_js_kind_break) ||
         lh_web_js_node_has_kind(node, lh_web_js_kind_switch) ||
         lh_web_js_node_has_kind(node, lh_web_js_kind_return) ||
+        lh_web_js_node_has_kind(node, lh_web_js_kind_throw) ||
+        lh_web_js_node_has_kind(node, lh_web_js_kind_try) ||
         lh_web_js_node_has_kind(node, lh_web_js_kind_expression) ||
         lh_web_js_node_has_kind(node, lh_web_js_kind_empty))
     {

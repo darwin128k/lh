@@ -367,6 +367,10 @@ lh_web_js_node_create_for(lh_web_js_node_t *init, lh_web_js_node_t *test, lh_web
 lh_web_js_node_t *
 lh_web_js_node_create_return(lh_web_js_node_t *argument);
 
+/** A new `throw argument;`; it owns @p argument. */
+lh_web_js_node_t *
+lh_web_js_node_create_throw(lh_web_js_node_t *argument);
+
 /** A new `switch(discriminant){}`; push its cases with ::lh_web_js_node_push_back. */
 lh_web_js_node_t *
 lh_web_js_node_create_switch(lh_web_js_node_t *discriminant);

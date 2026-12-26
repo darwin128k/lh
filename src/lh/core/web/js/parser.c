@@ -1235,6 +1235,19 @@ lh_web_js_parser_try_parse_statement(lh_web_js_parser_t *self)
         return lh_web_js_parser_try_parse_try(self);
     }
 
+    if (lh_web_js_parser_try_consume(self, lh_web_js_token_kind_keyword, lh_str_view_lit("throw")))
+    {
+        lh_return_if(lh_web_js_parser_had_newline(self), lh_null);
+        lh_web_js_node_t *arg = lh_web_js_parser_try_parse_expression(self);
+        lh_return_if(lh_null_eq(arg), lh_null);
+        if (!lh_web_js_parser_try_consume_semicolon(self))
+        {
+            lh_web_js_node_destroy(arg);
+            return lh_null;
+        }
+        return lh_web_js_node_create_throw(arg);
+    }
+
     lh_web_js_node_t *expr = lh_web_js_parser_try_parse_expression(self);
     lh_return_if(lh_null_eq(expr), lh_null);
     if (!lh_web_js_parser_try_consume_semicolon(self))

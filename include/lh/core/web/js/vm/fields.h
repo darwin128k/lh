@@ -19,6 +19,7 @@
     array_type locals;                                                                             \
     array_type local_upvals;                                                                       \
     array_type frames;                                                                             \
+    array_type trys;                                                                               \
     array_type upvalues;                                                                           \
     array_type closures;                                                                           \
     array_type objects;                                                                            \

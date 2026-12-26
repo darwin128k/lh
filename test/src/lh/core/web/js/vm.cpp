@@ -255,3 +255,49 @@ TEST(web_js_vm, closures_capture_and_mutate_outer_locals)
 
     lh_web_js_value_deinit(&out);
 }
+
+TEST(web_js_vm, try_catch_and_throw_unwind_frames_and_bind_error)
+{
+    lh_web_js_value_t out;
+    lh_web_js_value_init(&out);
+
+    const char *basic_src = "var res = 0;"
+                            "try { res = 10; throw 32; res = 999; } catch (e) { res += e; }"
+                            "res;";
+    EXPECT_EQ(eval_js(basic_src, &out), lh_vm_result_end);
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 42.0);
+
+    const char *unwind_src = "function boom(x) { if (x > 0) { throw x * 2; } return 1; }"
+                             "function mid(x) { return boom(x) + 100; }"
+                             "function run() {"
+                             "  var total = 0;"
+                             "  try { total += mid(0); total += mid(7); } catch (err) { total += err; }"
+                             "  return total;"
+                             "}"
+                             "run();";
+    EXPECT_EQ(eval_js(unwind_src, &out), lh_vm_result_end);
+    /* mid(0)=101, mid(7) throws 14 -> 101 + 14 = 115 */
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 115.0);
+
+    const char *nested_src = "var log = 0;"
+                             "try {"
+                             "  try { throw 5; } catch (e) { log += e; throw e + 10; }"
+                             "} catch (outer) { log += outer; }"
+                             "log;";
+    EXPECT_EQ(eval_js(nested_src, &out), lh_vm_result_end);
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 20.0);
+
+    const char *closure_catch_src = "function f() {"
+                                    "  var fn = 0;"
+                                    "  try { throw 9; } catch (e) { fn = function() { return e + 1; }; }"
+                                    "  return fn();"
+                                    "}"
+                                    "f();";
+    EXPECT_EQ(eval_js(closure_catch_src, &out), lh_vm_result_end);
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 10.0);
+
+    EXPECT_EQ(eval_js("throw 77;", &out), lh_vm_result_fault);
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 77.0);
+
+    lh_web_js_value_deinit(&out);
+}

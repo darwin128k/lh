@@ -122,6 +122,14 @@ lh_web_js_vm_get_closures(const lh_web_js_vm_t *self);
 lh_array_t *
 lh_web_js_vm_get_closures_mut(lh_web_js_vm_t *self);
 
+/** @brief Borrow the active exception handler stack (level 1). */
+const lh_array_t *
+lh_web_js_vm_get_trys(const lh_web_js_vm_t *self);
+
+/** @brief Access the mutable active exception handler stack (level 1). */
+lh_array_t *
+lh_web_js_vm_get_trys_mut(lh_web_js_vm_t *self);
+
 /** @brief Borrow the result value (level 1). */
 const lh_web_js_value_t *
 lh_web_js_vm_get_result(const lh_web_js_vm_t *self);
@@ -149,6 +157,10 @@ lh_web_js_vm_deinit(lh_web_js_vm_t *self);
 /** @brief Push a copy of @p value onto the operand stack (level 2). */
 lh_void
 lh_web_js_vm_push(lh_web_js_vm_t *self, const lh_web_js_value_t *value);
+
+/** @brief Release local value and upvalue-indirection slots for @p frame (level 2). */
+lh_void
+lh_web_js_vm_pop_frame_locals(lh_web_js_vm_t *self, const lh_web_js_vm_frame_t *frame);
 
 /** @brief Pop top of stack into initialized @p out; false if stack is empty (level 2). */
 lh_bool_t

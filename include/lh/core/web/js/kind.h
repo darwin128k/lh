@@ -249,4 +249,10 @@ typedef lh_u8_t lh_web_js_kind_t;
  */
 #define lh_web_js_kind_empty 36U
 
+/**
+ * @def lh_web_js_kind_throw
+ * @brief `throw expression;`: the thrown expression is the child.
+ */
+#define lh_web_js_kind_throw 37U
+
 #endif /* LH_WEB_JS_KIND_H */

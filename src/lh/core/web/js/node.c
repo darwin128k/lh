@@ -473,6 +473,15 @@ lh_web_js_node_create_return(lh_web_js_node_t *argument)
 }
 
 lh_web_js_node_t *
+lh_web_js_node_create_throw(lh_web_js_node_t *argument)
+{
+    lh_web_js_node_t *self = lh_web_js_node_create_with_kind(lh_web_js_kind_throw);
+
+    lh_web_js_node_push_back(self, argument);
+    return self;
+}
+
+lh_web_js_node_t *
 lh_web_js_node_create_switch(lh_web_js_node_t *discriminant)
 {
     lh_web_js_node_t *self = lh_web_js_node_create_with_kind(lh_web_js_kind_switch);

@@ -36,7 +36,10 @@ typedef enum lh_web_js_vm_opcode
     lh_web_js_vm_opcode_get_index,      /**< Pop index, object; push `object[index]`. */
     lh_web_js_vm_opcode_set_index,      /**< Pop val, index, object; set `object[index]=val`; push val. */
     lh_web_js_vm_opcode_load_upvalue,   /**< Push captured upvalue at `u16` slot. */
-    lh_web_js_vm_opcode_store_upvalue   /**< Store top into captured upvalue `u16` slot (keeps value). */
+    lh_web_js_vm_opcode_store_upvalue,  /**< Store top into captured upvalue `u16` slot (keeps value). */
+    lh_web_js_vm_opcode_push_try,       /**< Push exception handler targeting `u32` catch offset. */
+    lh_web_js_vm_opcode_pop_try,        /**< Pop active exception handler on normal block exit. */
+    lh_web_js_vm_opcode_throw           /**< Pop value and unwind to nearest handler (or fault). */
 } lh_web_js_vm_opcode_t;
 
 #endif /* LH_WEB_JS_VM_OPCODE_H */

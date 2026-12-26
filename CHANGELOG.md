@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **JavaScript `throw` and `try`/`catch` (`lh/core/web/js`)**: added `lh_web_js_kind_throw` AST/parser/writer support, `lh_web_js_vm_try_t` handler frames (`push_try`, `pop_try`, `throw` opcodes), cross-frame call-stack unwinding, and `catch` binding with closure capture support.
+
 - **JavaScript closures (`lh/core/web/js/vm`)**: lexical scope chain (`scope.h`), upvalue capture descriptors (`upvalue.h`), runtime closure instances (`closure.h`), on-demand local-to-upvalue boxing, and `load_upvalue`/`store_upvalue` opcodes supporting mutable shared state across nested closures.
 
 - **Unified image decoder (`lh/core/draw/image/decode`, `lh/core/draw/image/format`)**: signature-based format detection (`lh_draw_image_detect_format`), `lh_draw_image_try_probe_any`, and `lh_draw_image_try_decode_any` dispatching across BMP, PNG, and baseline JPEG.

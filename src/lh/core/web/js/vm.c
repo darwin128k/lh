@@ -8,6 +8,7 @@
 #include <lh/core/assert/runtime.h>
 #include <lh/core/util/return.h>
 #include <lh/core/web/js/vm/native/entry.h>
+#include <lh/core/web/js/vm/try.h>
 
 const lh_vm_t *
 lh_web_js_vm_get_vm(const lh_web_js_vm_t *self)
@@ -163,6 +164,20 @@ lh_web_js_vm_get_closures_mut(lh_web_js_vm_t *self)
     return lh_addr_of(self->closures);
 }
 
+const lh_array_t *
+lh_web_js_vm_get_trys(const lh_web_js_vm_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return lh_addr_of(self->trys);
+}
+
+lh_array_t *
+lh_web_js_vm_get_trys_mut(lh_web_js_vm_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return lh_addr_of(self->trys);
+}
+
 const lh_web_js_value_t *
 lh_web_js_vm_get_result(const lh_web_js_vm_t *self)
 {
@@ -202,6 +217,7 @@ lh_web_js_vm_init(lh_web_js_vm_t *self, const lh_web_js_vm_program_t *program)
     lh_array_init(lh_web_js_vm_get_locals_mut(self), sizeof(lh_web_js_value_t));
     lh_array_init(lh_web_js_vm_get_local_upvals_mut(self), sizeof(lh_usize_t));
     lh_array_init(lh_web_js_vm_get_frames_mut(self), sizeof(lh_web_js_vm_frame_t));
+    lh_array_init(lh_web_js_vm_get_trys_mut(self), sizeof(lh_web_js_vm_try_t));
     lh_array_init(lh_web_js_vm_get_upvalues_mut(self), sizeof(lh_web_js_value_t));
     lh_array_init(lh_web_js_vm_get_closures_mut(self), sizeof(lh_web_js_vm_closure_t));
     lh_array_init(lh_web_js_vm_get_objects_mut(self), sizeof(lh_web_js_object_t *));
@@ -258,6 +274,7 @@ lh_web_js_vm_deinit(lh_web_js_vm_t *self)
     lh_array_deinit(locals);
 
     lh_array_deinit(lh_web_js_vm_get_frames_mut(self));
+    lh_array_deinit(lh_web_js_vm_get_trys_mut(self));
     lh_array_deinit(lh_web_js_vm_get_local_upvals_mut(self));
 
     lh_array_t *upvalues = lh_web_js_vm_get_upvalues_mut(self);
@@ -291,6 +308,30 @@ lh_web_js_vm_deinit(lh_web_js_vm_t *self)
     lh_array_deinit(lh_web_js_vm_get_natives_mut(self));
 
     lh_web_js_value_deinit(lh_web_js_vm_get_result_mut(self));
+}
+
+lh_void
+lh_web_js_vm_pop_frame_locals(lh_web_js_vm_t *self, const lh_web_js_vm_frame_t *frame)
+{
+    lh_array_t *locals = lh_web_js_vm_get_locals_mut(self);
+    lh_array_t *local_upvals = lh_web_js_vm_get_local_upvals_mut(self);
+    const lh_usize_t lcount = lh_web_js_vm_frame_get_local_count(frame);
+    for (lh_usize_t i = 0U; i < lcount; ++i)
+    {
+        lh_web_js_value_t tmp;
+        lh_web_js_value_init(lh_addr_of(tmp));
+        if (lh_array_get_size(locals) > 0U)
+        {
+            lh_web_js_value_deinit(lh_addr_of(tmp));
+            lh_array_pop_back(locals, lh_addr_of(tmp));
+        }
+        lh_web_js_value_deinit(lh_addr_of(tmp));
+        if (lh_array_get_size(local_upvals) > 0U)
+        {
+            lh_usize_t u_tmp = 0U;
+            lh_array_pop_back(local_upvals, lh_addr_of(u_tmp));
+        }
+    }
 }
 
 lh_void
@@ -741,25 +782,21 @@ lh_web_js_vm_step(lh_ptr context, const lh_byte_t *instruction, lh_usize_t remai
 
         lh_web_js_vm_frame_t frame;
         lh_array_pop_back(frames, lh_addr_of(frame));
-        lh_array_t *locals = lh_web_js_vm_get_locals_mut(self);
-        lh_array_t *local_upvals = lh_web_js_vm_get_local_upvals_mut(self);
-        const lh_usize_t lcount = lh_web_js_vm_frame_get_local_count(lh_addr_of(frame));
-        for (lh_usize_t i = 0U; i < lcount; ++i)
+        lh_array_t *trys = lh_web_js_vm_get_trys_mut(self);
+        const lh_usize_t new_depth = lh_array_get_size(frames);
+        while (!lh_array_is_empty(trys))
         {
-            lh_web_js_value_t tmp;
-            lh_web_js_value_init(lh_addr_of(tmp));
-            if (lh_array_get_size(locals) > 0U)
+            const lh_usize_t tsize = lh_array_get_size(trys);
+            const lh_web_js_vm_try_t *top_try =
+                lh_cast_static(const lh_web_js_vm_try_t *, lh_array_get_ptr(trys, tsize - 1U));
+            if (top_try->frame_depth <= new_depth)
             {
-                lh_web_js_value_deinit(lh_addr_of(tmp));
-                lh_array_pop_back(locals, lh_addr_of(tmp));
+                break;
             }
-            lh_web_js_value_deinit(lh_addr_of(tmp));
-            if (lh_array_get_size(local_upvals) > 0U)
-            {
-                lh_usize_t u_tmp = 0U;
-                lh_array_pop_back(local_upvals, lh_addr_of(u_tmp));
-            }
+            lh_web_js_vm_try_t popped_try;
+            lh_array_pop_back(trys, lh_addr_of(popped_try));
         }
+        lh_web_js_vm_pop_frame_locals(self, lh_addr_of(frame));
 
         lh_web_js_vm_push(self, lh_addr_of(rv));
         lh_web_js_value_deinit(lh_addr_of(rv));
@@ -1046,6 +1083,74 @@ lh_web_js_vm_step(lh_ptr context, const lh_byte_t *instruction, lh_usize_t remai
             u_idx;
         lh_web_js_value_assign(dst, top);
         *next_pc += 3U;
+        return lh_vm_result_continue;
+    }
+
+    case lh_web_js_vm_opcode_push_try: {
+        lh_return_if(remaining < 5U, lh_vm_result_fault);
+        lh_web_js_vm_try_t entry;
+        entry.catch_pc = lh_cast_static(lh_u32_t, instruction[1]) |
+                         (lh_cast_static(lh_u32_t, instruction[2]) << 8U) |
+                         (lh_cast_static(lh_u32_t, instruction[3]) << 16U) |
+                         (lh_cast_static(lh_u32_t, instruction[4]) << 24U);
+        entry.stack_len = lh_array_get_size(lh_web_js_vm_get_stack(self));
+        entry.frame_depth = lh_array_get_size(lh_web_js_vm_get_frames(self));
+        lh_array_push_back(lh_web_js_vm_get_trys_mut(self), lh_addr_of(entry));
+        *next_pc += 5U;
+        return lh_vm_result_continue;
+    }
+
+    case lh_web_js_vm_opcode_pop_try: {
+        lh_array_t *trys = lh_web_js_vm_get_trys_mut(self);
+        if (!lh_array_is_empty(trys))
+        {
+            lh_web_js_vm_try_t popped;
+            lh_array_pop_back(trys, lh_addr_of(popped));
+        }
+        *next_pc += 1U;
+        return lh_vm_result_continue;
+    }
+
+    case lh_web_js_vm_opcode_throw: {
+        lh_web_js_value_t thrown;
+        lh_web_js_value_init(lh_addr_of(thrown));
+        if (!lh_web_js_vm_try_pop(self, lh_addr_of(thrown)))
+        {
+            lh_web_js_value_set_undefined(lh_addr_of(thrown));
+        }
+
+        lh_array_t *trys = lh_web_js_vm_get_trys_mut(self);
+        if (lh_array_is_empty(trys))
+        {
+            lh_web_js_value_assign(lh_web_js_vm_get_result_mut(self), lh_addr_of(thrown));
+            lh_web_js_value_deinit(lh_addr_of(thrown));
+            lh_web_js_vm_set_has_error(self, lh_bool_true);
+            return lh_vm_result_fault;
+        }
+
+        lh_web_js_vm_try_t handler;
+        lh_array_pop_back(trys, lh_addr_of(handler));
+
+        lh_array_t *frames = lh_web_js_vm_get_frames_mut(self);
+        while (lh_array_get_size(frames) > handler.frame_depth)
+        {
+            lh_web_js_vm_frame_t frame;
+            lh_array_pop_back(frames, lh_addr_of(frame));
+            lh_web_js_vm_pop_frame_locals(self, lh_addr_of(frame));
+        }
+
+        lh_array_t *stack = lh_web_js_vm_get_stack_mut(self);
+        while (lh_array_get_size(stack) > handler.stack_len)
+        {
+            lh_web_js_value_t tmp;
+            lh_web_js_value_init(lh_addr_of(tmp));
+            lh_web_js_vm_try_pop(self, lh_addr_of(tmp));
+            lh_web_js_value_deinit(lh_addr_of(tmp));
+        }
+
+        lh_web_js_vm_push(self, lh_addr_of(thrown));
+        lh_web_js_value_deinit(lh_addr_of(thrown));
+        *next_pc = handler.catch_pc;
         return lh_vm_result_continue;
     }
 

@@ -94,6 +94,7 @@ TEST(web_js_parser, statements_functions_control_flow_and_try)
               "switch(x){\ncase 1:\na();\nbreak;\ndefault:\nb();\n}\n");
     EXPECT_EQ(parse_and_write("try { f(); } catch (e) { g(e); }"),
               "try{\nf();\n}catch(e){\ng(e);\n}\n");
+    EXPECT_EQ(parse_and_write("throw 42;"), "throw 42;\n");
 }
 
 TEST(web_js_parser, syntax_and_lexer_errors_are_reported)
