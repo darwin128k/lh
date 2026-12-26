@@ -1,0 +1,131 @@
+/**
+ * @file vm.cpp
+ * @brief End-to-end tests for JS parser -> compiler -> ::lh_web_js_vm_t (on ::lh_vm_t).
+ */
+
+#include <gtest/gtest.h>
+
+#include <lh/core/web/js/parser.h>
+#include <lh/core/web/js/vm.h>
+#include <lh/core/web/js/vm/compiler.h>
+
+#include <cstring>
+#include <string>
+
+namespace
+{
+lh_vm_result_t
+eval_js(const char *source, lh_web_js_value_t *out, lh_usize_t budget = 10000U)
+{
+    lh_web_js_parser_t parser;
+    lh_web_js_parser_init(&parser, source, std::strlen(source));
+    lh_web_js_node_t *ast = lh_web_js_parser_try_parse(&parser);
+    if (!ast)
+    {
+        return lh_vm_result_fault;
+    }
+
+    lh_web_js_vm_program_t program;
+    lh_web_js_vm_program_init(&program);
+    const lh_bool_t compiled = lh_web_js_vm_try_compile(&program, ast);
+    lh_web_js_node_destroy(ast);
+    if (!compiled)
+    {
+        lh_web_js_vm_program_deinit(&program);
+        return lh_vm_result_fault;
+    }
+
+    lh_web_js_vm_t vm;
+    lh_web_js_vm_init(&vm, &program);
+    const lh_vm_result_t res = lh_web_js_vm_run(&vm, budget);
+    lh_web_js_value_assign(out, lh_web_js_vm_get_result(&vm));
+    lh_web_js_vm_deinit(&vm);
+    lh_web_js_vm_program_deinit(&program);
+    return res;
+}
+} // namespace
+
+TEST(web_js_vm, arithmetic_strings_and_comparisons)
+{
+    lh_web_js_value_t out;
+    lh_web_js_value_init(&out);
+
+    EXPECT_EQ(eval_js("1 + 2 * 3;", &out), lh_vm_result_end);
+    EXPECT_TRUE(lh_web_js_value_has_kind(&out, lh_web_js_value_kind_number));
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 7.0);
+
+    EXPECT_EQ(eval_js("'hello ' + 42;", &out), lh_vm_result_end);
+    EXPECT_TRUE(lh_web_js_value_has_kind(&out, lh_web_js_value_kind_string));
+    lh_str_view_t sv;
+    lh_str_as_view(lh_web_js_value_get_string(&out), &sv);
+    EXPECT_EQ(std::string(lh_str_view_get_begin(&sv), lh_str_view_get_size(&sv)), "hello 42");
+
+    EXPECT_EQ(eval_js("5 == '5' && !(5 === '5');", &out), lh_vm_result_end);
+    EXPECT_TRUE(lh_web_js_value_has_kind(&out, lh_web_js_value_kind_bool));
+    EXPECT_TRUE(lh_web_js_value_get_bool(&out));
+
+    lh_web_js_value_deinit(&out);
+}
+
+TEST(web_js_vm, variables_loops_conditionals_and_return)
+{
+    lh_web_js_value_t out;
+    lh_web_js_value_init(&out);
+
+    const char *sum_loop = "var sum = 0;"
+                           "for (var i = 1; i <= 10; ++i) {"
+                           "  if (i % 2 == 0) sum += i;"
+                           "}"
+                           "sum;";
+    EXPECT_EQ(eval_js(sum_loop, &out), lh_vm_result_end);
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 30.0);
+
+    const char *early_ret = "var x = 3; return x < 5 ? x * 10 : 0; x = 99;";
+    EXPECT_EQ(eval_js(early_ret, &out), lh_vm_result_halt);
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 30.0);
+
+    const char *postfix = "var a = 5; var b = a++; a * 10 + b;";
+    EXPECT_EQ(eval_js(postfix, &out), lh_vm_result_end);
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 65.0);
+
+    lh_web_js_value_deinit(&out);
+}
+
+TEST(web_js_vm, bounded_budget_pause_and_resume)
+{
+    const char *src = "var s = 0; for (var i = 0; i < 10; ++i) s += i; s;";
+    lh_web_js_parser_t parser;
+    lh_web_js_parser_init(&parser, src, std::strlen(src));
+    lh_web_js_node_t *ast = lh_web_js_parser_try_parse(&parser);
+    ASSERT_NE(ast, nullptr);
+
+    lh_web_js_vm_program_t program;
+    lh_web_js_vm_program_init(&program);
+    ASSERT_TRUE(lh_web_js_vm_try_compile(&program, ast));
+    lh_web_js_node_destroy(ast);
+
+    lh_web_js_vm_t vm;
+    lh_web_js_vm_init(&vm, &program);
+
+    EXPECT_EQ(lh_web_js_vm_run(&vm, 5U), lh_vm_result_budget);
+    lh_vm_result_t res = lh_vm_result_budget;
+    for (int step = 0; step < 100 && res == lh_vm_result_budget; ++step)
+    {
+        res = lh_web_js_vm_run(&vm, 10U);
+    }
+    EXPECT_EQ(res, lh_vm_result_end);
+    EXPECT_EQ(lh_web_js_value_get_number(lh_web_js_vm_get_result(&vm)), 45.0);
+
+    lh_web_js_vm_deinit(&vm);
+    lh_web_js_vm_program_deinit(&program);
+}
+
+TEST(web_js_vm, infinite_loop_cannot_exceed_budget)
+{
+    lh_web_js_value_t out;
+    lh_web_js_value_init(&out);
+
+    EXPECT_EQ(eval_js("for (;;) {}", &out, 50U), lh_vm_result_budget);
+
+    lh_web_js_value_deinit(&out);
+}

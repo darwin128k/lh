@@ -718,11 +718,15 @@ endif ()
 if (LH_LIBRARY_OPTION_JS)
     lh_add_test_core(lh_test_js
             ${LH_TEST_SRC_PATH}/lh/core/web/js/lexer.cpp
-            ${LH_TEST_SRC_PATH}/lh/core/web/js/parser.cpp)
+            ${LH_TEST_SRC_PATH}/lh/core/web/js/parser.cpp
+            ${LH_TEST_SRC_PATH}/lh/core/web/js/value.cpp
+            ${LH_TEST_SRC_PATH}/lh/core/web/js/vm.cpp)
 else ()
     list(APPEND LH_TEST_OPTION_OFF_SOURCES
             ${LH_TEST_SRC_PATH}/lh/core/web/js/lexer.cpp
-            ${LH_TEST_SRC_PATH}/lh/core/web/js/parser.cpp)
+            ${LH_TEST_SRC_PATH}/lh/core/web/js/parser.cpp
+            ${LH_TEST_SRC_PATH}/lh/core/web/js/value.cpp
+            ${LH_TEST_SRC_PATH}/lh/core/web/js/vm.cpp)
 endif ()
 
 # lh/core/csv: the pull parser, the records it yields and their fields.

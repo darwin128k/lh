@@ -1,0 +1,30 @@
+/**
+ * @file opcode.h
+ * @brief ::lh_web_js_vm_opcode_t — bytecode instructions for the JS VM.
+ */
+
+#ifndef LH_WEB_JS_VM_OPCODE_H
+#define LH_WEB_JS_VM_OPCODE_H
+
+/** @brief Bytecode opcodes executed by ::lh_web_js_vm_step on ::lh_vm_t. */
+typedef enum lh_web_js_vm_opcode
+{
+    lh_web_js_vm_opcode_halt = 0,       /**< Stop execution and keep current result. */
+    lh_web_js_vm_opcode_push_const,     /**< Push constant `u16` index. */
+    lh_web_js_vm_opcode_push_undefined, /**< Push `undefined`. */
+    lh_web_js_vm_opcode_push_null,      /**< Push `null`. */
+    lh_web_js_vm_opcode_push_true,      /**< Push `true`. */
+    lh_web_js_vm_opcode_push_false,     /**< Push `false`. */
+    lh_web_js_vm_opcode_pop,            /**< Pop and discard top of stack. */
+    lh_web_js_vm_opcode_dup,            /**< Duplicate top of stack. */
+    lh_web_js_vm_opcode_load_var,       /**< Push variable at `u16` slot. */
+    lh_web_js_vm_opcode_store_var,      /**< Store top of stack into `u16` slot (keeps value). */
+    lh_web_js_vm_opcode_unary,          /**< Unary op `u8` (::lh_web_js_op_t). */
+    lh_web_js_vm_opcode_binary,         /**< Binary op `u8` (::lh_web_js_op_t). */
+    lh_web_js_vm_opcode_jump,           /**< Unconditional jump to `u32` byte offset. */
+    lh_web_js_vm_opcode_jump_if_false,  /**< Pop top; jump to `u32` offset if `!ToBoolean`. */
+    lh_web_js_vm_opcode_jump_if_true,   /**< Pop top; jump to `u32` offset if `ToBoolean`. */
+    lh_web_js_vm_opcode_return          /**< Pop result (or undefined if empty) and halt. */
+} lh_web_js_vm_opcode_t;
+
+#endif /* LH_WEB_JS_VM_OPCODE_H */

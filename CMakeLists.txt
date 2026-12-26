@@ -676,6 +676,10 @@ if (LH_LIBRARY_OPTION_JS)
             ${LH_LIB_SRC_PATH}/core/web/js/lexer.c
             ${LH_LIB_SRC_PATH}/core/web/js/lexer/token.c
             ${LH_LIB_SRC_PATH}/core/web/js/parser.c
+            ${LH_LIB_SRC_PATH}/core/web/js/value.c
+            ${LH_LIB_SRC_PATH}/core/web/js/vm/program.c
+            ${LH_LIB_SRC_PATH}/core/web/js/vm/compiler.c
+            ${LH_LIB_SRC_PATH}/core/web/js/vm.c
     )
 endif ()
 

@@ -1,0 +1,22 @@
+/**
+ * @file fields.h
+ * @brief Members of ::lh_web_js_vm_t.
+ */
+
+#ifndef LH_WEB_JS_VM_FIELDS_H
+#define LH_WEB_JS_VM_FIELDS_H
+
+/**
+ * @def lh_web_js_vm_fields
+ * @brief Underlying ::lh_vm_t runner, borrowed program, operand stack, variable
+ *        slots, final result value, and fault flag.
+ */
+#define lh_web_js_vm_fields(vm_type, program_type, array_type, value_type, bool_type)              \
+    vm_type vm;                                                                                    \
+    const program_type *program;                                                                   \
+    array_type stack;                                                                              \
+    array_type vars;                                                                               \
+    value_type result;                                                                             \
+    bool_type has_error
+
+#endif /* LH_WEB_JS_VM_FIELDS_H */
