@@ -128,9 +128,22 @@ lh_draw_png_try_unfilter_row(lh_byte_t filter, lh_byte_t *row, const lh_byte_t *
     case 0U:
         return lh_bool_true;
     case 1U:
-        for (lh_usize_t i = bpp; i < row_bytes; ++i)
+        if (bpp == 4U)
         {
-            row[i] = lh_cast_static(lh_byte_t, row[i] + row[i - bpp]);
+            for (lh_usize_t i = 4U; i < row_bytes; i += 4U)
+            {
+                row[i] = lh_cast_static(lh_byte_t, row[i] + row[i - 4U]);
+                row[i + 1U] = lh_cast_static(lh_byte_t, row[i + 1U] + row[i - 3U]);
+                row[i + 2U] = lh_cast_static(lh_byte_t, row[i + 2U] + row[i - 2U]);
+                row[i + 3U] = lh_cast_static(lh_byte_t, row[i + 3U] + row[i - 1U]);
+            }
+        }
+        else
+        {
+            for (lh_usize_t i = bpp; i < row_bytes; ++i)
+            {
+                row[i] = lh_cast_static(lh_byte_t, row[i] + row[i - bpp]);
+            }
         }
         return lh_bool_true;
     case 2U:
