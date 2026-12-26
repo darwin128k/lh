@@ -40,25 +40,6 @@ the general weighted-channel brick for non-opaque destinations; the original
 channel mix delegates to it. The original mix remains the public opaque-target
 convenience form.
 
-## Two real-number tests do not hold on the 68000
-
-`ctest --preset m68k-qemu` passes 231 of the 233 tests of `lh_test_math` and
-fails two: `math_view.vector_dot_and_length_are_the_hand_written_sums_bit_for_bit`
-(a dot product one unit in the last place away from the hand-written sum) and
-`math_mat4_bricks.from_quat_is_the_textbook_matrix_exactly` (`3.9e-08` against
-`5.96e-08`). On `m68k-linux-gnu-gcc`, `__HAVE_68881__ == 1` and
-`__FLT_EVAL_METHOD__ == 2` evaluate `float` expressions in 80-bit FPU registers:
-C11 (`-std=c11`) rounds `lh_math_view_dot`'s `sum` after each term while C++17
-keeps the reference `x * z + y * x + z * y` unrounded until the end, and
-`quat.c` keeps `j * j + k * k` unrounded while `mat4.cpp` rounded `xx`/`yy`/`zz`
-in `float` locals first.
-
-Both tests (`test/src/lh/core/math/view.cpp` and `test/src/lh/core/math/mat4.cpp`)
-now keep exact bit-for-bit `EXPECT_EQ` when `FLT_EVAL_METHOD == 0` and use
-`EXPECT_FLOAT_EQ` when `FLT_EVAL_METHOD != 0` (2026-12-05). The debt ends once
-`ctest --preset m68k-qemu` runs on an environment with `qemu-m68k-static` and
-`m68k-linux-gnu-g++` installed and confirms all 233 tests pass.
-
 ## Files are not ordered by level
 
 The rules say a header and its `.c` file are ordered by level, level 1 first,
@@ -71,30 +52,6 @@ names their prefix, 1418 of them (`src/lh/core/array.c` 6, `src/lh/core/date.c`
 what it flags is the order in the file, not the levels. Nine files of the web
 parsers also report a cycle in the call graph, which no order removes. The debt
 ends when `order-levels.py` has sorted the files that report places.
-
-## The memory kernels are out-of-line on the 68000
-
-A 68000 build (m68k-elf GCC, measured 2026-12-08) links `lh_memory_std_set.isra.0` (210 bytes),
-`lh_memory_std_compare_bytes` (420) and `lh_memory_std_copy_words.isra.0` (140)
-as separate functions, so a caller that sets a row of eight bytes, or compares
-two pictures, pays a call and a full kernel where a handful of instructions
-would do. The rules put the question to the root and not to the caller: what one
-caller does with a small copy is what every caller of the kernel does.
-
-The debt ends when the kernels have a small-size path, measured before and after
-in `bench/` — with the reason and the numbers written into the kernel's own
-documentation and `CHANGELOG.md`, as the rules ask of a root that could not cope.
-
-## The 68000's slow address modes are still paid for in the other memory kernels
-
-The backward word tier of `lh_memory_std_rcopy_bytes` — the brick `lh_memory_std_rcopy_words` since
-the same day — walked `dst + n` / `src + n`, which asks a 68000 for `(d8,An,Xn)` on both sides of
-every load / store pair; walking pointers instead, eight words a step, took it from 61.4 to 32.1
-cycles a word (measured 2026-12-08). The same shape is still in that brick's 2-byte tier and byte tail,
-and in `lh_memory_std_compare_bytes`, `lh_memory_std_rcompare_bytes` and `lh_memory_std_xor_bytes`.
-
-The debt ends when those loops are measured the same way and walked the same way, with the
-numbers in each kernel's own documentation.
 
 ## Line endings: LF per `.gitattributes` (2026-12-13, staged)
 

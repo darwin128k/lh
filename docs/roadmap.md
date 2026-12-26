@@ -130,8 +130,8 @@ no pool, no arena, no free-list. Bare-metal projects write their own bump
 pools, whose `free` returns nothing.
 
 **Target.** One brick that takes a caller's static buffer and hands out and
-takes back blocks with a real `free`, the way LVGL's builtin heap runs TLSF
-over `work_mem_int[LV_MEM_SIZE]`. It plugs into `lh_runtime_allocator` or
+takes back blocks with a real `free` (e.g., TLSF over a caller-owned static
+buffer). It plugs into `lh_runtime_allocator` or
 any `*_init_by`, so `lh_array_t` and the `lh/gl` layer run on it without
 changes. Needed for UI on a heapless target, where entities are created and
 destroyed all the time.
