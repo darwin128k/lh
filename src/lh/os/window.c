@@ -248,6 +248,35 @@ lh_os_window_set_on_close_context(lh_os_window_t *self, lh_ptr on_close_context)
     self->on_close_context = on_close_context;
 }
 
+lh_os_window_on_close_request_cb
+lh_os_window_get_on_close_request_fn(const lh_os_window_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->on_close_request;
+}
+
+lh_void
+lh_os_window_set_on_close_request_fn(lh_os_window_t *self,
+                                     lh_os_window_on_close_request_cb on_close_request)
+{
+    lh_assert_runtime_ref(self);
+    self->on_close_request = on_close_request;
+}
+
+lh_ptr
+lh_os_window_get_on_close_request_context(const lh_os_window_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->on_close_request_context;
+}
+
+lh_void
+lh_os_window_set_on_close_request_context(lh_os_window_t *self, lh_ptr on_close_request_context)
+{
+    lh_assert_runtime_ref(self);
+    self->on_close_request_context = on_close_request_context;
+}
+
 lh_os_window_on_tick_cb
 lh_os_window_get_on_tick_fn(const lh_os_window_t *self)
 {
@@ -489,6 +518,8 @@ lh_os_window_init(lh_os_window_t *self)
     lh_os_window_set_on_input_context(self, lh_null);
     lh_os_window_set_on_close_fn(self, lh_null);
     lh_os_window_set_on_close_context(self, lh_null);
+    lh_os_window_set_on_close_request_fn(self, lh_null);
+    lh_os_window_set_on_close_request_context(self, lh_null);
     lh_os_window_set_on_tick_fn(self, lh_null);
     lh_os_window_set_on_tick_context(self, lh_null);
     lh_os_window_set_tick_ms(self, 0U);
@@ -529,6 +560,23 @@ lh_os_window_set_on_close(lh_os_window_t *self, lh_os_window_on_close_cb on_clos
 {
     lh_os_window_set_on_close_fn(self, on_close);
     lh_os_window_set_on_close_context(self, context);
+}
+
+lh_void
+lh_os_window_set_on_close_request(lh_os_window_t *self,
+                                  lh_os_window_on_close_request_cb on_close_request, lh_ptr context)
+{
+    lh_os_window_set_on_close_request_fn(self, on_close_request);
+    lh_os_window_set_on_close_request_context(self, context);
+}
+
+lh_bool_t
+lh_os_window_can_close(lh_os_window_t *self)
+{
+    lh_os_window_on_close_request_cb on_close_request = lh_os_window_get_on_close_request_fn(self);
+
+    lh_return_if(lh_null_eq(lh_ptr_rcast(lh_void, on_close_request)), lh_bool_true);
+    return on_close_request(self, lh_os_window_get_on_close_request_context(self));
 }
 
 lh_void

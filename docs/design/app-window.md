@@ -142,7 +142,7 @@ moved with it.
 | field | why it is the application's |
 |---|---|
 | `app`, `parent`, `children`, `link`, `modal`, `closing` | the tree the application owns |
-| `on_resize`, `on_paint`, `on_input`, `on_close`, `on_tick` and their contexts | the application's reactions |
+| `on_resize`, `on_paint`, `on_input`, `on_close`, `on_close_request`, `on_tick` and their contexts | the application's reactions |
 | `recognizer`, `recognizer_armed` | the input recognizer, which is not the system's |
 | `tick_ms` | the period the **application** asked its timer for — the system's timer is the system's, the period is the ask |
 | **the place** (new): `x`, `y`, `width`, `height` | where the window is and how big it is — the size lived only in the system, and the application could not ask for one |
@@ -232,7 +232,8 @@ the window's whatever fed the input.
 
 **Up-calls — what a backend tells the window.** These exist already and are
 portable: `lh_os_window_on_native_resize`, `_on_native_input`,
-`_on_native_tick`, `_on_native_destroy`, `lh_os_window_zone_at`. They stop
+`_on_native_tick`, `_on_native_destroy`, `lh_os_window_zone_at`, and
+`lh_os_window_can_close` before a user's close goes on. They stop
 being under `#if`: a board's touch driver reports input through the same call
 as Win32 does. (The paint up-call, `lh_os_window_on_native_paint`, was removed
 with drawing on 2026-12-03.)

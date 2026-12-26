@@ -206,6 +206,26 @@ on_close(lh_os_window_t * /*self*/, lh_os_window_close_reason_t reason, lh_ptr c
     log->reason = reason;
 }
 
+struct CloseRequestLog
+{
+    int count;
+    lh_bool_t answer;
+};
+
+lh_bool_t
+on_close_request(lh_os_window_t * /*self*/, lh_ptr context)
+{
+    auto *log = static_cast<CloseRequestLog *>(context);
+
+    if (log == nullptr)
+    {
+        ADD_FAILURE() << "null close request log";
+        return lh_bool_true;
+    }
+    log->count++;
+    return log->answer;
+}
+
 struct InputLog
 {
     int count;
@@ -520,7 +540,7 @@ TEST(os_window, translucency_is_asked_for_before_the_window_opens)
     EXPECT_EQ(lh_os_window_is_translucent(lh_addr_of(window)), lh_bool_true);
     ASSERT_EQ(lh_os_window_open(lh_addr_of(app), lh_addr_of(window), "board", 480, 320),
               lh_bool_true);
-    LH_EXPECT_CHECK_DEATH(lh_os_window_set_translucent_v(lh_addr_of(window), lh_bool_false));
+    LH_EXPECT_DEATH(lh_os_window_set_translucent_v(lh_addr_of(window), lh_bool_false));
     lh_os_window_close(lh_addr_of(window));
     lh_os_window_deinit(lh_addr_of(window));
     lh_os_app_deinit(lh_addr_of(app));
@@ -579,6 +599,43 @@ TEST(os_window, a_close_the_backend_reports_is_not_an_api_close)
     EXPECT_EQ(log.count, 1);
     EXPECT_EQ(log.reason, lh_os_window_close_reason_os);
     EXPECT_EQ(fake.closes, 0);
+    lh_os_window_deinit(lh_addr_of(window));
+    lh_os_app_deinit(lh_addr_of(app));
+}
+
+TEST(os_window, the_application_answers_whether_a_user_may_close)
+{
+    lh_os_window_t window{};
+    CloseRequestLog log{0, lh_bool_false};
+
+    lh_os_window_init(lh_addr_of(window));
+    EXPECT_EQ(lh_os_window_can_close(lh_addr_of(window)), lh_bool_true) << "nobody to ask";
+    lh_os_window_set_on_close_request(lh_addr_of(window), on_close_request, lh_addr_of(log));
+    EXPECT_EQ(lh_os_window_can_close(lh_addr_of(window)), lh_bool_false);
+    log.answer = lh_bool_true;
+    EXPECT_EQ(lh_os_window_can_close(lh_addr_of(window)), lh_bool_true);
+    EXPECT_EQ(log.count, 2);
+    lh_os_window_set_on_close_request(lh_addr_of(window), lh_null, lh_null);
+    EXPECT_EQ(lh_os_window_can_close(lh_addr_of(window)), lh_bool_true);
+    EXPECT_EQ(log.count, 2);
+    lh_os_window_deinit(lh_addr_of(window));
+}
+
+/* The application has decided: its own close is not asked about. */
+TEST(os_window, a_close_of_the_application_does_not_ask)
+{
+    FakeBackend fake{};
+    lh_os_app_t app{};
+    lh_os_window_t window{};
+    CloseRequestLog log{0, lh_bool_false};
+
+    fake_app(lh_addr_of(app), lh_addr_of(fake));
+    lh_os_window_init(lh_addr_of(window));
+    lh_os_window_set_on_close_request(lh_addr_of(window), on_close_request, lh_addr_of(log));
+    ASSERT_EQ(lh_os_window_open(lh_addr_of(app), lh_addr_of(window), "main", 10, 10), lh_bool_true);
+    lh_os_window_close(lh_addr_of(window));
+    EXPECT_EQ(log.count, 0);
+    EXPECT_EQ(lh_os_window_is_open(lh_addr_of(window)), lh_bool_false);
     lh_os_window_deinit(lh_addr_of(window));
     lh_os_app_deinit(lh_addr_of(app));
 }

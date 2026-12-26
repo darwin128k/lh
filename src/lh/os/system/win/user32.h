@@ -279,6 +279,7 @@ typedef struct lh_os_system_win_createstructa lh_os_system_win_createstructa_t;
 /** @{ */
 /** Messages. Present since Windows 95 unless noted. */
 #define LH_OS_SYSTEM_WIN_WM_DESTROY 0x0002U
+#define LH_OS_SYSTEM_WIN_WM_CLOSE 0x0010U
 #define LH_OS_SYSTEM_WIN_WM_TIMER 0x0113U
 #define LH_OS_SYSTEM_WIN_WM_NCCREATE 0x0081U
 #define LH_OS_SYSTEM_WIN_WM_NCHITTEST 0x0084U

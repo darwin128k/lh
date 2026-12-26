@@ -1022,9 +1022,12 @@ lh_os_system_posix_dispatch(lh_os_system_posix_xevent_t *event)
                 lh_os_system_posix_atom_wm_delete_window)
         {
             /* The close button of the window manager's frame. On Windows this is
-               WM_CLOSE, which with no handler destroys the window -- and the
-               portable layer learns about it the same way, from the destroy. */
-            lh_os_system_window_close(self);
+               WM_CLOSE, which destroys the window unless the application says no --
+               and the portable layer learns about it the same way, from the destroy. */
+            if (lh_os_window_can_close(lh_os_system_posix_window_get_user(self)))
+            {
+                lh_os_system_window_close(self);
+            }
         }
         return;
     default:

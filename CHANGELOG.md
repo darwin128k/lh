@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Closing asks the application first (`lh/os/window`)**: `lh_os_window_set_on_close_request` is asked when the user closes the window (caption, Alt+F4, task bar) and may keep it open to save something or to ask; without it the window closes as before. Backends ask through `lh_os_window_can_close`.
+
 - **Audio output (`lh/os/audio`)**: added `lh_os_audio_t`, the system's default output for signed 16-bit samples, as an `lh_io_writer_t`: `lh_os_audio_open` (rate, 1 or 2 channels), `lh_os_audio_write` (queues and never waits), `lh_os_audio_get_queued`, `lh_os_audio_close`. Backends: `waveOut` on Windows, ALSA opened at run time on Linux, AudioQueue on Apple (written, not yet built on a Mac).
 
 - **Translucent windows and what an application asks of an open one (`lh/os/window`)**:

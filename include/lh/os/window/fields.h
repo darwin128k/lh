@@ -10,6 +10,7 @@
 #include <lh/core/input/sink/cb.h>
 #include <lh/os/window/frame.h>
 #include <lh/os/window/on/close/cb.h>
+#include <lh/os/window/on/close_request/cb.h>
 #include <lh/os/window/on/resize/cb.h>
 #include <lh/os/window/on/tick/cb.h>
 #include <lh/os/window/on/zone/cb.h>
@@ -59,7 +60,8 @@
  * `frame`, `corner`, `translucent` and `placement` are the application's **asks**:
  * whose frame the window has, how its corners are cut, whether its pixels let the
  * desktop through and where it opens. The backend reads them in `open`. `maximized` is the state
- * the backend last reported, and `on_zone` the application's answer to the hit test.
+ * the backend last reported, `on_zone` the application's answer to the hit test and
+ * `on_close_request` its answer to a user closing the window.
  * `pressed_buttons` is what the input left held, whoever fed the input.
  *
  * @param app_type        Type of the owning app pointer (::lh_os_app_t).
@@ -84,6 +86,8 @@
     lh_ptr on_input_context;                                                                       \
     lh_os_window_on_close_cb on_close;                                                             \
     lh_ptr on_close_context;                                                                       \
+    lh_os_window_on_close_request_cb on_close_request;                                             \
+    lh_ptr on_close_request_context;                                                               \
     lh_os_window_on_tick_cb on_tick;                                                               \
     lh_ptr on_tick_context;                                                                        \
     lh_u32_t tick_ms;                                                                              \

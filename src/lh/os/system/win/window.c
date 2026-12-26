@@ -703,6 +703,13 @@ lh_os_system_win_window_proc(lh_os_system_win_hwnd_t hwnd, lh_os_system_win_uint
             }
         }
         return 0;
+    case LH_OS_SYSTEM_WIN_WM_CLOSE:
+        /* The caption, Alt+F4 and the task bar all end here; `DefWindowProc` destroys. */
+        if (lh_null_ne(window) && !lh_os_window_can_close(window))
+        {
+            return 0;
+        }
+        break;
     case LH_OS_SYSTEM_WIN_WM_DESTROY:
         if (lh_null_ne(window))
         {

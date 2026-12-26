@@ -956,8 +956,14 @@ lh_os_system_apple_window_place(NSWindow *window, NSWindow *owner,
 
 - (BOOL)windowShouldClose:(NSWindow *)sender
 {
-    (void)sender;
-    return YES;
+    struct lh_os_system_apple_window *self =
+        lh_os_system_apple_window_find((__bridge lh_ptr)sender);
+
+    if (lh_null_eq(self) || lh_null_eq(lh_os_system_apple_window_get_user(self)))
+    {
+        return YES;
+    }
+    return lh_os_window_can_close(lh_os_system_apple_window_get_user(self)) ? YES : NO;
 }
 
 - (void)windowWillClose:(NSNotification *)note

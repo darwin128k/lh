@@ -5,7 +5,8 @@
  * Top-level windows are opened into an ::lh_os_app_t from outside; the first
  * linked window is main (index 0). A window may own modal children. Set
  * ::lh_os_window_set_on_close to learn when the window dies — including
- * when the user closes it (reason ::lh_os_window_close_reason_os).
+ * when the user closes it (reason ::lh_os_window_close_reason_os) — and
+ * ::lh_os_window_set_on_close_request to be asked first.
  *
  * The message pump lives on ::lh_os_app_run, not on the window.
  *
@@ -424,6 +425,45 @@ lh_void
 lh_os_window_set_on_close_context(lh_os_window_t *self, lh_ptr on_close_context);
 
 /**
+ * @brief The callback asked whether the window may close (level 1).
+ *
+ * @param self The window; checked by ::lh_assert_runtime_ref.
+ */
+lh_os_window_on_close_request_cb
+lh_os_window_get_on_close_request_fn(const lh_os_window_t *self);
+
+/**
+ * @brief Store the callback asked whether the window may close (level 1).
+ *
+ * A level-1 setter: the value is stored as given and is not validated.
+ *
+ * @param self The window; checked by ::lh_assert_runtime_ref.
+ * @param on_close_request The new value.
+ */
+lh_void
+lh_os_window_set_on_close_request_fn(lh_os_window_t *self,
+                                     lh_os_window_on_close_request_cb on_close_request);
+
+/**
+ * @brief The value passed to the close query callback (level 1).
+ *
+ * @param self The window; checked by ::lh_assert_runtime_ref.
+ */
+lh_ptr
+lh_os_window_get_on_close_request_context(const lh_os_window_t *self);
+
+/**
+ * @brief Store the value passed to the close query callback (level 1).
+ *
+ * A level-1 setter: the value is stored as given and is not validated.
+ *
+ * @param self The window; checked by ::lh_assert_runtime_ref.
+ * @param on_close_request_context The new value.
+ */
+lh_void
+lh_os_window_set_on_close_request_context(lh_os_window_t *self, lh_ptr on_close_request_context);
+
+/**
  * @brief The callback told on the window's timer (level 1).
  *
  * @param self The window; checked by ::lh_assert_runtime_ref.
@@ -725,6 +765,27 @@ lh_os_window_get_next_child(const lh_os_window_t *self, const lh_os_window_t *ch
  */
 lh_void
 lh_os_window_set_on_close(lh_os_window_t *self, lh_os_window_on_close_cb on_close, lh_ptr context);
+
+/**
+ * @brief Ask @p on_close_request before a user's close of the window goes on.
+ *
+ * @p context is passed through. ::lh_null clears the slot, and the window closes when
+ * asked. ::lh_os_window_close and ::lh_os_window_deinit do not ask: there the
+ * application has decided already.
+ */
+lh_void
+lh_os_window_set_on_close_request(lh_os_window_t *self,
+                                  lh_os_window_on_close_request_cb on_close_request,
+                                  lh_ptr context);
+
+/**
+ * @brief Whether the window may close now that its user asks for it.
+ *
+ * The backend's way of asking ::lh_os_window_set_on_close_request, called before the
+ * native window is touched. ::lh_bool_true when no callback is set.
+ */
+lh_bool_t
+lh_os_window_can_close(lh_os_window_t *self);
 
 /**
  * @brief Set what ::lh_os_window_set_on_resize tells @p self about its size.
