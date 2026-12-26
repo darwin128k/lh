@@ -7,6 +7,7 @@
 #define LH_WEB_JS_VM_PROGRAM_H
 
 #include <lh/core/web/js/value.h>
+#include <lh/core/web/js/vm/fn.h>
 #include <lh/core/web/js/vm/opcode.h>
 #include <lh/core/web/js/vm/program/fields.h>
 
@@ -49,6 +50,14 @@ lh_web_js_vm_program_get_names(const lh_web_js_vm_program_t *self);
 lh_array_t *
 lh_web_js_vm_program_get_names_mut(lh_web_js_vm_program_t *self);
 
+/** @brief Borrow the compiled function table (level 1). */
+const lh_array_t *
+lh_web_js_vm_program_get_funcs(const lh_web_js_vm_program_t *self);
+
+/** @brief Access the mutable compiled function table (level 1). */
+lh_array_t *
+lh_web_js_vm_program_get_funcs_mut(lh_web_js_vm_program_t *self);
+
 /** @brief Initialize empty bytecode, constant pool, and variable table (level 2). */
 lh_void
 lh_web_js_vm_program_init(lh_web_js_vm_program_t *self);
@@ -76,6 +85,10 @@ lh_web_js_vm_program_get_const(const lh_web_js_vm_program_t *self, lh_u16_t inde
 /** @brief Number of variable slots (level 2). */
 lh_usize_t
 lh_web_js_vm_program_get_var_count(const lh_web_js_vm_program_t *self);
+
+/** @brief Borrow compiled function @p index; ::lh_null if out of range (level 2). */
+const lh_web_js_vm_fn_t *
+lh_web_js_vm_program_get_fn(const lh_web_js_vm_program_t *self, lh_u16_t index);
 
 /** @brief Append one byte to the bytecode stream (level 3). */
 lh_void
@@ -106,6 +119,11 @@ lh_web_js_vm_program_try_add_const(lh_web_js_vm_program_t *self, const lh_web_js
 lh_bool_t
 lh_web_js_vm_program_try_intern_var(lh_web_js_vm_program_t *self, lh_str_view_t name,
                                     lh_u16_t *out_slot);
+
+/** @brief Append a compiled function descriptor and return its `u16` index (level 3). */
+lh_bool_t
+lh_web_js_vm_program_try_add_fn(lh_web_js_vm_program_t *self, const lh_web_js_vm_fn_t *fn,
+                                lh_u16_t *out_index);
 
 LH_COMPILER_EXTERN_C_END
 

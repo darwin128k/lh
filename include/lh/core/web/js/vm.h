@@ -13,6 +13,7 @@
 #include <lh/core/vm.h>
 #include <lh/core/web/js/op.h>
 #include <lh/core/web/js/vm/fields.h>
+#include <lh/core/web/js/vm/frame.h>
 #include <lh/core/web/js/vm/program.h>
 
 /**
@@ -61,6 +62,22 @@ lh_web_js_vm_get_vars(const lh_web_js_vm_t *self);
 /** @brief Access the mutable variable slots array (level 1). */
 lh_array_t *
 lh_web_js_vm_get_vars_mut(lh_web_js_vm_t *self);
+
+/** @brief Borrow the local variable stack (level 1). */
+const lh_array_t *
+lh_web_js_vm_get_locals(const lh_web_js_vm_t *self);
+
+/** @brief Access the mutable local variable stack (level 1). */
+lh_array_t *
+lh_web_js_vm_get_locals_mut(lh_web_js_vm_t *self);
+
+/** @brief Borrow the call frame stack (level 1). */
+const lh_array_t *
+lh_web_js_vm_get_frames(const lh_web_js_vm_t *self);
+
+/** @brief Access the mutable call frame stack (level 1). */
+lh_array_t *
+lh_web_js_vm_get_frames_mut(lh_web_js_vm_t *self);
 
 /** @brief Borrow the result value (level 1). */
 const lh_web_js_value_t *

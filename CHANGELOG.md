@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- **JavaScript bytecode compiler and VM (`lh/core/web/js/vm`)**: stack-based JS bytecode (`opcode.h`, `program.h`), AST-to-bytecode compiler (`compiler.h`), and bounded execution via `lh_vm_run` (`lh_web_js_vm_step`, `lh_web_js_vm_run`) supporting variables, arithmetic/string/bitwise/logical ops, `if`/`else`, `for`, `return`, and budget pause/resume.
+- **JavaScript bytecode compiler and VM (`lh/core/web/js/vm`)**: stack-based JS bytecode (`opcode.h`, `program.h`), AST-to-bytecode compiler (`compiler.h`), and bounded execution via `lh_vm_run` (`lh_web_js_vm_step`, `lh_web_js_vm_run`) supporting variables, arithmetic/string/bitwise/logical ops, `if`/`else`, `for`, `return`, functions/call frames (`fn.h`, `frame.h`, recursion, local variables), and budget pause/resume.
 
 - **JavaScript runtime values (`lh/core/web/js/value`)**: tagged `lh_web_js_value_t` (`undefined`, `null`, `bool`, `number`, `string`, `object`) with ECMAScript `ToBoolean`, `ToNumber`, `ToString` (via `lh/core/str/format/real.h` / `parse/real.h`), `===` and `==`.
 

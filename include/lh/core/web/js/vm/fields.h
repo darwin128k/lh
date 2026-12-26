@@ -16,6 +16,8 @@
     const program_type *program;                                                                   \
     array_type stack;                                                                              \
     array_type vars;                                                                               \
+    array_type locals;                                                                             \
+    array_type frames;                                                                             \
     value_type result;                                                                             \
     bool_type has_error
 

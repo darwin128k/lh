@@ -129,3 +129,32 @@ TEST(web_js_vm, infinite_loop_cannot_exceed_budget)
 
     lh_web_js_value_deinit(&out);
 }
+
+TEST(web_js_vm, functions_locals_recursion_and_typeof)
+{
+    lh_web_js_value_t out;
+    lh_web_js_value_init(&out);
+
+    const char *add_src = "function add(a, b) { var c = a + b; return c; } add(17, 25);";
+    EXPECT_EQ(eval_js(add_src, &out), lh_vm_result_end);
+    EXPECT_TRUE(lh_web_js_value_has_kind(&out, lh_web_js_value_kind_number));
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 42.0);
+
+    const char *fact_src = "function fact(n) {"
+                           "  if (n <= 1) return 1;"
+                           "  return n * fact(n - 1);"
+                           "}"
+                           "fact(6);";
+    EXPECT_EQ(eval_js(fact_src, &out), lh_vm_result_end);
+    EXPECT_EQ(lh_web_js_value_get_number(&out), 720.0);
+
+    const char *expr_fn_src = "var mul = function(x, y) { return x * y; };"
+                              "typeof mul + ':' + mul(6, 7);";
+    EXPECT_EQ(eval_js(expr_fn_src, &out), lh_vm_result_end);
+    EXPECT_TRUE(lh_web_js_value_has_kind(&out, lh_web_js_value_kind_string));
+    lh_str_view_t sv;
+    lh_str_as_view(lh_web_js_value_get_string(&out), &sv);
+    EXPECT_EQ(std::string(lh_str_view_get_begin(&sv), lh_str_view_get_size(&sv)), "function:42");
+
+    lh_web_js_value_deinit(&out);
+}

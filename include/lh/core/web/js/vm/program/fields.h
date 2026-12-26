@@ -13,6 +13,7 @@
 #define lh_web_js_vm_program_fields(array_type)                                                    \
     array_type code;                                                                               \
     array_type consts;                                                                             \
-    array_type names
+    array_type names;                                                                              \
+    array_type funcs
 
 #endif /* LH_WEB_JS_VM_PROGRAM_FIELDS_H */

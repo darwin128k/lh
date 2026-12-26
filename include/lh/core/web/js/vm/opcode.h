@@ -24,7 +24,11 @@ typedef enum lh_web_js_vm_opcode
     lh_web_js_vm_opcode_jump,           /**< Unconditional jump to `u32` byte offset. */
     lh_web_js_vm_opcode_jump_if_false,  /**< Pop top; jump to `u32` offset if `!ToBoolean`. */
     lh_web_js_vm_opcode_jump_if_true,   /**< Pop top; jump to `u32` offset if `ToBoolean`. */
-    lh_web_js_vm_opcode_return          /**< Pop result (or undefined if empty) and halt. */
+    lh_web_js_vm_opcode_return,         /**< Pop result and return from call frame (or halt). */
+    lh_web_js_vm_opcode_make_fn,        /**< Push function value for `u16` function index. */
+    lh_web_js_vm_opcode_call,           /**< Call callee below `u8` arguments on stack. */
+    lh_web_js_vm_opcode_load_local,     /**< Push local variable at `u16` frame slot. */
+    lh_web_js_vm_opcode_store_local     /**< Store top into `u16` frame slot (keeps value). */
 } lh_web_js_vm_opcode_t;
 
 #endif /* LH_WEB_JS_VM_OPCODE_H */

@@ -24,7 +24,8 @@
 struct lh_web_js_value
 {
     /** Members: ::lh_web_js_value_fields. */
-    lh_web_js_value_fields(lh_web_js_value_kind_t, lh_bool_t, lh_real_t, lh_str_t, lh_ptr);
+    lh_web_js_value_fields(lh_web_js_value_kind_t, lh_bool_t, lh_real_t, lh_str_t, lh_ptr,
+                           lh_usize_t);
 };
 
 /** @copybrief lh_web_js_value */
@@ -72,6 +73,14 @@ lh_web_js_value_get_object(const lh_web_js_value_t *self);
 lh_void
 lh_web_js_value_set_object(lh_web_js_value_t *self, lh_ptr object);
 
+/** @brief Read the compiled function index payload (level 1). */
+lh_usize_t
+lh_web_js_value_get_function(const lh_web_js_value_t *self);
+
+/** @brief Store the compiled function index payload (level 1). */
+lh_void
+lh_web_js_value_set_function(lh_web_js_value_t *self, lh_usize_t fn_index);
+
 /** @brief Initialize @p self as `undefined` (level 2). */
 lh_void
 lh_web_js_value_init(lh_web_js_value_t *self);
@@ -103,6 +112,10 @@ lh_web_js_value_make_string(lh_web_js_value_t *self, lh_str_view_t value);
 /** @brief Set @p self to object handle @p object (level 2). */
 lh_void
 lh_web_js_value_make_object(lh_web_js_value_t *self, lh_ptr object);
+
+/** @brief Set @p self to compiled function index @p fn_index (level 2). */
+lh_void
+lh_web_js_value_make_function(lh_web_js_value_t *self, lh_usize_t fn_index);
 
 /** @brief Copy @p other into @p self (level 2). */
 lh_void

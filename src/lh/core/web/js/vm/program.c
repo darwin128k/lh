@@ -50,12 +50,27 @@ lh_web_js_vm_program_get_names_mut(lh_web_js_vm_program_t *self)
     return lh_addr_of(self->names);
 }
 
+const lh_array_t *
+lh_web_js_vm_program_get_funcs(const lh_web_js_vm_program_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return lh_addr_of(self->funcs);
+}
+
+lh_array_t *
+lh_web_js_vm_program_get_funcs_mut(lh_web_js_vm_program_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return lh_addr_of(self->funcs);
+}
+
 lh_void
 lh_web_js_vm_program_init(lh_web_js_vm_program_t *self)
 {
     lh_array_init(lh_web_js_vm_program_get_code_mut(self), sizeof(lh_byte_t));
     lh_array_init(lh_web_js_vm_program_get_consts_mut(self), sizeof(lh_web_js_value_t));
     lh_array_init(lh_web_js_vm_program_get_names_mut(self), sizeof(lh_str_t));
+    lh_array_init(lh_web_js_vm_program_get_funcs_mut(self), sizeof(lh_web_js_vm_fn_t));
 }
 
 lh_void
@@ -79,6 +94,7 @@ lh_web_js_vm_program_deinit(lh_web_js_vm_program_t *self)
     }
     lh_array_deinit(names);
 
+    lh_array_deinit(lh_web_js_vm_program_get_funcs_mut(self));
     lh_array_deinit(lh_web_js_vm_program_get_code_mut(self));
 }
 
@@ -112,6 +128,14 @@ lh_usize_t
 lh_web_js_vm_program_get_var_count(const lh_web_js_vm_program_t *self)
 {
     return lh_array_get_size(lh_web_js_vm_program_get_names(self));
+}
+
+const lh_web_js_vm_fn_t *
+lh_web_js_vm_program_get_fn(const lh_web_js_vm_program_t *self, lh_u16_t index)
+{
+    const lh_array_t *funcs = lh_web_js_vm_program_get_funcs(self);
+    lh_return_if(index >= lh_array_get_size(funcs), lh_null);
+    return lh_cast_static(const lh_web_js_vm_fn_t *, lh_array_get_ptr(funcs, index));
 }
 
 lh_void
@@ -200,5 +224,20 @@ lh_web_js_vm_program_try_intern_var(lh_web_js_vm_program_t *self, lh_str_view_t 
     lh_str_init_by_view(lh_addr_of(owned), name);
     lh_array_push_back(names, lh_addr_of(owned));
     *out_slot = lh_cast_static(lh_u16_t, count);
+    return lh_bool_true;
+}
+
+lh_bool_t
+lh_web_js_vm_program_try_add_fn(lh_web_js_vm_program_t *self, const lh_web_js_vm_fn_t *fn,
+                                lh_u16_t *out_index)
+{
+    lh_assert_runtime_ref(fn);
+    lh_assert_runtime_ref(out_index);
+    lh_array_t *funcs = lh_web_js_vm_program_get_funcs_mut(self);
+    const lh_usize_t count = lh_array_get_size(funcs);
+    lh_return_if(count >= 0xFFFFU, lh_bool_false);
+
+    lh_array_push_back(funcs, fn);
+    *out_index = lh_cast_static(lh_u16_t, count);
     return lh_bool_true;
 }

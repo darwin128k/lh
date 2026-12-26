@@ -19,6 +19,34 @@ lh_web_js_vm_compound_assign_base_op(lh_web_js_op_t op);
 lh_bool_t
 lh_web_js_vm_emit_number(lh_web_js_vm_program_t *program, lh_real_t num);
 
+/** @brief Look up @p name in function-local table @p locals; false if absent or null @p locals. */
+lh_bool_t
+lh_web_js_vm_find_local(const lh_array_t *locals, lh_str_view_t name, lh_u16_t *out_slot);
+
+/** @brief Find or allocate a local slot for @p name in @p locals. */
+lh_bool_t
+lh_web_js_vm_intern_local(lh_array_t *locals, lh_str_view_t name, lh_u16_t *out_slot);
+
+/** @brief Resolve @p name against @p locals first, then @p program globals. */
+lh_bool_t
+lh_web_js_vm_resolve_var(lh_web_js_vm_program_t *program, lh_array_t *locals, lh_str_view_t name,
+                         lh_bool_t *out_is_local, lh_u16_t *out_slot);
+
+/** @brief Compile an expression AST node into @p program with optional function @p locals. */
+lh_bool_t
+lh_web_js_vm_compile_expr_in(lh_web_js_vm_program_t *program, lh_array_t *locals,
+                             const lh_web_js_node_t *node);
+
+/** @brief Compile a statement AST node into @p program with optional function @p locals. */
+lh_bool_t
+lh_web_js_vm_compile_stmt_in(lh_web_js_vm_program_t *program, lh_array_t *locals,
+                             const lh_web_js_node_t *node, lh_bool_t keep_value);
+
+/** @brief Compile a function declaration or expression into @p program, returning its index. */
+lh_bool_t
+lh_web_js_vm_compile_function(lh_web_js_vm_program_t *program, const lh_web_js_node_t *node,
+                              lh_u16_t *out_fn_idx);
+
 /** @brief Compile an expression AST node into @p program, leaving its value on the stack. */
 lh_bool_t
 lh_web_js_vm_compile_expr(lh_web_js_vm_program_t *program, const lh_web_js_node_t *node);
