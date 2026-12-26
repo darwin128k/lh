@@ -4,19 +4,6 @@ What the rules of `AGENTS.md` ask for that the code does not yet do, and what
 the owner has decided to do about it. A debt ends here when it is paid, and
 the entry is removed with it.
 
-## `lh/core/zip` and `lh/core/xlsx` have no user in lh
-
-The rules say lh itself is the first user of every brick. Four came over from
-`nn` on 2026-12-04. The `nn` pipeline now lives in its own project and takes
-lh as a dependency (`lib/lh`, a git submodule pinned at `84bdf08a`, as `eva`
-does): its XPORT, CSV and JSON readers went through `lh/core/xpt`,
-`lh/core/csv` and `lh/core/web/json` on 2026-12-05, and its ZIP and XLSX tools
-(`zip_list.c`, `zip_extract.c`, `xlsx_rows.c`) through `lh/core/zip`,
-`lh/core/web/xml` and `lh/core/xlsx` on 2026-12-06 and 2026-12-07 — but those
-callers are outside lh. Its BIFF8 `.xls` reader was never ported. The debt ends
-when a caller inside lh reads ZIP and XLSX through the bricks — or when the
-rule is changed to accept an external project as the first user.
-
 ## Include check on the whole tree (2026-12-26)
 
 `tools/check_includes.py` is in-repo now (no external checker): after removing
