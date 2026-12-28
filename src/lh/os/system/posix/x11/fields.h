@@ -95,6 +95,15 @@
     int (*XPutImage)(lh_os_system_posix_display_t * display, lh_os_system_posix_xid_t drawable,    \
                      void *gc, lh_os_system_posix_ximage_t *image, int src_x, int src_y,           \
                      int dest_x, int dest_y, unsigned int width, unsigned int height);             \
+    lh_os_system_posix_xid_t (*XCreateFontCursor)(lh_os_system_posix_display_t * display,          \
+                                                  unsigned int shape);                             \
+    int (*XDefineCursor)(lh_os_system_posix_display_t * display, lh_os_system_posix_xid_t window,  \
+                         lh_os_system_posix_xid_t cursor);                                         \
+    int (*XUndefineCursor)(lh_os_system_posix_display_t * display,                                 \
+                           lh_os_system_posix_xid_t window);                                       \
+    int (*XFreeCursor)(lh_os_system_posix_display_t * display, lh_os_system_posix_xid_t cursor);   \
+    int (*XClearArea)(lh_os_system_posix_display_t * display, lh_os_system_posix_xid_t window,     \
+                      int x, int y, unsigned int width, unsigned int height, int exposures);       \
     int (*(*XSetErrorHandler)(                                                                     \
         int (*handler)(lh_os_system_posix_display_t *, lh_os_system_posix_xerror_event_t *)))(     \
         lh_os_system_posix_display_t *, lh_os_system_posix_xerror_event_t *)

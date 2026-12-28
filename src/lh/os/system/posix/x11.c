@@ -98,6 +98,11 @@ lh_os_system_posix_x11_open(void)
     LH_OS_SYSTEM_POSIX_X11_LOAD(XFreeGC);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XQueryPointer);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XDefaultGC);
+    LH_OS_SYSTEM_POSIX_X11_LOAD(XCreateFontCursor);
+    LH_OS_SYSTEM_POSIX_X11_LOAD(XDefineCursor);
+    LH_OS_SYSTEM_POSIX_X11_LOAD(XUndefineCursor);
+    LH_OS_SYSTEM_POSIX_X11_LOAD(XFreeCursor);
+    LH_OS_SYSTEM_POSIX_X11_LOAD(XClearArea);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XInitImage);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XPutImage);
     LH_OS_SYSTEM_POSIX_X11_LOAD(XSetErrorHandler);

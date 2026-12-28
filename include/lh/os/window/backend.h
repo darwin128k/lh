@@ -28,16 +28,21 @@
 #include <lh/os/window/backend/fields.h>
 #include <lh/os/window/backend/get_client_size/fn.h>
 #include <lh/os/window/backend/get_position/fn.h>
+#include <lh/os/window/backend/get_scale/fn.h>
 #include <lh/os/window/backend/get_work_area/fn.h>
+#include <lh/os/window/backend/invalidate/fn.h>
 #include <lh/os/window/backend/minimize/fn.h>
 #include <lh/os/window/backend/now_us/fn.h>
 #include <lh/os/window/backend/open/fn.h>
 #include <lh/os/window/backend/present/fn.h>
 #include <lh/os/window/backend/set_corner_radius/fn.h>
+#include <lh/os/window/backend/set_cursor/fn.h>
 #include <lh/os/window/backend/set_enabled/fn.h>
 #include <lh/os/window/backend/set_icon/fn.h>
 #include <lh/os/window/backend/set_maximized/fn.h>
+#include <lh/os/window/backend/set_min_size/fn.h>
 #include <lh/os/window/backend/set_timer/fn.h>
+#include <lh/os/window/backend/set_title/fn.h>
 #include <lh/os/window/backend/set_topmost/fn.h>
 #include <lh/os/window/backend/start_move/fn.h>
 
@@ -56,7 +61,9 @@ struct lh_os_window_backend
         lh_os_window_backend_get_position_fn, lh_os_window_backend_now_us_fn,
         lh_os_window_backend_present_fn, lh_os_window_backend_set_topmost_fn,
         lh_os_window_backend_set_icon_fn, lh_os_window_backend_start_move_fn,
-        lh_os_window_backend_get_work_area_fn);
+        lh_os_window_backend_get_work_area_fn, lh_os_window_backend_set_title_fn,
+        lh_os_window_backend_set_cursor_fn, lh_os_window_backend_set_min_size_fn,
+        lh_os_window_backend_get_scale_fn, lh_os_window_backend_invalidate_fn);
 };
 /** @copybrief lh_os_window_backend */
 typedef struct lh_os_window_backend lh_os_window_backend_t;
@@ -360,6 +367,101 @@ lh_os_window_backend_get_get_work_area(const lh_os_window_backend_t *self);
 lh_void
 lh_os_window_backend_set_get_work_area(lh_os_window_backend_t *self,
                                        lh_os_window_backend_get_work_area_fn *fn);
+
+/**
+ * @brief The `set_title` slot of @p self (level 1): update the window title bar text.
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @return The call, or ::lh_null when the backend does not have it.
+ */
+lh_os_window_backend_set_title_fn *
+lh_os_window_backend_get_set_title(const lh_os_window_backend_t *self);
+
+/**
+ * @brief Store the `set_title` slot of @p self (level 1).
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @param fn   The call; ::lh_null when the backend does not have it.
+ */
+lh_void
+lh_os_window_backend_set_set_title(lh_os_window_backend_t *self,
+                                   lh_os_window_backend_set_title_fn *fn);
+
+/**
+ * @brief The `set_cursor` slot of @p self (level 1): set the pointer cursor shape.
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @return The call, or ::lh_null when the backend does not have it.
+ */
+lh_os_window_backend_set_cursor_fn *
+lh_os_window_backend_get_set_cursor(const lh_os_window_backend_t *self);
+
+/**
+ * @brief Store the `set_cursor` slot of @p self (level 1).
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @param fn   The call; ::lh_null when the backend does not have it.
+ */
+lh_void
+lh_os_window_backend_set_set_cursor(lh_os_window_backend_t *self,
+                                    lh_os_window_backend_set_cursor_fn *fn);
+
+/**
+ * @brief The `set_min_size` slot of @p self (level 1): set the minimum client size.
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @return The call, or ::lh_null when the backend does not have it.
+ */
+lh_os_window_backend_set_min_size_fn *
+lh_os_window_backend_get_set_min_size(const lh_os_window_backend_t *self);
+
+/**
+ * @brief Store the `set_min_size` slot of @p self (level 1).
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @param fn   The call; ::lh_null when the backend does not have it.
+ */
+lh_void
+lh_os_window_backend_set_set_min_size(lh_os_window_backend_t *self,
+                                      lh_os_window_backend_set_min_size_fn *fn);
+
+/**
+ * @brief The `get_scale` slot of @p self (level 1): read the DPI / backing scale factor.
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @return The call, or ::lh_null when the backend does not have it.
+ */
+lh_os_window_backend_get_scale_fn *
+lh_os_window_backend_get_get_scale(const lh_os_window_backend_t *self);
+
+/**
+ * @brief Store the `get_scale` slot of @p self (level 1).
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @param fn   The call; ::lh_null when the backend does not have it.
+ */
+lh_void
+lh_os_window_backend_set_get_scale(lh_os_window_backend_t *self,
+                                   lh_os_window_backend_get_scale_fn *fn);
+
+/**
+ * @brief The `invalidate` slot of @p self (level 1): request a repaint.
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @return The call, or ::lh_null when the backend does not have it.
+ */
+lh_os_window_backend_invalidate_fn *
+lh_os_window_backend_get_invalidate(const lh_os_window_backend_t *self);
+
+/**
+ * @brief Store the `invalidate` slot of @p self (level 1).
+ *
+ * @param self The table; checked by ::lh_assert_runtime_ref.
+ * @param fn   The call; ::lh_null when the backend does not have it.
+ */
+lh_void
+lh_os_window_backend_set_invalidate(lh_os_window_backend_t *self,
+                                    lh_os_window_backend_invalidate_fn *fn);
 
 /**
  * @brief Present pixels through the optional backend slot.

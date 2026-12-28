@@ -121,6 +121,29 @@ lh_os_window_backend_system_start_move(lh_ptr context, lh_os_window_t *window);
 lh_bool_t
 lh_os_window_backend_system_get_work_area(lh_ptr context, lh_math_rect_t *area);
 
+/** @brief `set_title`: ::lh_os_system_window_set_title. */
+lh_void
+lh_os_window_backend_system_set_title(lh_ptr context, lh_os_window_t *window,
+                                      const lh_char_t *title);
+
+/** @brief `set_cursor`: ::lh_os_system_window_set_cursor. */
+lh_void
+lh_os_window_backend_system_set_cursor(lh_ptr context, lh_os_window_t *window,
+                                       lh_os_window_cursor_t cursor);
+
+/** @brief `set_min_size`: ::lh_os_system_window_set_min_size. */
+lh_void
+lh_os_window_backend_system_set_min_size(lh_ptr context, lh_os_window_t *window, int min_width,
+                                         int min_height);
+
+/** @brief `get_scale`: ::lh_os_system_window_get_scale. */
+lh_float_t
+lh_os_window_backend_system_get_scale(lh_ptr context, const lh_os_window_t *window);
+
+/** @brief `invalidate`: ::lh_os_system_window_invalidate. */
+lh_void
+lh_os_window_backend_system_invalidate(lh_ptr context, lh_os_window_t *window);
+
 /**
  * @brief Fill @p table with every slot of the system backend.
  *

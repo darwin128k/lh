@@ -277,6 +277,62 @@ lh_os_window_set_on_close_request_context(lh_os_window_t *self, lh_ptr on_close_
     self->on_close_request_context = on_close_request_context;
 }
 
+lh_os_window_on_paint_cb
+lh_os_window_get_on_paint_fn(const lh_os_window_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->on_paint;
+}
+
+lh_void
+lh_os_window_set_on_paint_fn(lh_os_window_t *self, lh_os_window_on_paint_cb on_paint)
+{
+    lh_assert_runtime_ref(self);
+    self->on_paint = on_paint;
+}
+
+lh_ptr
+lh_os_window_get_on_paint_context(const lh_os_window_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->on_paint_context;
+}
+
+lh_void
+lh_os_window_set_on_paint_context(lh_os_window_t *self, lh_ptr on_paint_context)
+{
+    lh_assert_runtime_ref(self);
+    self->on_paint_context = on_paint_context;
+}
+
+lh_os_window_on_drop_files_cb
+lh_os_window_get_on_drop_files_fn(const lh_os_window_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->on_drop_files;
+}
+
+lh_void
+lh_os_window_set_on_drop_files_fn(lh_os_window_t *self, lh_os_window_on_drop_files_cb on_drop_files)
+{
+    lh_assert_runtime_ref(self);
+    self->on_drop_files = on_drop_files;
+}
+
+lh_ptr
+lh_os_window_get_on_drop_files_context(const lh_os_window_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->on_drop_files_context;
+}
+
+lh_void
+lh_os_window_set_on_drop_files_context(lh_os_window_t *self, lh_ptr on_drop_files_context)
+{
+    lh_assert_runtime_ref(self);
+    self->on_drop_files_context = on_drop_files_context;
+}
+
 lh_os_window_on_tick_cb
 lh_os_window_get_on_tick_fn(const lh_os_window_t *self)
 {
@@ -520,6 +576,10 @@ lh_os_window_init(lh_os_window_t *self)
     lh_os_window_set_on_close_context(self, lh_null);
     lh_os_window_set_on_close_request_fn(self, lh_null);
     lh_os_window_set_on_close_request_context(self, lh_null);
+    lh_os_window_set_on_paint_fn(self, lh_null);
+    lh_os_window_set_on_paint_context(self, lh_null);
+    lh_os_window_set_on_drop_files_fn(self, lh_null);
+    lh_os_window_set_on_drop_files_context(self, lh_null);
     lh_os_window_set_on_tick_fn(self, lh_null);
     lh_os_window_set_on_tick_context(self, lh_null);
     lh_os_window_set_tick_ms(self, 0U);
@@ -806,6 +866,98 @@ lh_os_window_set_icon(lh_os_window_t *self, const lh_os_window_surface_t *icon)
 
     lh_return_if(lh_null_eq(lh_ptr_rcast(lh_void, set_icon)));
     set_icon(lh_os_window_get_backend_context(self), self, icon);
+}
+
+lh_void
+lh_os_window_set_title(lh_os_window_t *self, const lh_char_t *title)
+{
+    lh_assert_runtime_ref(title);
+    lh_return_if(!lh_os_window_is_open(self));
+    lh_os_window_backend_set_title_fn *set_title =
+        lh_os_window_backend_get_set_title(lh_os_window_get_backend(self));
+
+    lh_return_if(lh_null_eq(lh_ptr_rcast(lh_void, set_title)));
+    set_title(lh_os_window_get_backend_context(self), self, title);
+}
+
+lh_void
+lh_os_window_set_cursor(lh_os_window_t *self, lh_os_window_cursor_t cursor)
+{
+    lh_return_if(!lh_os_window_is_open(self));
+    lh_os_window_backend_set_cursor_fn *set_cursor =
+        lh_os_window_backend_get_set_cursor(lh_os_window_get_backend(self));
+
+    lh_return_if(lh_null_eq(lh_ptr_rcast(lh_void, set_cursor)));
+    set_cursor(lh_os_window_get_backend_context(self), self, cursor);
+}
+
+lh_void
+lh_os_window_set_min_size(lh_os_window_t *self, int min_width, int min_height)
+{
+    lh_return_if(!lh_os_window_is_open(self) || min_width < 0 || min_height < 0);
+    lh_os_window_backend_set_min_size_fn *set_min_size =
+        lh_os_window_backend_get_set_min_size(lh_os_window_get_backend(self));
+
+    lh_return_if(lh_null_eq(lh_ptr_rcast(lh_void, set_min_size)));
+    set_min_size(lh_os_window_get_backend_context(self), self, min_width, min_height);
+}
+
+lh_float_t
+lh_os_window_get_scale(const lh_os_window_t *self)
+{
+    lh_return_if(!lh_os_window_is_open(self), 1.0f);
+    lh_os_window_backend_get_scale_fn *get_scale =
+        lh_os_window_backend_get_get_scale(lh_os_window_get_backend(self));
+
+    lh_return_if(lh_null_eq(lh_ptr_rcast(lh_void, get_scale)), 1.0f);
+    return get_scale(lh_os_window_get_backend_context(self), self);
+}
+
+lh_void
+lh_os_window_invalidate(lh_os_window_t *self)
+{
+    lh_return_if(!lh_os_window_is_open(self));
+    lh_os_window_backend_invalidate_fn *invalidate =
+        lh_os_window_backend_get_invalidate(lh_os_window_get_backend(self));
+
+    lh_return_if(lh_null_eq(lh_ptr_rcast(lh_void, invalidate)));
+    invalidate(lh_os_window_get_backend_context(self), self);
+}
+
+lh_void
+lh_os_window_set_on_paint(lh_os_window_t *self, lh_os_window_on_paint_cb on_paint, lh_ptr context)
+{
+    lh_os_window_set_on_paint_fn(self, on_paint);
+    lh_os_window_set_on_paint_context(self, context);
+}
+
+lh_void
+lh_os_window_set_on_drop_files(lh_os_window_t *self, lh_os_window_on_drop_files_cb on_drop_files,
+                               lh_ptr context)
+{
+    lh_os_window_set_on_drop_files_fn(self, on_drop_files);
+    lh_os_window_set_on_drop_files_context(self, context);
+}
+
+lh_bool_t
+lh_os_window_on_native_paint(lh_os_window_t *self)
+{
+    lh_os_window_on_paint_cb on_paint = lh_os_window_get_on_paint_fn(self);
+
+    lh_return_if(lh_null_eq(lh_ptr_rcast(lh_void, on_paint)), lh_bool_false);
+    on_paint(self, lh_os_window_get_on_paint_context(self));
+    return lh_bool_true;
+}
+
+lh_void
+lh_os_window_on_native_drop_files(lh_os_window_t *self, const lh_str_view_t *paths,
+                                  lh_usize_t count)
+{
+    lh_os_window_on_drop_files_cb on_drop_files = lh_os_window_get_on_drop_files_fn(self);
+
+    lh_return_if(lh_null_eq(lh_ptr_rcast(lh_void, on_drop_files)) || lh_null_eq(paths) ||
+                 count == 0U);
+    on_drop_files(self, paths, count, lh_os_window_get_on_drop_files_context(self));
 }
 
 lh_void

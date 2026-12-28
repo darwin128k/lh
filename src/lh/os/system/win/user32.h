@@ -15,6 +15,7 @@
 #include <lh/os/system/win/window/msg/fields.h>
 #include <lh/os/system/win/window/wndclassexw/fields.h>
 #include <lh/core/str/ptr.h>
+#include <lh/core/wstr/ptr.h>
 
 /** @brief `HWND`. Present since Windows 95. */
 typedef lh_ptr lh_os_system_win_hwnd_t;
@@ -270,17 +271,27 @@ typedef struct lh_os_system_win_createstructa lh_os_system_win_createstructa_t;
 /** CreateWindow position. Present since Windows 95. */
 #define LH_OS_SYSTEM_WIN_CW_USEDEFAULT (lh_cast_static(lh_int_t, 0x80000000))
 
-/** Stock cursor id as `MakeIntResourceA(32512)`. Present since Windows 95. */
+/** Stock cursor ids as `MakeIntResourceA(...)`. Present since Windows 95 (`IDC_HAND` since Windows 98 / 2000). */
 #define LH_OS_SYSTEM_WIN_IDC_ARROW (lh_cast_static(lh_str_cptr, lh_cast_static(lh_usize_t, 32512)))
+#define LH_OS_SYSTEM_WIN_IDC_IBEAM (lh_cast_static(lh_str_cptr, lh_cast_static(lh_usize_t, 32513)))
+#define LH_OS_SYSTEM_WIN_IDC_WAIT (lh_cast_static(lh_str_cptr, lh_cast_static(lh_usize_t, 32514)))
+#define LH_OS_SYSTEM_WIN_IDC_SIZEWE (lh_cast_static(lh_str_cptr, lh_cast_static(lh_usize_t, 32644)))
+#define LH_OS_SYSTEM_WIN_IDC_SIZENS (lh_cast_static(lh_str_cptr, lh_cast_static(lh_usize_t, 32645)))
+#define LH_OS_SYSTEM_WIN_IDC_HAND (lh_cast_static(lh_str_cptr, lh_cast_static(lh_usize_t, 32649)))
 
-/** Window long offsets. Present since Windows 95 (`GWL_USERDATA`). */
+/** Window long offsets. Present since Windows 95 (`GWL_STYLE`, `GWL_USERDATA`). */
+#define LH_OS_SYSTEM_WIN_GWL_STYLE (-16)
 #define LH_OS_SYSTEM_WIN_GWLP_USERDATA (-21)
 
 /** @{ */
 /** Messages. Present since Windows 95 unless noted. */
 #define LH_OS_SYSTEM_WIN_WM_DESTROY 0x0002U
+#define LH_OS_SYSTEM_WIN_WM_PAINT 0x000FU
 #define LH_OS_SYSTEM_WIN_WM_CLOSE 0x0010U
+#define LH_OS_SYSTEM_WIN_WM_SETCURSOR 0x0020U
+#define LH_OS_SYSTEM_WIN_WM_GETMINMAXINFO 0x0024U
 #define LH_OS_SYSTEM_WIN_WM_TIMER 0x0113U
+#define LH_OS_SYSTEM_WIN_WM_DROPFILES 0x0233U
 #define LH_OS_SYSTEM_WIN_WM_NCCREATE 0x0081U
 #define LH_OS_SYSTEM_WIN_WM_NCHITTEST 0x0084U
 #define LH_OS_SYSTEM_WIN_WM_QUIT 0x0012U
@@ -464,9 +475,66 @@ typedef struct lh_os_system_win_createstructa lh_os_system_win_createstructa_t;
 LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_atom_t LH_OS_SYSTEM_WIN_CALL
 RegisterClassExA(const lh_os_system_win_wndclassexa_t *wc);
 
+/**
+ * @struct lh_os_system_win_minmaxinfo
+ * @brief `MINMAXINFO`: minimum and maximum tracking sizes for `WM_GETMINMAXINFO`.
+ *        Present since Windows 95.
+ */
+struct lh_os_system_win_minmaxinfo
+{
+    lh_os_system_win_point_t reserved;       /**< Reserved by Windows. */
+    lh_os_system_win_point_t max_size;       /**< Maximized width and height. */
+    lh_os_system_win_point_t max_position;   /**< Maximized position. */
+    lh_os_system_win_point_t min_track_size; /**< Minimum tracking width and height. */
+    lh_os_system_win_point_t max_track_size; /**< Maximum tracking width and height. */
+};
+/** @copybrief lh_os_system_win_minmaxinfo */
+typedef struct lh_os_system_win_minmaxinfo lh_os_system_win_minmaxinfo_t;
+
 /** A stock or resource cursor (::LH_OS_SYSTEM_WIN_IDC_ARROW). Present since Windows 95. */
 LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_hgdi_t LH_OS_SYSTEM_WIN_CALL
 LoadCursorA(lh_os_system_win_hinstance_t instance, lh_str_cptr name);
+
+/** Set the current pointer cursor shape. Present since Windows 95. */
+LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_hgdi_t LH_OS_SYSTEM_WIN_CALL
+SetCursor(lh_os_system_win_hgdi_t hCursor);
+
+/** Set a window's title text (UTF-16). Present since Windows 95. */
+LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_bool_t LH_OS_SYSTEM_WIN_CALL
+SetWindowTextW(lh_os_system_win_hwnd_t hWnd, lh_wstr_cptr lpString);
+
+/** Read a 32-bit window attribute (::LH_OS_SYSTEM_WIN_GWL_STYLE). Present since Windows 95. */
+LH_OS_SYSTEM_WIN_IMPORT lh_long_t LH_OS_SYSTEM_WIN_CALL
+GetWindowLongA(lh_os_system_win_hwnd_t hWnd, lh_int_t nIndex);
+
+/**
+ * @struct lh_os_system_win_paintstruct
+ * @brief `PAINTSTRUCT` for `BeginPaint` / `EndPaint`. Present since Windows 95.
+ */
+struct lh_os_system_win_paintstruct
+{
+    lh_os_system_win_handle_t hdc;
+    lh_os_system_win_bool_t fErase;
+    lh_os_system_win_rect_t rcPaint;
+    lh_os_system_win_bool_t fRestore;
+    lh_os_system_win_bool_t fIncUpdate;
+    lh_byte_t rgbReserved[32];
+};
+/** @copybrief lh_os_system_win_paintstruct */
+typedef struct lh_os_system_win_paintstruct lh_os_system_win_paintstruct_t;
+
+/** Mark a rectangle (or all of @p hWnd when @p lpRect is null) for `WM_PAINT`. Present since Windows 95. */
+LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_bool_t LH_OS_SYSTEM_WIN_CALL
+InvalidateRect(lh_os_system_win_hwnd_t hWnd, const lh_os_system_win_rect_t *lpRect,
+               lh_os_system_win_bool_t bErase);
+
+/** Begin painting in response to `WM_PAINT`. Present since Windows 95. */
+LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_handle_t LH_OS_SYSTEM_WIN_CALL
+BeginPaint(lh_os_system_win_hwnd_t hWnd, lh_os_system_win_paintstruct_t *lpPaint);
+
+/** End painting started by ::BeginPaint. Present since Windows 95. */
+LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_bool_t LH_OS_SYSTEM_WIN_CALL
+EndPaint(lh_os_system_win_hwnd_t hWnd, const lh_os_system_win_paintstruct_t *lpPaint);
 
 /** Create a window of a registered class. Present since Windows 95. */
 LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_hwnd_t LH_OS_SYSTEM_WIN_CALL

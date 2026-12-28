@@ -11,6 +11,8 @@
 #include <lh/os/window/frame.h>
 #include <lh/os/window/on/close/cb.h>
 #include <lh/os/window/on/close_request/cb.h>
+#include <lh/os/window/on/drop_files/cb.h>
+#include <lh/os/window/on/paint/cb.h>
 #include <lh/os/window/on/resize/cb.h>
 #include <lh/os/window/on/tick/cb.h>
 #include <lh/os/window/on/zone/cb.h>
@@ -103,6 +105,10 @@
     lh_bool_t maximized;                                                                           \
     lh_os_window_on_zone_cb on_zone;                                                               \
     lh_ptr on_zone_context;                                                                        \
+    lh_os_window_on_paint_cb on_paint;                                                             \
+    lh_ptr on_paint_context;                                                                       \
+    lh_os_window_on_drop_files_cb on_drop_files;                                                   \
+    lh_ptr on_drop_files_context;                                                                  \
     lh_u32_t pressed_buttons
 
 #endif /* LH_OS_WINDOW_FIELDS_H */

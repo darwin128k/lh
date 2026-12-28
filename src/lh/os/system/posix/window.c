@@ -1682,3 +1682,109 @@ lh_os_system_posix_window_set_tick_due_us(lh_os_system_posix_window_t *self, lh_
     lh_assert_runtime_ref(self);
     self->tick_due_us = tick_due_us;
 }
+
+lh_void
+lh_os_system_window_set_title(lh_os_system_window_handle_t handle, const lh_char_t *title)
+{
+    lh_return_if(lh_null_eq(handle) || lh_null_eq(title) || lh_null_eq(lh_os_system_posix_display));
+    const lh_os_system_posix_x11_t *x = lh_os_system_posix_x;
+    lh_os_system_posix_window_t *self = lh_ptr_rcast(lh_os_system_posix_window_t, handle);
+    lh_usize_t title_length = 0U;
+
+    while (title[title_length] != lh_char_map_nul)
+    {
+        ++title_length;
+    }
+    LH_ATTRIBUTE_UNUSED(x->XStoreName(lh_os_system_posix_display,
+                                      lh_os_system_posix_window_get_window(self), title));
+    LH_ATTRIBUTE_UNUSED(x->XChangeProperty(
+        lh_os_system_posix_display, lh_os_system_posix_window_get_window(self),
+        lh_os_system_posix_atom_net_wm_name, lh_os_system_posix_atom_utf8_string, 8,
+        LH_OS_SYSTEM_POSIX_X_PROP_MODE_REPLACE, lh_ptr_rcast(const lh_byte_t, title),
+        lh_cast_static(int, title_length)));
+    LH_ATTRIBUTE_UNUSED(x->XFlush(lh_os_system_posix_display));
+}
+
+unsigned int
+lh_os_system_posix_cursor_shape(lh_os_window_cursor_t cursor)
+{
+    switch (cursor)
+    {
+    case lh_os_window_cursor_text:
+        return LH_OS_SYSTEM_POSIX_XC_XTERM;
+    case lh_os_window_cursor_pointer:
+        return LH_OS_SYSTEM_POSIX_XC_HAND2;
+    case lh_os_window_cursor_resize_ns:
+        return LH_OS_SYSTEM_POSIX_XC_SB_V_DOUBLE_ARROW;
+    case lh_os_window_cursor_resize_ew:
+        return LH_OS_SYSTEM_POSIX_XC_SB_H_DOUBLE_ARROW;
+    case lh_os_window_cursor_wait:
+        return LH_OS_SYSTEM_POSIX_XC_WATCH;
+    case lh_os_window_cursor_default:
+    default:
+        return LH_OS_SYSTEM_POSIX_XC_LEFT_PTR;
+    }
+}
+
+lh_void
+lh_os_system_window_set_cursor(lh_os_system_window_handle_t handle, lh_os_window_cursor_t cursor)
+{
+    lh_return_if(lh_null_eq(handle) || lh_null_eq(lh_os_system_posix_display));
+    const lh_os_system_posix_x11_t *x = lh_os_system_posix_x;
+    lh_os_system_posix_window_t *self = lh_ptr_rcast(lh_os_system_posix_window_t, handle);
+    lh_os_system_posix_xid_t win = lh_os_system_posix_window_get_window(self);
+
+    if (cursor == lh_os_window_cursor_default)
+    {
+        LH_ATTRIBUTE_UNUSED(x->XUndefineCursor(lh_os_system_posix_display, win));
+    }
+    else
+    {
+        lh_os_system_posix_xid_t xc =
+            x->XCreateFontCursor(lh_os_system_posix_display, lh_os_system_posix_cursor_shape(cursor));
+        if (xc != 0UL)
+        {
+            LH_ATTRIBUTE_UNUSED(x->XDefineCursor(lh_os_system_posix_display, win, xc));
+            LH_ATTRIBUTE_UNUSED(x->XFreeCursor(lh_os_system_posix_display, xc));
+        }
+    }
+    LH_ATTRIBUTE_UNUSED(x->XFlush(lh_os_system_posix_display));
+}
+
+lh_void
+lh_os_system_window_set_min_size(lh_os_system_window_handle_t handle, int min_width,
+                                 int min_height)
+{
+    lh_return_if(lh_null_eq(handle) || lh_null_eq(lh_os_system_posix_display));
+    const lh_os_system_posix_x11_t *x = lh_os_system_posix_x;
+    lh_os_system_posix_window_t *self = lh_ptr_rcast(lh_os_system_posix_window_t, handle);
+    lh_os_system_posix_xsize_hints_t hints;
+
+    lh_memory_set(lh_addr_of(hints), sizeof(hints), 0);
+    hints.flags = LH_OS_SYSTEM_POSIX_X_P_MIN_SIZE;
+    hints.min_width = min_width > 0 ? min_width : 1;
+    hints.min_height = min_height > 0 ? min_height : 1;
+    x->XSetWMNormalHints(lh_os_system_posix_display, lh_os_system_posix_window_get_window(self),
+                         lh_addr_of(hints));
+    LH_ATTRIBUTE_UNUSED(x->XFlush(lh_os_system_posix_display));
+}
+
+lh_float_t
+lh_os_system_window_get_scale(lh_os_system_window_handle_t handle)
+{
+    LH_ATTRIBUTE_UNUSED(handle);
+    return 1.0f;
+}
+
+lh_void
+lh_os_system_window_invalidate(lh_os_system_window_handle_t handle)
+{
+    lh_return_if(lh_null_eq(handle) || lh_null_eq(lh_os_system_posix_display));
+    const lh_os_system_posix_x11_t *x = lh_os_system_posix_x;
+    lh_os_system_posix_window_t *self = lh_ptr_rcast(lh_os_system_posix_window_t, handle);
+
+    LH_ATTRIBUTE_UNUSED(x->XClearArea(lh_os_system_posix_display,
+                                      lh_os_system_posix_window_get_window(self), 0, 0, 0U, 0U,
+                                      1));
+    LH_ATTRIBUTE_UNUSED(x->XFlush(lh_os_system_posix_display));
+}

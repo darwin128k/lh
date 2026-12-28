@@ -1524,4 +1524,191 @@ TEST(os_window, a_window_bigger_than_the_screen_keeps_its_title_reachable)
 }
 #endif
 
+struct WindowAttrMock
+{
+    int open_count;
+    int close_count;
+    std::string title;
+    lh_os_window_cursor_t cursor;
+    int cursor_calls;
+    int min_w;
+    int min_h;
+    int min_calls;
+    lh_float_t scale;
+    int invalidate_calls;
+    int paint_calls;
+    int drop_calls;
+    std::string dropped_first;
+};
+
+static lh_bool_t
+attr_mock_open(lh_ptr context, lh_os_window_t *window, const lh_char_t * /*title*/, int /*w*/,
+               int /*h*/, lh_os_window_t * /*owner*/)
+{
+    auto *m = static_cast<WindowAttrMock *>(context);
+    m->open_count++;
+    lh_os_window_set_native(window, context);
+    return lh_bool_true;
+}
+
+static lh_void
+attr_mock_close(lh_ptr context, lh_os_window_t *window)
+{
+    auto *m = static_cast<WindowAttrMock *>(context);
+    m->close_count++;
+    lh_os_window_set_native(window, lh_null);
+}
+
+static lh_tick_t
+attr_mock_now(lh_ptr /*context*/)
+{
+    return 1U;
+}
+
+static lh_void
+attr_mock_set_title(lh_ptr context, lh_os_window_t * /*window*/, const lh_char_t *title)
+{
+    auto *m = static_cast<WindowAttrMock *>(context);
+    m->title = title;
+}
+
+static lh_void
+attr_mock_set_cursor(lh_ptr context, lh_os_window_t * /*window*/, lh_os_window_cursor_t cursor)
+{
+    auto *m = static_cast<WindowAttrMock *>(context);
+    m->cursor = cursor;
+    m->cursor_calls++;
+}
+
+static lh_void
+attr_mock_set_min_size(lh_ptr context, lh_os_window_t * /*window*/, int min_width, int min_height)
+{
+    auto *m = static_cast<WindowAttrMock *>(context);
+    m->min_w = min_width;
+    m->min_h = min_height;
+    m->min_calls++;
+}
+
+static lh_float_t
+attr_mock_get_scale(lh_ptr context, const lh_os_window_t * /*window*/)
+{
+    const auto *m = static_cast<const WindowAttrMock *>(context);
+    return m->scale;
+}
+
+static lh_void
+attr_mock_invalidate(lh_ptr context, lh_os_window_t * /*window*/)
+{
+    auto *m = static_cast<WindowAttrMock *>(context);
+    m->invalidate_calls++;
+}
+
+static lh_void
+attr_mock_on_paint(lh_os_window_t * /*window*/, lh_ptr context)
+{
+    auto *m = static_cast<WindowAttrMock *>(context);
+    m->paint_calls++;
+}
+
+static lh_void
+attr_mock_on_drop_files(lh_os_window_t * /*window*/, const lh_str_view_t *paths, lh_usize_t count,
+                        lh_ptr context)
+{
+    auto *m = static_cast<WindowAttrMock *>(context);
+    m->drop_calls++;
+    if (count > 0U)
+    {
+        m->dropped_first.assign(lh_str_view_get_data(lh_addr_of(paths[0])),
+                                lh_str_view_get_size(lh_addr_of(paths[0])));
+    }
+}
+
+TEST(os_window, window_attributes_default_and_delegate_through_backend_slots)
+{
+    WindowAttrMock mock{};
+    mock.scale = 2.0f;
+    lh_os_app_t app{};
+    lh_os_app_backend_t app_backend{};
+    lh_os_window_backend_t win_backend{};
+    lh_os_window_t window{};
+
+    lh_os_window_backend_init(lh_addr_of(win_backend));
+    lh_os_window_backend_set_open(lh_addr_of(win_backend), attr_mock_open);
+    lh_os_window_backend_set_close(lh_addr_of(win_backend), attr_mock_close);
+    lh_os_window_backend_set_now(lh_addr_of(win_backend), attr_mock_now);
+
+    lh_os_app_init(lh_addr_of(app));
+    lh_os_app_install_backend(lh_addr_of(app), lh_addr_of(app_backend), lh_null);
+    lh_os_app_install_window_backend(lh_addr_of(app), lh_addr_of(win_backend), lh_addr_of(mock));
+    lh_os_window_init(lh_addr_of(window));
+
+    EXPECT_FLOAT_EQ(lh_os_window_get_scale(lh_addr_of(window)), 1.0f);
+
+    lh_os_window_backend_set_set_title(lh_addr_of(win_backend), attr_mock_set_title);
+    lh_os_window_backend_set_set_cursor(lh_addr_of(win_backend), attr_mock_set_cursor);
+    lh_os_window_backend_set_set_min_size(lh_addr_of(win_backend), attr_mock_set_min_size);
+    lh_os_window_backend_set_get_scale(lh_addr_of(win_backend), attr_mock_get_scale);
+    lh_os_window_backend_set_invalidate(lh_addr_of(win_backend), attr_mock_invalidate);
+
+    ASSERT_EQ(lh_os_window_open(lh_addr_of(app), lh_addr_of(window), "init", 640, 480),
+              lh_bool_true);
+    EXPECT_EQ(lh_os_window_on_native_paint(lh_addr_of(window)), lh_bool_false);
+
+    lh_os_window_set_on_paint(lh_addr_of(window), attr_mock_on_paint, lh_addr_of(mock));
+    lh_os_window_set_on_drop_files(lh_addr_of(window), attr_mock_on_drop_files, lh_addr_of(mock));
+    lh_os_window_invalidate(lh_addr_of(window));
+    EXPECT_EQ(lh_os_window_on_native_paint(lh_addr_of(window)), lh_bool_true);
+
+    const lh_str_view_t drop_view = lh_str_view_lit("/tmp/dropped.md");
+    lh_os_window_on_native_drop_files(lh_addr_of(window), lh_addr_of(drop_view), 1U);
+
+    EXPECT_EQ(mock.invalidate_calls, 1);
+    EXPECT_EQ(mock.paint_calls, 1);
+    EXPECT_EQ(mock.drop_calls, 1);
+    EXPECT_EQ(mock.dropped_first, "/tmp/dropped.md");
+    lh_os_window_set_title(lh_addr_of(window), "Satz - notes.md");
+    lh_os_window_set_cursor(lh_addr_of(window), lh_os_window_cursor_text);
+    lh_os_window_set_min_size(lh_addr_of(window), 320, 240);
+    lh_os_window_set_min_size(lh_addr_of(window), -1, 100);
+
+    EXPECT_EQ(mock.title, "Satz - notes.md");
+    EXPECT_EQ(mock.cursor, lh_os_window_cursor_text);
+    EXPECT_EQ(mock.cursor_calls, 1);
+    EXPECT_EQ(mock.min_w, 320);
+    EXPECT_EQ(mock.min_h, 240);
+    EXPECT_EQ(mock.min_calls, 1);
+    EXPECT_FLOAT_EQ(lh_os_window_get_scale(lh_addr_of(window)), 2.0f);
+
+    lh_os_window_close(lh_addr_of(window));
+    EXPECT_FLOAT_EQ(lh_os_window_get_scale(lh_addr_of(window)), 1.0f);
+    lh_os_window_deinit(lh_addr_of(window));
+    lh_os_app_deinit(lh_addr_of(app));
+}
+
+#if LH_LIBRARY_OPTION_OS_WINDOW
+TEST(os_window, system_window_supports_title_cursor_min_size_and_scale)
+{
+    LH_TEST_NEEDS_DISPLAY();
+    lh_os_app_t app{};
+    lh_os_window_t window{};
+
+    lh_os_app_init(lh_addr_of(app));
+    lh_test_use_system(lh_addr_of(app));
+    lh_os_window_init(lh_addr_of(window));
+    ASSERT_EQ(lh_os_window_open(lh_addr_of(app), lh_addr_of(window), "lh-test-attr", 360, 240),
+              lh_bool_true);
+
+    lh_os_window_set_title(lh_addr_of(window), "lh-test-attr-updated");
+    lh_os_window_set_cursor(lh_addr_of(window), lh_os_window_cursor_text);
+    lh_os_window_set_cursor(lh_addr_of(window), lh_os_window_cursor_pointer);
+    lh_os_window_set_cursor(lh_addr_of(window), lh_os_window_cursor_default);
+    lh_os_window_set_min_size(lh_addr_of(window), 240, 180);
+    lh_os_window_invalidate(lh_addr_of(window));
+    EXPECT_GE(lh_os_window_get_scale(lh_addr_of(window)), 1.0f);
+
+    lh_os_window_close(lh_addr_of(window));
+    lh_os_app_deinit(lh_addr_of(app));
+}
+#endif
+
 } // namespace

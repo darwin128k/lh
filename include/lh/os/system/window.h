@@ -17,7 +17,9 @@
 #include <lh/os/window/placement.h>
 #include <lh/os/window/surface.h>
 #include <lh/core/math/rect.h>
+#include <lh/core/numeric/float.h>
 #include <lh/core/timer/tick.h>
+#include <lh/os/window/cursor.h>
 
 lh_config_require(LH_LIBRARY_OPTION_OS_WINDOW, "lh/os/system/window.h");
 
@@ -178,6 +180,45 @@ lh_os_system_window_start_move(lh_os_system_window_handle_t handle);
  */
 lh_bool_t
 lh_os_system_window_get_work_area(lh_math_rect_t *area);
+
+/**
+ * @brief Update the title bar text of @p handle to @p title (UTF-8).
+ *
+ * A no-op when invalid.
+ */
+lh_void
+lh_os_system_window_set_title(lh_os_system_window_handle_t handle, const lh_char_t *title);
+
+/**
+ * @brief Set the pointer cursor shape over @p handle's client area.
+ *
+ * A no-op when invalid.
+ */
+lh_void
+lh_os_system_window_set_cursor(lh_os_system_window_handle_t handle, lh_os_window_cursor_t cursor);
+
+/**
+ * @brief Set the minimum client size of @p handle in logical points.
+ *
+ * Passing `0` for a dimension clears that constraint. A no-op when invalid.
+ */
+lh_void
+lh_os_system_window_set_min_size(lh_os_system_window_handle_t handle, int min_width,
+                                 int min_height);
+
+/**
+ * @brief Read the DPI / backing scale factor of @p handle (`1.0f` when invalid).
+ */
+lh_float_t
+lh_os_system_window_get_scale(lh_os_system_window_handle_t handle);
+
+/**
+ * @brief Request a repaint for @p handle on the next message-loop pass.
+ *
+ * A no-op when invalid.
+ */
+lh_void
+lh_os_system_window_invalidate(lh_os_system_window_handle_t handle);
 
 LH_COMPILER_EXTERN_C_END
 

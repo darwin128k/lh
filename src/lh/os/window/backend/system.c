@@ -157,6 +157,45 @@ lh_os_window_backend_system_get_work_area(lh_ptr context, lh_math_rect_t *area)
     return lh_os_system_window_get_work_area(area);
 }
 
+lh_void
+lh_os_window_backend_system_set_title(lh_ptr context, lh_os_window_t *window,
+                                      const lh_char_t *title)
+{
+    LH_ATTRIBUTE_UNUSED(context);
+    lh_os_system_window_set_title(lh_os_window_backend_system_get_handle(window), title);
+}
+
+lh_void
+lh_os_window_backend_system_set_cursor(lh_ptr context, lh_os_window_t *window,
+                                       lh_os_window_cursor_t cursor)
+{
+    LH_ATTRIBUTE_UNUSED(context);
+    lh_os_system_window_set_cursor(lh_os_window_backend_system_get_handle(window), cursor);
+}
+
+lh_void
+lh_os_window_backend_system_set_min_size(lh_ptr context, lh_os_window_t *window, int min_width,
+                                         int min_height)
+{
+    LH_ATTRIBUTE_UNUSED(context);
+    lh_os_system_window_set_min_size(lh_os_window_backend_system_get_handle(window), min_width,
+                                     min_height);
+}
+
+lh_float_t
+lh_os_window_backend_system_get_scale(lh_ptr context, const lh_os_window_t *window)
+{
+    LH_ATTRIBUTE_UNUSED(context);
+    return lh_os_system_window_get_scale(lh_os_window_backend_system_get_handle(window));
+}
+
+lh_void
+lh_os_window_backend_system_invalidate(lh_ptr context, lh_os_window_t *window)
+{
+    LH_ATTRIBUTE_UNUSED(context);
+    lh_os_system_window_invalidate(lh_os_window_backend_system_get_handle(window));
+}
+
 #if defined(_WIN32) || defined(__APPLE__) || defined(__unix__)
 lh_bool_t
 lh_os_window_backend_system_present(lh_ptr native, lh_ptr context,
@@ -194,6 +233,11 @@ lh_os_window_backend_system_init(lh_os_window_backend_t *table)
     lh_os_window_backend_set_set_icon(table, lh_os_window_backend_system_set_icon);
     lh_os_window_backend_set_start_move(table, lh_os_window_backend_system_start_move);
     lh_os_window_backend_set_get_work_area(table, lh_os_window_backend_system_get_work_area);
+    lh_os_window_backend_set_set_title(table, lh_os_window_backend_system_set_title);
+    lh_os_window_backend_set_set_cursor(table, lh_os_window_backend_system_set_cursor);
+    lh_os_window_backend_set_set_min_size(table, lh_os_window_backend_system_set_min_size);
+    lh_os_window_backend_set_get_scale(table, lh_os_window_backend_system_get_scale);
+    lh_os_window_backend_set_invalidate(table, lh_os_window_backend_system_invalidate);
 #if defined(_WIN32) || defined(__APPLE__) || defined(__unix__)
     lh_os_window_backend_set_present(table, lh_os_window_backend_system_present);
 #endif

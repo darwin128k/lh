@@ -81,6 +81,13 @@ DeleteObject(lh_os_system_win_handle_t ho);
 LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_bool_t LH_OS_SYSTEM_WIN_CALL
 DeleteDC(lh_os_system_win_handle_t hdc);
 
+/** `GetDeviceCaps` index for horizontal DPI (96 at 100% scale). Present since Windows 95. */
+#define LH_OS_SYSTEM_WIN_LOGPIXELSX 88
+
+/** Read device-specific capabilities (e.g. ::LH_OS_SYSTEM_WIN_LOGPIXELSX). Present since Windows 95. */
+LH_OS_SYSTEM_WIN_IMPORT lh_int_t LH_OS_SYSTEM_WIN_CALL
+GetDeviceCaps(lh_os_system_win_handle_t hdc, lh_int_t index);
+
 /** @} */
 
 /**

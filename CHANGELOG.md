@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **On-demand paint & file drag-and-drop (`lh/os/window`)**: added `lh_os_window_invalidate` (`invalidate` backend slot), `lh_os_window_set_on_paint` / `lh_os_window_on_native_paint` (Win32 `WM_PAINT`, AppKit `drawRect:`, X11 `XClearArea`/`Expose`), and `lh_os_window_set_on_drop_files` / `lh_os_window_on_native_drop_files` (Win32 `DragAcceptFiles`/`WM_DROPFILES`, AppKit `NSFilenamesPboardType`).
+
+- **System font discovery contract (`lh/os/font`)**: added `lh_os_font_t`, `lh_os_font_backend_t`, `lh_os_font_family_t` (`ui`, `serif`, `mono`), `lh_os_font_style_t` (`regular`, `bold`, `italic`, `bold_italic`), and `lh_os_font_try_find` with a system backend (`lh/os/font/backend/system.h` over `lh/os/system/font.h`: Win32 `CSIDL_FONTS`, macOS `/Library/Fonts` & `/System/Library/Fonts`, POSIX font directories).
+
+- **Message & confirmation dialogs (`lh/os/dialog`)**: added `lh_os_dialog_buttons_t` (`lh/os/dialog/buttons.h`), `lh_os_dialog_choice_t` (`lh/os/dialog/choice.h`), `lh_os_dialog_backend_message_fn` slot, and `lh_os_dialog_message` / `lh_os_dialog_confirm` with system backend implementations on Win32 (`MessageBoxW`), AppKit (`NSAlert`), and a POSIX stub.
+
+- **Window title, cursor, min size, and DPI scale (`lh/os/window`)**: added `lh_os_window_cursor_t` (`lh/os/window/cursor.h`) and four optional backend slots (`set_title`, `set_cursor`, `set_min_size`, `get_scale`) with portable API (`lh_os_window_set_title`, `lh_os_window_set_cursor`, `lh_os_window_set_min_size`, `lh_os_window_get_scale`) and system backend implementations across Win32 (`SetWindowTextW`, `LoadCursorA`/`WM_SETCURSOR`, `WM_GETMINMAXINFO`, `GetDpiForWindow`/`GetDeviceCaps`), AppKit (`setTitle:`, `NSCursor`/`resetCursorRects`, `setContentMinSize:`, `backingScaleFactor`), and X11 (`XStoreName`/`_NET_WM_NAME`, `XCreateFontCursor`/`XDefineCursor`, `XSetWMNormalHints` `PMinSize`).
+
+- **Markdown scanner (`lh/core/md`)**: added zero-allocation non-owning block (`lh_md_block_next`: headings, paragraphs, thematic breaks, code fences, blockquotes, ordered/unordered list items) and inline (`lh_md_inline_next`: text, code, italic, bold, bold+italic, strikethrough, links, images) scanners over UTF-8 `lh_str_view_t`.
+
+- **Multi-line text editor widget (`lh/ui/textarea`)**: added `lh_ui_textarea_t` over a caller-owned UTF-8 buffer with word wrapping (`lh_font_wrap_next`), click & drag selection (`lh_font_hit_test`), vertical scrolling, `up`/`down`/`home`/`end`/`Shift` navigation, and optional `lh_os_clipboard_t` copy/cut/paste.
+
+- **File & folder dialog contract (`lh/os/dialog`)**: added `lh_os_dialog_t` and `lh_os_dialog_backend_t` (`open_file`, `save_file`, `open_folder`) with a system backend (`lh/os/dialog/backend/system.h` over `lh/os/system/dialog.h`: Win32 `GetOpenFileNameW`/`GetSaveFileNameW`/`SHBrowseForFolderW`, AppKit `NSOpenPanel`/`NSSavePanel`, and a POSIX stub).
+
+- **Font cursor & line-wrap bricks (`lh/core/font`)**: added `lh_font_get_glyph_advance`, `lh_font_measure_x`, `lh_font_hit_test` (pixel X to UTF-8 code-point boundary), and `lh_font_wrap_next` (zero-allocation word-wrap iterator over UTF-8 text).
+
+- **Clipboard contract (`lh/os/clipboard`)**: added `lh_os_clipboard_t` and `lh_os_clipboard_backend_t` (`has_text`, `get_text`, `set_text`) with an OS-free in-memory backend (`lh/os/clipboard/backend/memory.h` over a caller-owned `lh_str_t`) and a system backend (`lh/os/clipboard/backend/system.h` over `lh/os/system/clipboard.h`: Win32 `CF_UNICODETEXT`, AppKit `NSPasteboard`, and a POSIX stub).
+
 - **Faster JSON strings (`lh/core/web/json/escape`)**: added `lh_web_json_escape_get_plain_size` (the run of a text before the first `"`, `\` or control character, a machine word at a time) and `lh_web_json_escape_is_needed`. The reader and the writer both copy strings by that run instead of testing every byte through the cursor.
   - Removed: `lh_web_json_writer_needs_escape`, now `lh_web_json_escape_is_needed`: the reader stops at the same characters.
   - Host Release benchmark (`bench/src/lh/core/web/json.cpp`, GCC, no LTO), a 151 KiB string: read **778 → 41 µs**, write **136 → 31 µs**; 1 KiB: read 5.5 → 0.94 µs, write 1.29 → 0.64 µs. Text with an escape every eight characters reads about 15 % faster and writes as fast as before; strings of a few characters stay within 0.05 µs.

@@ -6,6 +6,8 @@
 #include <lh/core/font.h>
 
 #include <lh/core/assert/runtime.h>
+#include <lh/core/char/map.h>
+#include <lh/core/math.h>
 #include <lh/core/str/utf8.h>
 #include <lh/core/util/return.h>
 
@@ -152,6 +154,47 @@ lh_font_try_find_glyph(const lh_font_t *self, lh_u32_t code, lh_u16_t *out_index
     return lh_bool_true;
 }
 
+lh_math_scalar_t
+lh_font_get_glyph_advance(const lh_font_t *self, lh_u32_t code)
+{
+    lh_u16_t glyph_index = 0U;
+
+    if (!lh_font_try_find_glyph(self, code, lh_addr_of(glyph_index)))
+    {
+        return 0;
+    }
+    const lh_font_glyph_t *glyphs = lh_font_get_glyphs(self);
+
+    return lh_cast_static(lh_math_scalar_t, lh_font_glyph_get_advance(glyphs + glyph_index));
+}
+
+lh_math_scalar_t
+lh_font_measure_x(const lh_font_t *self, lh_str_view_t text, lh_usize_t byte_offset)
+{
+    lh_assert_runtime_ref(self);
+
+    const lh_usize_t length = lh_str_view_get_size(lh_addr_of(text));
+    const lh_usize_t limit = lh_math_min(byte_offset, length);
+    const lh_char_t *chars = lh_str_view_get_data(lh_addr_of(text));
+    lh_math_scalar_t x = 0;
+    lh_usize_t offset = 0U;
+
+    while (lh_math_lt(offset, limit))
+    {
+        lh_u32_t code = 0U;
+        lh_u32_t step = 0U;
+
+        if (!lh_str_utf8_try_decode(chars, limit, offset, lh_addr_of(code), lh_addr_of(step)))
+        {
+            offset += 1U;
+            continue;
+        }
+        offset += step;
+        x += lh_font_get_glyph_advance(self, code);
+    }
+    return x;
+}
+
 lh_void
 lh_font_measure_text(const lh_font_t *self, lh_str_view_t text, lh_math_size_t *out_size)
 {
@@ -159,35 +202,157 @@ lh_font_measure_text(const lh_font_t *self, lh_str_view_t text, lh_math_size_t *
     lh_assert_runtime_ref(out_size);
 
     const lh_usize_t length = lh_str_view_get_size(lh_addr_of(text));
+
     if (lh_math_eq(length, 0U))
     {
         lh_math_size_init_empty(out_size);
         return;
     }
+    lh_math_size_init(out_size, lh_font_measure_x(self, text, length),
+                      lh_cast_static(lh_math_scalar_t, lh_font_get_line_height(self)));
+}
 
+lh_usize_t
+lh_font_hit_test(const lh_font_t *self, lh_str_view_t text, lh_math_scalar_t x)
+{
+    lh_assert_runtime_ref(self);
+    lh_return_if(x <= 0, 0U);
+
+    const lh_usize_t length = lh_str_view_get_size(lh_addr_of(text));
     const lh_char_t *chars = lh_str_view_get_data(lh_addr_of(text));
-    const lh_font_glyph_t *glyphs = lh_font_get_glyphs(self);
-    lh_math_scalar_t width = 0;
+    lh_math_scalar_t pen_x = 0;
     lh_usize_t offset = 0U;
+
     while (lh_math_lt(offset, length))
     {
         lh_u32_t code = 0U;
         lh_u32_t step = 0U;
+
         if (!lh_str_utf8_try_decode(chars, length, offset, lh_addr_of(code), lh_addr_of(step)))
         {
             offset += 1U;
             continue;
         }
-        offset += step;
+        const lh_math_scalar_t advance = lh_font_get_glyph_advance(self, code);
 
-        lh_u16_t glyph_index = 0U;
-        if (lh_font_try_find_glyph(self, code, lh_addr_of(glyph_index)))
+        if (x < pen_x + (advance / 2))
         {
-            width +=
-                lh_cast_static(lh_math_scalar_t, lh_font_glyph_get_advance(glyphs + glyph_index));
+            return offset;
         }
+        pen_x += advance;
+        offset += step;
+    }
+    return length;
+}
+
+lh_bool_t
+lh_font_wrap_next(const lh_font_t *self, lh_str_view_t text, lh_usize_t start_offset,
+                  lh_math_scalar_t max_width, lh_usize_t *out_line_end, lh_usize_t *out_next_offset,
+                  lh_math_scalar_t *out_width)
+{
+    lh_assert_runtime_ref(self);
+    lh_assert_runtime_ref(out_line_end);
+    lh_assert_runtime_ref(out_next_offset);
+
+    const lh_usize_t length = lh_str_view_get_size(lh_addr_of(text));
+
+    if (!lh_math_lt(start_offset, length))
+    {
+        *out_line_end = length;
+        *out_next_offset = length;
+        if (lh_null_ne(out_width))
+        {
+            *out_width = 0;
+        }
+        return lh_bool_false;
     }
 
-    lh_math_size_init(out_size, width,
-                      lh_cast_static(lh_math_scalar_t, lh_font_get_line_height(self)));
+    const lh_char_t *chars = lh_str_view_get_data(lh_addr_of(text));
+    lh_usize_t offset = start_offset;
+    lh_usize_t last_break_end = start_offset;
+    lh_usize_t last_break_next = start_offset;
+    lh_math_scalar_t last_break_width = 0;
+    lh_bool_t has_break = lh_bool_false;
+    lh_math_scalar_t width = 0;
+
+    while (lh_math_lt(offset, length))
+    {
+        lh_u32_t code = 0U;
+        lh_u32_t step = 0U;
+
+        if (!lh_str_utf8_try_decode(chars, length, offset, lh_addr_of(code), lh_addr_of(step)))
+        {
+            offset += 1U;
+            continue;
+        }
+        if (code == lh_char_map_lf)
+        {
+            *out_line_end = offset;
+            *out_next_offset = offset + step;
+            if (lh_null_ne(out_width))
+            {
+                *out_width = width;
+            }
+            return lh_bool_true;
+        }
+        if (code == lh_char_map_cr)
+        {
+            lh_usize_t next = offset + step;
+
+            if (lh_math_lt(next, length) && chars[next] == lh_char_map_lf)
+            {
+                next += 1U;
+            }
+            *out_line_end = offset;
+            *out_next_offset = next;
+            if (lh_null_ne(out_width))
+            {
+                *out_width = width;
+            }
+            return lh_bool_true;
+        }
+
+        const lh_math_scalar_t advance = lh_font_get_glyph_advance(self, code);
+
+        if (code == lh_char_map_space || code == lh_char_map_ht)
+        {
+            last_break_end = offset;
+            last_break_next = offset + step;
+            last_break_width = width;
+            has_break = lh_bool_true;
+        }
+        if (lh_math_gt(offset, start_offset) && width + advance > max_width &&
+            code != lh_char_map_space && code != lh_char_map_ht)
+        {
+            if (has_break)
+            {
+                *out_line_end = last_break_end;
+                *out_next_offset = last_break_next;
+                if (lh_null_ne(out_width))
+                {
+                    *out_width = last_break_width;
+                }
+            }
+            else
+            {
+                *out_line_end = offset;
+                *out_next_offset = offset;
+                if (lh_null_ne(out_width))
+                {
+                    *out_width = width;
+                }
+            }
+            return lh_bool_true;
+        }
+        width += advance;
+        offset += step;
+    }
+
+    *out_line_end = length;
+    *out_next_offset = length;
+    if (lh_null_ne(out_width))
+    {
+        *out_width = width;
+    }
+    return lh_bool_true;
 }

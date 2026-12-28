@@ -166,6 +166,8 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/csv/reader.c
         ${LH_LIB_SRC_PATH}/core/csv/record.c
         ${LH_LIB_SRC_PATH}/core/csv/parser.c
+        ${LH_LIB_SRC_PATH}/core/md/block.c
+        ${LH_LIB_SRC_PATH}/core/md/inline.c
 
         ${LH_LIB_SRC_PATH}/core/xpt/ibm.c
         ${LH_LIB_SRC_PATH}/core/xpt/text.c
@@ -303,6 +305,7 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/ui/slider.c
         ${LH_LIB_SRC_PATH}/ui/spinbox.c
         ${LH_LIB_SRC_PATH}/ui/tabs.c
+        ${LH_LIB_SRC_PATH}/ui/textarea.c
         ${LH_LIB_SRC_PATH}/ui/textbox.c
         ${LH_LIB_SRC_PATH}/ui/toggle.c
         ${LH_LIB_SRC_PATH}/ui/widget.c
@@ -448,6 +451,13 @@ set(LH_LIB_SOURCES
         # everywhere, with or without an operating system.
         ${LH_LIB_SRC_PATH}/os/app.c
         ${LH_LIB_SRC_PATH}/os/app/backend.c
+        ${LH_LIB_SRC_PATH}/os/clipboard.c
+        ${LH_LIB_SRC_PATH}/os/clipboard/backend.c
+        ${LH_LIB_SRC_PATH}/os/clipboard/backend/memory.c
+        ${LH_LIB_SRC_PATH}/os/dialog.c
+        ${LH_LIB_SRC_PATH}/os/dialog/backend.c
+        ${LH_LIB_SRC_PATH}/os/font.c
+        ${LH_LIB_SRC_PATH}/os/font/backend.c
         ${LH_LIB_SRC_PATH}/os/window.c
         ${LH_LIB_SRC_PATH}/os/window/surface.c
         ${LH_LIB_SRC_PATH}/os/window/backend.c
@@ -592,10 +602,16 @@ if (LH_LIBRARY_OPTION_OS)
         list(APPEND LH_LIB_SOURCES
                 # The system backend: the contracts filled with the window system.
                 ${LH_LIB_SRC_PATH}/os/app/backend/system.c
+                ${LH_LIB_SRC_PATH}/os/clipboard/backend/system.c
+                ${LH_LIB_SRC_PATH}/os/dialog/backend/system.c
+                ${LH_LIB_SRC_PATH}/os/font/backend/system.c
                 ${LH_LIB_SRC_PATH}/os/window/backend/system.c
                 ${LH_LIB_SRC_PATH}/os/window/corner.c
         )
         if (WIN32)
+            list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/clipboard.c)
+            list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/dialog.c)
+            list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/font.c)
             list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/window.c)
             list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/window/dib.c)
             list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/window/icon.c)
@@ -603,14 +619,20 @@ if (LH_LIBRARY_OPTION_OS)
             list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/key.c)
             list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/input.c)
             list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/input.c)
-            list(APPEND LH_OS_SYSTEM_LINK_LIBS user32 gdi32)
+            list(APPEND LH_OS_SYSTEM_LINK_LIBS user32 gdi32 comdlg32 shell32 ole32)
         elseif (APPLE)
             # AppKit. The sources are Objective-C; nothing here is the X11 backend.
             enable_language(OBJC)
             list(APPEND LH_LIB_SOURCES
+                    ${LH_LIB_SRC_PATH}/os/system/apple/clipboard.m
+                    ${LH_LIB_SRC_PATH}/os/system/apple/dialog.m
+                    ${LH_LIB_SRC_PATH}/os/system/apple/font.m
                     ${LH_LIB_SRC_PATH}/os/system/apple/window.m
             )
             set_source_files_properties(
+                    ${LH_LIB_SRC_PATH}/os/system/apple/clipboard.m
+                    ${LH_LIB_SRC_PATH}/os/system/apple/dialog.m
+                    ${LH_LIB_SRC_PATH}/os/system/apple/font.m
                     ${LH_LIB_SRC_PATH}/os/system/apple/window.m
                     PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
             list(APPEND LH_OS_SYSTEM_LINK_LIBS "-framework AppKit")
@@ -618,6 +640,9 @@ if (LH_LIBRARY_OPTION_OS)
             # Xlib, opened with dlopen when the first window is: nothing to link but
             # the loader, and no X11 headers or development package to build with.
             list(APPEND LH_LIB_SOURCES
+                    ${LH_LIB_SRC_PATH}/os/system/posix/clipboard.c
+                    ${LH_LIB_SRC_PATH}/os/system/posix/dialog.c
+                    ${LH_LIB_SRC_PATH}/os/system/posix/font.c
                     ${LH_LIB_SRC_PATH}/os/system/posix/x11.c
                     ${LH_LIB_SRC_PATH}/os/system/posix/window.c
                     ${LH_LIB_SRC_PATH}/os/system/posix/window/shape.c

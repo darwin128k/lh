@@ -328,6 +328,17 @@ typedef struct lh_os_system_posix_xrectangle lh_os_system_posix_xrectangle_t;
 /** XSizeHints flags. */
 #define LH_OS_SYSTEM_POSIX_X_US_POSITION lh_bit_shl(1L, 0)
 #define LH_OS_SYSTEM_POSIX_X_P_POSITION lh_bit_shl(1L, 2)
+#define LH_OS_SYSTEM_POSIX_X_P_MIN_SIZE lh_bit_shl(1L, 4)
+/** @} */
+
+/** @{ */
+/** Standard cursor font glyphs (`X11/cursorfont.h`). */
+#define LH_OS_SYSTEM_POSIX_XC_HAND2 60U
+#define LH_OS_SYSTEM_POSIX_XC_LEFT_PTR 68U
+#define LH_OS_SYSTEM_POSIX_XC_SB_H_DOUBLE_ARROW 108U
+#define LH_OS_SYSTEM_POSIX_XC_SB_V_DOUBLE_ARROW 116U
+#define LH_OS_SYSTEM_POSIX_XC_WATCH 150U
+#define LH_OS_SYSTEM_POSIX_XC_XTERM 152U
 /** @} */
 
 /** @{ */

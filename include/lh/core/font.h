@@ -129,6 +129,58 @@ lh_font_try_find_glyph(const lh_font_t *self, lh_u32_t code, lh_u16_t *out_index
 lh_void
 lh_font_measure_text(const lh_font_t *self, lh_str_view_t text, lh_math_size_t *out_size);
 
+/**
+ * @brief Advance width in pixels of Unicode @p code in @p self, or `0` when
+ *        @p code has no glyph in @p self.
+ */
+lh_math_scalar_t
+lh_font_get_glyph_advance(const lh_font_t *self, lh_u32_t code);
+
+/**
+ * @brief Pixel X offset from the start of UTF-8 @p text to @p byte_offset.
+ *
+ * Clamps @p byte_offset to `text.size`. Stops at the code point containing or
+ * ending at @p byte_offset.
+ */
+lh_math_scalar_t
+lh_font_measure_x(const lh_font_t *self, lh_str_view_t text, lh_usize_t byte_offset);
+
+/**
+ * @brief Map local pixel coordinate @p x on single-line @p text to the nearest
+ *        UTF-8 code-point boundary byte offset in `[0, text.size]`.
+ *
+ * Returns `0` for `x <= 0`. Snaps to the closer side of the hit glyph (`< half`
+ * selects before the glyph, `>= half` selects after).
+ */
+lh_usize_t
+lh_font_hit_test(const lh_font_t *self, lh_str_view_t text, lh_math_scalar_t x);
+
+/**
+ * @brief Compute one word-wrapped line of UTF-8 @p text starting at @p start_offset
+ *        within @p max_width pixels.
+ *
+ * Breaks at explicit newlines (`\n` or `\r\n`), or at spaces when the line
+ * exceeds @p max_width. When a single word exceeds @p max_width, breaks at the
+ * last code point that fits (always advancing at least one code point when
+ * `start_offset < text.size`).
+ *
+ * @param self            Font used for glyph advance metrics.
+ * @param text            UTF-8 text to wrap.
+ * @param start_offset    Byte offset in @p text where the line begins.
+ * @param max_width       Maximum line width in pixels (`<= 0` wraps per glyph).
+ * @param out_line_end    Receives the byte offset of the visible line end
+ *                        (excluding trailing break space or `\r`/`\n`).
+ * @param out_next_offset Receives the byte offset where the next line starts
+ *                        (after the break space or `\r`/`\n`).
+ * @param out_width       Optional; receives the pixel width of `[start_offset, out_line_end)`.
+ * @return ::lh_bool_true when `start_offset < text.size`; ::lh_bool_false when
+ *         @p start_offset is already at or past `text.size`.
+ */
+lh_bool_t
+lh_font_wrap_next(const lh_font_t *self, lh_str_view_t text, lh_usize_t start_offset,
+                  lh_math_scalar_t max_width, lh_usize_t *out_line_end, lh_usize_t *out_next_offset,
+                  lh_math_scalar_t *out_width);
+
 LH_COMPILER_EXTERN_C_END
 
 #endif /* LH_FONT_H */

@@ -242,6 +242,81 @@ lh_os_window_backend_set_get_work_area(lh_os_window_backend_t *self,
     self->get_work_area = fn;
 }
 
+lh_os_window_backend_set_title_fn *
+lh_os_window_backend_get_set_title(const lh_os_window_backend_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->set_title;
+}
+
+lh_void
+lh_os_window_backend_set_set_title(lh_os_window_backend_t *self,
+                                   lh_os_window_backend_set_title_fn *fn)
+{
+    lh_assert_runtime_ref(self);
+    self->set_title = fn;
+}
+
+lh_os_window_backend_set_cursor_fn *
+lh_os_window_backend_get_set_cursor(const lh_os_window_backend_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->set_cursor;
+}
+
+lh_void
+lh_os_window_backend_set_set_cursor(lh_os_window_backend_t *self,
+                                    lh_os_window_backend_set_cursor_fn *fn)
+{
+    lh_assert_runtime_ref(self);
+    self->set_cursor = fn;
+}
+
+lh_os_window_backend_set_min_size_fn *
+lh_os_window_backend_get_set_min_size(const lh_os_window_backend_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->set_min_size;
+}
+
+lh_void
+lh_os_window_backend_set_set_min_size(lh_os_window_backend_t *self,
+                                      lh_os_window_backend_set_min_size_fn *fn)
+{
+    lh_assert_runtime_ref(self);
+    self->set_min_size = fn;
+}
+
+lh_os_window_backend_get_scale_fn *
+lh_os_window_backend_get_get_scale(const lh_os_window_backend_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->get_scale;
+}
+
+lh_void
+lh_os_window_backend_set_get_scale(lh_os_window_backend_t *self,
+                                   lh_os_window_backend_get_scale_fn *fn)
+{
+    lh_assert_runtime_ref(self);
+    self->get_scale = fn;
+}
+
+lh_os_window_backend_invalidate_fn *
+lh_os_window_backend_get_invalidate(const lh_os_window_backend_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->invalidate;
+}
+
+lh_void
+lh_os_window_backend_set_invalidate(lh_os_window_backend_t *self,
+                                    lh_os_window_backend_invalidate_fn *fn)
+{
+    lh_assert_runtime_ref(self);
+    self->invalidate = fn;
+}
+
 lh_void
 lh_os_window_backend_present(const lh_os_window_backend_t *self, lh_ptr native, lh_ptr context,
                              const lh_os_window_surface_t *surface, const lh_math_rect_t *damage)
@@ -273,6 +348,11 @@ lh_os_window_backend_init(lh_os_window_backend_t *self)
     lh_os_window_backend_set_set_icon(self, lh_null);
     lh_os_window_backend_set_start_move(self, lh_null);
     lh_os_window_backend_set_get_work_area(self, lh_null);
+    lh_os_window_backend_set_set_title(self, lh_null);
+    lh_os_window_backend_set_set_cursor(self, lh_null);
+    lh_os_window_backend_set_set_min_size(self, lh_null);
+    lh_os_window_backend_set_get_scale(self, lh_null);
+    lh_os_window_backend_set_invalidate(self, lh_null);
 }
 
 lh_bool_t

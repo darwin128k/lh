@@ -21,6 +21,16 @@
 #include <lh/os/tick.h>
 #include <lh/core/util/return.h>
 
+LH_OS_SYSTEM_WIN_IMPORT lh_void LH_OS_SYSTEM_WIN_CALL
+DragAcceptFiles(lh_os_system_win_hwnd_t hWnd, lh_os_system_win_bool_t fAccept);
+
+LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_uint_t LH_OS_SYSTEM_WIN_CALL
+DragQueryFileW(lh_os_system_win_handle_t hDrop, lh_os_system_win_uint_t iFile, lh_wstr_ptr lpszFile,
+               lh_os_system_win_uint_t cch);
+
+LH_OS_SYSTEM_WIN_IMPORT lh_void LH_OS_SYSTEM_WIN_CALL
+DragFinish(lh_os_system_win_handle_t hDrop);
+
 /** The window class every window of ours is registered under. */
 #define LH_OS_SYSTEM_WIN_WINDOW_CLASS_NAME "lh_os_window"
 
@@ -40,6 +50,9 @@ struct lh_os_system_win_native
     lh_bool_t hovered;
     lh_os_system_win_handle_t icon_big;
     lh_os_system_win_handle_t icon_small;
+    lh_os_system_win_hgdi_t cursor;
+    int min_width;
+    int min_height;
 };
 typedef struct lh_os_system_win_native lh_os_system_win_native_t;
 
@@ -703,6 +716,127 @@ lh_os_system_win_window_proc(lh_os_system_win_hwnd_t hwnd, lh_os_system_win_uint
             }
         }
         return 0;
+    case LH_OS_SYSTEM_WIN_WM_SETCURSOR:
+        if (lh_null_ne(window) && LH_OS_SYSTEM_WIN_LOWORD(lparam) == LH_OS_SYSTEM_WIN_HTCLIENT)
+        {
+            lh_os_system_win_native_t *native =
+                lh_os_system_win_native_from_handle(lh_os_window_get_native(window));
+            if (lh_null_ne(native) && lh_null_ne(native->cursor))
+            {
+                SetCursor(native->cursor);
+                return LH_OS_SYSTEM_WIN_TRUE;
+            }
+        }
+        break;
+    case LH_OS_SYSTEM_WIN_WM_GETMINMAXINFO:
+        if (lh_null_ne(window))
+        {
+            lh_os_system_win_native_t *native =
+                lh_os_system_win_native_from_handle(lh_os_window_get_native(window));
+            if (lh_null_ne(native) && (native->min_width > 0 || native->min_height > 0))
+            {
+                lh_os_system_win_minmaxinfo_t *info =
+                    lh_cast_reinterpret(lh_os_system_win_minmaxinfo_t *, lparam);
+                lh_os_system_win_rect_t rect = {0, 0, native->min_width, native->min_height};
+                const lh_os_system_win_dword_t style = lh_cast_static(
+                    lh_os_system_win_dword_t, GetWindowLongA(hwnd, LH_OS_SYSTEM_WIN_GWL_STYLE));
+
+                AdjustWindowRect(lh_addr_of(rect), style, LH_OS_SYSTEM_WIN_FALSE);
+                if (native->min_width > 0)
+                {
+                    info->min_track_size.x = rect.right - rect.left;
+                }
+                if (native->min_height > 0)
+                {
+                    info->min_track_size.y = rect.bottom - rect.top;
+                }
+                return 0;
+            }
+        }
+        break;
+    case LH_OS_SYSTEM_WIN_WM_PAINT:
+        if (lh_null_ne(window) &&
+            lh_null_ne(lh_ptr_rcast(lh_void, lh_os_window_get_on_paint_fn(window))))
+        {
+            lh_os_system_win_paintstruct_t ps;
+
+            BeginPaint(hwnd, lh_addr_of(ps));
+            lh_os_window_on_native_paint(window);
+            EndPaint(hwnd, lh_addr_of(ps));
+            return 0;
+        }
+        break;
+    case LH_OS_SYSTEM_WIN_WM_DROPFILES:
+        if (lh_null_ne(window))
+        {
+            lh_os_system_win_handle_t hdrop = lh_cast_reinterpret(lh_os_system_win_handle_t, wparam);
+            const lh_os_system_win_uint_t count = DragQueryFileW(hdrop, 0xFFFFFFFFU, lh_null, 0U);
+
+            if (count > 0U)
+            {
+                lh_str_view_t *views = lh_ptr_rcast(
+                    lh_str_view_t,
+                    lh_runtime_allocator_try_alloc(count * sizeof(lh_str_view_t)));
+                lh_char_t **bufs = lh_ptr_rcast(
+                    lh_char_t *, lh_runtime_allocator_try_alloc(count * sizeof(lh_char_t *)));
+
+                if (lh_null_ne(views) && lh_null_ne(bufs))
+                {
+                    lh_usize_t valid = 0U;
+
+                    for (lh_os_system_win_uint_t i = 0U; i < count; ++i)
+                    {
+                        const lh_os_system_win_uint_t wlen = DragQueryFileW(hdrop, i, lh_null, 0U);
+                        wchar_t *wbuf = lh_ptr_rcast(
+                            wchar_t,
+                            lh_runtime_allocator_try_alloc((wlen + 1U) * sizeof(wchar_t)));
+
+                        if (lh_null_eq(wbuf))
+                        {
+                            continue;
+                        }
+                        if (DragQueryFileW(hdrop, i, wbuf, wlen + 1U) > 0U)
+                        {
+                            const int bytes = WideCharToMultiByte(
+                                LH_OS_SYSTEM_WIN_CP_UTF8, 0U, wbuf, -1, lh_null, 0, lh_null,
+                                lh_null);
+                            if (bytes > 1)
+                            {
+                                lh_char_t *utf8 = lh_ptr_rcast(
+                                    lh_char_t,
+                                    lh_runtime_allocator_try_alloc(lh_cast_static(lh_usize_t, bytes)));
+                                if (lh_null_ne(utf8) &&
+                                    WideCharToMultiByte(LH_OS_SYSTEM_WIN_CP_UTF8, 0U, wbuf, -1, utf8,
+                                                        bytes, lh_null, lh_null) > 0)
+                                {
+                                    bufs[valid] = utf8;
+                                    lh_str_view_init(lh_addr_of(views[valid]), utf8);
+                                    ++valid;
+                                }
+                                else
+                                {
+                                    lh_runtime_allocator_free(utf8);
+                                }
+                            }
+                        }
+                        lh_runtime_allocator_free(wbuf);
+                    }
+                    if (valid > 0U)
+                    {
+                        lh_os_window_on_native_drop_files(window, views, valid);
+                    }
+                    for (lh_usize_t i = 0U; i < valid; ++i)
+                    {
+                        lh_runtime_allocator_free(bufs[i]);
+                    }
+                }
+                lh_runtime_allocator_free(bufs);
+                lh_runtime_allocator_free(views);
+            }
+            DragFinish(hdrop);
+            return 0;
+        }
+        break;
     case LH_OS_SYSTEM_WIN_WM_CLOSE:
         /* The caption, Alt+F4 and the task bar all end here; `DefWindowProc` destroys. */
         if (lh_null_ne(window) && !lh_os_window_can_close(window))
@@ -812,6 +946,10 @@ lh_os_system_window_open(const lh_char_t *title, int width, int height, lh_ptr u
     lh_os_system_win_hwnd_t hwnd = CreateWindowExA(
         ex_style, LH_OS_SYSTEM_WIN_WINDOW_CLASS_NAME, title, style, x, y, rect.right - rect.left,
         rect.bottom - rect.top, owner_hwnd, lh_null, instance, user);
+    if (lh_null_ne(hwnd))
+    {
+        DragAcceptFiles(hwnd, LH_OS_SYSTEM_WIN_TRUE);
+    }
     if (hwnd == lh_null)
     {
         return LH_OS_SYSTEM_WINDOW_HANDLE_INVALID;
@@ -1123,4 +1261,124 @@ lh_os_system_window_get_work_area(lh_math_rect_t *area)
     lh_math_rect_init(area, info.work.left, info.work.top, info.work.right - info.work.left,
                       info.work.bottom - info.work.top);
     return lh_bool_true;
+}
+
+lh_void
+lh_os_system_window_set_title(lh_os_system_window_handle_t handle, const lh_char_t *title)
+{
+    lh_return_if(lh_null_eq(handle) || lh_null_eq(title));
+    lh_os_system_win_hwnd_t hwnd = lh_os_system_win_hwnd_from_handle(handle);
+    lh_int_t units = MultiByteToWideChar(LH_OS_SYSTEM_WIN_CP_UTF8, 0U, title, -1, lh_null, 0);
+
+    lh_return_if(units <= 0);
+    lh_wchar_t stack_buf[256];
+    lh_wchar_t *wide = stack_buf;
+
+    if (lh_cast_static(lh_usize_t, units) > (sizeof(stack_buf) / sizeof(stack_buf[0])))
+    {
+        wide = lh_ptr_cast(
+            lh_wchar_t,
+            lh_runtime_allocator_try_alloc(lh_cast_static(lh_usize_t, units) * sizeof(lh_wchar_t)));
+        lh_return_if(lh_null_eq(wide));
+    }
+    if (MultiByteToWideChar(LH_OS_SYSTEM_WIN_CP_UTF8, 0U, title, -1, wide, units) > 0)
+    {
+        SetWindowTextW(hwnd, wide);
+    }
+    if (wide != stack_buf)
+    {
+        lh_runtime_allocator_free(wide);
+    }
+}
+
+lh_str_cptr
+lh_os_system_win_cursor_id(lh_os_window_cursor_t cursor)
+{
+    switch (cursor)
+    {
+    case lh_os_window_cursor_text:
+        return LH_OS_SYSTEM_WIN_IDC_IBEAM;
+    case lh_os_window_cursor_pointer:
+        return LH_OS_SYSTEM_WIN_IDC_HAND;
+    case lh_os_window_cursor_resize_ns:
+        return LH_OS_SYSTEM_WIN_IDC_SIZENS;
+    case lh_os_window_cursor_resize_ew:
+        return LH_OS_SYSTEM_WIN_IDC_SIZEWE;
+    case lh_os_window_cursor_wait:
+        return LH_OS_SYSTEM_WIN_IDC_WAIT;
+    case lh_os_window_cursor_default:
+    default:
+        return LH_OS_SYSTEM_WIN_IDC_ARROW;
+    }
+}
+
+lh_void
+lh_os_system_window_set_cursor(lh_os_system_window_handle_t handle, lh_os_window_cursor_t cursor)
+{
+    lh_return_if(lh_null_eq(handle));
+    lh_os_system_win_native_t *native = lh_os_system_win_native_from_handle(handle);
+    lh_os_system_win_hgdi_t hcursor = LoadCursorA(lh_null, lh_os_system_win_cursor_id(cursor));
+
+    if (lh_null_eq(hcursor))
+    {
+        hcursor = LoadCursorA(lh_null, LH_OS_SYSTEM_WIN_IDC_ARROW);
+    }
+    native->cursor = hcursor;
+    if (native->hovered && lh_null_ne(hcursor))
+    {
+        SetCursor(hcursor);
+    }
+}
+
+lh_void
+lh_os_system_window_set_min_size(lh_os_system_window_handle_t handle, int min_width,
+                                 int min_height)
+{
+    lh_return_if(lh_null_eq(handle));
+    lh_os_system_win_native_t *native = lh_os_system_win_native_from_handle(handle);
+
+    native->min_width = min_width > 0 ? min_width : 0;
+    native->min_height = min_height > 0 ? min_height : 0;
+}
+
+typedef lh_os_system_win_uint_t(LH_OS_SYSTEM_WIN_CALL *lh_os_system_win_get_dpi_for_window_fn)(
+    lh_os_system_win_hwnd_t hwnd);
+
+lh_float_t
+lh_os_system_window_get_scale(lh_os_system_window_handle_t handle)
+{
+    lh_return_if(lh_null_eq(handle), 1.0f);
+    lh_os_system_win_hwnd_t hwnd = lh_os_system_win_hwnd_from_handle(handle);
+    lh_os_system_win_handle_t user32 = GetModuleHandleA("user32.dll");
+
+    if (lh_null_ne(user32))
+    {
+        lh_os_system_win_get_dpi_for_window_fn get_dpi =
+            lh_cast_reinterpret(lh_os_system_win_get_dpi_for_window_fn,
+                                GetProcAddress(user32, "GetDpiForWindow"));
+        if (lh_null_ne(lh_ptr_rcast(lh_void, get_dpi)))
+        {
+            lh_os_system_win_uint_t dpi = get_dpi(hwnd);
+            if (dpi > 0U)
+            {
+                return lh_cast_static(lh_float_t, dpi) / 96.0f;
+            }
+        }
+    }
+    lh_os_system_win_handle_t hdc = GetDC(hwnd);
+    lh_int_t dpi = 96;
+
+    if (lh_null_ne(hdc))
+    {
+        dpi = GetDeviceCaps(hdc, LH_OS_SYSTEM_WIN_LOGPIXELSX);
+        ReleaseDC(hwnd, hdc);
+    }
+    return dpi > 0 ? lh_cast_static(lh_float_t, dpi) / 96.0f : 1.0f;
+}
+
+lh_void
+lh_os_system_window_invalidate(lh_os_system_window_handle_t handle)
+{
+    lh_return_if(lh_null_eq(handle));
+    InvalidateRect(lh_os_system_win_hwnd_from_handle(handle), lh_null, LH_OS_SYSTEM_WIN_FALSE);
 }

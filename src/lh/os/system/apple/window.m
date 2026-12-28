@@ -62,6 +62,7 @@ struct lh_os_system_apple_window
     double restore_y;
     double restore_w;
     double restore_h;
+    lh_os_window_cursor_t cursor;
 };
 
 static struct lh_os_system_apple_window *lh_os_system_apple_window_list;
@@ -98,6 +99,41 @@ lh_os_system_apple_window_set_native(struct lh_os_system_apple_window *self, lh_
 {
     lh_assert_runtime_ref(self);
     self->native = native;
+}
+
+lh_os_window_cursor_t
+lh_os_system_apple_window_get_cursor(const struct lh_os_system_apple_window *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->cursor;
+}
+
+lh_void
+lh_os_system_apple_window_set_cursor(struct lh_os_system_apple_window *self,
+                                     lh_os_window_cursor_t cursor)
+{
+    lh_assert_runtime_ref(self);
+    self->cursor = cursor;
+}
+
+NSCursor *
+lh_os_system_apple_nscursor(lh_os_window_cursor_t cursor)
+{
+    switch (cursor)
+    {
+    case lh_os_window_cursor_text:
+        return [NSCursor IBeamCursor];
+    case lh_os_window_cursor_pointer:
+        return [NSCursor pointingHandCursor];
+    case lh_os_window_cursor_resize_ns:
+        return [NSCursor resizeUpDownCursor];
+    case lh_os_window_cursor_resize_ew:
+        return [NSCursor resizeLeftRightCursor];
+    case lh_os_window_cursor_wait:
+    case lh_os_window_cursor_default:
+    default:
+        return [NSCursor arrowCursor];
+    }
 }
 
 struct lh_os_window *
@@ -336,6 +372,71 @@ lh_os_system_apple_window_free_dead(void)
     }
 }
 
+@interface LHAppMenuTarget : NSObject
+- (void)lhQuit:(id)sender;
+@end
+
+@implementation LHAppMenuTarget
+- (void)lhQuit:(id)sender
+{
+    LH_ATTRIBUTE_UNUSED(sender);
+    NSArray<NSWindow *> *windows = [[NSApp windows] copy];
+
+    for (NSWindow *win in windows)
+    {
+        [win performClose:nil];
+    }
+    if (lh_null_eq(lh_os_system_apple_window_list))
+    {
+        lh_os_system_window_post_quit();
+    }
+}
+@end
+
+static LHAppMenuTarget *lh_os_system_apple_menu_target;
+
+lh_void
+lh_os_system_apple_window_install_menu(void)
+{
+    if ([NSApp mainMenu] != nil)
+    {
+        return;
+    }
+    lh_os_system_apple_menu_target = [[LHAppMenuTarget alloc] init];
+
+    NSString *app_name = [[NSProcessInfo processInfo] processName];
+    NSMenu *bar = [[NSMenu alloc] init];
+    NSMenuItem *app_item = [[NSMenuItem alloc] init];
+    NSMenu *app_menu = [[NSMenu alloc] initWithTitle:app_name];
+
+    [app_menu addItemWithTitle:[NSString stringWithFormat:@"Hide %@", app_name]
+                        action:@selector(hide:)
+                 keyEquivalent:@"h"];
+    [app_menu addItem:[NSMenuItem separatorItem]];
+
+    NSMenuItem *quit_item =
+        [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:@"Quit %@", app_name]
+                                   action:@selector(lhQuit:)
+                            keyEquivalent:@"q"];
+
+    [quit_item setTarget:lh_os_system_apple_menu_target];
+    [app_menu addItem:quit_item];
+    [app_item setSubmenu:app_menu];
+    [bar addItem:app_item];
+
+    NSMenuItem *win_item = [[NSMenuItem alloc] init];
+    NSMenu *win_menu = [[NSMenu alloc] initWithTitle:@"Window"];
+
+    [win_menu addItemWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
+    [win_menu addItemWithTitle:@"Zoom" action:@selector(performZoom:) keyEquivalent:@""];
+    [win_menu addItemWithTitle:@"Close" action:@selector(performClose:) keyEquivalent:@"w"];
+    [win_item setSubmenu:win_menu];
+    [bar addItem:win_item];
+
+    [NSApp setMainMenu:bar];
+    [NSApp setWindowsMenu:win_menu];
+}
+
 lh_void
 lh_os_system_apple_window_start(void)
 {
@@ -345,6 +446,7 @@ lh_os_system_apple_window_start(void)
     }
     [NSApplication sharedApplication];
     [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+    lh_os_system_apple_window_install_menu();
     [NSApp finishLaunching];
     lh_os_system_apple_started = lh_bool_true;
 }
@@ -598,23 +700,41 @@ lh_os_system_apple_window_key(NSWindow *window, NSEvent *event, lh_bool_t down)
     {
         return;
     }
-    unichar first = [text characterAtIndex:0];
-    lh_u32_t code = first;
 
-    if (first >= 0xD800 && first <= 0xDBFF && [text length] > 1U)
-    {
-        unichar second = [text characterAtIndex:1];
+    const NSUInteger len = [text length];
 
-        code = 0x10000U + ((lh_cast_static(lh_u32_t, first) - 0xD800U) << 10) +
-               (lh_cast_static(lh_u32_t, second) - 0xDC00U);
-    }
-    if (code < 0x20U || code == 0x7FU)
+    for (NSUInteger i = 0U; i < len;)
     {
-        return;
+        unichar first = [text characterAtIndex:i];
+        lh_u32_t code = first;
+
+        if (first >= 0xD800 && first <= 0xDBFF && (i + 1U) < len)
+        {
+            unichar second = [text characterAtIndex:i + 1U];
+
+            if (second >= 0xDC00 && second <= 0xDFFF)
+            {
+                code = 0x10000U + ((lh_cast_static(lh_u32_t, first) - 0xD800U) << 10) +
+                       (lh_cast_static(lh_u32_t, second) - 0xDC00U);
+                i += 2U;
+            }
+            else
+            {
+                i += 1U;
+            }
+        }
+        else
+        {
+            i += 1U;
+        }
+        if (code < 0x20U || code == 0x7FU)
+        {
+            continue;
+        }
+        lh_input_event_init_text(lh_addr_of(input), code, lh_os_tick_ms());
+        lh_os_system_apple_window_send(lh_os_system_apple_window_get_user(self), lh_addr_of(input),
+                                       event);
     }
-    lh_input_event_init_text(lh_addr_of(input), code, lh_os_tick_ms());
-    lh_os_system_apple_window_send(lh_os_system_apple_window_get_user(self), lh_addr_of(input),
-                                   event);
 }
 
 lh_void
@@ -836,6 +956,71 @@ lh_os_system_apple_window_place(NSWindow *window, NSWindow *owner,
     [self addTrackingArea:tracking];
 }
 
+- (void)resetCursorRects
+{
+    [super resetCursorRects];
+    struct lh_os_system_apple_window *record =
+        lh_os_system_apple_window_find((__bridge lh_ptr)[self window]);
+    lh_os_window_cursor_t cursor =
+        lh_null_ne(record) ? lh_os_system_apple_window_get_cursor(record)
+                           : lh_os_window_cursor_default;
+    [self addCursorRect:[self bounds] cursor:lh_os_system_apple_nscursor(cursor)];
+}
+
+- (void)drawRect:(NSRect)dirtyRect
+{
+    LH_ATTRIBUTE_UNUSED(dirtyRect);
+    struct lh_os_system_apple_window *record =
+        lh_os_system_apple_window_find((__bridge lh_ptr)[self window]);
+
+    if (lh_null_ne(record))
+    {
+        lh_os_window_on_native_paint(lh_os_system_apple_window_get_user(record));
+    }
+}
+
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender
+{
+    LH_ATTRIBUTE_UNUSED(sender);
+    return NSDragOperationCopy;
+}
+
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)sender
+{
+    struct lh_os_system_apple_window *record =
+        lh_os_system_apple_window_find((__bridge lh_ptr)[self window]);
+
+    lh_return_if(lh_null_eq(record), NO);
+    NSPasteboard *pb = [sender draggingPasteboard];
+    NSArray *files = [pb propertyListForType:NSFilenamesPboardType];
+
+    lh_return_if(files == nil || [files count] == 0U, NO);
+    const lh_usize_t count = lh_cast_static(lh_usize_t, [files count]);
+    lh_str_view_t *views =
+        lh_ptr_rcast(lh_str_view_t, lh_runtime_allocator_try_alloc(count * sizeof(lh_str_view_t)));
+
+    lh_return_if(lh_null_eq(views), NO);
+    lh_usize_t valid = 0U;
+
+    for (NSUInteger i = 0U; i < [files count]; ++i)
+    {
+        NSString *p = [files objectAtIndex:i];
+        const char *utf8 = [p UTF8String];
+
+        if (utf8 != NULL)
+        {
+            lh_str_view_init(lh_addr_of(views[valid]), lh_cast_static(lh_str_ptr, (lh_ptr)utf8));
+            ++valid;
+        }
+    }
+    if (valid > 0U)
+    {
+        lh_os_window_on_native_drop_files(lh_os_system_apple_window_get_user(record), views, valid);
+    }
+    lh_runtime_allocator_free(views);
+    return valid > 0U ? YES : NO;
+}
+
 - (void)mouseDown:(NSEvent *)event
 {
     lh_os_system_apple_window_pointer([self window], event, lh_input_kind_pointer_down,
@@ -1005,6 +1190,7 @@ lh_os_system_window_open(const lh_char_t *title, int width, int height, lh_ptr u
                                                      backing:NSBackingStoreBuffered
                                                        defer:NO];
     LHView *view = [[LHView alloc] initWithFrame:content];
+    [view registerForDraggedTypes:@[NSFilenamesPboardType]];
     struct lh_os_system_apple_window *self =
         lh_ptr_rcast(struct lh_os_system_apple_window,
                      lh_runtime_allocator_try_alloc(sizeof(lh_ptr_deref(self))));
@@ -1407,4 +1593,52 @@ lh_os_system_window_get_work_area(lh_math_rect_t *area)
                       lh_cast_static(int, lh_os_system_apple_get_primary_height() - NSMaxY(work)),
                       lh_cast_static(int, work.size.width), lh_cast_static(int, work.size.height));
     return lh_bool_true;
+}
+
+lh_void
+lh_os_system_window_set_title(lh_os_system_window_handle_t handle, const lh_char_t *title)
+{
+    lh_return_if(lh_null_eq(lh_os_system_apple_window_find(handle)) || lh_null_eq(title));
+    @autoreleasepool
+    {
+        NSString *caption = [NSString stringWithUTF8String:title];
+        [(__bridge NSWindow *)handle setTitle:caption != nil ? caption : @""];
+    }
+}
+
+lh_void
+lh_os_system_window_set_cursor(lh_os_system_window_handle_t handle, lh_os_window_cursor_t cursor)
+{
+    struct lh_os_system_apple_window *record = lh_os_system_apple_window_find(handle);
+
+    lh_return_if(lh_null_eq(record));
+    lh_os_system_apple_window_set_cursor(record, cursor);
+    NSWindow *window = (__bridge NSWindow *)handle;
+    [lh_os_system_apple_nscursor(cursor) set];
+    [window invalidateCursorRectsForView:[window contentView]];
+}
+
+lh_void
+lh_os_system_window_set_min_size(lh_os_system_window_handle_t handle, int min_width,
+                                 int min_height)
+{
+    lh_return_if(lh_null_eq(lh_os_system_apple_window_find(handle)));
+    [(__bridge NSWindow *)handle
+        setContentMinSize:NSMakeSize(min_width > 0 ? min_width : 0,
+                                     min_height > 0 ? min_height : 0)];
+}
+
+lh_float_t
+lh_os_system_window_get_scale(lh_os_system_window_handle_t handle)
+{
+    lh_return_if(lh_null_eq(lh_os_system_apple_window_find(handle)), 1.0f);
+    CGFloat scale = [(__bridge NSWindow *)handle backingScaleFactor];
+    return scale > 0.0 ? lh_cast_static(lh_float_t, scale) : 1.0f;
+}
+
+lh_void
+lh_os_system_window_invalidate(lh_os_system_window_handle_t handle)
+{
+    lh_return_if(lh_null_eq(lh_os_system_apple_window_find(handle)));
+    [[(__bridge NSWindow *)handle contentView] setNeedsDisplay:YES];
 }

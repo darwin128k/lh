@@ -1005,6 +1005,82 @@ lh_void
 lh_os_window_set_icon(lh_os_window_t *self, const lh_os_window_surface_t *icon);
 
 /**
+ * @brief Update the title bar text of @p self to @p title (UTF-8).
+ *
+ * No-op when @p self is not open or the backend has no `set_title` slot.
+ *
+ * @param self  The window; checked by ::lh_assert_runtime_ref.
+ * @param title Null-terminated UTF-8 string; checked by ::lh_assert_runtime_ref.
+ */
+lh_void
+lh_os_window_set_title(lh_os_window_t *self, const lh_char_t *title);
+
+/**
+ * @brief Set the pointer cursor shape over @p self's client area.
+ *
+ * No-op when @p self is not open or the backend has no `set_cursor` slot.
+ *
+ * @param self   The window; checked by ::lh_assert_runtime_ref.
+ * @param cursor Desired cursor shape.
+ */
+lh_void
+lh_os_window_set_cursor(lh_os_window_t *self, lh_os_window_cursor_t cursor);
+
+/**
+ * @brief Set the minimum client size of @p self in logical points.
+ *
+ * Passing `0` for a dimension clears that constraint. No-op when @p self is
+ * not open, a dimension is negative, or the backend has no `set_min_size` slot.
+ *
+ * @param self       The window; checked by ::lh_assert_runtime_ref.
+ * @param min_width  Minimum client width (`>= 0`).
+ * @param min_height Minimum client height (`>= 0`).
+ */
+lh_void
+lh_os_window_set_min_size(lh_os_window_t *self, int min_width, int min_height);
+
+/**
+ * @brief Read the DPI / backing scale factor of @p self (`1.0f` at 96 DPI / 1x).
+ *
+ * Returns `1.0f` when @p self is not open or the backend has no `get_scale` slot.
+ *
+ * @param self The window; checked by ::lh_assert_runtime_ref.
+ * @return Positive scale factor (`>= 1.0f` on standard/HiDPI displays).
+ */
+lh_float_t
+lh_os_window_get_scale(const lh_os_window_t *self);
+
+/**
+ * @brief Ask the window system to repaint @p self on the next message-loop pass.
+ *
+ * No-op when @p self is not open or the backend has no `invalidate` slot.
+ *
+ * @param self The window; checked by ::lh_assert_runtime_ref.
+ */
+lh_void
+lh_os_window_invalidate(lh_os_window_t *self);
+
+/**
+ * @brief Return the paint callback of @p self, or ::lh_null (level 1).
+ */
+lh_os_window_on_paint_cb
+lh_os_window_get_on_paint_fn(const lh_os_window_t *self);
+
+/**
+ * @brief Set the paint callback for @p self, or ::lh_null to clear.
+ */
+lh_void
+lh_os_window_set_on_paint(lh_os_window_t *self, lh_os_window_on_paint_cb on_paint,
+                          lh_ptr context);
+
+/**
+ * @brief Set the file-drop callback for @p self, or ::lh_null to clear.
+ */
+lh_void
+lh_os_window_set_on_drop_files(lh_os_window_t *self, lh_os_window_on_drop_files_cb on_drop_files,
+                               lh_ptr context);
+
+/**
  * @brief Let the system move @p self with the pointer that is down on it now.
  *
  * Called from the input sink, on the press that begins the move. It is what
@@ -1244,6 +1320,22 @@ lh_os_window_on_native_tick(lh_os_window_t *self);
  */
 lh_void
 lh_os_window_on_native_input(lh_os_window_t *self, const lh_input_event_ptr event);
+
+/**
+ * @brief Called from the backend when the window system asks @p self to paint.
+ *
+ * @return ::lh_bool_true if a paint callback was installed and called, ::lh_bool_false
+ *         otherwise.
+ */
+lh_bool_t
+lh_os_window_on_native_paint(lh_os_window_t *self);
+
+/**
+ * @brief Called from the backend when files are dropped onto @p self.
+ */
+lh_void
+lh_os_window_on_native_drop_files(lh_os_window_t *self, const lh_str_view_t *paths,
+                                  lh_usize_t count);
 
 LH_COMPILER_EXTERN_C_END
 

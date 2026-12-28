@@ -378,6 +378,9 @@ set(LH_TEST_OS_SOURCES
         ${LH_TEST_SRC_PATH}/lh/os/window/present.cpp
         ${LH_TEST_SRC_PATH}/lh/os/app.cpp
         ${LH_TEST_SRC_PATH}/lh/os/app/backend.cpp
+        ${LH_TEST_SRC_PATH}/lh/os/clipboard.cpp
+        ${LH_TEST_SRC_PATH}/lh/os/dialog.cpp
+        ${LH_TEST_SRC_PATH}/lh/os/font.cpp
         ${LH_TEST_SRC_PATH}/lh/os/system/posix/input.cpp
         ${LH_TEST_SRC_PATH}/lh/os/system/posix/key.cpp
         ${LH_TEST_SRC_PATH}/lh/os/system/posix/shape.cpp
@@ -679,6 +682,10 @@ lh_add_test_core(lh_test_ui_tabs
         ${LH_TEST_SRC_PATH}/lh/ui/tabs.cpp
 )
 
+lh_add_test_core(lh_test_ui_textarea
+        ${LH_TEST_SRC_PATH}/lh/ui/textarea.cpp
+)
+
 lh_add_test_core(lh_test_ui_textbox
         ${LH_TEST_SRC_PATH}/lh/ui/textbox.cpp
 )
@@ -750,6 +757,10 @@ lh_add_test_core(lh_test_csv
         ${LH_TEST_SRC_PATH}/lh/core/csv/reader.cpp
         ${LH_TEST_SRC_PATH}/lh/core/csv/record.cpp
         ${LH_TEST_SRC_PATH}/lh/core/csv/parser.cpp
+)
+
+lh_add_test_core(lh_test_md
+        ${LH_TEST_SRC_PATH}/lh/core/md.cpp
 )
 
 # lh/core/xpt: a SAS XPORT v5 dataset read out of memory, and the IBM float in a cell.
