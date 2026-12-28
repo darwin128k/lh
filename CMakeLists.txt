@@ -458,6 +458,11 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/os/dialog/backend.c
         ${LH_LIB_SRC_PATH}/os/font.c
         ${LH_LIB_SRC_PATH}/os/font/backend.c
+        ${LH_LIB_SRC_PATH}/os/fs.c
+        ${LH_LIB_SRC_PATH}/os/fs/backend.c
+        ${LH_LIB_SRC_PATH}/os/menu.c
+        ${LH_LIB_SRC_PATH}/os/menu/backend.c
+        ${LH_LIB_SRC_PATH}/os/menu/item.c
         ${LH_LIB_SRC_PATH}/os/window.c
         ${LH_LIB_SRC_PATH}/os/window/surface.c
         ${LH_LIB_SRC_PATH}/os/window/backend.c
@@ -489,6 +494,7 @@ endif ()
 if (LH_LIBRARY_OPTION_OS)
     # The OS implementation of the rail base (lh/os/rail/base.h).
     list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/rail/base.c)
+    list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/fs/backend/system.c)
     list(APPEND LH_LIB_SOURCES
             ${LH_LIB_SRC_PATH}/os.c
             ${LH_LIB_SRC_PATH}/os/error.c
@@ -547,33 +553,48 @@ if (LH_LIBRARY_OPTION_OS)
     )
     # Kernel backend: the only sources that call Win32 / POSIX directly.
     # Each backend also names the system libraries it links against.
-    if (WIN32)
-        set(LH_OS_SYSTEM_BACKEND win)
-        set(LH_OS_SYSTEM_LINK_LIBS ws2_32 iphlpapi winmm)
+    set(LH_LIBRARY_OPTION_OS_SYSTEM_BACKEND "AUTO" CACHE STRING
+        "System OS backend: AUTO, win, posix, or none")
+    if (LH_LIBRARY_OPTION_OS_SYSTEM_BACKEND STREQUAL "AUTO")
+        if (WIN32)
+            set(LH_OS_SYSTEM_BACKEND win)
+        else ()
+            set(LH_OS_SYSTEM_BACKEND posix)
+        endif ()
     else ()
-        set(LH_OS_SYSTEM_BACKEND posix)
-        set(LH_OS_SYSTEM_LINK_LIBS ${CMAKE_DL_LIBS})
+        set(LH_OS_SYSTEM_BACKEND "${LH_LIBRARY_OPTION_OS_SYSTEM_BACKEND}")
     endif ()
-    list(APPEND LH_LIB_SOURCES
-            ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/error/capture.c
-            ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/error/kind.c
-            ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/timestamp.c
-            ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/tick.c
-            ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/name.c
-            ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/concurrency.c
-            ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/env.c
-            ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/debug.c
-            ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/memory.c
-            ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/fs/path.c
-            ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/fs/file.c
-            ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/fs/dir.c
-            ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/fs/stat.c
-            ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/net.c
-            ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/net/socket.c
-            ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/net/interface.c
-            ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/serial.c
-            ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/str.c
-    )
+
+    if (LH_OS_SYSTEM_BACKEND STREQUAL "win")
+        set(LH_OS_SYSTEM_LINK_LIBS ws2_32 iphlpapi winmm)
+    elseif (LH_OS_SYSTEM_BACKEND STREQUAL "posix")
+        set(LH_OS_SYSTEM_LINK_LIBS ${CMAKE_DL_LIBS})
+    else ()
+        set(LH_OS_SYSTEM_LINK_LIBS)
+    endif ()
+
+    if (NOT LH_OS_SYSTEM_BACKEND STREQUAL "none")
+        list(APPEND LH_LIB_SOURCES
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/error/capture.c
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/error/kind.c
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/timestamp.c
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/tick.c
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/name.c
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/concurrency.c
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/env.c
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/debug.c
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/memory.c
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/fs/path.c
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/fs/file.c
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/fs/dir.c
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/fs/stat.c
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/net.c
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/net/socket.c
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/net/interface.c
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/serial.c
+                ${LH_LIB_SRC_PATH}/os/system/${LH_OS_SYSTEM_BACKEND}/str.c
+        )
+    endif ()
     # Mach-O and dyld are Apple-specific, not the ELF/GNU POSIX loader.
     if (APPLE)
         list(APPEND LH_LIB_SOURCES
@@ -605,6 +626,7 @@ if (LH_LIBRARY_OPTION_OS)
                 ${LH_LIB_SRC_PATH}/os/clipboard/backend/system.c
                 ${LH_LIB_SRC_PATH}/os/dialog/backend/system.c
                 ${LH_LIB_SRC_PATH}/os/font/backend/system.c
+                ${LH_LIB_SRC_PATH}/os/menu/backend/system.c
                 ${LH_LIB_SRC_PATH}/os/window/backend/system.c
                 ${LH_LIB_SRC_PATH}/os/window/corner.c
         )
@@ -612,6 +634,7 @@ if (LH_LIBRARY_OPTION_OS)
             list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/clipboard.c)
             list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/dialog.c)
             list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/font.c)
+            list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/menu.c)
             list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/window.c)
             list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/window/dib.c)
             list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/os/system/win/window/icon.c)
@@ -627,12 +650,14 @@ if (LH_LIBRARY_OPTION_OS)
                     ${LH_LIB_SRC_PATH}/os/system/apple/clipboard.m
                     ${LH_LIB_SRC_PATH}/os/system/apple/dialog.m
                     ${LH_LIB_SRC_PATH}/os/system/apple/font.m
+                    ${LH_LIB_SRC_PATH}/os/system/apple/menu.m
                     ${LH_LIB_SRC_PATH}/os/system/apple/window.m
             )
             set_source_files_properties(
                     ${LH_LIB_SRC_PATH}/os/system/apple/clipboard.m
                     ${LH_LIB_SRC_PATH}/os/system/apple/dialog.m
                     ${LH_LIB_SRC_PATH}/os/system/apple/font.m
+                    ${LH_LIB_SRC_PATH}/os/system/apple/menu.m
                     ${LH_LIB_SRC_PATH}/os/system/apple/window.m
                     PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
             list(APPEND LH_OS_SYSTEM_LINK_LIBS "-framework AppKit")
@@ -643,6 +668,7 @@ if (LH_LIBRARY_OPTION_OS)
                     ${LH_LIB_SRC_PATH}/os/system/posix/clipboard.c
                     ${LH_LIB_SRC_PATH}/os/system/posix/dialog.c
                     ${LH_LIB_SRC_PATH}/os/system/posix/font.c
+                    ${LH_LIB_SRC_PATH}/os/system/posix/menu.c
                     ${LH_LIB_SRC_PATH}/os/system/posix/x11.c
                     ${LH_LIB_SRC_PATH}/os/system/posix/window.c
                     ${LH_LIB_SRC_PATH}/os/system/posix/window/shape.c
@@ -842,7 +868,8 @@ if (LH_LIBRARY_OPTION_OS AND LH_OS_SYSTEM_LINK_LIBS)
 endif ()
 
 # Both OS workers and SQLite need the POSIX thread runtime independently.
-if (NOT WIN32 AND (LH_LIBRARY_OPTION_OS OR LH_LIBRARY_OPTION_SQL_SQLITE))
+if (NOT WIN32 AND NOT LH_OS_SYSTEM_BACKEND STREQUAL "none" AND
+    (LH_LIBRARY_OPTION_OS OR LH_LIBRARY_OPTION_SQL_SQLITE))
     find_package(Threads REQUIRED)
     target_link_libraries(${PROJECT_NAME} PUBLIC Threads::Threads)
 endif ()

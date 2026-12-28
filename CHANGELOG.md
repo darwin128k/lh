@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Filesystem contract (`lh/os/fs`)**: added `lh_os_fs_t` (`lh/os/fs.h`) and `lh_os_fs_backend_t` (`open`, `close`, `read`, `write`, `remove`) with a system backend (`lh/os/fs/backend/system.h` over `lh/os/fs/file.h`), allowing hosts without a native filesystem to supply custom/virtual storage.
+
+- **Native popup/context menu contract (`lh/os/menu`)**: added `lh_os_menu_t`, `lh_os_menu_backend_t`, `lh_os_menu_item_t` (action, separator, checkable item), and `lh_os_menu_popup` with a system backend (`lh/os/menu/backend/system.h` over `lh/os/system/menu.h`: Win32 `CreatePopupMenu`/`TrackPopupMenuEx`, AppKit `NSMenu`/`popUpMenuPositioningItem:`, and a POSIX stub).
+
 - **On-demand paint & file drag-and-drop (`lh/os/window`)**: added `lh_os_window_invalidate` (`invalidate` backend slot), `lh_os_window_set_on_paint` / `lh_os_window_on_native_paint` (Win32 `WM_PAINT`, AppKit `drawRect:`, X11 `XClearArea`/`Expose`), and `lh_os_window_set_on_drop_files` / `lh_os_window_on_native_drop_files` (Win32 `DragAcceptFiles`/`WM_DROPFILES`, AppKit `NSFilenamesPboardType`).
 
 - **System font discovery contract (`lh/os/font`)**: added `lh_os_font_t`, `lh_os_font_backend_t`, `lh_os_font_family_t` (`ui`, `serif`, `mono`), `lh_os_font_style_t` (`regular`, `bold`, `italic`, `bold_italic`), and `lh_os_font_try_find` with a system backend (`lh/os/font/backend/system.h` over `lh/os/system/font.h`: Win32 `CSIDL_FONTS`, macOS `/Library/Fonts` & `/System/Library/Fonts`, POSIX font directories).

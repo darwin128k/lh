@@ -381,6 +381,8 @@ set(LH_TEST_OS_SOURCES
         ${LH_TEST_SRC_PATH}/lh/os/clipboard.cpp
         ${LH_TEST_SRC_PATH}/lh/os/dialog.cpp
         ${LH_TEST_SRC_PATH}/lh/os/font.cpp
+        ${LH_TEST_SRC_PATH}/lh/os/fs.cpp
+        ${LH_TEST_SRC_PATH}/lh/os/menu.cpp
         ${LH_TEST_SRC_PATH}/lh/os/system/posix/input.cpp
         ${LH_TEST_SRC_PATH}/lh/os/system/posix/key.cpp
         ${LH_TEST_SRC_PATH}/lh/os/system/posix/shape.cpp
