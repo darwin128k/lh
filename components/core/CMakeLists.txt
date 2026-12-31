@@ -218,6 +218,7 @@ list(APPEND LH_CORE_SOURCES
         src/lh/core/math/float/round.c
         src/lh/core/math/float/sin_cos.c
         src/lh/core/math/float/sqrt.c
+        src/lh/core/math/float/sqrt/soft.c
         src/lh/core/math/float/tan.c
         src/lh/core/math/float/tanh.c
         src/lh/core/math/slice.c

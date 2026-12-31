@@ -7,7 +7,8 @@
  * The library builds its own source so that the compiler does not add a call to
  * libm's `sqrtf` only to set `errno` on negative input (see `src/lh/core/math/float/sqrt.c`);
  * the caller's own flags do not matter, because the call goes through this
- * function. MSVC treats `sqrtf` as an intrinsic and always has its CRT.
+ * function. A CPU without such an instruction (lh/core/compiler/arch/sqrt.h) gets
+ * ::lh_math_float_sqrt_soft, not a call to libm. MSVC treats `sqrtf` as an intrinsic and always has its CRT.
  */
 
 #ifndef LH_MATH_FLOAT_SQRT_H
@@ -22,7 +23,8 @@ LH_COMPILER_EXTERN_C_BEGIN
  * @brief Square root of @p x.
  *
  * @param x Value; `0` gives `0`, a negative value gives NaN (`errno` is not set).
- * @return `sqrt(x)`, correctly rounded where the CPU's instruction is.
+ * @return `sqrt(x)`, correctly rounded where the CPU's instruction is; without one,
+ *         always.
  */
 lh_float_t
 lh_math_float_sqrt(lh_float_t x);

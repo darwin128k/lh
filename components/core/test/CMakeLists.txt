@@ -115,6 +115,7 @@ set(LH_TEST_MATH_FLOAT_SOURCES
         src/lh/core/math/float/log.cpp
         src/lh/core/math/float/pow.cpp
         src/lh/core/math/float/sqrt.cpp
+        src/lh/core/math/float/sqrt/soft.cpp
         src/lh/core/math/float/sin_cos.cpp
         src/lh/core/math/float/round.cpp
         src/lh/core/math/float/finite.cpp
