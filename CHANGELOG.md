@@ -1792,6 +1792,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The font search on Linux (`lh_os_system_font_try_find`) called
+  `lh_str_append_cstr`, which does not exist, so a program that used it did not
+  link, `lh_test_os` among them. It uses `lh_str_assign_view` now.
 - `lh_net_ip4_socket_addr_is_less` denied that `1.2.3.4:80` is less than
   `1.2.3.4:81` in a Release build with LTO made by GCC 11: the compiler lost the
   write of `lh_net_ip4_socket_addr_get_ip` into the caller's variable. lh is

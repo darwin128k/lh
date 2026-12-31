@@ -5,6 +5,9 @@
 
 #include <gtest/gtest.h>
 
+#include <filesystem>
+#include <fstream>
+
 #include <lh/os/font.h>
 
 #if LH_LIBRARY_OPTION_OS_WINDOW
@@ -81,6 +84,7 @@ TEST(os_font, system_backend_finds_ui_and_mono_fonts)
     lh_str_t out;
 
     lh_str_init(lh_addr_of(out));
+    lh_str_assign_view(lh_addr_of(out), lh_str_view_lit("stale"));
     lh_os_font_backend_system_init(lh_addr_of(backend));
     lh_os_font_init(lh_addr_of(font), lh_addr_of(backend), lh_null);
 
@@ -88,7 +92,9 @@ TEST(os_font, system_backend_finds_ui_and_mono_fonts)
     if (lh_os_font_try_find(lh_addr_of(font), lh_os_font_family_ui, lh_os_font_style_regular,
                             lh_addr_of(out)))
     {
-        EXPECT_GT(lh_str_get_size(lh_addr_of(out)), 0U);
+        /* The answer replaces what out held, and names a file that opens. */
+        std::ifstream file(std::filesystem::u8path(lh_str_get_data(lh_addr_of(out))));
+        EXPECT_TRUE(file.good()) << lh_str_get_data(lh_addr_of(out));
     }
     lh_str_deinit(lh_addr_of(out));
 }

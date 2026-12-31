@@ -17,8 +17,10 @@ lh_os_system_posix_font_try_candidates(const char *const *paths, lh_usize_t coun
     {
         if (access(paths[i], R_OK) == 0)
         {
-            lh_str_clear(out_path);
-            lh_str_append_cstr(out_path, paths[i]);
+            lh_str_view_t path;
+
+            lh_str_view_init(lh_addr_of(path), paths[i]);
+            lh_str_assign_view(out_path, path);
             return lh_bool_true;
         }
     }
