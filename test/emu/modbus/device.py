@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A Modbus device that misbehaves on request: the other end of the LH emulator tests.
 
-The tests in ``test/src/lh/os/net/modbus_emu.cpp`` drive this device through a
+The tests in ``components/os/test/src/lh/os/net/modbus_emu.cpp`` drive this device through a
 pseudo-terminal pair (``socat``) for RTU, or a TCP socket for MBAP. It answers
 function codes 0x03, 0x04, 0x06 and 0x10 for one unit (17 by default) over a full
 65536-register map, and it turns any answer into a fault the test asks for:

@@ -176,7 +176,7 @@ is an operating system is the backend's business, not LH's.
 
 The split in section 7 drew the line with `#if`, not with a contract:
 
-- `src/lh/os/window.c` calls `lh_os_system_window_*` directly, and the link
+- `components/os/src/lh/os/window.c` calls `lh_os_system_window_*` directly, and the link
   picks Win32, X11 or AppKit. There is nothing a backend *fills*; there is a
   set of functions a backend *is*.
 - Without `LH_LIBRARY_OPTION_OS_WINDOW` that code is cut out, and nothing
@@ -257,8 +257,8 @@ an application holds its windows everywhere.
   (section 0.2 of AGENTS.md). Win32, X11 and AppKit are not three tables: the
   link already picks one set of `lh_os_system_window_*`, and the table over it
   is portable. These are the only files built under
-  `LH_LIBRARY_OPTION_OS_WINDOW` (`src/lh/os/window/backend/system.c`,
-  `src/lh/os/app/backend/system.c`), and a table is filled into the host's own
+  `LH_LIBRARY_OPTION_OS_WINDOW` (`components/os/src/lh/os/window/backend/system.c`,
+  `components/os/src/lh/os/app/backend/system.c`), and a table is filled into the host's own
   memory (`lh_os_window_backend_system_init`, `lh_os_app_backend_system_init`).
 - **A board** fills its own table — the panel, the touch driver, rail. LH can
   ship one for its own display (`lh/gl/display.h` + present sink) later, as

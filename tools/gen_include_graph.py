@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import glob
 import os
 import re
 import argparse
@@ -6,17 +7,18 @@ import subprocess
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
-INCLUDE_DIR = os.path.join(PROJECT_ROOT, "include")
+INCLUDE_DIRS = [os.path.join(PROJECT_ROOT, "include")] + sorted(
+    glob.glob(os.path.join(PROJECT_ROOT, "components", "*", "include")))
 
 def get_all_headers():
-    """Find all .h files in include/lh/"""
-    headers = []
-    for root, dirs, files in os.walk(INCLUDE_DIR):
-        for f in files:
-            if f.endswith('.h'):
-                path = os.path.join(root, f)
-                rel = os.path.relpath(path, INCLUDE_DIR)
-                headers.append(rel)
+    """Every .h file under the include roots: its include name and its path."""
+    headers = {}
+    for include_dir in INCLUDE_DIRS:
+        for root, dirs, files in os.walk(include_dir):
+            for f in files:
+                if f.endswith('.h'):
+                    path = os.path.join(root, f)
+                    headers[os.path.relpath(path, include_dir).replace(os.sep, '/')] = path
     return headers
 
 def get_includes(filepath):
@@ -41,8 +43,7 @@ def build_full_graph():
 
     edges = []
     for h in headers:
-        full_path = os.path.join(INCLUDE_DIR, h)
-        incs = get_includes(full_path)
+        incs = get_includes(headers[h])
         for inc in incs:
             if inc in header_set:
                 edges.append((h, inc))

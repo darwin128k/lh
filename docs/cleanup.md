@@ -13,7 +13,7 @@ in 61 files. Of these, 34 are inside `#if`, 29 are reachable only through an
 include inside `#if`, and 21 are the own header of a `.c` (all left in place).
 The remaining flagged lines are `lh/config/require.h` in OS umbrella headers
 (needed before the bottom umbrella includes) and two lines in
-`src/lh/os/system/apple/shared*.c`. The tool treats `#if` conservatively and
+`components/os/src/lh/os/system/apple/shared*.c`. The tool treats `#if` conservatively and
 recognizes include guards by suffix; it reports but does not remove those
 categories.
 
@@ -34,8 +34,8 @@ and `python tools/order-levels.py <file.c> <file.h> <prefix>` sorts them; it
 was done for `lh_memory_view_*`, `lh_memory_bounds_*` and `lh_memory_typed_*`.
 On 2026-12-04 `python tools/check-levels.py <file> <prefix> --order` reported
 places in 98 files of `src/lh` and `include/lh` — the files whose own path
-names their prefix, 1418 of them (`src/lh/core/array.c` 6, `src/lh/core/date.c`
-6, `src/lh/os/net/socket.c` 8, `src/lh/core/compress/deflate.c` 13 and so on):
+names their prefix, 1418 of them (`components/core/src/lh/core/array.c` 6, `components/core/src/lh/core/date.c`
+6, `components/os/src/lh/os/net/socket.c` 8, `components/core/src/lh/core/compress/deflate.c` 13 and so on):
 what it flags is the order in the file, not the levels. Nine files of the web
 parsers also report a cycle in the call graph, which no order removes. The debt
 ends when `order-levels.py` has sorted the files that report places.

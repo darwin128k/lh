@@ -108,7 +108,7 @@ compositions: web host, logger queue, SQL, Authum tasks
 
 ## 5. Decisions (owner, 2026-11-04)
 
-1. **Name: `exec`.** Headers in `include/lh/rail/`, sources in `src/lh/rail/`,
+1. **Name: `exec`.** Headers in `components/rail/include/lh/rail/`, sources in `components/rail/src/lh/rail/`,
    names `lh_rail_*` (the part carries its name, AGENTS.md section 5).
 2. **Any thread may submit.** The submission queue is multi-producer,
    single-consumer: a task may submit a follow-up, two subsystems may share one

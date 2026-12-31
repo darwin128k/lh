@@ -40,6 +40,6 @@ which remains under its own license.
 - License: BSD 2-Clause or CC0 1.0, at the user's choice (see
   `licenses/Monocypher.txt`, or https://monocypher.org/)
 - Files: ported into LH's own bricks, no longer vendored —
-  `src/lh/core/crypto/curve25519/field.c`, `src/lh/core/crypto/ed25519/scalar.c`,
+  `components/core/src/lh/core/crypto/curve25519/field.c`, `components/core/src/lh/core/crypto/ed25519/scalar.c`,
   `point.c`, `slide.c` and `base.c` (its precomputed tables), and the order of
-  steps in `src/lh/core/crypto/ed25519.c`
+  steps in `components/core/src/lh/core/crypto/ed25519.c`

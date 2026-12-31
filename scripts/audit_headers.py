@@ -6,7 +6,7 @@ Doxygen's WARN_IF_UNDOCUMENTED has two blind spots, both silent:
   1. A header that is reached first as a nested #include is skipped when it
      later appears as a top-level input file. Its include guard is already
      defined, so Doxygen never looks inside it: no file page, no members and
-     no warning. (include/lh/core/memory/typed/allocated.h pulls in bounds.h and
+     no warning. (components/core/include/lh/core/memory/typed/allocated.h pulls in bounds.h and
      typed.h that way.)
   2. A function that is declared in a header and defined in a .c file is
      attributed to the .c file, so a missing doc comment in the header is
@@ -15,12 +15,15 @@ Doxygen's WARN_IF_UNDOCUMENTED has two blind spots, both silent:
 This script reads the headers themselves and reports every declaration that
 is not preceded by a Doxygen comment block.
 """
+import glob
+import itertools
 import os
 import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-INC = os.path.join(ROOT, "include")
+INCS = [os.path.join(ROOT, "include")] + sorted(
+    glob.glob(os.path.join(ROOT, "components", "*", "include")))
 
 DEFINE = re.compile(r"^#\s*define\s+([A-Za-z_]\w*)")
 TYPEDEF = re.compile(r"^\}\s*\*?\s*([A-Za-z_]\w*)\s*;")
@@ -394,7 +397,7 @@ def main():
     only = sys.argv[1] if len(sys.argv) > 1 else None
     rows = []
     total = 0
-    for dirpath, _dirs, files in os.walk(INC):
+    for dirpath, _dirs, files in itertools.chain.from_iterable(map(os.walk, INCS)):
         for name in sorted(files):
             if not name.endswith(".h"):
                 continue

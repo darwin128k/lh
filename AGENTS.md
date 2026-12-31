@@ -51,7 +51,7 @@ and the execution part is built on them.
 - A **backend fills the table**: Win32, X11, AppKit, a board with no operating
   system, a test's fake, a host's own (SDL, wasm, a remote). LH does not know
   which one it got. The platform's own calls stay below, in
-  `src/lh/os/system/<backend>/` (section 0.2); the table over them is one more
+  `components/os/src/lh/os/system/<backend>/` (section 0.2); the table over them is one more
   brick.
 - **No `#if` draws the line between "with an OS" and "without one"** in the
   portable code. A configuration option decides only which backends are
@@ -169,11 +169,23 @@ every brick.
   under `lh/os/fs/`; moving the parts out from under `lh/os/` is tracked in
   `docs/cleanup.md`.)
 
+## 0.3. Components
+
+- The library is cut into the components of `components/`: `core`, `draw`, `net`,
+  `data`, `rail`, `os`, `ui`. Each is a CMake project with its own `include/lh/`,
+  `src/lh/` and `test/`, and builds on its own: `cmake -S components/draw -B build-draw`.
+- That is as fine as it gets: a component is not cut into further projects. Bricks
+  inside it stay small, as before.
+- A component names in `lh_require` what it stands on. A header of anything else is
+  not on its include path, so an include upwards does not compile.
+- Names follow the include path (`lh/core/net/ip.h`, `lh_net_ip4_t`), not the
+  component's folder. `include/` and `src/` of the root hold only `lh/lh.h`.
+
 ## 0.2. The reference layering: native backend below, LH above
 
 The OS layer is the model for every subsystem that touches the platform:
 
-- `src/lh/os/system/<backend>/` (`win`, `posix`, ...) holds **only** the
+- `components/os/src/lh/os/system/<backend>/` (`win`, `posix`, ...) holds **only** the
   platform's own calls and types, as they are — no LH portable wrappers, no
   LH policy. It may use LH types and the small bricks it needs (bit ops),
   nothing above them.
@@ -325,8 +337,8 @@ file of LH and of Authum — reads and writes through them. No exceptions.
 
 ## 6. Tests per brick
 
-- Every brick has its own GoogleTest in `test/src/lh/` (common runner, pinned
-  submodule). A composite is tested through its bricks plus one test of the
+- Every brick has its own GoogleTest in `components/<component>/test/src/lh/`
+  (common runner in `test/`, pinned submodule). A composite is tested through its bricks plus one test of the
   composition. Death tests (`LH_EXPECT_CHECK_DEATH`) for every checked form.
 - No standalone runners, manual `CHECK` macros or parallel frameworks.
 

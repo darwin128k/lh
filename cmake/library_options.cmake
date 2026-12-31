@@ -2,7 +2,7 @@
 # lh — library preprocessor options (LH_LIBRARY_OPTION_*)
 #
 # Values are written to include/lh/config.h via config.h.in (cmake/config.cmake).
-# Non-CMake: copy include/lh/config.h.in to config.h and substitute @...@ tokens.
+# Non-CMake: copy components/core/include/lh/config.h.in to config.h and substitute @...@ tokens.
 # library_option_fallback.h reads config.h for the effective values.
 # Numeric and token options are CACHE STRING here; on/off ones are option().
 #
@@ -28,7 +28,7 @@ option(LH_LIBRARY_OPTION_THREAD_LOCAL
 # -----------------------------------------------------------------------------
 # Option: LH_LIBRARY_OPTION_OS
 #
-# OS-backed translation units under include/lh/os and src/lh/os
+# OS-backed translation units under components/os/include/lh/os and components/os/src/lh/os
 # (shared libraries, sockets, files, Winsock/dl).
 #
 #   ON  — compile and link OS backends (desktop / HLDS plugin).
@@ -41,8 +41,8 @@ option(LH_LIBRARY_OPTION_OS
 # -----------------------------------------------------------------------------
 # Option: LH_LIBRARY_OPTION_OS_WINDOW
 #
-# Native window surface: src/lh/os/system/{win,posix}/ window.c + headers in
-# include/lh/os/window.h and include/lh/os/system/window.h.
+# Native window surface: components/os/src/lh/os/system/{win,posix}/ window.c + headers in
+# components/os/include/lh/os/window.h and components/os/include/lh/os/system/window.h.
 #
 #   ON  — compile and link the window backend (links user32 and gdi32 on
 #              Windows). Default ON when LH_LIBRARY_OPTION_OS is ON; OFF
@@ -66,7 +66,7 @@ unset(_LH_OS_WINDOW_DEFAULT)
 if (LH_LIBRARY_OPTION_OS_WINDOW AND NOT LH_LIBRARY_OPTION_OS)
     message(FATAL_ERROR "LH_LIBRARY_OPTION_OS_WINDOW=ON requires LH_LIBRARY_OPTION_OS=ON")
 endif ()
-# The model in include/lh/os/window.h is portable and compiles anywhere. The
+# The model in components/os/include/lh/os/window.h is portable and compiles anywhere. The
 # backend that puts a window on the screen is Win32, X11, or AppKit. Leaving this
 # ON anywhere else builds an archive whose lh_os_window_open has no definition and
 # fails at the link of whoever calls it — a worse surprise than not having it.
@@ -79,7 +79,7 @@ endif ()
 # -----------------------------------------------------------------------------
 # Option: LH_LIBRARY_OPTION_OS_WERROR
 #
-# Encoding of the OS last-error slot (include/lh/os.h, src/lh/os.c).
+# Encoding of the OS last-error slot (components/os/include/lh/os.h, components/os/src/lh/os.c).
 # Only used when LH_LIBRARY_OPTION_OS is ON.
 #
 #   ON  — lh_werror_t / wchar buffer; Windows FormatMessageW.
@@ -111,7 +111,7 @@ set_property(CACHE LH_LIBRARY_OPTION_RUNTIME_CHECK_REPORT PROPERTY STRINGS NONE 
 # -----------------------------------------------------------------------------
 # Option: LH_LIBRARY_OPTION_REAL
 #
-# What lh_real_t is (include/lh/core/real.h), and so whether lh uses floating
+# What lh_real_t is (components/core/include/lh/core/real.h), and so whether lh uses floating
 # point at all in ::lh_value_t:
 #
 #   DOUBLE — double: desktop and any target with a double-precision FPU.
@@ -128,12 +128,12 @@ set_property(CACHE LH_LIBRARY_OPTION_REAL PROPERTY STRINGS DOUBLE FLOAT NONE)
 # -----------------------------------------------------------------------------
 # Option: LH_LIBRARY_OPTION_ATOMIC
 #
-# How the atomics are built (include/lh/core/atomic/option.h):
+# How the atomics are built (components/core/include/lh/core/atomic/option.h):
 #
 #   COMPILER — the compiler's atomic instructions (GCC/Clang __atomic, MSVC
 #              _Interlocked): lock-free. Every desktop and Cortex-M3 and up.
 #   CRITICAL — each operation is plain code inside the critical section of the
-#              slot (include/lh/core/runtime/critical.h), which the host fills:
+#              slot (components/core/include/lh/core/runtime/critical.h), which the host fills:
 #              for cores without atomic read-modify-write (Cortex-M0, M0+).
 # -----------------------------------------------------------------------------
 set(LH_LIBRARY_OPTION_ATOMIC "COMPILER" CACHE STRING
@@ -169,7 +169,7 @@ set_property(CACHE LH_LIBRARY_OPTION_LTO PROPERTY STRINGS OFF ON FAT)
 #
 # What moves the bytes in lh_memory_std_copy / move / rcopy / set:
 #
-#   OWN  — this library's own tiers (src/lh/core/memory/std.c): runtime-dispatched
+#   OWN  — this library's own tiers (components/core/src/lh/core/memory/std.c): runtime-dispatched
 #          SSE2/AVX2, L3-sized non-temporal stores. No libc call.
 #   LIBC — the C library's memcpy / memmove / memset, wrapped to keep lh's
 #          contract (null checks, dst + n return). Compiles the own tiers out.
@@ -214,8 +214,8 @@ option(LH_LIBRARY_OPTION_MEMORY_ALLOCATOR_INIT_ALLOCATED
 # -----------------------------------------------------------------------------
 # Option: LH_LIBRARY_OPTION_SQL_SQLITE
 #
-# The SQLite backend of lh/sql (include/lh/os/sql/sqlite.h), with SQLite itself
-# (src/lh/os/sql/sqlite/third_party, the 3.46.1 amalgamation) compiled into the lh archive.
+# The SQLite backend of lh/sql (components/os/include/lh/os/sql/sqlite.h), with SQLite itself
+# (components/os/src/lh/os/sql/sqlite/third_party, the 3.46.1 amalgamation) compiled into the lh archive.
 #
 #   ON  — compile SQLite and the backend; dependents get the sqlite3_*
 #         symbols too, so they must not link a second SQLite.
@@ -225,13 +225,13 @@ option(LH_LIBRARY_OPTION_MEMORY_ALLOCATOR_INIT_ALLOCATED
 # compiled; it needs a backend to talk to a database.
 # -----------------------------------------------------------------------------
 option(LH_LIBRARY_OPTION_SQL_SQLITE
-        "Compile SQLite (src/lh/os/sql/sqlite/third_party) and the lh/sql SQLite backend into lh."
+        "Compile SQLite (components/os/src/lh/os/sql/sqlite/third_party) and the lh/sql SQLite backend into lh."
         OFF)
 
 # -----------------------------------------------------------------------------
 # Option: LH_LIBRARY_OPTION_WEB
 #
-# lh on the web: the HTTP and WebSocket host (include/lh/os/web, with
+# lh on the web: the HTTP and WebSocket host (components/os/include/lh/os/web, with
 # LH_LIBRARY_OPTION_OS).
 #
 #   ON  — compile them.
@@ -239,7 +239,7 @@ option(LH_LIBRARY_OPTION_SQL_SQLITE
 #         no browser should not carry an HTTP server.
 #
 # The formats the web speaks -- JSON, XML, HTML, WebSocket frames
-# (include/lh/core/web) -- are data and stay in the core whatever this says.
+# (components/data/include/lh/core/web) -- are data and stay in the core whatever this says.
 # -----------------------------------------------------------------------------
 option(LH_LIBRARY_OPTION_WEB
         "Compile the web host (lh/os/web)."
@@ -248,7 +248,7 @@ option(LH_LIBRARY_OPTION_WEB
 # -----------------------------------------------------------------------------
 # Option: LH_LIBRARY_OPTION_COMPRESS
 #
-# The deflate / gzip codec of lh/core/compress (include/lh/core/compress/deflate.h,
+# The deflate / gzip codec of lh/core/compress (components/core/include/lh/core/compress/deflate.h,
 # gzip.h): the encoder, the decoder and the gzip framing.
 #
 #   ON  — compile it (default).
@@ -265,7 +265,7 @@ option(LH_LIBRARY_OPTION_COMPRESS
 # -----------------------------------------------------------------------------
 # Option: LH_LIBRARY_OPTION_JS
 #
-# The JavaScript engine of lh/core/web/js (include/lh/core/web/js.h): the lexer, the parser and
+# The JavaScript engine of lh/core/web/js (components/data/include/lh/core/web/js.h): the lexer, the parser and
 # the interpreter, written on lh's own bricks.
 #
 #   ON  — compile the engine.
@@ -284,7 +284,7 @@ option(LH_LIBRARY_OPTION_JS
 # LH_LIBRARY_OPTION_ARRAY_INITIAL_CAPACITY
 #
 # Capacity lh_array_t grows to from empty on its first push_back/insert
-# (src/lh/core/array.c). Must be a positive decimal integer.
+# (components/core/src/lh/core/array.c). Must be a positive decimal integer.
 #
 # CMake: -DLH_LIBRARY_OPTION_ARRAY_INITIAL_CAPACITY=4 or ccmake.
 # Manual build: set in include/lh/config.h or -D on the compiler command line.
@@ -295,7 +295,7 @@ set(LH_LIBRARY_OPTION_ARRAY_INITIAL_CAPACITY "1" CACHE STRING
 # -----------------------------------------------------------------------------
 # LH_LIBRARY_OPTION_ARRAY_GROWTH_FACTOR
 #
-# Factor by which lh_array_t capacity grows once full (src/lh/core/array.c).
+# Factor by which lh_array_t capacity grows once full (components/core/src/lh/core/array.c).
 # Must be a decimal integer greater than 1.
 #
 # CMake: -DLH_LIBRARY_OPTION_ARRAY_GROWTH_FACTOR=3 or ccmake.
@@ -337,10 +337,10 @@ set(LH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE "1000" CACHE STRING
 # -----------------------------------------------------------------------------
 # LH_LIBRARY_OPTION_ALGORITHM_COMPARE_BLOCK
 #
-# Byte block size the scalar path of lh_memory_std_compare (src/lh/core/memory/std.c)
+# Byte block size the scalar path of lh_memory_std_compare (components/core/src/lh/core/memory/std.c)
 # scans branchlessly before falling back to a precise, byte-by-byte scan of
 # the block that turned out to differ — same block used by the single-element
-# fast path in lh_memory_find_step (src/lh/core/memory.c). Larger values give the
+# fast path in lh_memory_find_step (components/core/src/lh/core/memory.c). Larger values give the
 # compiler more to auto-vectorize per block at the cost of a longer worst-case
 # precise rescan when a block does contain a mismatch/hit; smaller values do
 # the opposite. Must be a positive decimal integer.
@@ -355,7 +355,7 @@ set(LH_LIBRARY_OPTION_ALGORITHM_COMPARE_BLOCK "16" CACHE STRING
 # Option: LH_LIBRARY_OPTION_STR_CASE_MAP_USE_TABLE
 #
 # Implementation lh_char_to_lower_nonascii / lh_char_to_upper_nonascii
-# (src/lh/core/util/char/case/map.c, generated) use for the 128..255 half of single-byte
+# (components/core/src/lh/core/util/char/case/map.c, generated) use for the 128..255 half of single-byte
 # simple case mapping; ASCII is mapped inline by lh_char_to_lower / _to_upper, and
 # lh_str_ptr_to_lower / _to_upper are built on them:
 #
@@ -376,7 +376,7 @@ option(LH_LIBRARY_OPTION_STR_CASE_MAP_USE_TABLE
 # -----------------------------------------------------------------------------
 # Option: LH_LIBRARY_OPTION_WSTR_CASE_MAP_USE_TABLE
 #
-# Implementation lh_wstr_ptr_to_lower / lh_wstr_ptr_to_upper (src/lh/core/util/wstr/case/map.c)
+# Implementation lh_wstr_ptr_to_lower / lh_wstr_ptr_to_upper (components/core/src/lh/core/util/wstr/case/map.c)
 # use for the full-Unicode simple case mapping (~1.4k pairs across the whole UCD, vs ~56
 # for the narrow LH_LIBRARY_OPTION_STR_CASE_MAP_USE_TABLE — too many, and too sparse across
 # too wide a range, for a single dense table to be sane at any code point width):
@@ -408,7 +408,7 @@ option(LH_LIBRARY_OPTION_WSTR_CASE_MAP_USE_TABLE
         ON)
 
 # -----------------------------------------------------------------------------
-# LH_LIBRARY_OPTION_MEMORY_STD_SIMD_* (src/lh/core/memory/std.c)
+# LH_LIBRARY_OPTION_MEMORY_STD_SIMD_* (components/core/src/lh/core/memory/std.c)
 #
 # Every value below is a measured *crossover point* — "below this many bytes, X is
 # faster; above it, Y is" — not a correctness fact. All were measured on this

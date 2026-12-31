@@ -29,7 +29,21 @@ INPUT                  = @CMAKE_SOURCE_DIR@/README.md \
                          @CMAKE_SOURCE_DIR@/scripts/README.md \
                          @CMAKE_SOURCE_DIR@/tools/README.md \
                          @CMAKE_SOURCE_DIR@/include \
-                         @CMAKE_SOURCE_DIR@/src
+                         @CMAKE_SOURCE_DIR@/src \
+                         @CMAKE_SOURCE_DIR@/components/core/include \
+                         @CMAKE_SOURCE_DIR@/components/core/src \
+                         @CMAKE_SOURCE_DIR@/components/draw/include \
+                         @CMAKE_SOURCE_DIR@/components/draw/src \
+                         @CMAKE_SOURCE_DIR@/components/net/include \
+                         @CMAKE_SOURCE_DIR@/components/net/src \
+                         @CMAKE_SOURCE_DIR@/components/data/include \
+                         @CMAKE_SOURCE_DIR@/components/data/src \
+                         @CMAKE_SOURCE_DIR@/components/rail/include \
+                         @CMAKE_SOURCE_DIR@/components/rail/src \
+                         @CMAKE_SOURCE_DIR@/components/os/include \
+                         @CMAKE_SOURCE_DIR@/components/os/src \
+                         @CMAKE_SOURCE_DIR@/components/ui/include \
+                         @CMAKE_SOURCE_DIR@/components/ui/src
 
 # Search path for @image / \image in comments (files stay in place; paths are relative to this).
 IMAGE_PATH             = @CMAKE_SOURCE_DIR@/docs/assets
@@ -41,7 +55,7 @@ EXCLUDE_PATTERNS       = */build/* */cmake-build-*/* */tools/*.py \
 # signature Doxygen cannot resolve (the header spells the parameter
 # `const struct lh_math_fsize *`, the definition `const lh_math_fsize_t *`).
 # Every public function of both files is declared and documented in
-# include/lh/core/math/fpoint.h and include/lh/core/math/point.h, so the reference
+# lh/core/math/fpoint.h and lh/core/math/point.h, so the reference
 # loses nothing.
 USE_MDFILE_AS_MAINPAGE = @CMAKE_SOURCE_DIR@/README.md
 # Heading ids as GitHub makes them, so README's [Performance](#performance)

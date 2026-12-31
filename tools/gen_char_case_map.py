@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Parse Unicode UnicodeData.txt and emit src/lh/core/util/char/case/map.c: the non-ASCII
+Parse Unicode UnicodeData.txt and emit components/core/src/lh/core/util/char/case/map.c: the non-ASCII
 half of the narrow lh_char_t simple case mapping (lh_char_to_lower_nonascii /
 lh_char_to_upper_nonascii). ASCII is mapped inline by lh_char_to_lower / lh_char_to_upper
-(include/lh/core/util/char/case/map.h); the buffer forms lh_str_ptr_to_lower / _to_upper
+(components/core/include/lh/core/util/char/case/map.h); the buffer forms lh_str_ptr_to_lower / _to_upper
 are built on those.
 
 Uses UCD fields 12-13 (simple uppercase / simple lowercase), same source as
@@ -24,7 +24,7 @@ values (v - 256) so initializers are well-defined instead of relying on
 implementation-defined narrowing of an out-of-range unsigned literal into a signed char.
 
 Input: tools/data/unicode/UnicodeData-16.0.0.txt
-Output: src/lh/core/util/char/case/map.c
+Output: components/core/src/lh/core/util/char/case/map.c
 """
 
 from __future__ import annotations
@@ -162,7 +162,7 @@ def main() -> int:
     )
     ap.add_argument(
         "--output",
-        default=os.path.join(root, "src", "lh", "core", "util", "char", "case", "map.c"),
+        default=os.path.join(root, "components", "core", "src", "lh", "core", "util", "char", "case", "map.c"),
     )
     ap.add_argument("--version", default="16.0.0")
     args = ap.parse_args()

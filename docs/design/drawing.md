@@ -229,7 +229,7 @@ Proposal, after Linux evdev (and Android on top of the same idea):
 ## 9. The proving ground
 
 > **Removed 2026-12-14 (owner):** the Mega Drive is no longer a target of lh.
-> Its preset, toolchain, cartridge startup, backend (`src/lh/os/system/megadrive/`),
+> Its preset, toolchain, cartridge startup, backend (`components/os/src/lh/os/system/megadrive/`),
 > tests and bench stands are gone from the tree, and so is `LH_PLATFORM`. The
 > 68000 and big-endian are still checked under QEMU (`cmake --preset m68k-qemu`).
 > What follows in this section and in item 6 of section 10 is the history of
@@ -316,7 +316,7 @@ every speed tool is added only with the numbers before and after.
    libgcc for the 68000 — the distribution's m68k-linux-gnu libgcc is built
    for the 68020 and its division crashes a 68000; the toolchain itself is
    built outside LH), `cmake/platform/megadrive/` (how a cartridge is made:
-   `crt0.s`, `rom.ld`, `lh_megadrive_add_rom`), `src/lh/os/system/megadrive/`
+   `crt0.s`, `rom.ld`, `lh_megadrive_add_rom`), `components/os/src/lh/os/system/megadrive/`
    (code only: the VDP's ports, `vdp.h`, later the drawing backend) and
    `bench/megadrive/` (the DMA probe and its `dma.gdb`). **Measured in BlastEm 1.0.0: 7168 bytes of DMA from RAM to
    VRAM fit in one vertical blank (H40, NTSC), 7680 do not** — about 224
@@ -324,7 +324,7 @@ every speed tool is added only with the numbers before and after.
    (1120 tiles, 35 KB) therefore takes five frames of uploads with the
    display on; a changed label takes a fraction of one.
    **6b.2 done 2026-12-04: LH draws on the Mega Drive.** The backend
-   (`src/lh/os/system/megadrive/draw.h`) fills the backend contract: every
+   (`components/os/src/lh/os/system/megadrive/draw.h`) fills the backend contract: every
    screen cell shows a tile of its own, a piece is drawn into 4-bit tiles in
    RAM and queued; a flush sends the queue by DMA in vertical blank, within
    the blank's 7168 bytes, so small pieces do not wait for a blank each. The
@@ -500,7 +500,7 @@ every speed tool is added only with the numbers before and after.
    - **The array's root** — `lh_array_push_back` asked for the capacity in
      elements, and the element count is the byte size divided by the element
      size: two `divu` a push, about 300 cycles. It compares bytes now
-     (`src/lh/core/array.c`): one push 1551 → 1086 cycles, the 49 commands of a
+     (`components/core/src/lh/core/array.c`): one push 1551 → 1086 cycles, the 49 commands of a
      frame 275 224 → 252 556, the machine's phase 565 → 518 scanlines.
    - **The map cell's root** — a cell is a 16-bit field of a word-aligned
      buffer, written through the any-address form, which is two byte stores on
@@ -574,7 +574,7 @@ every speed tool is added only with the numbers before and after.
      cross-TU `lh_math_rect_try_get_intersection` call (~300 calls/frame on
      `320x8`). Extracting the unchecked fast brick
      `lh_os_system_megadrive_tiles_fill_rect_inside`
-     (`src/lh/os/system/megadrive/tiles.h`) and calling it from
+     (`components/os/src/lh/os/system/megadrive/tiles.h`) and calling it from
      `lh_os_system_megadrive_draw_fill_rect` (while `tiles_fill_rect` clips
      and delegates to it) cut `cards` on `320x8` (`frames_fill` `84 → 74`,
      `frames_full` `22 → 20`, `frames_full_list` `30 → 26`; `compare`
@@ -584,15 +584,15 @@ every speed tool is added only with the numbers before and after.
      a new BlastEm stand fills a `110 x 96` (`42,240`-byte) `lh_draw_target_t` in
      Mega Drive Work RAM (5 runs each, NTSC frames / scanlines via VBlank count +
      HV phase):
-     1. `lh_memory_set_pattern` (`src/lh/core/memory.c`) previously required both
+     1. `lh_memory_set_pattern` (`components/core/src/lh/core/memory.c`) previously required both
         `(addr & (w - 1)) == 0` AND `phase == 0` before entering the aligned
         word-store loop; on a 2-byte aligned buffer (`0x00ff084a` in `.bss`), a
         4-byte pixel fill could never zero both modulo 4 simultaneously and spent
         every row in byte stores (`175` frames / `45,862` lines). Aligning `out`
         by address alone and rotating `rep` by `phase` once per row cuts the
         opaque 5-run fill to **`15` frames / `4,059` lines** (`~11.3x` faster).
-     2. `lh_draw_span_blend` (`src/lh/core/draw/span.c`) and
-        `lh_draw_color_blend_over` (`src/lh/core/draw/color.c`) used 64-bit
+     2. `lh_draw_span_blend` (`components/draw/src/lh/core/draw/span.c`) and
+        `lh_draw_color_blend_over` (`components/draw/src/lh/core/draw/color.c`) used 64-bit
         lane products (`__muldi3` in libgcc on 68000), taking `914` frames
         (`239,494` lines) for `lh_draw_span_blend` vs `512` frames (`134,357`
         lines) for pixel-by-pixel `lh_draw_color_blend_over`. On

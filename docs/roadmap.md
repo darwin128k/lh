@@ -140,13 +140,13 @@ destroyed all the time.
 **Today.** `lh/config.h` includes `lh/config/check.h` after defining options,
 which holds all config option range, `0`/`1`, `LH_LIBRARY_OPTION_SIMD_HAVE_AESNI`,
 and combination validations (`OS_WINDOW` requires `OS`; `WEB` requires `COMPRESS`;
-`OS_WERROR` is Windows-only). `include/lh/config/require.h` provides
+`OS_WERROR` is Windows-only). `components/core/include/lh/config/require.h` provides
 `lh_config_require` for optional subsystem headers (`lh/os.h`, `lh/os/*`),
 replacing the repeated `#if !LH_LIBRARY_OPTION_*` `#error` blocks.
 The `REAL` and wheel default value checks remain in their defining headers until
 their constants can be made available without a configuration include cycle.
 
-**Target.** One separate header (`include/lh/config/check.h`), included by
+**Target.** One separate header (`components/core/include/lh/config/check.h`), included by
 `lh/config.h`, holds every `#if ... #error` for config values (ranges,
 required combinations). Bricks only read options and never validate them.
 CMake keeps its own checks for a clear configure-time error.

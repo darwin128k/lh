@@ -4,7 +4,7 @@
 #
 #     test/emu/modbus/run.sh BUILD_DIR [gtest filter]
 #
-# Both directions go through test/src/lh/os/net/modbus_emu.cpp (lh_test_os): the LH
+# Both directions go through components/os/test/src/lh/os/net/modbus_emu.cpp (lh_test_os): the LH
 # client against device.py and reference.py, the LH server against client.py. RTU
 # runs over a socat pseudo-terminal pair at every rate in RATES; a pty has no parity
 # bit to set (WSL refuses one), so the parity of a real line is not exercised here.

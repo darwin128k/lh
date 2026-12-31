@@ -1,7 +1,7 @@
 # ---------------------------------------------------------------------------
 # lh_generate_config()
 #
-# Runs configure_file on include/lh/config.h.in -> <build dir>/include/lh/config.h
+# Runs configure_file on components/core/include/lh/config.h.in -> <build dir>/include/lh/config.h
 # so #include <lh/config.h> finds it on the build include path.
 #
 # Into the build tree, not the source tree: the source tree is one checkout
@@ -216,8 +216,8 @@ function(lh_generate_config)
     set(ValMemoryStdPrefetchTrigger "${LH_LIBRARY_OPTION_MEMORY_STD_PREFETCH_TRIGGER}")
     set(ValMemoryStdPrefetchDistance "${LH_LIBRARY_OPTION_MEMORY_STD_PREFETCH_DISTANCE}")
 
-    set(_in "${CMAKE_CURRENT_SOURCE_DIR}/include/lh/config.h.in")
-    set(_out "${CMAKE_CURRENT_BINARY_DIR}/include/lh/config.h")
-    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/include/lh")
+    set(_in "${LH_ROOT}/components/core/include/lh/config.h.in")
+    set(_out "${LH_BINARY_DIR}/include/lh/config.h")
+    file(MAKE_DIRECTORY "${LH_BINARY_DIR}/include/lh")
     configure_file("${_in}" "${_out}" @ONLY)
 endfunction()

@@ -1,12 +1,12 @@
 # -----------------------------------------------------------------------------
-# lh — how every part of the library is built
+# lh — how every component of the library is built
 #
 #   lh_check_lto()                  — once, before the parts: sets LH_IPO_SUPPORTED
 #                                     and LH_LTO_FAT.
 #   lh_add_library(<name> <src...>) — a static part with lh's own compile options.
 #
-# The parts are listed in the root CMakeLists.txt. One function builds them all, so an
-# option cannot be given to one part and forgotten in another.
+# The components are listed in the root CMakeLists.txt. One function builds them all, so
+# an option cannot be given to one and forgotten in another.
 # -----------------------------------------------------------------------------
 
 # Link-time optimization (LH_LIBRARY_OPTION_LTO, cmake/library_options.cmake).
@@ -51,7 +51,7 @@ endfunction()
 function(lh_add_library name)
     add_library(${name} STATIC ${ARGN})
     set_target_properties(${name} PROPERTIES
-            ARCHIVE_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}"
+            ARCHIVE_OUTPUT_DIRECTORY "${LH_BINARY_DIR}"
             POSITION_INDEPENDENT_CODE ${LH_POSITION_INDEPENDENT_CODE})
 
     # Under -fPIC GCC treats every exported function as interposable and so never
@@ -105,11 +105,11 @@ function(lh_add_library name)
     # this build tree's header, not one that happens to sit in the source tree.
     target_include_directories(${name}
             PUBLIC
-            ${PROJECT_BINARY_DIR}/include
-            ${LH_LIB_INCLUDE_PATH}
-            # Library-private headers under src/lh/, included as <lh/...>.
+            ${LH_BINARY_DIR}/include
+            ${CMAKE_CURRENT_SOURCE_DIR}/include
+            # Private headers of the component under src/lh/, included as <lh/...>.
             PRIVATE
-            ${PROJECT_SOURCE_DIR}/src
+            ${CMAKE_CURRENT_SOURCE_DIR}/src
     )
 
     # Strong release optimizations (optional; Release only).

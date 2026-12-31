@@ -49,7 +49,7 @@ under include/ then src/, `"..."` next to the file.
 python tools/check_includes.py                     # report include/ and src/
 python tools/check_includes.py --fix                # remove removable lines
 python tools/check_includes.py --all                # also list clean files
-python tools/check_includes.py src/lh/core/csv/reader.c
+python tools/check_includes.py components/data/src/lh/core/csv/reader.c
 ```
 
 Exit status 0 = clean, 1 = findings remain (after --fix too), 2 = error.
@@ -68,7 +68,7 @@ stand misses them); only include lines starting a line are parsed (no
 continuations or macro bodies).
 
 Do not run `--fix` over the whole tree before the nn-origin migration finishes:
-it also removes the 28 redundant includes in `src/lh/core/csv`, `xpt` and
+it also removes the 28 redundant includes in `components/data/src/lh/core/csv`, `xpt` and
 `xlsx` that `docs/cleanup.md` keeps for the move. Pass paths or review the
 list first.
 
@@ -83,7 +83,7 @@ Generates wide-char case mapping tables (`lh_wstr_ptr_to_lower` / `lh_wstr_ptr_t
 ```sh
 python3 gen_wchar_case_map.py
 ```
-Writes to `src/lh/core/util/wstr/case/map.c`.
+Writes to `components/core/src/lh/core/util/wstr/case/map.c`.
 
 ### Case Map (narrow)
 
@@ -99,7 +99,7 @@ sorted sparse pair table with binary search.
 ```sh
 python3 gen_char_case_map.py
 ```
-Writes to `src/lh/core/util/char/case/map.c`.
+Writes to `components/core/src/lh/core/util/char/case/map.c`.
 
 ### Case Fold
 
@@ -108,7 +108,7 @@ Generates case folding table (`lh_wchar_fold_case`) from CaseFolding.txt.
 ```sh
 python3 gen_wstr_case_fold.py
 ```
-Writes to `src/lh/core/util/wchar/case/fold.c`.
+Writes to `components/core/src/lh/core/util/wchar/case/fold.c`.
 
 ### Data
 
@@ -131,4 +131,4 @@ Computes the two tables `lh/real` converts numbers with, in exact Python integer
 ```sh
 python3 gen_real_tables.py
 ```
-Writes to `src/lh/core/real/power5.c` and `src/lh/core/real/cached.c`.
+Writes to `components/core/src/lh/core/real/power5.c` and `components/core/src/lh/core/real/cached.c`.

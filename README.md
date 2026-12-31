@@ -31,7 +31,7 @@ from Windows XP up, X11) and a browser — see [Usage](#usage).
 - **Memory allocator** — configurable alloc/dealloc callback pair (`lh_memory_allocator_t`, `lh/core/memory/allocator.h`) with pack/unpack/init/set and validated alloc/dealloc/realloc; a fixed-buffer O(1) bump arena (`lh_memory_arena_t`, `lh/core/memory/arena.h`) for zero-`malloc` UI/display-list recording; and a thread-local runtime singleton (`lh_runtime_allocator_get_mut()`, `lh/core/runtime/allocator.h`) seeded at compile time from a configurable default pair (`malloc`/`free` unless overridden — see Library options below)
 - **Heap-owning memory bounds** — `lh_memory_bounds_allocated_t` (`lh/core/memory/bounds/allocated.h`) is layout-identical to `lh_memory_bounds_t` but routes `clear` / `resize` / `exchange` through the runtime allocator, freeing or reallocating the owned block as needed
 - **Growable containers** — `lh_array_t` (`lh/core/array.h`), a typed growable array (push/insert/erase/pop_back/reserve, amortized growth policy) backed by a heap-owning typed block; `lh_str_t` (`lh/core/str.h`), an owning NUL-terminated string built directly on `lh_array_t` (`init`/`deinit`, `push_back`/`append`, `clear`, conversion to `lh_str_view_t`)
-- **Wide text** — `lh_wchar_t`, raw wide-string helpers, Unicode simple case mapping for buffers and single-code-point case fold (UCD-backed tables under `src/lh/core/util/wstr/` and `src/lh/core/util/wchar/`)
+- **Wide text** — `lh_wchar_t`, raw wide-string helpers, Unicode simple case mapping for buffers and single-code-point case fold (UCD-backed tables under `components/core/src/lh/core/util/wstr/` and `components/core/src/lh/core/util/wchar/`)
 - **String search & compare** — `lh_str_view_find`, `lh_str_view_rfind`, `lh_str_view_find_of`, case-insensitive compare, size-aware comparison; same for wide strings (`lh_wstr_ptr_*`)
 - **String formatting & parsing** — `lh_str_ptr_format_uint`/`_sint`/`_hex`/`_bytes_hex`/`_bytes_hex_dump`/`_text` and `lh_str_ptr_parse_uint`/`_hex` (`lh/core/str/format/`, `lh/core/str/parse/`); `lh_str_ptr_format_text`/`_v` is a printf-style engine used directly by the logger below
 - **SIMD memory operations** — `lh/core/memory/std.h` is the byte kernel everything else is supposed to call (`copy` / `copy_rev` / `rcopy` / `set` / `compare` / `rcompare`). Those runtime-dispatch to a hand-written SSE2/SSSE3/AVX2 tier (resolved once via a self-rewriting function pointer) when the toolchain can compile it and the running CPU supports it, falling back to a portable scalar path everywhere else — see [Performance](#performance)
@@ -109,7 +109,10 @@ Details are in [scripts/README.md](scripts/README.md).
 | `LH_OS_WINDOWS_VERSION` | `0x0501` | Windows only: `WINVER` / `_WIN32_WINNT` for lh's C and C++ (`0x0501` = XP, `0x0600` = Vista; four hex digits, `0x0501` or newer). The `scripts/build-windows-*.bat` wrappers set it |
 | `LH_LIBRARY_OPTION_LTO` | `FAT` | Release LTO of the static library: `OFF` (machine code, links anywhere), `ON` (IR only, host must link with LTO and the same compiler), `FAT` (IR + machine code, links with or without LTO; falls back to `ON` on MSVC / Clang < 17) |
 
-lh is built as static libraries only:
+lh is built as static libraries only. Each is a component: a CMake project of its own
+under `components/`, with its `include/`, `src/` and `test/`. `lh` is the root project
+over them. One component builds alone, with what it stands on and its tests:
+`cmake -S components/draw -B build-draw -DLH_BUILD_TESTS=ON`.
 
 | Target | Holds | Stands on |
 |---|---|---|

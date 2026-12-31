@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Masters LH did not write, against the LH server (lh_mb_server_t).
 
-The LH side is the test ``lh_mb_serve`` in ``test/src/lh/os/net/modbus_emu.cpp``:
+The LH side is the test ``lh_mb_serve`` in ``components/os/test/src/lh/os/net/modbus_emu.cpp``:
 an LH server at unit 17 over the map device.py has (holding ``a`` starts at
 ``(a * 3) & 0xFFFF``, input ``a`` is ``a ^ 0x5A5A``). This script talks to it in
 two ways:

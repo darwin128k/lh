@@ -31,7 +31,7 @@ script aborts if that ever stops holding, since the two-level table's stage-2 en
 stored as 16-bit values and could not represent a supplementary-plane target.
 
 Input: tools/data/unicode/UnicodeData-16.0.0.txt
-Output: src/lh/core/util/wstr/case/map.c
+Output: components/core/src/lh/core/util/wstr/case/map.c
 """
 
 from __future__ import annotations
@@ -285,7 +285,7 @@ def main() -> int:
     )
     ap.add_argument(
         "--output",
-        default=os.path.join(root, "src", "lh", "util", "wstr", "case", "map.c"),
+        default=os.path.join(root, "components", "core", "src", "lh", "core", "util", "wstr", "case", "map.c"),
     )
     ap.add_argument("--version", default="16.0.0")
     args = ap.parse_args()

@@ -11,7 +11,7 @@ supplementary-plane tail is guarded by #if LH_WCHAR_T_MAX > 0xFFFF (no fold cros
 boundary — the script aborts if that ever stops holding).
 
 Input: tools/data/unicode/CaseFolding-16.0.0.txt (vendored; refresh from unicode.org when bumping UCD).
-Output: src/lh/core/util/wchar/case/fold.c
+Output: components/core/src/lh/core/util/wchar/case/fold.c
 """
 
 from __future__ import annotations
@@ -122,7 +122,7 @@ def main() -> int:
     )
     ap.add_argument(
         "--output",
-        default=os.path.join(root, "src", "lh", "util", "wchar", "case", "fold.c"),
+        default=os.path.join(root, "components", "core", "src", "lh", "core", "util", "wchar", "case", "fold.c"),
     )
     ap.add_argument("--version", default="16.0.0")
     args = ap.parse_args()

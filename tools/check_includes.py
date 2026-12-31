@@ -3,13 +3,13 @@
 
 A direct include is redundant when another direct include of the same file
 already brings it in, directly or transitively. Resolution: `<lh/...>` is
-looked up under include/ then src/, `"..."` next to the including file.
+looked up under the include/ then the src/ of every component, `"..."` next to the including file.
 Unresolved includes (system or third-party headers) are ignored.
 
 Usage:
     python tools/check_includes.py [PATH ...] [--fix] [--all] [--root DIR]
 
-Without PATH, every .c/.h under include/ and src/ below the repository root is
+Without PATH, every .c/.h under include/ and src/ of the root and of components/* is
 checked; the root is the parent of this script's directory (--root overrides).
 PATH may be files or directories. --all also lists files without findings.
 Exit status: 0 clean, 1 findings remain (after --fix too), 2 usage/IO error.
@@ -352,7 +352,7 @@ def main(argv=None):
         description="Report (or remove) direct includes that another direct include provides."
     )
     parser.add_argument("paths", nargs="*", metavar="PATH",
-                        help="files or directories to check (default: include/ and src/)")
+                        help="files or directories to check (default: every include/ and src/)")
     parser.add_argument("--fix", action="store_true",
                         help="delete removable redundant lines (never inside #if, "
                              "never a .c own header)")
@@ -364,11 +364,12 @@ def main(argv=None):
 
     try:
         root = Path(args.root).resolve() if args.root else Path(__file__).resolve().parent.parent
-        roots = [str(root / "include"), str(root / "src")]
+        bases = [root] + sorted(root.glob("components/*"))
+        roots = [str(base / kind) for kind in ("include", "src") for base in bases]
         if args.paths:
             paths = args.paths
         else:
-            paths = [path for path in (str(root / "include"), str(root / "src")) if os.path.exists(path)]
+            paths = [path for path in roots if os.path.exists(path)]
             if not paths:
                 print("check_includes: no include/ or src/ under %s" % root, file=sys.stderr)
                 return 2
