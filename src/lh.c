@@ -1,4 +1,4 @@
-#include <lh/lh.h>
+#include <lh.h>
 #include <lh/core/version/fallback.h>
 #include <lh/core/version/initializer.h>
 

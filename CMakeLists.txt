@@ -19,7 +19,7 @@ endif ()
 # component it needs, which brings what it stands on.
 set(LH_COMPONENTS core draw net data rail os ui)
 lh_require(${LH_COMPONENTS})
-lh_add_library(${PROJECT_NAME} src/lh/lh.c)
+lh_add_library(${PROJECT_NAME} src/lh.c)
 target_link_libraries(${PROJECT_NAME} PUBLIC lh_ui lh_os lh_rail lh_data lh_net lh_draw lh_core)
 
 # Tests of every component.

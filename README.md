@@ -46,7 +46,7 @@ from Windows XP up, X11) and a browser — see [Usage](#usage).
 - **Web host & JavaScript engine** — HTTP/1.1 + WebSocket server (`lh/os/web/`, `LH_LIBRARY_OPTION_WEB`), standalone HTML5 `<canvas>` UI player (`example/ui_web`), and a self-contained C11 JavaScript engine (`lh/core/web/js/`, `LH_LIBRARY_OPTION_JS`) with lexer, recursive-descent parser/AST, writer, tagged values, objects/arrays, bytecode compiler/VM, native C host bindings, closures, `try`/`catch`/`finally`/`throw`, `while`/`do-while`/`continue`, `this`, array/string methods, and mark-and-sweep GC
 - **Crypto** — `lh_crypto_rijndael_t` (`lh/core/crypto/rijndael.h`): Rijndael/AES block cipher, 16/24/32-byte keys and blocks, ECB/CBC/CFB modes, pure computation (no OS, no allocator); 16-byte (AES) blocks run on AES-NI when the CPU has it (`lh_cpu_simd_has_aesni`), Rijndael's 24/32-byte blocks and other CPUs use the table path; `lh_crypto_sha_t` (`lh/core/crypto/sha.h`): SHA-1/224/256/384/512 (FIPS 180-4) with incremental `init`/`update`/`finish` and one-shot `lh_crypto_sha_hash`
 - **Pseudo-random numbers** — `lh_random_t` (`lh/core/random.h`): xorshift32 with an explicit seed, `lh_random_next` and the percent chance `lh_random_is_hit`; deterministic, no heap or clock, not for cryptography
-- **Version** — `lh_version_t`, `lh_get_version()` via `lh/lh.h`
+- **Version** — `lh_version_t`, `lh_get_version()` via `lh.h`
 - **Build** — CMake, generated `lh/config.h`, optional Doxygen docs and bundled GoogleTest
 
 ## Requirements
@@ -245,7 +245,7 @@ The subsystem guides: [modules and loaders](docs/subsystems/module-loader.md),
 Umbrella header (version entry point):
 
 ```c
-#include <lh/lh.h>
+#include <lh.h>
 
 const lh_version_t *v = lh_get_version();
 ```

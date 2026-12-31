@@ -37,6 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Font cursor & line-wrap bricks (`lh/core/font`)**: added `lh_font_get_glyph_advance`, `lh_font_measure_x`, `lh_font_hit_test` (pixel X to UTF-8 code-point boundary), and `lh_font_wrap_next` (zero-allocation word-wrap iterator over UTF-8 text).
 
+- **The library's own header (`lh.h`)**: `lh_get_version` is in `lh.h`, at the top of the include folder; everything else stays under `lh/`.
+  - Breaking: `#include <lh/lh.h>` is now `#include <lh.h>`.
+
 - **Square root without an FPU (`lh/core/math/float/sqrt/soft`)**: added `lh_math_float_sqrt_soft`, the correctly rounded root in integers, and `LH_COMPILER_ARCH_HAS_FLOAT_SQRT` (`lh/core/compiler/arch/sqrt.h`), whether the target has the instruction. `lh_math_float_sqrt` takes the first where the second is `0`: a build for a CPU without an FPU (Cortex-M0) no longer needs libm's `sqrtf`.
 
 - **Clipboard contract (`lh/core/clipboard`)**: added `lh_clipboard_t` and `lh_clipboard_backend_t` (`has_text`, `get_text`, `set_text`) with an OS-free in-memory backend (`lh/core/clipboard/backend/memory.h` over a caller-owned `lh_str_t`) and a system backend (`lh/os/clipboard/backend/system.h` over `lh/os/system/clipboard.h`: Win32 `CF_UNICODETEXT`, AppKit `NSPasteboard`, and a POSIX stub).
