@@ -8,7 +8,7 @@
 
 A lightweight C utility library (headers + a small static library) with portable numeric and character types, compiler portability macros, safe cast helpers, **structured errors** (`lh_error_t`), and **runtime checks** that report a failure as an `lh_exception_t` (error plus the check's origin) to a host-installed handler — no setjmp/longjmp, no unwinding.
 
-lh is written in C11 and builds as one static library from CMake. Beyond the
+lh is written in C11 and builds as static libraries from CMake. Beyond the
 core utilities it has an optional OS layer (files, directories, sockets, clock,
 windows). Float math (the scalar functions, the fractional 2D geometry and
 the 3D vectors) is always in the library, like `float` in the C standard
@@ -109,7 +109,17 @@ Details are in [scripts/README.md](scripts/README.md).
 | `LH_OS_WINDOWS_VERSION` | `0x0501` | Windows only: `WINVER` / `_WIN32_WINNT` for lh's C and C++ (`0x0501` = XP, `0x0600` = Vista; four hex digits, `0x0501` or newer). The `scripts/build-windows-*.bat` wrappers set it |
 | `LH_LIBRARY_OPTION_LTO` | `FAT` | Release LTO of the static library: `OFF` (machine code, links anywhere), `ON` (IR only, host must link with LTO and the same compiler), `FAT` (IR + machine code, links with or without LTO; falls back to `ON` on MSVC / Clang < 17) |
 
-lh is built as a static library only.
+lh is built as static libraries only:
+
+| Target | Holds | Stands on |
+|---|---|---|
+| `lh_core` | types, memory, strings, math, runtime, hashes, crypto, compression, time, input | nothing |
+| `lh_draw` | images, display lists, the raster, fonts | `lh_core` |
+| `lh` | network, web, data formats, `rail`, `ui`, the OS layer | `lh_draw`, `lh_core` |
+
+`target_link_libraries(app PRIVATE lh)` brings all of them; a host that needs only
+the foundation links `lh_core` and builds nothing else. A build system that names
+the archives by hand links `lh`, `lh_draw`, `lh_core`, in this order.
 
 Example — without docs, as plain machine code any host can link:
 

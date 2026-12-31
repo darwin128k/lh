@@ -11,10 +11,10 @@
 #include <lh/core/runtime/terminate/handler/initializer.h>
 #include <lh/core/runtime/writer.h>
 #include <lh/core/str/format/text.h>
-#include <lh/rail/runtime/base.h>
 
-#if LH_LIBRARY_OPTION_OS
+#if LH_TEST_HAS_OS
 #    include <lh/os/rail/base.h>
+#    include <lh/rail/runtime/base.h>
 #endif
 
 #include <cstdarg>
@@ -135,8 +135,9 @@ main(int argc, char **argv)
     /* The atomics run in the slot's section: the tests start threads. */
     lh_critical_assign(lh_runtime_critical_get_mut(), &runner_critical);
 #endif
-#if LH_LIBRARY_OPTION_OS
-    /* rail runs on the OS here; a build without the OS leaves the slot empty. */
+#if LH_TEST_HAS_OS
+    /* rail runs on the OS here; a build without the OS, or a core linked against
+       one part of the library, has no such slot to fill. */
     lh_rail_base_assign(lh_rail_runtime_base_get_mut(), lh_os_rail_base_get());
 #endif
     ::testing::InitGoogleTest(&argc, argv);

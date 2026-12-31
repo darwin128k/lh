@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The library in parts (CMake)**: `lh_core` (the foundation) and `lh_draw` (drawing and fonts) are targets of their own; `lh` holds the rest and brings both. Headers and symbols are unchanged, and `target_link_libraries(app lh)` works as before. The tests of a part link against that part alone, so a dependency upwards fails to link.
+  - Breaking for a build that names the archive by hand: `liblh.a` no longer holds everything; link `lh`, `lh_draw` and `lh_core`, in this order. The three archives are in the build root.
+
 - **Range by size (`lh/core/util/interval`)**: added `lh_interval_ropen_contains_range_by_size`, whether `inner_size` values from `inner_lower` lie inside `[outer_lower, outer_upper)`, without computing an end that could wrap. `lh_memory_view_from_offset`, `lh_math_slice_get_sub` and the TrueType table lookup share it instead of three copies of the test.
 
 - **Filesystem contract (`lh/os/fs`)**: added `lh_os_fs_t` (`lh/os/fs.h`) and `lh_os_fs_backend_t` (`open`, `close`, `read`, `write`, `remove`) with a system backend (`lh/os/fs/backend/system.h` over `lh/os/fs/file.h`), allowing hosts without a native filesystem to supply custom/virtual storage.

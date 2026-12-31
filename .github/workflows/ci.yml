@@ -177,8 +177,8 @@ jobs:
 
       - name: Needs nothing beyond libgcc and the four memory/string calls
         run: |
-          arm-none-eabi-nm build-m0/liblh.a | awk '$1=="U"{print $2}' | sort -u > undefined.txt
-          arm-none-eabi-nm build-m0/liblh.a | awk 'NF==3 && $2 ~ /[TDBRCW]/ {print $3}' | sort -u > defined.txt
+          arm-none-eabi-nm build-m0/liblh*.a | awk '$1=="U"{print $2}' | sort -u > undefined.txt
+          arm-none-eabi-nm build-m0/liblh*.a | awk 'NF==3 && $2 ~ /[TDBRCW]/ {print $3}' | sort -u > defined.txt
           comm -23 undefined.txt defined.txt \
             | grep -v -E '^(__aeabi_|__gnu_thumb1_|__clzsi2$|__ctzsi2$|memcpy$|memmove$|memset$|strlen$)' \
             > outside.txt || true

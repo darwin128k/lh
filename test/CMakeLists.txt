@@ -61,6 +61,9 @@ function(lh_add_test_core name)
     endif ()
     target_include_directories(${name} PRIVATE "${LH_TEST_INCLUDE_PATH}")
     target_link_libraries(${name} PRIVATE ${LH_TEST_LIBRARY_TARGET} gtest)
+    if (LH_LIBRARY_OPTION_OS AND LH_TEST_LIBRARY_TARGET STREQUAL LH_CORE_TARGET)
+        target_compile_definitions(${name} PRIVATE LH_TEST_HAS_OS=1)
+    endif ()
     # The bare target name (not $<TARGET_FILE:...>): CMake then runs the test through
     # CMAKE_CROSSCOMPILING_EMULATOR when there is one (cmake/toolchain/m68k-linux.cmake).
     add_test(NAME ${name} COMMAND ${name})
@@ -70,6 +73,9 @@ endfunction()
 # The path decides the core: a file under util/str belongs to util even though it
 # is about strings, and one under wchar belongs to str. Anything else makes the
 # guard at the end unhappy, which is the point of the guard.
+#
+# LIBRARY lh_core / lh_draw links a core against that part alone: a part that came
+# to need something above itself fails here, at the link.
 set(LH_TEST_LISTED_SOURCES)
 
 lh_add_test_core(lh_test_http_parser ${LH_TEST_SRC_PATH}/lh/core/http/parser.cpp
@@ -123,7 +129,7 @@ endif ()
 lh_add_test_core(lh_test_rail ${LH_TEST_RAIL_SOURCES})
 
 # Types, errors and the few pieces every core leans on.
-lh_add_test_core(lh_test_console ${LH_TEST_SRC_PATH}/lh/core/console/console.cpp)
+lh_add_test_core(lh_test_console LIBRARY lh_core ${LH_TEST_SRC_PATH}/lh/core/console/console.cpp)
 
 lh_add_test_core(lh_test_core
         ${LH_TEST_SRC_PATH}/lh/core/atomic/bool.cpp
@@ -173,7 +179,7 @@ lh_add_test_core(lh_test_core
         ${LH_TEST_SRC_PATH}/lh/core/werror.cpp
 )
 
-lh_add_test_core(lh_test_runtime
+lh_add_test_core(lh_test_runtime LIBRARY lh_core
         ${LH_TEST_SRC_PATH}/lh/core/runtime/allocator.cpp
         ${LH_TEST_SRC_PATH}/lh/core/runtime/critical.cpp
         ${LH_TEST_SRC_PATH}/lh/core/critical.cpp
@@ -187,7 +193,7 @@ lh_add_test_core(lh_test_runtime
         ${LH_TEST_SRC_PATH}/lh/core/runtime/writer.cpp
 )
 
-lh_add_test_core(lh_test_bit
+lh_add_test_core(lh_test_bit LIBRARY lh_core
         ${LH_TEST_SRC_PATH}/lh/core/bit/bswap.cpp
         ${LH_TEST_SRC_PATH}/lh/core/bit/endian.cpp
         ${LH_TEST_SRC_PATH}/lh/core/bit/half.cpp
@@ -198,7 +204,7 @@ lh_add_test_core(lh_test_bit
         ${LH_TEST_SRC_PATH}/lh/core/bit/scan.cpp
 )
 
-lh_add_test_core(lh_test_char
+lh_add_test_core(lh_test_char LIBRARY lh_core
         ${LH_TEST_SRC_PATH}/lh/core/char/digit.cpp
         ${LH_TEST_SRC_PATH}/lh/core/char/dot.cpp
         ${LH_TEST_SRC_PATH}/lh/core/char/word.cpp
@@ -208,14 +214,14 @@ lh_add_test_core(lh_test_char
         ${LH_TEST_SRC_PATH}/lh/core/char/xdigit.cpp
 )
 
-lh_add_test_core(lh_test_cpu
+lh_add_test_core(lh_test_cpu LIBRARY lh_core
         ${LH_TEST_SRC_PATH}/lh/core/cpu/cache.cpp
         ${LH_TEST_SRC_PATH}/lh/core/cpu/id.cpp
         ${LH_TEST_SRC_PATH}/lh/core/cpu/simd.cpp
         ${LH_TEST_SRC_PATH}/lh/core/cpu/vendor.cpp
 )
 
-lh_add_test_core(lh_test_crypto
+lh_add_test_core(lh_test_crypto LIBRARY lh_core
         ${LH_TEST_SRC_PATH}/lh/core/crypto/curve25519/field.cpp
         ${LH_TEST_SRC_PATH}/lh/core/crypto/ed25519.cpp
         ${LH_TEST_SRC_PATH}/lh/core/crypto/ed25519/point.cpp
@@ -225,7 +231,7 @@ lh_add_test_core(lh_test_crypto
         ${LH_TEST_SRC_PATH}/lh/core/crypto/sha.cpp
 )
 
-lh_add_test_core(lh_test_hash
+lh_add_test_core(lh_test_hash LIBRARY lh_core
         ${LH_TEST_SRC_PATH}/lh/core/hash/fnv.cpp
         ${LH_TEST_SRC_PATH}/lh/core/hash/crc.cpp
         ${LH_TEST_SRC_PATH}/lh/core/hash/adler.cpp
@@ -241,7 +247,7 @@ set(LH_TEST_COMPRESS_SOURCES
         ${LH_TEST_SRC_PATH}/lh/core/compress/brotli.cpp
 )
 if (LH_LIBRARY_OPTION_COMPRESS)
-    lh_add_test_core(lh_test_compress ${LH_TEST_COMPRESS_SOURCES})
+    lh_add_test_core(lh_test_compress LIBRARY lh_core ${LH_TEST_COMPRESS_SOURCES})
 else ()
     list(APPEND LH_TEST_OPTION_OFF_SOURCES ${LH_TEST_COMPRESS_SOURCES})
 endif ()
@@ -292,7 +298,7 @@ set(LH_TEST_MATH_SOURCES
         ${LH_TEST_SRC_PATH}/lh/core/math/pow2.cpp
 )
 list(APPEND LH_TEST_MATH_SOURCES ${LH_TEST_MATH_FLOAT_SOURCES} ${LH_TEST_MATH_FPU_SOURCES})
-lh_add_test_core(lh_test_math ${LH_TEST_MATH_SOURCES})
+lh_add_test_core(lh_test_math LIBRARY lh_core ${LH_TEST_MATH_SOURCES})
 
 # MSVC x86 reports C1001 in overlapping_backward_copy while generating this
 # test under /LTCG for XP (seen on 14.44.35207 and 14.51.36231). Not tied to
@@ -305,7 +311,8 @@ if (MSVC AND CMAKE_SIZEOF_VOID_P EQUAL 4
             PROPERTIES COMPILE_OPTIONS "/GL-")
 endif ()
 
-lh_add_test_core(lh_test_memory
+# The arena is also tested under a display list, so this one stands on lh_draw.
+lh_add_test_core(lh_test_memory LIBRARY lh_draw
         ${LH_TEST_SRC_PATH}/lh/core/memory/allocator.cpp
         ${LH_TEST_SRC_PATH}/lh/core/memory/arena.cpp
         ${LH_TEST_SRC_PATH}/lh/core/memory/bounds.cpp
@@ -339,7 +346,7 @@ lh_add_test_core(lh_test_net
         ${LH_TEST_SRC_PATH}/lh/core/net/socket/addr/ip4.cpp
 )
 
-lh_add_test_core(lh_test_numeric
+lh_add_test_core(lh_test_numeric LIBRARY lh_core
         ${LH_TEST_SRC_PATH}/lh/core/numeric/big.cpp
         ${LH_TEST_SRC_PATH}/lh/core/numeric/float.cpp
         ${LH_TEST_SRC_PATH}/lh/core/numeric/mul.cpp
@@ -534,9 +541,9 @@ set(LH_TEST_STR_SOURCES
         ${LH_TEST_SRC_PATH}/lh/core/wstr/view.cpp
         ${LH_TEST_SRC_PATH}/lh/core/str/format/float.cpp
 )
-lh_add_test_core(lh_test_str ${LH_TEST_STR_SOURCES})
+lh_add_test_core(lh_test_str LIBRARY lh_core ${LH_TEST_STR_SOURCES})
 
-lh_add_test_core(lh_test_time
+lh_add_test_core(lh_test_time LIBRARY lh_core
         ${LH_TEST_SRC_PATH}/lh/core/date.cpp
         ${LH_TEST_SRC_PATH}/lh/core/datetime.cpp
         ${LH_TEST_SRC_PATH}/lh/core/time.cpp
@@ -548,7 +555,7 @@ lh_add_test_core(lh_test_time
 
 # lh/os/input: the event, the queue, the recognizer and the wheel step's conversion
 # need no OS, so they are tested in every build.
-lh_add_test_core(lh_test_os_input
+lh_add_test_core(lh_test_os_input LIBRARY lh_core
         ${LH_TEST_SRC_PATH}/lh/core/input/contacts.cpp
         ${LH_TEST_SRC_PATH}/lh/core/input/sample.cpp
         ${LH_TEST_SRC_PATH}/lh/core/input/touch.cpp
@@ -561,10 +568,10 @@ lh_add_test_core(lh_test_os_input
 )
 
 # lh/core/draw: the display list format, the canvas that records it, the reader, the machine.
-lh_add_test_core(lh_test_vm
+lh_add_test_core(lh_test_vm LIBRARY lh_core
         ${LH_TEST_SRC_PATH}/lh/core/vm/vm.cpp)
 
-lh_add_test_core(lh_test_draw
+lh_add_test_core(lh_test_draw LIBRARY lh_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/scalar.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/point.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/rect.cpp
@@ -594,22 +601,22 @@ lh_add_test_core(lh_test_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/raster.cpp
 )
 
-lh_add_test_core(lh_test_draw_blit
+lh_add_test_core(lh_test_draw_blit LIBRARY lh_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/blit.cpp)
 
-lh_add_test_core(lh_test_draw_blit_mask
+lh_add_test_core(lh_test_draw_blit_mask LIBRARY lh_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/blit_mask.cpp)
 
-lh_add_test_core(lh_test_draw_fill_round
+lh_add_test_core(lh_test_draw_fill_round LIBRARY lh_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/fill_round.cpp)
 
-lh_add_test_core(lh_test_draw_border
+lh_add_test_core(lh_test_draw_border LIBRARY lh_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/border.cpp)
 
-lh_add_test_core(lh_test_font
+lh_add_test_core(lh_test_font LIBRARY lh_draw
         ${LH_TEST_SRC_PATH}/lh/core/font.cpp)
 
-lh_add_test_core(lh_test_font_ttf
+lh_add_test_core(lh_test_font_ttf LIBRARY lh_draw
         ${LH_TEST_SRC_PATH}/lh/core/font/ttf.cpp)
 
 # lh/ui: the first host slice harness. It is not an engine and adds no core API:
@@ -704,16 +711,16 @@ lh_add_test_core(lh_test_ui_wrap
         ${LH_TEST_SRC_PATH}/lh/ui/wrap.cpp
 )
 
-lh_add_test_core(lh_test_random
+lh_add_test_core(lh_test_random LIBRARY lh_core
         ${LH_TEST_SRC_PATH}/lh/core/random.cpp
 )
 
-lh_add_test_core(lh_test_timer
+lh_add_test_core(lh_test_timer LIBRARY lh_core
         ${LH_TEST_SRC_PATH}/lh/core/timer.cpp
         ${LH_TEST_SRC_PATH}/lh/core/timer/tick.cpp
 )
 
-lh_add_test_core(lh_test_util
+lh_add_test_core(lh_test_util LIBRARY lh_core
         ${LH_TEST_SRC_PATH}/lh/core/util/interval.cpp
         ${LH_TEST_SRC_PATH}/lh/core/util/memory.cpp
         ${LH_TEST_SRC_PATH}/lh/core/util/null.cpp

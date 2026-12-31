@@ -9,6 +9,7 @@ include(cmake/version.cmake)
 include(cmake/config.cmake)
 include(cmake/library_options.cmake)
 include(cmake/check_simd.cmake)
+include(cmake/library.cmake)
 
 # Compile-only SIMD tier probes (see cmake/check_simd.cmake) — sets
 # LH_SIMD_HAVE_SSE2 / _SSSE3 / _AVX2 / _AESNI, consumed by lh_generate_config() below.
@@ -84,52 +85,9 @@ endif ()
 set(LH_LIB_SRC_PATH "${CMAKE_CURRENT_SOURCE_DIR}/src/${PROJECT_NAME}")
 set(LH_LIB_INCLUDE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
-# Core library translation units.
+# What is not in a part of its own yet: network, web, data formats, rail, ui and
+# the operating-system layer. The parts it stands on are added below.
 set(LH_LIB_SOURCES
-        ${LH_LIB_SRC_PATH}/core/runtime/allocator.c
-        ${LH_LIB_SRC_PATH}/core/runtime/terminate.c
-        ${LH_LIB_SRC_PATH}/core/runtime/logger.c
-        ${LH_LIB_SRC_PATH}/core/runtime/writer.c
-        ${LH_LIB_SRC_PATH}/core/runtime/reader.c
-        ${LH_LIB_SRC_PATH}/core/runtime/stream.c
-        ${LH_LIB_SRC_PATH}/core/runtime/check.c
-        ${LH_LIB_SRC_PATH}/core/runtime/check/handler.c
-        ${LH_LIB_SRC_PATH}/core/runtime/terminate/handler.c
-        ${LH_LIB_SRC_PATH}/core/exception.c
-        ${LH_LIB_SRC_PATH}/core/exception/origin.c
-
-        ${LH_LIB_SRC_PATH}/core/numeric/fixed/types.c
-        ${LH_LIB_SRC_PATH}/core/numeric/fixed/limits.c
-        ${LH_LIB_SRC_PATH}/core/numeric/parse/bytes.c
-        ${LH_LIB_SRC_PATH}/core/numeric/big.c
-        ${LH_LIB_SRC_PATH}/core/numeric/mul.c
-
-        ${LH_LIB_SRC_PATH}/core/cpu/cache.c
-        ${LH_LIB_SRC_PATH}/core/cpu/id.c
-        ${LH_LIB_SRC_PATH}/core/cpu/simd.c
-        ${LH_LIB_SRC_PATH}/core/cpu/vendor.c
-
-        ${LH_LIB_SRC_PATH}/core/memory/allocator.c
-        ${LH_LIB_SRC_PATH}/core/memory/arena.c
-        ${LH_LIB_SRC_PATH}/core/memory/heap.c
-        ${LH_LIB_SRC_PATH}/core/memory/heap/block.c
-        ${LH_LIB_SRC_PATH}/core/memory/heap/node.c
-        ${LH_LIB_SRC_PATH}/core/memory/sized/allocator.c
-        ${LH_LIB_SRC_PATH}/core/memory/tree.c
-        ${LH_LIB_SRC_PATH}/core/memory/tree/header.c
-        ${LH_LIB_SRC_PATH}/core/memory/bounds/allocated.c
-        ${LH_LIB_SRC_PATH}/core/memory/bounds.c
-        ${LH_LIB_SRC_PATH}/core/memory/typed.c
-        ${LH_LIB_SRC_PATH}/core/memory/typed/allocated.c
-        ${LH_LIB_SRC_PATH}/core/memory/view.c
-        ${LH_LIB_SRC_PATH}/core/memory/std.c
-        ${LH_LIB_SRC_PATH}/core/memory.c
-        ${LH_LIB_SRC_PATH}/core/atomic/bool.c
-        ${LH_LIB_SRC_PATH}/core/atomic/ptr.c
-        ${LH_LIB_SRC_PATH}/core/atomic/uint.c
-        ${LH_LIB_SRC_PATH}/core/critical.c
-        ${LH_LIB_SRC_PATH}/core/runtime/critical.c
-        ${LH_LIB_SRC_PATH}/core/spsc.c
         ${LH_LIB_SRC_PATH}/rail/task.c
         ${LH_LIB_SRC_PATH}/rail/queue.c
         ${LH_LIB_SRC_PATH}/rail/mailbox.c
@@ -141,18 +99,6 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/rail/loop.c
         ${LH_LIB_SRC_PATH}/rail/thread.c
         ${LH_LIB_SRC_PATH}/rail/bare.c
-        ${LH_LIB_SRC_PATH}/core/array.c
-        ${LH_LIB_SRC_PATH}/core/list.c
-        ${LH_LIB_SRC_PATH}/core/lanes.c
-        ${LH_LIB_SRC_PATH}/core/value.c
-        ${LH_LIB_SRC_PATH}/core/real/bits.c
-        ${LH_LIB_SRC_PATH}/core/real/cached.c
-        ${LH_LIB_SRC_PATH}/core/real/decimal.c
-        ${LH_LIB_SRC_PATH}/core/real/diy.c
-        ${LH_LIB_SRC_PATH}/core/real/grisu.c
-        ${LH_LIB_SRC_PATH}/core/real/lemire.c
-        ${LH_LIB_SRC_PATH}/core/real/power5.c
-        ${LH_LIB_SRC_PATH}/core/pair.c
         ${LH_LIB_SRC_PATH}/core/web/js/lexer/name.c
         ${LH_LIB_SRC_PATH}/core/ini/entry.c
         ${LH_LIB_SRC_PATH}/core/ini/error.c
@@ -242,51 +188,6 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/web/js/op.c
         ${LH_LIB_SRC_PATH}/core/web/js/node.c
         ${LH_LIB_SRC_PATH}/core/web/js/writer.c
-        ${LH_LIB_SRC_PATH}/core/list/node.c
-
-        ${LH_LIB_SRC_PATH}/core/math/point.c
-        ${LH_LIB_SRC_PATH}/core/math/size.c
-        ${LH_LIB_SRC_PATH}/core/math/rect.c
-        ${LH_LIB_SRC_PATH}/core/math/pow2.c
-        ${LH_LIB_SRC_PATH}/core/math/idct8x8.c
-
-        ${LH_LIB_SRC_PATH}/core/vm.c
-
-        ${LH_LIB_SRC_PATH}/core/draw/scalar.c
-        ${LH_LIB_SRC_PATH}/core/draw/point.c
-        ${LH_LIB_SRC_PATH}/core/draw/rect.c
-        ${LH_LIB_SRC_PATH}/core/draw/command.c
-        ${LH_LIB_SRC_PATH}/core/draw/image.c
-        ${LH_LIB_SRC_PATH}/core/draw/image/scale.c
-        ${LH_LIB_SRC_PATH}/core/draw/mask.c
-        ${LH_LIB_SRC_PATH}/core/draw/chunk/header.c
-        ${LH_LIB_SRC_PATH}/core/draw/canvas.c
-        ${LH_LIB_SRC_PATH}/core/draw/state.c
-        ${LH_LIB_SRC_PATH}/core/draw/reader.c
-        ${LH_LIB_SRC_PATH}/core/draw/backend.c
-        ${LH_LIB_SRC_PATH}/core/draw/machine.c
-        ${LH_LIB_SRC_PATH}/core/draw/color.c
-        ${LH_LIB_SRC_PATH}/core/draw/span.c
-        ${LH_LIB_SRC_PATH}/core/draw/target.c
-        ${LH_LIB_SRC_PATH}/core/draw/target/backend.c
-        ${LH_LIB_SRC_PATH}/core/draw/palette.c
-        ${LH_LIB_SRC_PATH}/core/draw/converter.c
-        ${LH_LIB_SRC_PATH}/core/draw/converter/backend.c
-        ${LH_LIB_SRC_PATH}/core/draw/fill.c
-        ${LH_LIB_SRC_PATH}/core/draw/fill/backend.c
-        ${LH_LIB_SRC_PATH}/core/draw/bmp.c
-        ${LH_LIB_SRC_PATH}/core/draw/jpeg/huffman.c
-        ${LH_LIB_SRC_PATH}/core/draw/jpeg/bits.c
-        ${LH_LIB_SRC_PATH}/core/draw/jpeg.c
-        ${LH_LIB_SRC_PATH}/core/draw/pieces.c
-        ${LH_LIB_SRC_PATH}/core/draw/occlusion.c
-        ${LH_LIB_SRC_PATH}/core/draw/damage.c
-        ${LH_LIB_SRC_PATH}/core/draw/raster.c
-
-        ${LH_LIB_SRC_PATH}/core/font/range.c
-        ${LH_LIB_SRC_PATH}/core/font/glyph.c
-        ${LH_LIB_SRC_PATH}/core/font/ttf.c
-        ${LH_LIB_SRC_PATH}/core/font.c
 
         ${LH_LIB_SRC_PATH}/ui/button.c
         ${LH_LIB_SRC_PATH}/ui/checkbox.c
@@ -312,109 +213,6 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/ui/wrap.c
         ${LH_LIB_SRC_PATH}/ui/widget/api.c
 
-        ${LH_LIB_SRC_PATH}/core/version.c
-        ${LH_LIB_SRC_PATH}/core/date.c
-        ${LH_LIB_SRC_PATH}/core/date/year.c
-        ${LH_LIB_SRC_PATH}/core/date/month.c
-        ${LH_LIB_SRC_PATH}/core/date/month/index.c
-        ${LH_LIB_SRC_PATH}/core/date/day.c
-        ${LH_LIB_SRC_PATH}/core/time.c
-        ${LH_LIB_SRC_PATH}/core/time/second.c
-        ${LH_LIB_SRC_PATH}/core/time/minute.c
-        ${LH_LIB_SRC_PATH}/core/time/hour.c
-        ${LH_LIB_SRC_PATH}/core/datetime.c
-        ${LH_LIB_SRC_PATH}/core/random.c
-        ${LH_LIB_SRC_PATH}/core/timestamp.c
-        ${LH_LIB_SRC_PATH}/core/timer.c
-        ${LH_LIB_SRC_PATH}/core/timer/tick.c
-        ${LH_LIB_SRC_PATH}/core/input/contacts.c
-        ${LH_LIB_SRC_PATH}/core/input/sample.c
-        ${LH_LIB_SRC_PATH}/core/input/touch.c
-        ${LH_LIB_SRC_PATH}/core/input/pad.c
-        ${LH_LIB_SRC_PATH}/core/input/keys.c
-        ${LH_LIB_SRC_PATH}/core/input/event.c
-        ${LH_LIB_SRC_PATH}/core/input/queue.c
-        ${LH_LIB_SRC_PATH}/core/input/recognizer.c
-        ${LH_LIB_SRC_PATH}/core/input/recognizer/config.c
-        ${LH_LIB_SRC_PATH}/core/input/recognizer/pointer.c
-        ${LH_LIB_SRC_PATH}/core/input/wheel.c
-        ${LH_LIB_SRC_PATH}/core/error.c
-        ${LH_LIB_SRC_PATH}/core/werror.c
-        ${LH_LIB_SRC_PATH}/core/runtime/error.c
-
-        ${LH_LIB_SRC_PATH}/core/util/wchar/case/fold.c
-        ${LH_LIB_SRC_PATH}/core/util/wstr/case/map.c
-        ${LH_LIB_SRC_PATH}/core/util/wstr/ptr.c
-        ${LH_LIB_SRC_PATH}/core/util/char/case/fold.c
-        ${LH_LIB_SRC_PATH}/core/util/char/case/map.c
-        ${LH_LIB_SRC_PATH}/core/util/str/case/map.c
-        ${LH_LIB_SRC_PATH}/core/util/str/ptr.c
-        ${LH_LIB_SRC_PATH}/core/util/wchar.c
-        ${LH_LIB_SRC_PATH}/core/str/view.c
-        ${LH_LIB_SRC_PATH}/core/str/cursor.c
-        ${LH_LIB_SRC_PATH}/core/wstr/view.c
-        ${LH_LIB_SRC_PATH}/core/str.c
-        ${LH_LIB_SRC_PATH}/core/wstr.c
-        ${LH_LIB_SRC_PATH}/core/str/format/uint.c
-        ${LH_LIB_SRC_PATH}/core/str/format/ullong.c
-        ${LH_LIB_SRC_PATH}/core/str/format/put.c
-        ${LH_LIB_SRC_PATH}/core/str/format/float.c
-        ${LH_LIB_SRC_PATH}/core/str/format/sint.c
-        ${LH_LIB_SRC_PATH}/core/str/format/sllong.c
-        ${LH_LIB_SRC_PATH}/core/str/format/real.c
-        ${LH_LIB_SRC_PATH}/core/str/format/hex.c
-        ${LH_LIB_SRC_PATH}/core/str/format/text.c
-        ${LH_LIB_SRC_PATH}/core/str/format/bytes.c
-        ${LH_LIB_SRC_PATH}/core/str/format/base64.c
-        ${LH_LIB_SRC_PATH}/core/str/parse/text.c
-        ${LH_LIB_SRC_PATH}/core/str/parse/uint.c
-        ${LH_LIB_SRC_PATH}/core/str/parse/ullong.c
-        ${LH_LIB_SRC_PATH}/core/str/parse/sllong.c
-        ${LH_LIB_SRC_PATH}/core/str/parse/real.c
-        ${LH_LIB_SRC_PATH}/core/str/parse/hex.c
-        ${LH_LIB_SRC_PATH}/core/str/parse/radix.c
-        ${LH_LIB_SRC_PATH}/core/str/split/next.c
-        ${LH_LIB_SRC_PATH}/core/str/split/line.c
-        ${LH_LIB_SRC_PATH}/core/str/split/once.c
-        ${LH_LIB_SRC_PATH}/core/str/utf8.c
-        ${LH_LIB_SRC_PATH}/core/str/line/reader.c
-        ${LH_LIB_SRC_PATH}/core/str/scanf/spec.c
-        ${LH_LIB_SRC_PATH}/core/str/scanf/next.c
-        ${LH_LIB_SRC_PATH}/core/str/list.c
-        ${LH_LIB_SRC_PATH}/core/str/template.c
-        ${LH_LIB_SRC_PATH}/core/str/template/registry/entry.c
-        ${LH_LIB_SRC_PATH}/core/str/template/registry.c
-        ${LH_LIB_SRC_PATH}/core/wstr/list.c
-        ${LH_LIB_SRC_PATH}/core/str/list/span.c
-        ${LH_LIB_SRC_PATH}/core/str/wrap.c
-
-        ${LH_LIB_SRC_PATH}/core/console/call.c
-        ${LH_LIB_SRC_PATH}/core/console/command.c
-        ${LH_LIB_SRC_PATH}/core/console/entry.c
-        ${LH_LIB_SRC_PATH}/core/console.c
-
-        ${LH_LIB_SRC_PATH}/core/fs/path.c
-        ${LH_LIB_SRC_PATH}/core/fs/path/style.c
-        ${LH_LIB_SRC_PATH}/core/fs/stat.c
-
-        ${LH_LIB_SRC_PATH}/core/logger.c
-        ${LH_LIB_SRC_PATH}/core/logger/level.c
-
-        ${LH_LIB_SRC_PATH}/core/crypto/sha.c
-        ${LH_LIB_SRC_PATH}/core/crypto/rijndael.c
-        ${LH_LIB_SRC_PATH}/core/crypto/ed25519.c
-        ${LH_LIB_SRC_PATH}/core/crypto/wipe.c
-        ${LH_LIB_SRC_PATH}/core/crypto/is_equal.c
-        ${LH_LIB_SRC_PATH}/core/crypto/curve25519/field.c
-        ${LH_LIB_SRC_PATH}/core/crypto/ed25519/scalar.c
-        ${LH_LIB_SRC_PATH}/core/crypto/ed25519/slide.c
-        ${LH_LIB_SRC_PATH}/core/crypto/ed25519/base.c
-        ${LH_LIB_SRC_PATH}/core/crypto/ed25519/point.c
-
-        ${LH_LIB_SRC_PATH}/core/hash/fnv.c
-        ${LH_LIB_SRC_PATH}/core/hash/crc.c
-        ${LH_LIB_SRC_PATH}/core/hash/adler.c
-
         ${LH_LIB_SRC_PATH}/core/net/ip.c
         ${LH_LIB_SRC_PATH}/core/net/port.c
         ${LH_LIB_SRC_PATH}/core/net/authority.c
@@ -435,10 +233,6 @@ set(LH_LIB_SOURCES
         ${LH_LIB_SRC_PATH}/core/net/modbus/server/counters.c
         ${LH_LIB_SRC_PATH}/core/net/modbus/read.c
         ${LH_LIB_SRC_PATH}/core/net/modbus/want.c
-
-        ${LH_LIB_SRC_PATH}/core/io/reader.c
-        ${LH_LIB_SRC_PATH}/core/io/writer.c
-        ${LH_LIB_SRC_PATH}/core/io/stream.c
         ${LH_LIB_SRC_PATH}/core/io/dgram/reader.c
         ${LH_LIB_SRC_PATH}/core/io/dgram/writer.c
         ${LH_LIB_SRC_PATH}/core/io/dgram.c
@@ -724,22 +518,7 @@ if (LH_LIBRARY_OPTION_WEB AND NOT LH_LIBRARY_OPTION_COMPRESS)
     message(FATAL_ERROR "LH_LIBRARY_OPTION_WEB needs LH_LIBRARY_OPTION_COMPRESS: the web host serves gzip")
 endif ()
 if (LH_LIBRARY_OPTION_COMPRESS)
-    list(APPEND LH_LIB_SOURCES
-        ${LH_LIB_SRC_PATH}/core/compress/deflate.c
-        ${LH_LIB_SRC_PATH}/core/compress/deflate/encoder.c
-        ${LH_LIB_SRC_PATH}/core/compress/deflate/matcher.c
-        ${LH_LIB_SRC_PATH}/core/compress/deflate/tokens.c
-        ${LH_LIB_SRC_PATH}/core/compress/deflate/reader.c
-        ${LH_LIB_SRC_PATH}/core/compress/gzip.c
-        ${LH_LIB_SRC_PATH}/core/compress/gzip/reader.c
-        ${LH_LIB_SRC_PATH}/core/compress/gzip/header/decoder.c
-        ${LH_LIB_SRC_PATH}/core/compress/brotli/dict.c
-        ${LH_LIB_SRC_PATH}/core/compress/brotli/prefix.c
-        ${LH_LIB_SRC_PATH}/core/compress/brotli.c
-        ${LH_LIB_SRC_PATH}/core/draw/image/decode.c
-        ${LH_LIB_SRC_PATH}/core/draw/png.c
-        ${LH_LIB_SRC_PATH}/core/zip/inflate.c
-    )
+    list(APPEND LH_LIB_SOURCES ${LH_LIB_SRC_PATH}/core/zip/inflate.c)
 endif ()
 
 # The JavaScript engine of lh/core/web/js (LH_LIBRARY_OPTION_JS). Our own code, on our
@@ -764,102 +543,13 @@ if (LH_LIBRARY_OPTION_JS)
     )
 endif ()
 
-# The float math is always in the library, as `float` is in the C standard
-# library: the scalar functions (lh/core/math/float), the fractional 2D geometry
-# and the 3D vectors. A host that never calls them pays nothing -- the linker
-# drops what is not called -- and a host without an FPU that does gets the
-# compiler's software float.
-list(APPEND LH_LIB_SOURCES
-        ${LH_LIB_SRC_PATH}/core/math/float/bits.c
-        ${LH_LIB_SRC_PATH}/core/math/float/exp.c
-        ${LH_LIB_SRC_PATH}/core/math/float/expm1.c
-        ${LH_LIB_SRC_PATH}/core/math/float/finite.c
-        ${LH_LIB_SRC_PATH}/core/math/float/log.c
-        ${LH_LIB_SRC_PATH}/core/math/float/pow.c
-        ${LH_LIB_SRC_PATH}/core/math/float/round.c
-        ${LH_LIB_SRC_PATH}/core/math/float/sin_cos.c
-        ${LH_LIB_SRC_PATH}/core/math/float/sqrt.c
-        ${LH_LIB_SRC_PATH}/core/math/float/tan.c
-        ${LH_LIB_SRC_PATH}/core/math/float/tanh.c
-        ${LH_LIB_SRC_PATH}/core/math/slice.c
-        ${LH_LIB_SRC_PATH}/core/math/view.c
-        ${LH_LIB_SRC_PATH}/core/math/fpoint.c
-        ${LH_LIB_SRC_PATH}/core/math/fsize.c
-        ${LH_LIB_SRC_PATH}/core/math/frect.c
-        ${LH_LIB_SRC_PATH}/core/math/vec2.c
-        ${LH_LIB_SRC_PATH}/core/math/vec3.c
-        ${LH_LIB_SRC_PATH}/core/math/vec4.c
-        ${LH_LIB_SRC_PATH}/core/math/quat.c
-        ${LH_LIB_SRC_PATH}/core/math/mat4.c
-)
-
-# Square roots go through __builtin_sqrtf (src/lh/core/math/float/sqrt.c). Without
-# -fno-math-errno GCC/Clang keep a call to libm's sqrtf next to the CPU
-# instruction, only to set errno on negative input: a dependency a
-# freestanding build cannot satisfy, for a value lh never reads. The flag is
-# a property of these sources only -- never of the target's PUBLIC/INTERFACE
-# options -- so code that includes lh/core/math/float/*.h builds with its own flags;
-# vec*.c call lh_math_float_sqrt and no longer need it.
-if (CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang")
-    set_source_files_properties(
-            ${LH_LIB_SRC_PATH}/core/math/float/sqrt.c
-            ${LH_LIB_SRC_PATH}/core/math/float/sin_cos.c
-            ${LH_LIB_SRC_PATH}/core/math/float/round.c
-            PROPERTIES COMPILE_OPTIONS -fno-math-errno
-    )
-endif ()
-
-# lh is a static library only: it is linked into its host, never loaded as a
-# DLL / shared object.
-add_library(${PROJECT_NAME} STATIC ${LH_LIB_SOURCES})
-set_target_properties(${PROJECT_NAME} PROPERTIES
-        POSITION_INDEPENDENT_CODE ${LH_POSITION_INDEPENDENT_CODE})
-
-# Under -fPIC GCC treats every exported function as interposable and so never
-# inlines one, not even into its own file. lh is a static archive, nothing
-# interposes it: let the API calls between the bricks inline as without PIC
-# (Clang assumes this already).
-if (LH_POSITION_INDEPENDENT_CODE AND CMAKE_C_COMPILER_ID STREQUAL "GNU")
-    target_compile_options(${PROJECT_NAME} PRIVATE -fno-semantic-interposition)
-endif ()
-
-# No identical code folding. lh has many one-line accessors that compile to the
-# same instructions on different types — lh_list_node_get_prev and
-# lh_memory_tree_header_get_parent both load a pointer at offset 4. GCC's IPA-ICF
-# merges such functions; GCC 11 with LTO then inlines the merged body with the
-# other type's alias set, so a list-node access reads as a tree-header access
-# that "cannot" overlap the list. In lh_memory_tree_realloc that dropped the loop
-# re-parenting the children: they kept pointing at the freed block (seen with
-# GCC 11.4 -O3 + LTO, i386; not with GCC 16). Known class of GCC bugs: PR 113907,
-# PR 106921, PR 118924. The flag is read per function at compile time, so it
-# also holds when lh is folded into a consumer's LTO link.
-if (CMAKE_C_COMPILER_ID STREQUAL "GNU")
-    target_compile_options(${PROJECT_NAME} PRIVATE -fno-ipa-icf)
-endif ()
-
-# Float math in SSE registers on x86, 32-bit included. GCC and Clang targeting
-# i386 compute float on the x87 stack by default: 80-bit intermediates, rounded
-# wherever a value happens to spill, so the same expression gives a different
-# last bit in lh and in its caller, and a 32-bit build differs from a 64-bit one.
-# SSE math rounds every operation to its type (FLT_EVAL_METHOD 0). PUBLIC: the
-# inline math in lh's headers compiles in the consumer. A no-op on x86-64.
-if (NOT MSVC AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang" AND
-        CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86|X86|i[3-6]86|AMD64|amd64|x86_64)$")
-    target_compile_options(${PROJECT_NAME} PUBLIC -msse2 -mfpmath=sse)
-endif ()
-
-# Expose generated and public include directories to consumers.
-# The generated one comes FIRST on purpose: `#include <lh/config.h>` has to find
-# this build tree's header, not one that happens to sit in the source tree.
-target_include_directories(
-        ${PROJECT_NAME}
-        PUBLIC
-        ${CMAKE_CURRENT_BINARY_DIR}/include
-        ${LH_LIB_INCLUDE_PATH}
-        # Library-private headers under src/lh/, included as <lh/...>.
-        PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src
-)
+# The parts, lowest first, and lh over them. A host links lh for everything, or
+# only the part it needs: lh_core, or lh_draw, which brings lh_core.
+lh_check_lto()
+add_subdirectory(src/lh/core)
+add_subdirectory(src/lh/core/draw)
+lh_add_library(${PROJECT_NAME} ${LH_LIB_SOURCES})
+target_link_libraries(${PROJECT_NAME} PUBLIC lh_draw lh_core)
 
 # Kernel backend's system libraries (chosen with LH_OS_SYSTEM_BACKEND above).
 
@@ -884,73 +574,18 @@ endif ()
 # Hosts that ship an older libgcc_s (HLDS is the usual case) reject a module
 # built against a newer GCC with `version GCC_7.0.0 not found`. Linking the
 # runtime into the dependent with -static-libgcc / -static-libstdc++ avoids
-# that. lh itself is a static archive; INTERFACE forwards the flags to whoever
-# links it (e.g. authum_mm.so). No effect on MSVC.
+# that. lh itself is static archives; INTERFACE on the lowest one forwards the
+# flags to whoever links any of them (e.g. authum_mm.so). No effect on MSVC.
 # ---------------------------------------------------------------------------
 option(LH_STATIC_LIBGCC
         "Pass -static-libgcc and -static-libstdc++ to dependents (GCC/Clang). For hosts with an older libgcc_s."
         OFF)
 if (LH_STATIC_LIBGCC)
     if (CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang")
-        target_link_options(${PROJECT_NAME} INTERFACE -static-libgcc -static-libstdc++)
+        target_link_options(lh_core INTERFACE -static-libgcc -static-libstdc++)
         message(STATUS "LH_STATIC_LIBGCC=ON: dependents get -static-libgcc -static-libstdc++")
     else ()
         message(STATUS "LH_STATIC_LIBGCC=ON ignored on ${CMAKE_C_COMPILER_ID}")
-    endif ()
-endif ()
-
-# Strong release optimizations for the core library (optional; Release only).
-if (LH_ENABLE_RELEASE_MAX_OPT)
-    if (MSVC)
-        # /GL and /LTCG come from LH_LIBRARY_OPTION_LTO below, not from here.
-        target_compile_options(${PROJECT_NAME} PRIVATE
-                $<$<CONFIG:Release>:/O2 /Oi /Ot /Gy>
-        )
-    else ()
-        target_compile_options(${PROJECT_NAME} PRIVATE
-                $<$<CONFIG:Release>:-O3 -DNDEBUG -ffunction-sections -fdata-sections>
-        )
-        target_link_options(${PROJECT_NAME} PRIVATE
-                $<$<CONFIG:Release>:-Wl,--gc-sections>
-        )
-    endif ()
-endif ()
-
-# Link-time optimization (LH_LIBRARY_OPTION_LTO, cmake/library_options.cmake).
-# Decided before test/ and bench/ are added: when the archive holds compiler
-# IR, its consumers link with IPO too (clang only loads its LTO plugin under
-# -flto; GCC's driver loads its own either way).
-if (NOT LH_LIBRARY_OPTION_LTO MATCHES "^(OFF|ON|FAT)$")
-    message(FATAL_ERROR "LH_LIBRARY_OPTION_LTO must be OFF, ON or FAT (got '${LH_LIBRARY_OPTION_LTO}')")
-endif ()
-set(LH_IPO_SUPPORTED FALSE)
-if (NOT LH_LIBRARY_OPTION_LTO STREQUAL "OFF")
-    include(CheckIPOSupported)
-    check_ipo_supported(RESULT LH_IPO_SUPPORTED LANGUAGES C)
-    if (LH_IPO_SUPPORTED)
-        set_property(TARGET ${PROJECT_NAME} PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
-    else ()
-        message(STATUS "LH_LIBRARY_OPTION_LTO=${LH_LIBRARY_OPTION_LTO}: the C toolchain has no LTO; building without it.")
-    endif ()
-endif ()
-if (LH_IPO_SUPPORTED AND LH_LIBRARY_OPTION_LTO STREQUAL "FAT")
-    set(LH_LTO_FAT FALSE)
-    if (CMAKE_C_COMPILER_ID STREQUAL "GNU")
-        set(LH_LTO_FAT TRUE)
-    elseif (CMAKE_C_COMPILER_ID MATCHES "Clang" AND NOT WIN32 AND NOT APPLE
-            AND CMAKE_C_COMPILER_VERSION VERSION_GREATER_EQUAL 17)
-        include(CheckCCompilerFlag)
-        check_c_compiler_flag(-ffat-lto-objects LH_C_HAS_FAT_LTO_OBJECTS)
-        set(LH_LTO_FAT ${LH_C_HAS_FAT_LTO_OBJECTS})
-    endif ()
-    if (LH_LTO_FAT)
-        # After CMake's own IPO flags (GCC gets -fno-fat-lto-objects from them),
-        # so this one wins.
-        target_compile_options(${PROJECT_NAME} PRIVATE $<$<CONFIG:Release>:-ffat-lto-objects>)
-        message(STATUS "LH_LIBRARY_OPTION_LTO=FAT: archive holds IR plus machine code.")
-    else ()
-        message(STATUS "LH_LIBRARY_OPTION_LTO=FAT: no fat LTO objects on ${CMAKE_C_COMPILER_ID} "
-                "${CMAKE_C_COMPILER_VERSION}; using ON (IR only, hosts must link with LTO).")
     endif ()
 endif ()
 
