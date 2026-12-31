@@ -30,6 +30,10 @@
 namespace
 {
 using socket_poll = lh_test::network_test;
+
+/* How long to wait for what is bound to come. A network filter on the machine (an
+   ad blocker, a VPN) can hold a loopback byte back for more than a second under load. */
+constexpr lh_u32_t READY_TIMEOUT_MS = 5000;
 }
 
 /** @brief Verify that raw pair endpoints are configured before ownership is exposed. */
@@ -90,10 +94,10 @@ TEST_F(socket_poll, wakes_across_threads_and_coalesces_notifications)
     ASSERT_TRUE(lh_os_system_get_last_error_code() == 12345 && !watch[0].ready);
     watch[1].handle = wake.writer;
     watch[1].events = lh_os_net_socket_poll_write;
-    ASSERT_EQ(lh_os_net_socket_poll(watch, 2, 1000), 1);
+    ASSERT_EQ(lh_os_net_socket_poll(watch, 2, READY_TIMEOUT_MS), 1);
     ASSERT_TRUE(watch[0].ready == 0 && (watch[1].ready & lh_os_net_socket_poll_write));
     ASSERT_TRUE(lh_os_thread_start(&thread, signal_later, &wake, -1, 0));
-    ASSERT_EQ(lh_os_net_socket_poll(watch, 1, 5000), 1);
+    ASSERT_EQ(lh_os_net_socket_poll(watch, 1, READY_TIMEOUT_MS), 1);
     ASSERT_TRUE(watch[0].ready & lh_os_net_socket_poll_read);
     ASSERT_TRUE(lh_os_thread_join(&thread));
     ASSERT_TRUE(lh_os_wake_reset(&wake));
@@ -103,7 +107,7 @@ TEST_F(socket_poll, wakes_across_threads_and_coalesces_notifications)
     {
         ASSERT_TRUE(lh_os_wake_signal(&wake));
     }
-    ASSERT_EQ(lh_os_net_socket_poll(watch, 1, 1000), 1);
+    ASSERT_EQ(lh_os_net_socket_poll(watch, 1, READY_TIMEOUT_MS), 1);
     ASSERT_TRUE(lh_os_wake_reset(&wake));
     lh_os_wake_close(&wake);
     ASSERT_EQ(lh_os_wake_get_handle(&wake), LH_OS_SYSTEM_NET_SOCKET_HANDLE_INVALID);
@@ -113,7 +117,7 @@ TEST_F(socket_poll, wakes_across_threads_and_coalesces_notifications)
     ASSERT_TRUE(lh_os_wake_signal(&wake));
     watch[LH_OS_NET_SOCKET_POLL_MAX - 1].handle = lh_os_wake_get_handle(&wake);
     watch[0].handle = watch[1].handle = LH_OS_SYSTEM_NET_SOCKET_HANDLE_INVALID;
-    ASSERT_EQ(lh_os_net_socket_poll(watch, LH_OS_NET_SOCKET_POLL_MAX, 1000), 1);
+    ASSERT_EQ(lh_os_net_socket_poll(watch, LH_OS_NET_SOCKET_POLL_MAX, READY_TIMEOUT_MS), 1);
     ASSERT_TRUE(watch[LH_OS_NET_SOCKET_POLL_MAX - 1].ready & lh_os_net_socket_poll_read);
     lh_os_wake_close(&wake);
 }
@@ -130,7 +134,7 @@ TEST_F(socket_poll, supports_more_than_64_active_descriptors)
         watch[i].events = lh_os_net_socket_poll_read;
     }
     ASSERT_TRUE(lh_os_wake_signal(&wakes[69].value));
-    ASSERT_EQ(lh_os_net_socket_poll(watch, 70, 1000), 1);
+    ASSERT_EQ(lh_os_net_socket_poll(watch, 70, READY_TIMEOUT_MS), 1);
     for (lh_usize_t i = 0; i < 69; ++i)
     {
         ASSERT_EQ(watch[i].ready, 0);
@@ -150,10 +154,19 @@ TEST_F(socket_poll, reports_eof_as_readiness)
     ASSERT_TRUE(pair_owner.open());
     pair_owner.close(1);
     lh_os_net_socket_poll_t entry = {pair[0], lh_os_net_socket_poll_read, 0};
-    ASSERT_EQ(lh_os_net_socket_poll(&entry, 1, 1000), 1);
+    ASSERT_EQ(lh_os_net_socket_poll(&entry, 1, READY_TIMEOUT_MS), 1);
     ASSERT_TRUE(entry.ready & (lh_os_net_socket_poll_read | lh_os_net_socket_poll_hangup));
     lh_char_t byte;
-    ASSERT_EQ(lh_os_system_net_socket_recv(pair[0], &byte, 1), 0);
+    const lh_ssize_t received = lh_os_system_net_socket_recv(pair[0], &byte, 1);
+#if defined(_WIN32)
+    /* The same kind of filter can turn the peer's orderly close into a reset. Then
+       there is no EOF to look at; plain Winsock gets the reset on such a machine too. */
+    if (received == LH_OS_RESULT_INVALID && lh_os_system_get_last_error_code() == WSAECONNRESET)
+    {
+        GTEST_SKIP() << "the loopback connection was reset instead of closed";
+    }
+#endif
+    ASSERT_EQ(received, 0);
     pair_owner.close(0);
 }
 
@@ -164,7 +177,7 @@ read_exact(lh_os_system_net_socket_handle_t handle, lh_char_t *buffer, lh_usize_
     while (used < size)
     {
         lh_os_net_socket_poll_t entry = {handle, lh_os_net_socket_poll_read, 0};
-        ASSERT_EQ(lh_os_net_socket_poll(&entry, 1, 5000), 1);
+        ASSERT_EQ(lh_os_net_socket_poll(&entry, 1, READY_TIMEOUT_MS), 1);
         lh_ssize_t read_size = lh_os_system_net_socket_recv(handle, buffer + used, size - used);
         ASSERT_GT(read_size, 0);
         used += lh_cast_static(lh_usize_t, read_size);

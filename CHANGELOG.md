@@ -1792,6 +1792,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The `socket_poll` tests failed now and then on a Windows machine with a network
+  filter (an ad blocker, a VPN), where a loopback byte can take more than a second
+  and a close can arrive as a reset; plain Winsock shows both. They wait up to 5 s
+  now, and `reports_eof_as_readiness` skips, saying why, when the connection was
+  reset.
 - The font search on Linux (`lh_os_system_font_try_find`) called
   `lh_str_append_cstr`, which does not exist, so a program that used it did not
   link, `lh_test_os` among them. It uses `lh_str_assign_view` now.
