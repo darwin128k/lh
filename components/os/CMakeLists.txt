@@ -13,9 +13,6 @@ set(LH_OS_SOURCES
         # everywhere, with or without an operating system.
         src/lh/os/app.c
         src/lh/os/app/backend.c
-        src/lh/os/clipboard.c
-        src/lh/os/clipboard/backend.c
-        src/lh/os/clipboard/backend/memory.c
         src/lh/os/dialog.c
         src/lh/os/dialog/backend.c
         src/lh/os/font.c

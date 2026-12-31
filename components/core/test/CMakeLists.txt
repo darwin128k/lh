@@ -9,6 +9,7 @@ lh_add_test_core(lh_test_core
         src/lh/core/atomic/uint.cpp
         src/lh/core/spsc.cpp
         src/lh/core/array.cpp
+        src/lh/core/clipboard.cpp
         src/lh/core/error.cpp
         src/lh/core/exception.cpp
         src/lh/core/exception/origin.cpp

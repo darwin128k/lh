@@ -116,13 +116,13 @@ over them. One component builds alone, with what it stands on and its tests:
 
 | Target | Holds | Stands on |
 |---|---|---|
-| `lh_core` | types, memory, strings, math, runtime, hashes, crypto, compression, time, input | nothing |
+| `lh_core` | types, memory, strings, math, runtime, hashes, crypto, compression, time, input, the clipboard contract | nothing |
 | `lh_draw` | images, display lists, the raster, fonts | `lh_core` |
 | `lh_net` | addresses, Modbus, HTTP and datagrams as data | `lh_core` |
 | `lh_data` | XML, JSON, HTML, JavaScript, Excel, ZIP, CSV, INI, Markdown, XPORT, the SQL contract | `lh_core` |
 | `lh_rail` | tasks, queues, executors and the loop | `lh_core` |
 | `lh_os` | the application and its windows, the operating system, SQL drivers, the web host | all of the above |
-| `lh_ui` | the frame, layouts and controls | `lh_os`, `lh_draw` |
+| `lh_ui` | the frame, layouts and controls | `lh_draw` |
 | `lh` | the version, and every part at once | all of the above |
 
 `target_link_libraries(app PRIVATE lh)` brings all of them; a host that needs only

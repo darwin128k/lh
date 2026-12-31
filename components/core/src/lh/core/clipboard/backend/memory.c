@@ -1,15 +1,15 @@
 /**
  * @file memory.c
- * @brief Implementation of `lh/os/clipboard/backend/memory.h`.
+ * @brief Implementation of `lh/core/clipboard/backend/memory.h`.
  */
 
-#include <lh/os/clipboard/backend/memory.h>
+#include <lh/core/clipboard/backend/memory.h>
 
 #include <lh/core/util/addr.h>
 #include <lh/core/util/return.h>
 
 lh_bool_t
-lh_os_clipboard_backend_memory_has_text(lh_ptr context)
+lh_clipboard_backend_memory_has_text(lh_ptr context)
 {
     const lh_str_t *storage = lh_ptr_rcast(const lh_str_t, context);
 
@@ -18,7 +18,7 @@ lh_os_clipboard_backend_memory_has_text(lh_ptr context)
 }
 
 lh_bool_t
-lh_os_clipboard_backend_memory_get_text(lh_ptr context, lh_str_t *out_text)
+lh_clipboard_backend_memory_get_text(lh_ptr context, lh_str_t *out_text)
 {
     const lh_str_t *storage = lh_ptr_rcast(const lh_str_t, context);
 
@@ -33,7 +33,7 @@ lh_os_clipboard_backend_memory_get_text(lh_ptr context, lh_str_t *out_text)
 }
 
 lh_bool_t
-lh_os_clipboard_backend_memory_set_text(lh_ptr context, lh_str_view_t text)
+lh_clipboard_backend_memory_set_text(lh_ptr context, lh_str_view_t text)
 {
     lh_str_t *storage = lh_ptr_rcast(lh_str_t, context);
 
@@ -43,10 +43,10 @@ lh_os_clipboard_backend_memory_set_text(lh_ptr context, lh_str_view_t text)
 }
 
 lh_void
-lh_os_clipboard_backend_memory_init(lh_os_clipboard_backend_t *backend)
+lh_clipboard_backend_memory_init(lh_clipboard_backend_t *backend)
 {
-    lh_os_clipboard_backend_init(backend);
-    lh_os_clipboard_backend_set_has_text(backend, lh_os_clipboard_backend_memory_has_text);
-    lh_os_clipboard_backend_set_get_text(backend, lh_os_clipboard_backend_memory_get_text);
-    lh_os_clipboard_backend_set_set_text(backend, lh_os_clipboard_backend_memory_set_text);
+    lh_clipboard_backend_init(backend);
+    lh_clipboard_backend_set_has_text(backend, lh_clipboard_backend_memory_has_text);
+    lh_clipboard_backend_set_get_text(backend, lh_clipboard_backend_memory_get_text);
+    lh_clipboard_backend_set_set_text(backend, lh_clipboard_backend_memory_set_text);
 }

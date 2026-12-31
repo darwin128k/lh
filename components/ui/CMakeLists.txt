@@ -2,10 +2,10 @@ cmake_minimum_required(VERSION 3.13)
 project(lh_ui LANGUAGES C)
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/component.cmake")
-lh_require(core draw os)
+lh_require(core draw)
 
-# lh_ui: the frame, the layouts and the controls, drawn with lh_draw. It stands over
-# lh_os because a text area takes the clipboard, whose contract is there.
+# lh_ui: the frame, the layouts and the controls, drawn with lh_draw. It names no
+# operating system: input comes as data, and the clipboard through its contract.
 set(LH_UI_SOURCES
         src/lh/ui/button.c
         src/lh/ui/checkbox.c
@@ -33,6 +33,6 @@ set(LH_UI_SOURCES
 )
 
 lh_add_library(lh_ui ${LH_UI_SOURCES})
-target_link_libraries(lh_ui PUBLIC lh_os lh_draw lh_core)
+target_link_libraries(lh_ui PUBLIC lh_draw lh_core)
 
 lh_component_tests(ui)

@@ -7,14 +7,14 @@
  * (::lh_font_hit_test), vertical scrolling, keyboard navigation (`left`,
  * `right`, `up`, `down`, `home`, `end` with optional `Shift` selection),
  * `enter`/`tab`/`backspace`/`delete`, and optional clipboard integration
- * (::lh_os_clipboard_t) for `copy` / `cut` / `paste`.
+ * (::lh_clipboard_t) for `copy` / `cut` / `paste`.
  */
 
 #ifndef LH_UI_TEXTAREA_H
 #define LH_UI_TEXTAREA_H
 
+#include <lh/core/clipboard.h>
 #include <lh/core/font.h>
-#include <lh/os/clipboard.h>
 #include <lh/ui/textarea/fields.h>
 #include <lh/ui/widget/api.h>
 
@@ -35,7 +35,7 @@ typedef lh_ui_textarea_change_fn *lh_ui_textarea_change_fn_ptr;
 struct lh_ui_textarea
 {
     /** Members: ::lh_ui_textarea_fields. */
-    lh_ui_textarea_fields(lh_math_rect_t, lh_char_t, lh_usize_t, lh_font_t, lh_os_clipboard_t,
+    lh_ui_textarea_fields(lh_math_rect_t, lh_char_t, lh_usize_t, lh_font_t, lh_clipboard_t,
                           lh_bool_t, lh_u32_t, lh_math_scalar_t, lh_ui_textarea_change_fn, lh_ptr);
 };
 
@@ -98,12 +98,12 @@ lh_void
 lh_ui_textarea_set_font(lh_ui_textarea_t *self, const lh_font_t *font);
 
 /** @brief Optional clipboard used for copy/cut/paste, or ::lh_null. */
-const lh_os_clipboard_t *
+const lh_clipboard_t *
 lh_ui_textarea_get_clipboard(const lh_ui_textarea_t *self);
 
 /** @brief Attach an optional non-owning clipboard for copy/cut/paste. */
 lh_void
-lh_ui_textarea_set_clipboard(lh_ui_textarea_t *self, const lh_os_clipboard_t *clipboard);
+lh_ui_textarea_set_clipboard(lh_ui_textarea_t *self, const lh_clipboard_t *clipboard);
 
 /** @brief True when @p self holds keyboard focus. */
 lh_bool_t

@@ -50,7 +50,7 @@ function(lh_add_test_core name)
     target_include_directories(${name} PRIVATE "${LH_TEST_INCLUDE_PATH}")
     target_link_libraries(${name} PRIVATE lh_${LH_TEST_COMPONENT} gtest)
     # The runner gives rail the OS base where there is one.
-    if (LH_LIBRARY_OPTION_OS AND LH_TEST_COMPONENT MATCHES "^(os|ui)$")
+    if (LH_LIBRARY_OPTION_OS AND LH_TEST_COMPONENT STREQUAL "os")
         target_compile_definitions(${name} PRIVATE LH_TEST_HAS_OS=1)
     endif ()
     # The bare target name (not $<TARGET_FILE:...>): CMake then runs the test through

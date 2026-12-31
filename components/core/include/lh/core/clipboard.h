@@ -1,30 +1,30 @@
 /**
  * @file clipboard.h
- * @brief Portable clipboard facade over ::lh_os_clipboard_backend_t: ::lh_os_clipboard_t.
+ * @brief Portable clipboard facade over ::lh_clipboard_backend_t: ::lh_clipboard_t.
  *
  * Holds a non-owning pointer to a backend table and its opaque context.
  * Compiles and runs identically with or without an operating system: an
  * uninstalled backend or a missing slot safely returns ::lh_bool_false.
  */
 
-#ifndef LH_OS_CLIPBOARD_H
-#define LH_OS_CLIPBOARD_H
+#ifndef LH_CLIPBOARD_H
+#define LH_CLIPBOARD_H
 
-#include <lh/os/clipboard/backend.h>
-#include <lh/os/clipboard/fields.h>
+#include <lh/core/clipboard/backend.h>
+#include <lh/core/clipboard/fields.h>
 
 /**
- * @struct lh_os_clipboard
+ * @struct lh_clipboard
  * @brief Non-owning handle pairing a clipboard backend table with its context.
  */
-struct lh_os_clipboard
+struct lh_clipboard
 {
-    /** Members: ::lh_os_clipboard_fields. */
-    lh_os_clipboard_fields(lh_os_clipboard_backend_t, lh_ptr);
+    /** Members: ::lh_clipboard_fields. */
+    lh_clipboard_fields(lh_clipboard_backend_t, lh_ptr);
 };
 
-/** @copybrief lh_os_clipboard */
-typedef struct lh_os_clipboard lh_os_clipboard_t;
+/** @copybrief lh_clipboard */
+typedef struct lh_clipboard lh_clipboard_t;
 
 LH_COMPILER_EXTERN_C_BEGIN
 
@@ -33,8 +33,8 @@ LH_COMPILER_EXTERN_C_BEGIN
  *
  * @param self Clipboard instance; checked by ::lh_assert_runtime_ref.
  */
-const lh_os_clipboard_backend_t *
-lh_os_clipboard_get_backend(const lh_os_clipboard_t *self);
+const lh_clipboard_backend_t *
+lh_clipboard_get_backend(const lh_clipboard_t *self);
 
 /**
  * @brief Store the backend table of @p self (level 1).
@@ -43,7 +43,7 @@ lh_os_clipboard_get_backend(const lh_os_clipboard_t *self);
  * @param backend Non-owning backend table, or ::lh_null to detach.
  */
 lh_void
-lh_os_clipboard_set_backend(lh_os_clipboard_t *self, const lh_os_clipboard_backend_t *backend);
+lh_clipboard_set_backend(lh_clipboard_t *self, const lh_clipboard_backend_t *backend);
 
 /**
  * @brief Opaque backend context of @p self (level 1), or ::lh_null.
@@ -51,7 +51,7 @@ lh_os_clipboard_set_backend(lh_os_clipboard_t *self, const lh_os_clipboard_backe
  * @param self Clipboard instance; checked by ::lh_assert_runtime_ref.
  */
 lh_ptr
-lh_os_clipboard_get_context(const lh_os_clipboard_t *self);
+lh_clipboard_get_context(const lh_clipboard_t *self);
 
 /**
  * @brief Store the opaque backend context of @p self (level 1).
@@ -60,7 +60,7 @@ lh_os_clipboard_get_context(const lh_os_clipboard_t *self);
  * @param context Caller-owned backend context passed to every slot call.
  */
 lh_void
-lh_os_clipboard_set_context(lh_os_clipboard_t *self, lh_ptr context);
+lh_clipboard_set_context(lh_clipboard_t *self, lh_ptr context);
 
 /**
  * @brief Initialize @p self with @p backend and @p context (level 2).
@@ -70,8 +70,7 @@ lh_os_clipboard_set_context(lh_os_clipboard_t *self, lh_ptr context);
  * @param context Caller-owned backend context, or ::lh_null.
  */
 lh_void
-lh_os_clipboard_init(lh_os_clipboard_t *self, const lh_os_clipboard_backend_t *backend,
-                     lh_ptr context);
+lh_clipboard_init(lh_clipboard_t *self, const lh_clipboard_backend_t *backend, lh_ptr context);
 
 /**
  * @brief Query whether the clipboard currently holds text (level 2).
@@ -81,7 +80,7 @@ lh_os_clipboard_init(lh_os_clipboard_t *self, const lh_os_clipboard_backend_t *b
  *         no backend is installed, or the `has_text` slot is ::lh_null.
  */
 lh_bool_t
-lh_os_clipboard_has_text(const lh_os_clipboard_t *self);
+lh_clipboard_has_text(const lh_clipboard_t *self);
 
 /**
  * @brief Read UTF-8 text from the clipboard into @p out_text (level 2).
@@ -93,7 +92,7 @@ lh_os_clipboard_has_text(const lh_os_clipboard_t *self);
  *         installed, the `get_text` slot is ::lh_null, or reading fails.
  */
 lh_bool_t
-lh_os_clipboard_try_get_text(const lh_os_clipboard_t *self, lh_str_t *out_text);
+lh_clipboard_try_get_text(const lh_clipboard_t *self, lh_str_t *out_text);
 
 /**
  * @brief Replace the clipboard contents with UTF-8 @p text (level 2).
@@ -104,8 +103,8 @@ lh_os_clipboard_try_get_text(const lh_os_clipboard_t *self, lh_str_t *out_text);
  *         installed, the `set_text` slot is ::lh_null, or writing fails.
  */
 lh_bool_t
-lh_os_clipboard_try_set_text(const lh_os_clipboard_t *self, lh_str_view_t text);
+lh_clipboard_try_set_text(const lh_clipboard_t *self, lh_str_view_t text);
 
 LH_COMPILER_EXTERN_C_END
 
-#endif /* LH_OS_CLIPBOARD_H */
+#endif /* LH_CLIPBOARD_H */

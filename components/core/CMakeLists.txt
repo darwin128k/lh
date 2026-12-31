@@ -4,8 +4,9 @@ project(lh_core LANGUAGES C)
 include("${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/component.cmake")
 
 # lh_core: the foundation every other part stands on: types, memory, strings, math,
-# runtime, hashes, crypto, compression, time and input as data. It names nothing
-# above itself: no drawing, network, web, data formats or operating system.
+# runtime, hashes, crypto, compression, time, input as data and the clipboard contract.
+# It names nothing above itself: no drawing, network, web, data formats or operating
+# system.
 set(LH_CORE_SOURCES
         src/lh/core/runtime/allocator.c
         src/lh/core/runtime/terminate.c
@@ -148,6 +149,10 @@ set(LH_CORE_SOURCES
         src/lh/core/wstr/list.c
         src/lh/core/str/list/span.c
         src/lh/core/str/wrap.c
+
+        src/lh/core/clipboard/backend/memory.c
+        src/lh/core/clipboard/backend.c
+        src/lh/core/clipboard.c
 
         src/lh/core/console/call.c
         src/lh/core/console/command.c

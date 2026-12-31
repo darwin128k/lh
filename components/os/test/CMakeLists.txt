@@ -49,7 +49,7 @@ set(LH_TEST_OS_SOURCES
         src/lh/os/window/present.cpp
         src/lh/os/app.cpp
         src/lh/os/app/backend.cpp
-        src/lh/os/clipboard.cpp
+        src/lh/os/clipboard/backend/system.cpp
         src/lh/os/dialog.cpp
         src/lh/os/font.cpp
         src/lh/os/fs.cpp

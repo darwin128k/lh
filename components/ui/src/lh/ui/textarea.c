@@ -130,7 +130,7 @@ lh_ui_textarea_set_font(lh_ui_textarea_t *self, const lh_font_t *font)
     self->font = font;
 }
 
-const lh_os_clipboard_t *
+const lh_clipboard_t *
 lh_ui_textarea_get_clipboard(const lh_ui_textarea_t *self)
 {
     lh_assert_runtime_ref(self);
@@ -138,7 +138,7 @@ lh_ui_textarea_get_clipboard(const lh_ui_textarea_t *self)
 }
 
 lh_void
-lh_ui_textarea_set_clipboard(lh_ui_textarea_t *self, const lh_os_clipboard_t *clipboard)
+lh_ui_textarea_set_clipboard(lh_ui_textarea_t *self, const lh_clipboard_t *clipboard)
 {
     lh_assert_runtime_ref(self);
     self->clipboard = clipboard;
@@ -563,10 +563,10 @@ lh_ui_textarea_insert_text(lh_ui_textarea_t *self, lh_str_view_t text)
 lh_bool_t
 lh_ui_textarea_copy(const lh_ui_textarea_t *self)
 {
-    const lh_os_clipboard_t *clipboard = lh_ui_textarea_get_clipboard(self);
+    const lh_clipboard_t *clipboard = lh_ui_textarea_get_clipboard(self);
 
     lh_return_if(lh_null_eq(clipboard) || !lh_ui_textarea_has_selection(self), lh_bool_false);
-    return lh_os_clipboard_try_set_text(clipboard, lh_ui_textarea_get_selected_text(self));
+    return lh_clipboard_try_set_text(clipboard, lh_ui_textarea_get_selected_text(self));
 }
 
 lh_bool_t
@@ -585,14 +585,14 @@ lh_ui_textarea_cut(lh_ui_textarea_t *self)
 lh_bool_t
 lh_ui_textarea_paste(lh_ui_textarea_t *self)
 {
-    const lh_os_clipboard_t *clipboard = lh_ui_textarea_get_clipboard(self);
+    const lh_clipboard_t *clipboard = lh_ui_textarea_get_clipboard(self);
 
     lh_return_if(lh_null_eq(clipboard), lh_bool_false);
 
     lh_str_t text;
 
     lh_str_init(lh_addr_of(text));
-    if (!lh_os_clipboard_try_get_text(clipboard, lh_addr_of(text)))
+    if (!lh_clipboard_try_get_text(clipboard, lh_addr_of(text)))
     {
         lh_str_deinit(lh_addr_of(text));
         return lh_bool_false;

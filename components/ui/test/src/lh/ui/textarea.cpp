@@ -5,8 +5,8 @@
 
 #include <gtest/gtest.h>
 
+#include <lh/core/clipboard/backend/memory.h>
 #include <lh/core/memory.h>
-#include <lh/os/clipboard/backend/memory.h>
 #include <lh/ui/textarea.h>
 
 namespace
@@ -104,12 +104,12 @@ TEST(ui_textarea, clipboard_copy_cut_paste_via_memory_backend)
     lh_draw_mask_t masks[4];
     init_test_font(&font, ranges, glyphs, masks);
 
-    lh_os_clipboard_backend_t cb_backend;
-    lh_os_clipboard_t clipboard;
+    lh_clipboard_backend_t cb_backend;
+    lh_clipboard_t clipboard;
     lh_str_t cb_storage;
     lh_str_init(&cb_storage);
-    lh_os_clipboard_backend_memory_init(&cb_backend);
-    lh_os_clipboard_init(&clipboard, &cb_backend, &cb_storage);
+    lh_clipboard_backend_memory_init(&cb_backend);
+    lh_clipboard_init(&clipboard, &cb_backend, &cb_storage);
 
     lh_char_t buf[64] = "hi abc";
     lh_math_rect_t rect;

@@ -1,6 +1,6 @@
 /**
  * @file system.h
- * @brief The system backend of a clipboard: ::lh_os_clipboard_backend_t over
+ * @brief The system backend of a clipboard: ::lh_clipboard_backend_t over
  *        `lh/os/system/clipboard.h`.
  *
  * Bridges the portable clipboard contract to the platform's native clipboard
@@ -14,7 +14,7 @@
 #define LH_OS_CLIPBOARD_BACKEND_SYSTEM_H
 
 #include <lh/config/require.h>
-#include <lh/os/clipboard/backend.h>
+#include <lh/core/clipboard/backend.h>
 
 lh_config_require(LH_LIBRARY_OPTION_OS_WINDOW, "lh/os/clipboard/backend/system.h");
 
@@ -38,7 +38,7 @@ lh_os_clipboard_backend_system_set_text(lh_ptr context, lh_str_view_t text);
  * @param backend Table to initialize; checked by ::lh_assert_runtime_ref.
  */
 lh_void
-lh_os_clipboard_backend_system_init(lh_os_clipboard_backend_t *backend);
+lh_os_clipboard_backend_system_init(lh_clipboard_backend_t *backend);
 
 LH_COMPILER_EXTERN_C_END
 

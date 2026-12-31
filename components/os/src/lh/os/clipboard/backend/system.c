@@ -30,10 +30,10 @@ lh_os_clipboard_backend_system_set_text(lh_ptr context, lh_str_view_t text)
 }
 
 lh_void
-lh_os_clipboard_backend_system_init(lh_os_clipboard_backend_t *backend)
+lh_os_clipboard_backend_system_init(lh_clipboard_backend_t *backend)
 {
-    lh_os_clipboard_backend_init(backend);
-    lh_os_clipboard_backend_set_has_text(backend, lh_os_clipboard_backend_system_has_text);
-    lh_os_clipboard_backend_set_get_text(backend, lh_os_clipboard_backend_system_get_text);
-    lh_os_clipboard_backend_set_set_text(backend, lh_os_clipboard_backend_system_set_text);
+    lh_clipboard_backend_init(backend);
+    lh_clipboard_backend_set_has_text(backend, lh_os_clipboard_backend_system_has_text);
+    lh_clipboard_backend_set_get_text(backend, lh_os_clipboard_backend_system_get_text);
+    lh_clipboard_backend_set_set_text(backend, lh_os_clipboard_backend_system_set_text);
 }
