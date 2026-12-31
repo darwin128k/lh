@@ -74,11 +74,11 @@ endfunction()
 # is about strings, and one under wchar belongs to str. Anything else makes the
 # guard at the end unhappy, which is the point of the guard.
 #
-# LIBRARY lh_core / lh_draw links a core against that part alone: a part that came
+# LIBRARY <part> links a core against that part and what it stands on: a part that came
 # to need something above itself fails here, at the link.
 set(LH_TEST_LISTED_SOURCES)
 
-lh_add_test_core(lh_test_http_parser ${LH_TEST_SRC_PATH}/lh/core/http/parser.cpp
+lh_add_test_core(lh_test_http_parser LIBRARY lh_net ${LH_TEST_SRC_PATH}/lh/core/http/parser.cpp
         ${LH_TEST_SRC_PATH}/lh/core/http/header/name.cpp
         ${LH_TEST_SRC_PATH}/lh/core/http/format.cpp
         ${LH_TEST_SRC_PATH}/lh/core/http/framing.cpp
@@ -257,7 +257,7 @@ lh_add_test_core(lh_test_fs
         ${LH_TEST_SRC_PATH}/lh/core/fs/path/style.cpp
 )
 
-lh_add_test_core(lh_test_io
+lh_add_test_core(lh_test_io LIBRARY lh_net
         ${LH_TEST_SRC_PATH}/lh/core/io/dgram.cpp
         ${LH_TEST_SRC_PATH}/lh/core/io/reader.cpp
         ${LH_TEST_SRC_PATH}/lh/core/io/stream.cpp
@@ -327,7 +327,7 @@ lh_add_test_core(lh_test_memory LIBRARY lh_draw
         ${LH_TEST_SRC_PATH}/lh/core/memory/view.cpp
 )
 
-lh_add_test_core(lh_test_net
+lh_add_test_core(lh_test_net LIBRARY lh_net
         ${LH_TEST_SRC_PATH}/lh/core/net/ip.cpp
         ${LH_TEST_SRC_PATH}/lh/core/net/modbus.cpp
         ${LH_TEST_SRC_PATH}/lh/core/net/modbus/bus.cpp
@@ -571,7 +571,8 @@ lh_add_test_core(lh_test_os_input LIBRARY lh_core
 lh_add_test_core(lh_test_vm LIBRARY lh_core
         ${LH_TEST_SRC_PATH}/lh/core/vm/vm.cpp)
 
-lh_add_test_core(lh_test_draw LIBRARY lh_draw
+# PNG and the detection of a picture's format need the codec of lh/core/compress.
+set(LH_TEST_DRAW_SOURCES
         ${LH_TEST_SRC_PATH}/lh/core/draw/scalar.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/point.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/rect.cpp
@@ -600,6 +601,16 @@ lh_add_test_core(lh_test_draw LIBRARY lh_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/damage.cpp
         ${LH_TEST_SRC_PATH}/lh/core/draw/raster.cpp
 )
+if (LH_LIBRARY_OPTION_COMPRESS)
+    list(APPEND LH_TEST_DRAW_SOURCES
+            ${LH_TEST_SRC_PATH}/lh/core/draw/image_decode.cpp
+            ${LH_TEST_SRC_PATH}/lh/core/draw/png.cpp)
+else ()
+    list(APPEND LH_TEST_OPTION_OFF_SOURCES
+            ${LH_TEST_SRC_PATH}/lh/core/draw/image_decode.cpp
+            ${LH_TEST_SRC_PATH}/lh/core/draw/png.cpp)
+endif ()
+lh_add_test_core(lh_test_draw LIBRARY lh_draw ${LH_TEST_DRAW_SOURCES})
 
 lh_add_test_core(lh_test_draw_blit LIBRARY lh_draw
         ${LH_TEST_SRC_PATH}/lh/core/draw/blit.cpp)
@@ -623,91 +634,91 @@ lh_add_test_core(lh_test_font_ttf LIBRARY lh_draw
 # one screen from rects, alpha, clip and translate, played by the core machine
 # into a memory target. Its job is to prove the core can compose a screen and
 # replay it deterministically before components/layout/font work starts.
-lh_add_test_core(lh_test_ui_slice
+lh_add_test_core(lh_test_ui_slice LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/slice.cpp
 )
 
-lh_add_test_core(lh_test_ui_button
+lh_add_test_core(lh_test_ui_button LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/button.cpp
 )
 
-lh_add_test_core(lh_test_ui_checkbox
+lh_add_test_core(lh_test_ui_checkbox LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/checkbox.cpp
 )
 
-lh_add_test_core(lh_test_ui_dropdown
+lh_add_test_core(lh_test_ui_dropdown LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/dropdown.cpp
 )
 
-lh_add_test_core(lh_test_ui_frame
+lh_add_test_core(lh_test_ui_frame LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/frame.cpp
 )
 
-lh_add_test_core(lh_test_ui_grid
+lh_add_test_core(lh_test_ui_grid LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/grid.cpp
 )
 
-lh_add_test_core(lh_test_ui_label
+lh_add_test_core(lh_test_ui_label LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/label.cpp
 )
 
-lh_add_test_core(lh_test_ui_layout
+lh_add_test_core(lh_test_ui_layout LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/layout.cpp
 )
 
-lh_add_test_core(lh_test_ui_list
+lh_add_test_core(lh_test_ui_list LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/list.cpp
 )
 
-lh_add_test_core(lh_test_ui_panel
+lh_add_test_core(lh_test_ui_panel LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/panel.cpp
 )
 
-lh_add_test_core(lh_test_ui_progress
+lh_add_test_core(lh_test_ui_progress LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/progress.cpp
 )
 
-lh_add_test_core(lh_test_ui_radio
+lh_add_test_core(lh_test_ui_radio LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/radio.cpp
 )
 
-lh_add_test_core(lh_test_ui_scene
+lh_add_test_core(lh_test_ui_scene LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/scene.cpp
 )
 
-lh_add_test_core(lh_test_ui_scroll
+lh_add_test_core(lh_test_ui_scroll LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/scroll.cpp
 )
 
-lh_add_test_core(lh_test_ui_slider
+lh_add_test_core(lh_test_ui_slider LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/slider.cpp
 )
 
-lh_add_test_core(lh_test_ui_spinbox
+lh_add_test_core(lh_test_ui_spinbox LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/spinbox.cpp
 )
 
-lh_add_test_core(lh_test_ui_tabs
+lh_add_test_core(lh_test_ui_tabs LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/tabs.cpp
 )
 
-lh_add_test_core(lh_test_ui_textarea
+lh_add_test_core(lh_test_ui_textarea LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/textarea.cpp
 )
 
-lh_add_test_core(lh_test_ui_textbox
+lh_add_test_core(lh_test_ui_textbox LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/textbox.cpp
 )
 
-lh_add_test_core(lh_test_ui_toggle
+lh_add_test_core(lh_test_ui_toggle LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/toggle.cpp
 )
 
-lh_add_test_core(lh_test_ui_widget
+lh_add_test_core(lh_test_ui_widget LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/widget.cpp
 )
 
-lh_add_test_core(lh_test_ui_wrap
+lh_add_test_core(lh_test_ui_wrap LIBRARY lh_ui
         ${LH_TEST_SRC_PATH}/lh/ui/wrap.cpp
 )
 
@@ -746,7 +757,7 @@ endif ()
 # The JavaScript engine of lh/core/web/js: the lexer needs no OS, but the option that
 # carries it decides whether it is built here.
 if (LH_LIBRARY_OPTION_JS)
-    lh_add_test_core(lh_test_js
+    lh_add_test_core(lh_test_js LIBRARY lh_data
             ${LH_TEST_SRC_PATH}/lh/core/web/js/lexer.cpp
             ${LH_TEST_SRC_PATH}/lh/core/web/js/parser.cpp
             ${LH_TEST_SRC_PATH}/lh/core/web/js/value.cpp
@@ -760,7 +771,7 @@ else ()
 endif ()
 
 # lh/core/csv: the pull parser, the records it yields and their fields.
-lh_add_test_core(lh_test_csv
+lh_add_test_core(lh_test_csv LIBRARY lh_data
         ${LH_TEST_SRC_PATH}/lh/core/csv/error.cpp
         ${LH_TEST_SRC_PATH}/lh/core/csv/field.cpp
         ${LH_TEST_SRC_PATH}/lh/core/csv/reader.cpp
@@ -768,12 +779,12 @@ lh_add_test_core(lh_test_csv
         ${LH_TEST_SRC_PATH}/lh/core/csv/parser.cpp
 )
 
-lh_add_test_core(lh_test_md
+lh_add_test_core(lh_test_md LIBRARY lh_data
         ${LH_TEST_SRC_PATH}/lh/core/md.cpp
 )
 
 # lh/core/xpt: a SAS XPORT v5 dataset read out of memory, and the IBM float in a cell.
-lh_add_test_core(lh_test_xpt
+lh_add_test_core(lh_test_xpt LIBRARY lh_data
         ${LH_TEST_SRC_PATH}/lh/core/xpt.cpp
         ${LH_TEST_SRC_PATH}/lh/core/xpt/ibm.cpp
         ${LH_TEST_SRC_PATH}/lh/core/xpt/text.cpp
@@ -783,7 +794,7 @@ lh_add_test_core(lh_test_xpt
 )
 
 # lh/core/xlsx: the XML parts of an Excel workbook — shared strings, rows, cells.
-lh_add_test_core(lh_test_xlsx
+lh_add_test_core(lh_test_xlsx LIBRARY lh_data
         ${LH_TEST_SRC_PATH}/lh/core/xlsx/node.cpp
         ${LH_TEST_SRC_PATH}/lh/core/xlsx/item.cpp
         ${LH_TEST_SRC_PATH}/lh/core/xlsx/ref.cpp
@@ -806,16 +817,12 @@ set(LH_TEST_ZIP_SOURCES
 )
 if (LH_LIBRARY_OPTION_COMPRESS)
     list(APPEND LH_TEST_ZIP_SOURCES
-            ${LH_TEST_SRC_PATH}/lh/core/draw/image_decode.cpp
-            ${LH_TEST_SRC_PATH}/lh/core/draw/png.cpp
             ${LH_TEST_SRC_PATH}/lh/core/zip/inflate.cpp)
 else ()
     list(APPEND LH_TEST_OPTION_OFF_SOURCES
-            ${LH_TEST_SRC_PATH}/lh/core/draw/image_decode.cpp
-            ${LH_TEST_SRC_PATH}/lh/core/draw/png.cpp
             ${LH_TEST_SRC_PATH}/lh/core/zip/inflate.cpp)
 endif ()
-lh_add_test_core(lh_test_zip ${LH_TEST_ZIP_SOURCES})
+lh_add_test_core(lh_test_zip LIBRARY lh_data ${LH_TEST_ZIP_SOURCES})
 
 # Every test file belongs to a core, or the build says so.
 #

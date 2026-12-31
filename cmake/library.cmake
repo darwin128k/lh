@@ -5,8 +5,8 @@
 #                                     and LH_LTO_FAT.
 #   lh_add_library(<name> <src...>) — a static part with lh's own compile options.
 #
-# The parts are lh_core, lh_draw and lh over them. One function builds them all, so
-# an option cannot be given to one part and forgotten in another.
+# The parts are listed in the root CMakeLists.txt. One function builds them all, so an
+# option cannot be given to one part and forgotten in another.
 # -----------------------------------------------------------------------------
 
 # Link-time optimization (LH_LIBRARY_OPTION_LTO, cmake/library_options.cmake).

@@ -7,8 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- **The library in parts (CMake)**: `lh_core` (the foundation) and `lh_draw` (drawing and fonts) are targets of their own; `lh` holds the rest and brings both. Headers and symbols are unchanged, and `target_link_libraries(app lh)` works as before. The tests of a part link against that part alone, so a dependency upwards fails to link.
-  - Breaking for a build that names the archive by hand: `liblh.a` no longer holds everything; link `lh`, `lh_draw` and `lh_core`, in this order. The three archives are in the build root.
+- **The library in parts (CMake)**: eight static libraries, each over the ones it needs: `lh_core` (the foundation), `lh_draw` (drawing and fonts), `lh_net` (addresses, Modbus, HTTP), `lh_data` (XML, JSON, JavaScript, ZIP, CSV and the other formats, the SQL contract), `lh_rail` (tasks), `lh_os` (windows and the operating system), `lh_ui` (controls), and `lh`, the version and all of them at once. Headers and symbols are unchanged, and `target_link_libraries(app lh)` works as before. The tests of a part link against that part and what it stands on, so a dependency upwards fails to link.
+  - Breaking for a build that names the archive by hand: `liblh.a` no longer holds everything; link `lh`, `lh_ui`, `lh_os`, `lh_rail`, `lh_data`, `lh_net`, `lh_draw` and `lh_core`, in this order. The archives are in the build root.
 
 - **Range by size (`lh/core/util/interval`)**: added `lh_interval_ropen_contains_range_by_size`, whether `inner_size` values from `inner_lower` lie inside `[outer_lower, outer_upper)`, without computing an end that could wrap. `lh_memory_view_from_offset`, `lh_math_slice_get_sub` and the TrueType table lookup share it instead of three copies of the test.
 
