@@ -1,4 +1,6 @@
 #include <gtest/gtest.h>
+#include <lh/core/numeric/fixed/limits.h>
+#include <lh/core/numeric/fixed/types.h>
 #include <lh/core/util/interval.h>
 
 namespace
@@ -90,6 +92,33 @@ TEST(interval_ropen, contains_range)
     EXPECT_TRUE(lh_interval_ropen_contains_range(2, 8, 3, 7));
     EXPECT_FALSE(lh_interval_ropen_contains_range(2, 8, 1, 7));
     EXPECT_FALSE(lh_interval_ropen_contains_range(2, 8, 3, 9));
+}
+
+TEST(interval_ropen, contains_range_by_size)
+{
+    EXPECT_TRUE(lh_interval_ropen_contains_range_by_size(2, 8, 2, 6));
+    EXPECT_TRUE(lh_interval_ropen_contains_range_by_size(2, 8, 3, 4));
+    EXPECT_FALSE(lh_interval_ropen_contains_range_by_size(2, 8, 1, 4));
+    EXPECT_FALSE(lh_interval_ropen_contains_range_by_size(2, 8, 3, 6));
+    EXPECT_FALSE(lh_interval_ropen_contains_range_by_size(2, 8, 9, 0));
+}
+
+TEST(interval_ropen, contains_range_by_size_empty_range_up_to_the_end)
+{
+    EXPECT_TRUE(lh_interval_ropen_contains_range_by_size(0U, 0U, 0U, 0U));
+    EXPECT_TRUE(lh_interval_ropen_contains_range_by_size(0U, 8U, 8U, 0U));
+    EXPECT_FALSE(lh_interval_ropen_contains_range_by_size(0U, 8U, 8U, 1U));
+}
+
+TEST(interval_ropen, contains_range_by_size_end_never_wraps)
+{
+    const lh_u64_t max = LH_U64_T_MAX;
+
+    EXPECT_FALSE(lh_interval_ropen_contains_range_by_size(0U, 8U, 4U, max));
+    EXPECT_FALSE(lh_interval_ropen_contains_range_by_size(0U, 8U, max, 2U));
+    EXPECT_FALSE(lh_interval_ropen_contains_range_by_size(0U, 8U, max, max));
+    EXPECT_TRUE(lh_interval_ropen_contains_range_by_size(0U, max, max - 1U, 1U));
+    EXPECT_FALSE(lh_interval_ropen_contains_range_by_size(0U, max, max - 1U, 2U));
 }
 
 TEST(interval_open, contains_range)

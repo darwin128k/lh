@@ -99,7 +99,7 @@ lh_math_slice_get_sub(const lh_math_slice_t *self, lh_usize_t offset, lh_usize_t
     lh_assert_runtime_ref(out);
     const lh_usize_t size = lh_math_slice_get_size(self);
 
-    lh_assert_runtime_ifn(offset <= size && count <= size - offset,
+    lh_assert_runtime_ifn(lh_interval_ropen_contains_range_by_size(0U, size, offset, count),
                           lh_runtime_error_code_out_of_range);
     lh_math_slice_t sub;
     lh_math_slice_init(lh_addr_of(sub), count == 0U ? lh_null : lh_math_slice_get_begin(self) + offset, count);

@@ -460,8 +460,7 @@ lh_memory_view_from_offset(const lh_memory_view_t *self, lh_uoffset_t offset, lh
 {
     lh_assert_runtime_ref(out);
     const lh_usize_t total = lh_memory_view_get_size_v(self);
-    lh_assert_runtime_ifn(lh_math_le(offset, total), lh_runtime_error_code_out_of_range);
-    lh_assert_runtime_ifn(lh_math_le(size, lh_math_sub(total, offset)),
+    lh_assert_runtime_ifn(lh_interval_ropen_contains_range_by_size(0U, total, offset, size),
                           lh_runtime_error_code_out_of_range);
 
     /* offset may be total when size is 0: empty at the end, past every byte but still inside. */

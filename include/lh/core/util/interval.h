@@ -761,6 +761,24 @@
     (lh_math_ge(inner_lower, outer_lower) && lh_math_le(inner_upper, outer_upper))
 
 /**
+ * @def lh_interval_ropen_contains_range_by_size(outer_lower, outer_upper, inner_lower, inner_size)
+ * @brief Non-zero if the @p inner_size values from @p inner_lower are fully inside
+ *        [outer_lower, outer_upper).
+ *
+ * ::lh_interval_ropen_contains_range for a range known by its size: the end
+ * @c inner_lower + @c inner_size is never computed, so an offset and a length read
+ * from untrusted data cannot wrap past the check. An empty range is inside at every
+ * position up to and including @p outer_upper.
+ *
+ * Assumes the outer range was validated by the caller and @p inner_size is not
+ * negative. Arguments may be evaluated more than once.
+ */
+#define lh_interval_ropen_contains_range_by_size(outer_lower, outer_upper, inner_lower,            \
+                                                 inner_size)                                       \
+    (lh_interval_closed_contains_value(outer_lower, outer_upper, inner_lower) &&                   \
+     lh_math_le(inner_size, lh_interval_ropen_get_size(inner_lower, outer_upper)))
+
+/**
  * @def lh_interval_open_contains_range(outer_lower, outer_upper, inner_lower, inner_upper)
  * @brief Non-zero if open interval (inner_lower, inner_upper) is fully inside
  *        (outer_lower, outer_upper).

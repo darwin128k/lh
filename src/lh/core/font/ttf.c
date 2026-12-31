@@ -3,6 +3,7 @@
 #include <lh/core/bit/endian.h>
 #include <lh/core/draw/raster.h>
 #include <lh/core/math.h>
+#include <lh/core/util/interval.h>
 #include <lh/core/util/return.h>
 
 #define LH_FONT_TTF_TAG(a, b, c, d)                                                                \
@@ -263,7 +264,7 @@ lh_font_ttf_try_find_table(const lh_byte_t *data, lh_usize_t size, lh_u32_t tag,
         {
             const lh_usize_t off = LH_FONT_TTF_U32(data, rec + 8U);
             const lh_usize_t len = LH_FONT_TTF_U32(data, rec + 12U);
-            if (off > size || len > size - off)
+            if (!lh_interval_ropen_contains_range_by_size(0U, size, off, len))
             {
                 return lh_bool_false;
             }

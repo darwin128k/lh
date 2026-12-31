@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Range by size (`lh/core/util/interval`)**: added `lh_interval_ropen_contains_range_by_size`, whether `inner_size` values from `inner_lower` lie inside `[outer_lower, outer_upper)`, without computing an end that could wrap. `lh_memory_view_from_offset`, `lh_math_slice_get_sub` and the TrueType table lookup share it instead of three copies of the test.
+
 - **Filesystem contract (`lh/os/fs`)**: added `lh_os_fs_t` (`lh/os/fs.h`) and `lh_os_fs_backend_t` (`open`, `close`, `read`, `write`, `remove`) with a system backend (`lh/os/fs/backend/system.h` over `lh/os/fs/file.h`), allowing hosts without a native filesystem to supply custom/virtual storage.
 
 - **Native popup/context menu contract (`lh/os/menu`)**: added `lh_os_menu_t`, `lh_os_menu_backend_t`, `lh_os_menu_item_t` (action, separator, checkable item), and `lh_os_menu_popup` with a system backend (`lh/os/menu/backend/system.h` over `lh/os/system/menu.h`: Win32 `CreatePopupMenu`/`TrackPopupMenuEx`, AppKit `NSMenu`/`popUpMenuPositioningItem:`, and a POSIX stub).
