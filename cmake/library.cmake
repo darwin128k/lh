@@ -76,6 +76,19 @@ function(lh_add_library name)
         target_compile_options(${name} PRIVATE -fno-ipa-icf)
     endif ()
 
+    # No mod/ref summaries on GCC 11, the first version that has them (IPA-modref).
+    # With LTO its summary of a one-line accessor can miss what the accessor writes:
+    # lh_net_ip4_socket_addr_get_ip copied the address into a caller's variable, and
+    # the caller went on reading the variable as it was before the call. So
+    # lh_net_ip4_socket_addr_is_less denied that 1.2.3.4:80 is less than 1.2.3.4:81
+    # (seen with GCC 11.4 -O3 + LTO, x86-64; not with GCC 12.3 or 15.2, and not with
+    # -flto-partition=none). The flag is per function too, as above.
+    if (CMAKE_C_COMPILER_ID STREQUAL "GNU" AND
+            CMAKE_C_COMPILER_VERSION VERSION_GREATER_EQUAL 11 AND
+            CMAKE_C_COMPILER_VERSION VERSION_LESS 12)
+        target_compile_options(${name} PRIVATE -fno-ipa-modref)
+    endif ()
+
     # Float math in SSE registers on x86, 32-bit included. GCC and Clang targeting
     # i386 compute float on the x87 stack by default: 80-bit intermediates, rounded
     # wherever a value happens to spill, so the same expression gives a different

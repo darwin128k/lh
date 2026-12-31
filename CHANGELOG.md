@@ -1792,6 +1792,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `lh_net_ip4_socket_addr_is_less` denied that `1.2.3.4:80` is less than
+  `1.2.3.4:81` in a Release build with LTO made by GCC 11: the compiler lost the
+  write of `lh_net_ip4_socket_addr_get_ip` into the caller's variable. lh is
+  built with `-fno-ipa-modref` on GCC 11 now, next to `-fno-ipa-icf`; GCC 12.3
+  and 15.2 were not affected. Found by `lh_test_net`.
 - `lh_wstr_ptr_compare` and `lh_wstr_ptr_rcompare` (case-sensitive) returned
   the first differing *byte*, which lies inside its wide character whenever the
   characters differ above their first byte — always on a big-endian CPU, where
