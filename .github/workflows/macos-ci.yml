@@ -71,6 +71,8 @@ jobs:
             -E '^lh_test_(draw.*|ui_.*|font|os_input)$' | tee ctest.log && exit 0
           # Logs need an account, the summary of a run does not. Show there what failed.
           text=$(grep -B 12 -E '^FAILED |\*\*\*' ctest.log | grep -vE ' Passed |^ *Start ' | head -n 60)
-          text=${text//'%'/'%25'}
-          echo "::error title=Failed tests::${text//$'\n'/'%0A'}"
+          # The bash of macOS keeps quotes in a replacement, so it stands in variables.
+          percent='%25' line='%0A'
+          text=${text//%/$percent}
+          echo "::error title=Failed tests::${text//$'\n'/$line}"
           exit 1

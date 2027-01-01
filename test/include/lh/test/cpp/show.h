@@ -114,11 +114,13 @@ show(const T &value)
     }
     else if constexpr (is_range<T>::value)
     {
+        /* A range may hand out a stand-in for its item, as std::vector<bool> does. */
+        using item_type = typename std::iterator_traits<decltype(std::begin(value))>::value_type;
         std::string text = "{";
 
         for (const auto &item : value)
         {
-            text += (text.size() > 1u ? ", " : "") + show(item);
+            text += (text.size() > 1u ? ", " : "") + show<item_type>(item);
         }
         return text + "}";
     }
