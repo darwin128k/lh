@@ -21,6 +21,12 @@ lh_test_string_from_bytes(const lh_void *begin, lh_usize_t size)
 }
 
 lh_test_string_t
+lh_test_string_from_view(lh_str_view_t view)
+{
+    return lh_test_string_from_bytes(lh_str_view_get_data(&view), lh_str_view_get_size(&view));
+}
+
+lh_test_string_t
 lh_test_string_from_char(lh_char_t value, lh_usize_t count)
 {
     lh_test_string_t string;

@@ -25,6 +25,16 @@ lh_test_block_from_byte(lh_byte_t value, lh_usize_t count)
     return block;
 }
 
+lh_memory_view_t
+lh_test_block_get_view(const lh_test_block_t *self)
+{
+    lh_memory_view_t view;
+
+    lh_assert_runtime_ref(self);
+    lh_memory_view_init(&view, self->data, self->size);
+    return view;
+}
+
 lh_void
 lh_test_block_clear(lh_test_block_t *self)
 {

@@ -39,6 +39,7 @@ endif ()
 add_library(lh_test_host STATIC
         src/lh/test/alloc/counter.c
         src/lh/test/buffer.c
+        src/lh/test/core/zip/archive.c
         src/lh/test/death.c
         src/lh/test/death/${LH_TEST_SYSTEM}.c
         src/lh/test/lock/${LH_TEST_SYSTEM}.c

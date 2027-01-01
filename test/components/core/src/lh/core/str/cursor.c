@@ -8,12 +8,6 @@
 #include <lh/test/list.h>
 #include <lh/test/string.h>
 
-lh_test_string_t
-text_of(lh_str_view_t view)
-{
-    return lh_test_string_from_bytes(lh_str_view_get_data(&view), lh_str_view_get_size(&view));
-}
-
 lh_void
 str_cursor_init_starts_at_the_first_character(lh_test_t *test)
 {
@@ -51,11 +45,11 @@ str_cursor_rest_and_since_are_views_of_the_text(lh_test_t *test)
     lh_str_cursor_advance(&cursor, 4U);
     lh_str_view_t view;
     lh_str_cursor_get_rest(&cursor, &view);
-    lh_test_check_string_eq(test, text_of(view), "value");
+    lh_test_check_string_eq(test, lh_test_string_from_view(view), "value");
     lh_str_cursor_get_since(&cursor, 0U, &view);
-    lh_test_check_string_eq(test, text_of(view), "key=");
+    lh_test_check_string_eq(test, lh_test_string_from_view(view), "key=");
     lh_str_cursor_get_since(&cursor, 4U, &view);
-    lh_test_check_string_eq(test, text_of(view), "");
+    lh_test_check_string_eq(test, lh_test_string_from_view(view), "");
 }
 
 lh_void

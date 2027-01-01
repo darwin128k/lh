@@ -11,6 +11,7 @@
 #ifndef LH_TEST_STRING_H
 #define LH_TEST_STRING_H
 
+#include <lh/core/str/view.h>
 #include <lh/test/check.h>
 
 /**
@@ -47,6 +48,10 @@ lh_test_string_from(lh_str_cptr text);
 /** @brief A copy of the @p size bytes at @p begin. */
 lh_test_string_t
 lh_test_string_from_bytes(const lh_void *begin, lh_usize_t size);
+
+/** @brief A copy of what @p view shows. */
+lh_test_string_t
+lh_test_string_from_view(lh_str_view_t view);
 
 /** @brief @p count times @p value. */
 lh_test_string_t

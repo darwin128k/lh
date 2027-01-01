@@ -10,6 +10,7 @@
 #ifndef LH_TEST_BLOCK_H
 #define LH_TEST_BLOCK_H
 
+#include <lh/core/memory/view.h>
 #include <lh/test/check.h>
 
 /**
@@ -46,6 +47,10 @@ lh_test_block_from(const lh_void *begin, lh_usize_t size);
 /** @brief @p count times @p value. */
 lh_test_block_t
 lh_test_block_from_byte(lh_byte_t value, lh_usize_t count);
+
+/** @brief The bytes as a view, for as long as @p self stays and does not change. */
+lh_memory_view_t
+lh_test_block_get_view(const lh_test_block_t *self);
 
 /** @brief Forget the bytes. */
 lh_void
