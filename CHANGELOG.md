@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 - **Colours and the cursor of a terminal (`lh/core/terminal`)**: added control sequences that go into any `lh_io_writer_t`, without a heap, an operating system or 64-bit arithmetic: `style.h` (sixteen colours, bold, dim, italic, underlined, reversed), `cursor.h` (move, set the position, hide), `erase.h` (a line or the window), and `sequence.h`, the one they are all written with.
+  - `input.h`: what is typed at a terminal as `lh_input_event_t`, the events of a window. Takes one byte at a time, so a key may be cut anywhere: text in UTF-8, arrows, Home, End, Page Up and Down, Delete, Backspace, Tab, Enter and Escape, with Shift, Alt and Control. `input/sequence.h` and `input/code.h` say which key a sequence or a character is.
   - `lh_os_terminal_has_sequences` and `lh_os_terminal_set_sequences` (`lh/os/terminal.h`): whether a terminal understands them, and the switch that a Windows console needs.
 
 - **Standard streams (`lh/os/terminal`)**: added `lh_os_terminal_t`, standard input, output or error output as an `lh_io_stream_t`. Text is UTF-8 everywhere, cut anywhere: a Windows console is read and written in UTF-16 underneath, with its code page and mode left alone, and a redirected stream passes bytes unchanged. `lh_os_terminal_is_interactive` says whether a person is there. The native calls are in `lh/os/system/terminal.h`.

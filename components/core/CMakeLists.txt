@@ -189,6 +189,9 @@ set(LH_CORE_SOURCES
         src/lh/core/terminal/style.c
         src/lh/core/terminal/cursor.c
         src/lh/core/terminal/erase.c
+        src/lh/core/terminal/input.c
+        src/lh/core/terminal/input/code.c
+        src/lh/core/terminal/input/sequence.c
 )
 
 # The deflate / gzip codec (LH_LIBRARY_OPTION_COMPRESS, see the root CMakeLists.txt).
