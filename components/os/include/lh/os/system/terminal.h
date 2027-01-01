@@ -43,6 +43,24 @@ lh_bool_t
 lh_os_system_terminal_is_interactive(lh_os_system_fs_file_handle_t handle);
 
 /**
+ * @brief Whether @p handle is a terminal that understands control sequences.
+ *
+ * On Windows it is a mode of the console, off in an old one until a program asks. On POSIX
+ * every terminal does, except one whose environment says `TERM=dumb` or nothing.
+ */
+lh_bool_t
+lh_os_system_terminal_has_sequences(lh_os_system_fs_file_handle_t handle);
+
+/**
+ * @brief Let a Windows console understand control sequences, or stop it.
+ *
+ * @return Whether the terminal is now as asked. A console before Windows 10 cannot, and a
+ *         POSIX terminal cannot be changed.
+ */
+lh_bool_t
+lh_os_system_terminal_set_sequences(lh_os_system_fs_file_handle_t handle, lh_bool_t on);
+
+/**
  * @brief Read up to @p size bytes, waiting for the first.
  *
  * @param handle  The stream.

@@ -1,9 +1,13 @@
 #include <lh/test/cpp.h>
 
+#include <lh/core/terminal/cursor.h>
+#include <lh/core/terminal/style.h>
 #include <lh/os/system/fs/file.h>
 #include <lh/os/terminal.h>
 
+#include <cstdlib>
 #include <cstring>
+#include <string>
 
 #if defined(_WIN32)
 #    include <windows.h>
@@ -117,6 +121,16 @@ TEST(os_terminal, a_redirected_stream_passes_any_bytes_until_its_end)
     EXPECT_EQ(lh_io_stream_read(&from, got, sizeof(got)), 0) << "the writer is gone: the end";
 }
 
+TEST(os_terminal, a_redirected_stream_has_no_control_sequences)
+{
+    pipe_pair line;
+    terminal_on output(line.writer);
+
+    EXPECT_FALSE(lh_os_terminal_has_sequences(&output.terminal));
+    EXPECT_FALSE(lh_os_terminal_set_sequences(&output.terminal, lh_bool_true));
+    EXPECT_TRUE(lh_os_terminal_set_sequences(&output.terminal, lh_bool_false));
+}
+
 #if defined(_WIN32)
 
 /* A screen of a console that is never shown. */
@@ -196,6 +210,43 @@ TEST(os_terminal, a_console_shows_a_text_longer_than_one_piece)
     }
 }
 
+TEST(os_terminal, a_console_obeys_control_sequences_when_asked)
+{
+    hidden_screen screen;
+
+    if (screen.handle == INVALID_HANDLE_VALUE)
+    {
+        TEST_SKIP() << "no console here";
+    }
+    terminal_on output(reinterpret_cast<lh_os_system_fs_file_handle_t>(screen.handle));
+    lh_io_writer_t writer;
+
+    if (!lh_os_terminal_set_sequences(&output.terminal, lh_bool_true))
+    {
+        TEST_SKIP() << "a console before Windows 10";
+    }
+    EXPECT_TRUE(lh_os_terminal_has_sequences(&output.terminal));
+    lh_io_writer_init(&writer, lh_os_terminal_write, &output.terminal);
+    EXPECT_TRUE(lh_terminal_cursor_set_position(&writer, 2, 3));
+    EXPECT_TRUE(lh_terminal_style_set_foreground(&writer, lh_terminal_style_color_bright_red));
+    EXPECT_TRUE(lh_io_writer_write_all(&writer, (lh_ptr) "x", 1U));
+    EXPECT_TRUE(lh_terminal_style_reset(&writer));
+    EXPECT_TRUE(lh_terminal_cursor_move(&writer, lh_terminal_cursor_direction_left, 2));
+    EXPECT_TRUE(lh_io_writer_write_all(&writer, (lh_ptr) "y", 1U));
+    wchar_t shown[2] = {};
+    WORD colours[2] = {};
+    DWORD count = 0;
+
+    ASSERT_TRUE(ReadConsoleOutputCharacterW(screen.handle, shown, 2, COORD{1, 1}, &count));
+    ASSERT_TRUE(ReadConsoleOutputAttribute(screen.handle, colours, 2, COORD{1, 1}, &count));
+    EXPECT_EQ(shown[0], L'y');
+    EXPECT_EQ(shown[1], L'x');
+    EXPECT_EQ(colours[1] & 0x0F, FOREGROUND_RED | FOREGROUND_INTENSITY);
+    EXPECT_NE(colours[0], colours[1]);
+    EXPECT_TRUE(lh_os_terminal_set_sequences(&output.terminal, lh_bool_false));
+    EXPECT_FALSE(lh_os_terminal_has_sequences(&output.terminal));
+}
+
 #else
 
 TEST(os_terminal, a_terminal_hands_over_a_line_and_its_end)
@@ -217,6 +268,36 @@ TEST(os_terminal, a_terminal_hands_over_a_line_and_its_end)
     EXPECT_EQ(memcmp(got, "\xD0\x9F\n", 3), 0);
     ASSERT_EQ(write(window, "\x04", 1), 1); /* Ctrl+D */
     EXPECT_EQ(lh_os_terminal_read(&input.terminal, got, sizeof(got)), 0);
+    close(shell);
+    close(window);
+}
+
+TEST(os_terminal, the_environment_names_a_terminal_without_control_sequences)
+{
+    const char *before = getenv("TERM");
+    const std::string kept = before != nullptr ? before : "";
+    const int window = posix_openpt(O_RDWR | O_NOCTTY);
+
+    ASSERT_GE(window, 0);
+    ASSERT_EQ(grantpt(window), 0);
+    ASSERT_EQ(unlockpt(window), 0);
+    const int shell = open(ptsname(window), O_RDWR | O_NOCTTY);
+
+    ASSERT_GE(shell, 0);
+    terminal_on output(shell);
+
+    setenv("TERM", "xterm", 1);
+    EXPECT_TRUE(lh_os_terminal_has_sequences(&output.terminal));
+    EXPECT_TRUE(lh_os_terminal_set_sequences(&output.terminal, lh_bool_true));
+    EXPECT_FALSE(lh_os_terminal_set_sequences(&output.terminal, lh_bool_false));
+    setenv("TERM", "dumb", 1);
+    EXPECT_FALSE(lh_os_terminal_has_sequences(&output.terminal));
+    unsetenv("TERM");
+    EXPECT_FALSE(lh_os_terminal_has_sequences(&output.terminal));
+    if (before != nullptr)
+    {
+        setenv("TERM", kept.c_str(), 1);
+    }
     close(shell);
     close(window);
 }

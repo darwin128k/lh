@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Colours and the cursor of a terminal (`lh/core/terminal`)**: added control sequences that go into any `lh_io_writer_t`, without a heap, an operating system or 64-bit arithmetic: `style.h` (sixteen colours, bold, dim, italic, underlined, reversed), `cursor.h` (move, set the position, hide), `erase.h` (a line or the window), and `sequence.h`, the one they are all written with.
+  - `lh_os_terminal_has_sequences` and `lh_os_terminal_set_sequences` (`lh/os/terminal.h`): whether a terminal understands them, and the switch that a Windows console needs.
+
 - **Standard streams (`lh/os/terminal`)**: added `lh_os_terminal_t`, standard input, output or error output as an `lh_io_stream_t`. Text is UTF-8 everywhere, cut anywhere: a Windows console is read and written in UTF-16 underneath, with its code page and mode left alone, and a redirected stream passes bytes unchanged. `lh_os_terminal_is_interactive` says whether a person is there. The native calls are in `lh/os/system/terminal.h`.
   - `lh_str_utf8_get_unfinished_size` (`lh/core/str/utf8.h`): how many bytes at the end of a piece of text start a character that the next piece finishes.
   - On Windows, `lh_os_fs_file_read` of a pipe whose writer is gone answers `0`, the end, as on POSIX, and not a failure.

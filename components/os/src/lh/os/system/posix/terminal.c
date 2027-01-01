@@ -6,6 +6,9 @@
 #include <lh/os/system/terminal.h>
 
 #include <lh/core/attribute/unused.h>
+#include <lh/core/char/map.h>
+#include <lh/core/util/str/ptr.h>
+#include <lh/os/system/env.h>
 #include <lh/os/system/posix/terminal.h>
 
 #include <errno.h>
@@ -33,6 +36,23 @@ lh_bool_t
 lh_os_system_terminal_is_interactive(lh_os_system_fs_file_handle_t handle)
 {
     return isatty(lh_cast_static(int, handle)) != 0 ? lh_bool_true : lh_bool_false;
+}
+
+lh_bool_t
+lh_os_system_terminal_has_sequences(lh_os_system_fs_file_handle_t handle)
+{
+    const lh_str_ptr kind = lh_os_system_env_get("TERM");
+
+    return lh_os_system_terminal_is_interactive(handle) && !lh_ptr_is_null(kind) &&
+                   kind[0] != lh_char_map_nul && !lh_str_ptr_equals(kind, "dumb", lh_bool_false)
+               ? lh_bool_true
+               : lh_bool_false;
+}
+
+lh_bool_t
+lh_os_system_terminal_set_sequences(lh_os_system_fs_file_handle_t handle, lh_bool_t on)
+{
+    return lh_os_system_terminal_has_sequences(handle) == on ? lh_bool_true : lh_bool_false;
 }
 
 /* A resized window or a resumed job sends a signal, which is no reason to end a read. */

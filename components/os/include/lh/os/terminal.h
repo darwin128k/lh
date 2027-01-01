@@ -104,6 +104,25 @@ lh_bool_t
 lh_os_terminal_is_interactive(const lh_os_terminal_t *self);
 
 /**
+ * @brief Whether control sequences (`lh/core/terminal/`) work here: colours and the cursor.
+ *
+ * False for a file or a pipe, where they would be seen as rubbish.
+ */
+lh_bool_t
+lh_os_terminal_has_sequences(const lh_os_terminal_t *self);
+
+/**
+ * @brief Ask for control sequences on an output, or give them up.
+ *
+ * Only a Windows console has anything to change. Its window keeps the setting after the
+ * program, so put back what ::lh_os_terminal_has_sequences said before.
+ *
+ * @return Whether the terminal is now as asked; without them write plain text.
+ */
+lh_bool_t
+lh_os_terminal_set_sequences(lh_os_terminal_t *self, lh_bool_t on);
+
+/**
  * @brief ::lh_io_reader_read_fn over @p self (an ::lh_os_terminal_t *).
  *
  * Waits for the first bytes. A terminal hands a line over when it is finished.

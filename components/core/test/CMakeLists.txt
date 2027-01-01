@@ -111,6 +111,10 @@ lh_add_test_core(lh_test_io
         src/lh/core/io/reader.cpp
         src/lh/core/io/stream.cpp
         src/lh/core/io/writer.cpp
+        src/lh/core/terminal/sequence.cpp
+        src/lh/core/terminal/style.cpp
+        src/lh/core/terminal/cursor.cpp
+        src/lh/core/terminal/erase.cpp
 )
 
 set(LH_TEST_MATH_FLOAT_SOURCES

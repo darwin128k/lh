@@ -49,6 +49,18 @@ lh_os_terminal_is_interactive(const lh_os_terminal_t *self)
     return lh_os_system_terminal_is_interactive(lh_os_terminal_get_handle(self));
 }
 
+lh_bool_t
+lh_os_terminal_has_sequences(const lh_os_terminal_t *self)
+{
+    return lh_os_system_terminal_has_sequences(lh_os_terminal_get_handle(self));
+}
+
+lh_bool_t
+lh_os_terminal_set_sequences(lh_os_terminal_t *self, lh_bool_t on)
+{
+    return lh_os_system_terminal_set_sequences(lh_os_terminal_get_handle(self), on);
+}
+
 lh_ssize_t
 lh_os_terminal_read(lh_self_ptr self, lh_ptr buf, lh_usize_t size)
 {

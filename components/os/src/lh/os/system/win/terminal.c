@@ -45,6 +45,37 @@ lh_os_system_terminal_is_interactive(lh_os_system_fs_file_handle_t handle)
 }
 
 lh_bool_t
+lh_os_system_terminal_has_sequences(lh_os_system_fs_file_handle_t handle)
+{
+    lh_os_system_win_dword_t mode;
+
+    return GetConsoleMode(lh_cast_reinterpret(lh_os_system_win_handle_t, handle),
+                          lh_addr_of(mode)) != 0 &&
+                   (mode & LH_OS_SYSTEM_WIN_ENABLE_VIRTUAL_TERMINAL_PROCESSING) != 0UL
+               ? lh_bool_true
+               : lh_bool_false;
+}
+
+lh_bool_t
+lh_os_system_terminal_set_sequences(lh_os_system_fs_file_handle_t handle, lh_bool_t on)
+{
+    const lh_os_system_win_handle_t console =
+        lh_cast_reinterpret(lh_os_system_win_handle_t, handle);
+    lh_os_system_win_dword_t mode;
+
+    /* Nothing that is no console has sequences, so "off" is true there already. */
+    lh_return_if(GetConsoleMode(console, lh_addr_of(mode)) == 0, on ? lh_bool_false : lh_bool_true);
+    mode = on ? mode | LH_OS_SYSTEM_WIN_ENABLE_VIRTUAL_TERMINAL_PROCESSING
+              : mode & ~LH_OS_SYSTEM_WIN_ENABLE_VIRTUAL_TERMINAL_PROCESSING;
+    if (SetConsoleMode(console, mode) == 0)
+    {
+        lh_os_system_error_capture();
+        return lh_bool_false;
+    }
+    return lh_bool_true;
+}
+
+lh_bool_t
 lh_os_system_terminal_write_units(lh_os_system_win_handle_t console, const lh_wchar_t *units,
                                   lh_usize_t count)
 {

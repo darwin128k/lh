@@ -293,6 +293,13 @@ GetStdHandle(lh_os_system_win_dword_t nStdHandle);
 LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_bool_t LH_OS_SYSTEM_WIN_CALL
 GetConsoleMode(lh_os_system_win_handle_t hConsoleHandle, lh_os_system_win_dword_t *lpMode);
 
+/** The console understands control sequences. Present since Windows 10. */
+#define LH_OS_SYSTEM_WIN_ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004UL
+
+/** Set the mode of a console. Present since Windows 95. */
+LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_bool_t LH_OS_SYSTEM_WIN_CALL
+SetConsoleMode(lh_os_system_win_handle_t hConsoleHandle, lh_os_system_win_dword_t dwMode);
+
 /** Read typed text. Present since Windows NT 3.1. */
 LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_bool_t LH_OS_SYSTEM_WIN_CALL
 ReadConsoleW(lh_os_system_win_handle_t hConsoleInput, lh_ptr lpBuffer,
