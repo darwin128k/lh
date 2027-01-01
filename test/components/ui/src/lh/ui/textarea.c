@@ -1,16 +1,13 @@
 /**
- * @file textarea.cpp
+ * @file textarea.c
  * @brief Tests for `lh/ui/textarea.h`.
  */
 
-#include <lh/test/cpp.h>
-
 #include <lh/core/clipboard/backend/memory.h>
 #include <lh/core/memory.h>
+#include <lh/test/check.h>
+#include <lh/test/list.h>
 #include <lh/ui/textarea.h>
-
-namespace
-{
 
 lh_void
 init_test_font(lh_font_t *font, lh_font_range_t *ranges, lh_font_glyph_t *glyphs,
@@ -38,9 +35,8 @@ init_test_font(lh_font_t *font, lh_font_range_t *ranges, lh_font_glyph_t *glyphs
     lh_font_init(font, ranges, 9U, glyphs, masks, 4U, 10, 14, 8);
 }
 
-} // namespace
-
-TEST(ui_textarea, multiline_edit_navigation_and_selection)
+lh_void
+ui_textarea_multiline_edit_navigation_and_selection(lh_test_t *test)
 {
     lh_font_t font;
     lh_font_range_t ranges[9];
@@ -62,41 +58,42 @@ TEST(ui_textarea, multiline_edit_navigation_and_selection)
     lh_input_event_init_pointer(&ev, lh_input_kind_pointer_down, lh_input_device_kind_mouse, 0U,
                                 lh_input_button_primary, lh_input_coord_from_int(10),
                                 lh_input_coord_from_int(10), 1U);
-    EXPECT_TRUE(lh_ui_textarea_try_handle(&ta, &ev));
-    EXPECT_TRUE(lh_ui_textarea_is_active(&ta));
+    lh_test_check(test, lh_ui_textarea_try_handle(&ta, &ev));
+    lh_test_check(test, lh_ui_textarea_is_active(&ta));
 
     /* Type "hi", press Enter, type "abc". */
     lh_input_event_init_text(&ev, 'h', 2U);
-    EXPECT_TRUE(lh_ui_textarea_try_handle(&ta, &ev));
+    lh_test_check(test, lh_ui_textarea_try_handle(&ta, &ev));
     lh_input_event_init_text(&ev, 'i', 3U);
-    EXPECT_TRUE(lh_ui_textarea_try_handle(&ta, &ev));
+    lh_test_check(test, lh_ui_textarea_try_handle(&ta, &ev));
     lh_input_event_init_key(&ev, lh_key_enter, lh_bool_true, lh_bool_false, 0U, 4U);
-    EXPECT_TRUE(lh_ui_textarea_try_handle(&ta, &ev));
+    lh_test_check(test, lh_ui_textarea_try_handle(&ta, &ev));
     lh_input_event_init_text(&ev, 'a', 5U);
-    EXPECT_TRUE(lh_ui_textarea_try_handle(&ta, &ev));
+    lh_test_check(test, lh_ui_textarea_try_handle(&ta, &ev));
     lh_input_event_init_text(&ev, 'b', 6U);
-    EXPECT_TRUE(lh_ui_textarea_try_handle(&ta, &ev));
+    lh_test_check(test, lh_ui_textarea_try_handle(&ta, &ev));
     lh_input_event_init_text(&ev, 'c', 7U);
-    EXPECT_TRUE(lh_ui_textarea_try_handle(&ta, &ev));
+    lh_test_check(test, lh_ui_textarea_try_handle(&ta, &ev));
 
-    EXPECT_EQ(lh_ui_textarea_get_length(&ta), 6U);
-    EXPECT_EQ(lh_ui_textarea_get_cursor(&ta), 6U);
+    lh_test_check_eq(test, lh_ui_textarea_get_length(&ta), 6U);
+    lh_test_check_eq(test, lh_ui_textarea_get_cursor(&ta), 6U);
 
     /* Move Up from "abc" (col 3 -> clamped to end of "hi", offset 2). */
     lh_input_event_init_key(&ev, lh_key_up, lh_bool_true, lh_bool_false, 0U, 8U);
-    EXPECT_TRUE(lh_ui_textarea_try_handle(&ta, &ev));
-    EXPECT_EQ(lh_ui_textarea_get_cursor(&ta), 2U);
+    lh_test_check(test, lh_ui_textarea_try_handle(&ta, &ev));
+    lh_test_check_eq(test, lh_ui_textarea_get_cursor(&ta), 2U);
 
     /* Shift+Home selects "hi". */
     lh_input_event_init_key(&ev, lh_key_home, lh_bool_true, lh_bool_false, 0U, 9U);
     lh_input_event_set_mods(&ev, LH_INPUT_MODS_SHIFT);
-    EXPECT_TRUE(lh_ui_textarea_try_handle(&ta, &ev));
-    EXPECT_TRUE(lh_ui_textarea_has_selection(&ta));
-    EXPECT_EQ(lh_ui_textarea_get_selection_anchor(&ta), 2U);
-    EXPECT_EQ(lh_ui_textarea_get_cursor(&ta), 0U);
+    lh_test_check(test, lh_ui_textarea_try_handle(&ta, &ev));
+    lh_test_check(test, lh_ui_textarea_has_selection(&ta));
+    lh_test_check_eq(test, lh_ui_textarea_get_selection_anchor(&ta), 2U);
+    lh_test_check_eq(test, lh_ui_textarea_get_cursor(&ta), 0U);
 }
 
-TEST(ui_textarea, clipboard_copy_cut_paste_via_memory_backend)
+lh_void
+ui_textarea_clipboard_copy_cut_paste_via_memory_backend(lh_test_t *test)
 {
     lh_font_t font;
     lh_font_range_t ranges[9];
@@ -121,16 +118,23 @@ TEST(ui_textarea, clipboard_copy_cut_paste_via_memory_backend)
     lh_ui_textarea_set_selection(&ta, 3U, 6U);
 
     /* Cut "abc". */
-    EXPECT_TRUE(lh_ui_textarea_cut(&ta));
-    EXPECT_EQ(lh_ui_textarea_get_length(&ta), 3U);
-    EXPECT_STREQ(lh_str_get_data(&cb_storage), "abc");
+    lh_test_check(test, lh_ui_textarea_cut(&ta));
+    lh_test_check_eq(test, lh_ui_textarea_get_length(&ta), 3U);
+    lh_test_check_text_eq(test, lh_str_get_data(&cb_storage), "abc");
 
     /* Move to start and paste "abc". */
     lh_ui_textarea_set_cursor(&ta, 0U);
-    EXPECT_TRUE(lh_ui_textarea_paste(&ta));
-    EXPECT_EQ(lh_ui_textarea_get_length(&ta), 6U);
+    lh_test_check(test, lh_ui_textarea_paste(&ta));
+    lh_test_check_eq(test, lh_ui_textarea_get_length(&ta), 6U);
     buf[6] = '\0';
-    EXPECT_STREQ(buf, "abchi ");
+    lh_test_check_text_eq(test, buf, "abchi ");
 
     lh_str_deinit(&cb_storage);
 }
+
+static const lh_test_entry_t entries[] = {
+    lh_test_entry_of(ui_textarea, multiline_edit_navigation_and_selection),
+    lh_test_entry_of(ui_textarea, clipboard_copy_cut_paste_via_memory_backend),
+};
+
+const lh_test_list_t lh_ui_textarea_tests = lh_test_list_initializer(entries);

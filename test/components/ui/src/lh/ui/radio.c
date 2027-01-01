@@ -1,9 +1,7 @@
 /**
- * @file radio.cpp
+ * @file radio.c
  * @brief Tests for the OS-free UI radio button group.
  */
-
-#include <lh/test/cpp.h>
 
 #include <lh/core/array.h>
 #include <lh/core/draw/canvas.h>
@@ -14,16 +12,13 @@
 #include <lh/core/input/event.h>
 #include <lh/core/math/rect.h>
 #include <lh/core/str/ptr.h>
+#include <lh/test/check.h>
+#include <lh/test/list.h>
 #include <lh/ui/radio.h>
 #include <lh/ui/widget.h>
 
-#include <vector>
-
-namespace
-{
-
 lh_math_rect_t
-rect(lh_math_scalar_t x, lh_math_scalar_t y, lh_math_scalar_t w, lh_math_scalar_t h)
+radio_rect(lh_math_scalar_t x, lh_math_scalar_t y, lh_math_scalar_t w, lh_math_scalar_t h)
 {
     lh_math_rect_t result;
     lh_math_rect_init(&result, x, y, w, h);
@@ -31,7 +26,7 @@ rect(lh_math_scalar_t x, lh_math_scalar_t y, lh_math_scalar_t w, lh_math_scalar_
 }
 
 lh_str_view_t
-view(const char *s)
+radio_view(const char *s)
 {
     lh_str_view_t v;
     lh_str_view_init_by_size(&v, s, lh_str_ptr_len(s));
@@ -44,25 +39,33 @@ struct radio_record
     lh_usize_t last;
 };
 
+typedef struct radio_record radio_record_t;
+
 lh_void
-record_radio(lh_ui_radio_t *, lh_usize_t index, lh_ptr context)
+record_radio(lh_ui_radio_t *unused, lh_usize_t index, lh_ptr context)
 {
-    auto *rec = static_cast<radio_record *>(context);
+    (lh_void) unused;
+    radio_record_t *rec = (radio_record_t *)context;
     ++rec->calls;
     rec->last = index;
 }
 
-} // namespace
-
-TEST(ui_radio, selects_by_click_and_navigate_and_paints_active_dot)
+lh_u32_t
+radio_pixel_at(lh_byte_t *pixels, lh_u32_t x, lh_u32_t y)
 {
-    const lh_math_rect_t bounds = rect(0, 0, 80, 48);
-    const lh_str_view_t items[3] = {view("A"), view("B"), view("C")};
+    return lh_draw_color_unpack(pixels + (y * 80U + x) * LH_DRAW_COLOR_PACKED_SIZE);
+}
+
+lh_void
+ui_radio_selects_by_click_and_navigate_and_paints_active_dot(lh_test_t *test)
+{
+    const lh_math_rect_t bounds = radio_rect(0, 0, 80, 48);
+    const lh_str_view_t items[3] = {radio_view("A"), radio_view("B"), radio_view("C")};
     lh_ui_radio_t radio;
     lh_ui_radio_init(&radio, &bounds, items, 3U, 16, lh_null);
     lh_ui_radio_set_colors(&radio, 0x222222FFU, 0x00FF00FFU, 0xFFFFFFFFU, 0xFFFFFFFFU);
 
-    radio_record rec = {0, 0U};
+    radio_record_t rec = {0, 0U};
     lh_ui_radio_set_on_change(&radio, record_radio, &rec);
 
     lh_ui_widget_t w;
@@ -73,14 +76,14 @@ TEST(ui_radio, selects_by_click_and_navigate_and_paints_active_dot)
     lh_input_event_init_pointer(&click, lh_input_kind_click, lh_input_device_kind_mouse, 0U,
                                 lh_input_button_primary, lh_input_coord_from_int(10),
                                 lh_input_coord_from_int(24), 0U);
-    EXPECT_TRUE(lh_ui_widget_try_handle(&w, &click));
-    EXPECT_EQ(lh_ui_radio_get_selected(&radio), 1);
-    EXPECT_EQ(rec.calls, 1);
-    EXPECT_EQ(rec.last, 1U);
+    lh_test_check(test, lh_ui_widget_try_handle(&w, &click));
+    lh_test_check_eq(test, lh_ui_radio_get_selected(&radio), 1);
+    lh_test_check_eq(test, rec.calls, 1);
+    lh_test_check_eq(test, rec.last, 1U);
 
-    std::vector<lh_byte_t> pixels(80U * 48U * LH_DRAW_COLOR_PACKED_SIZE, 0U);
+    lh_byte_t pixels[80U * 48U * LH_DRAW_COLOR_PACKED_SIZE] = {0};
     lh_draw_target_t target;
-    lh_draw_target_init(&target, pixels.data(), 80U, 48U, 80U * LH_DRAW_COLOR_PACKED_SIZE);
+    lh_draw_target_init(&target, pixels, 80U, 48U, 80U * LH_DRAW_COLOR_PACKED_SIZE);
 
     lh_array_t list;
     lh_draw_canvas_t canvas;
@@ -95,22 +98,26 @@ TEST(ui_radio, selects_by_click_and_navigate_and_paints_active_dot)
     lh_draw_target_backend_init(&backend);
     lh_draw_machine_t machine;
     lh_draw_machine_init(&machine, &backend, &target);
-    ASSERT_TRUE(lh_draw_machine_try_play(&machine,
-                                         static_cast<const lh_byte_t *>(lh_array_get_data(&list)),
-                                         lh_array_get_size(&list), &bounds));
+    lh_test_require(test,
+                    lh_draw_machine_try_play(&machine, (const lh_byte_t *)lh_array_get_data(&list),
+                                             lh_array_get_size(&list), &bounds));
     lh_array_deinit(&list);
 
     /* Row 1 circle center (6, 24) has green dot, row 0 center (6, 8) stays dark. */
-    const auto pixel_at = [&](lh_u32_t x, lh_u32_t y)
-    { return lh_draw_color_unpack(pixels.data() + (y * 80U + x) * LH_DRAW_COLOR_PACKED_SIZE); };
-    EXPECT_EQ(pixel_at(6U, 24U), 0x00FF00FFU);
-    EXPECT_EQ(pixel_at(6U, 8U), 0x222222FFU);
+    lh_test_check_eq(test, radio_pixel_at(pixels, 6U, 24U), 0x00FF00FFU);
+    lh_test_check_eq(test, radio_pixel_at(pixels, 6U, 8U), 0x222222FFU);
 
     /* Navigate down when focused selects option 2. */
     lh_ui_widget_set_active(&w, lh_bool_true);
     lh_input_event_t nav;
     lh_input_event_init(&nav, lh_input_kind_navigate, lh_input_device_kind_keyboard, 0U);
     lh_input_event_set_delta(&nav, 0, 1);
-    EXPECT_TRUE(lh_ui_widget_try_handle(&w, &nav));
-    EXPECT_EQ(lh_ui_radio_get_selected(&radio), 2);
+    lh_test_check(test, lh_ui_widget_try_handle(&w, &nav));
+    lh_test_check_eq(test, lh_ui_radio_get_selected(&radio), 2);
 }
+
+static const lh_test_entry_t entries[] = {
+    lh_test_entry_of(ui_radio, selects_by_click_and_navigate_and_paints_active_dot),
+};
+
+const lh_test_list_t lh_ui_radio_tests = lh_test_list_initializer(entries);
