@@ -3,7 +3,7 @@
  * @brief Standard HTTP field names and values are reusable borrowed views.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/http/header/name.h>
 #include <lh/core/http/header/value.h>

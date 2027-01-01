@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/http/limit/bucket.h>
 #include <lh/core/http/limit/peer.h>

@@ -3,7 +3,7 @@
  * @brief Streaming HTTP body reader tests.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/http/body/reader.h>
 #include <lh/core/memory/std.h>

@@ -3,7 +3,7 @@
  * @brief Tests for ::lh_draw_image_detect_format, ::lh_draw_image_try_probe_any, and ::lh_draw_image_try_decode_any.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/image/decode.h>
 

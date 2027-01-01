@@ -3,7 +3,7 @@
  * @brief Adler-32 test vectors.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 #include <lh/core/hash/adler.h>
 
 #include <vector>

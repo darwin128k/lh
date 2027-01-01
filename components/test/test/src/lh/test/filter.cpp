@@ -3,7 +3,7 @@
  * @brief Full names and patterns.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/test/entry/initializer.h>
 #include <lh/test/filter.h>

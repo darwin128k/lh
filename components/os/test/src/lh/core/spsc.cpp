@@ -3,7 +3,7 @@
  * @brief The ring of `lh/core/spsc.h` between two threads.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <atomic>
 #include <chrono>
@@ -46,8 +46,8 @@ TEST(spsc, preserves_order_across_wraparound_and_threads)
     queue_owner queue(lh_spsc_create(storage, 8, sizeof storage[0]), lh_spsc_destroy);
     ASSERT_NE(queue, nullptr);
     producer_state state{queue.get()};
-    lh_test::thread_owner producer;
-    lh_test::scope_exit stop(
+    lh::test::thread_owner producer;
+    lh::test::scope_exit stop(
         [&]
         {
             state.stop = true;

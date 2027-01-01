@@ -2,7 +2,7 @@
 #include <lh/core/memory/typed/allocated.h>
 #include <lh/core/size/limits.h>
 #include <memory>
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/memory/typed.h>
 

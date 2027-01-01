@@ -1,5 +1,3 @@
-#include <gtest/gtest.h>
-
 #include <lh/config.h>
 #include <lh/core/atomic/option.h>
 #include <lh/core/critical/initializer.h>
@@ -11,6 +9,7 @@
 #include <lh/core/runtime/terminate/handler/initializer.h>
 #include <lh/core/runtime/writer.h>
 #include <lh/core/str/format/text.h>
+#include <lh/test/cpp/registry.h>
 
 #if LH_TEST_HAS_OS
 #    include <lh/os/rail/base.h>
@@ -140,6 +139,5 @@ main(int argc, char **argv)
        one part of the library, has no such slot to fill. */
     lh_rail_base_assign(lh_rail_runtime_base_get_mut(), lh_os_rail_base_get());
 #endif
-    ::testing::InitGoogleTest(&argc, argv);
-    return RUN_ALL_TESTS();
+    return lh::test::run(argc, argv);
 }

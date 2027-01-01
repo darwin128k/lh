@@ -81,5 +81,5 @@ global state and makes no OS call; it is part of the normal `lh` library.
 
 ## Tests
 
-`lh_test_http_parser` (GoogleTest, common runner) covers the parse calls and
+`lh_test_http_parser` (common runner) covers the parse calls and
 every brick above.

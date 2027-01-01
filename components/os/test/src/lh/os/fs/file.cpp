@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <cstdio>
 #include <string>
@@ -61,7 +61,7 @@ TEST(os_fs_file_at, opens_a_file_below_the_root_and_refuses_escapes)
 
 namespace
 {
-struct os_fs_file_at : testing::Test
+struct os_fs_file_at : lh::test::test_case
 {
     lh_char_t directory[64] = "/tmp/lh-file-at-XXXXXX";
     int root = -1;
@@ -73,7 +73,7 @@ struct os_fs_file_at : testing::Test
     }
 
     lh_void
-    SetUp() override
+    set_up() override
     {
         ASSERT_NE(mkdtemp(directory), nullptr);
         root = open(directory, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
@@ -91,7 +91,7 @@ struct os_fs_file_at : testing::Test
     }
 
     lh_void
-    TearDown() override
+    tear_down() override
     {
         if (root >= 0)
         {

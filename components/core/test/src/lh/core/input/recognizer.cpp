@@ -5,7 +5,7 @@
  *        two pointers at once, the wheel with Shift.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/input/recognizer.h>
 #include <lh/core/input/recognizer/initializer.h>

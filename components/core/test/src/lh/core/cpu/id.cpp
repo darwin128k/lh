@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/compiler/arch/family.h>
 #include <lh/core/cpu/id.h>

@@ -3,7 +3,7 @@
  * @brief DEFLATE block token buffer bricks.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 #include <lh/core/compress/deflate/tokens.h>
 #include <lh/expect/death.h>
 #include <memory>

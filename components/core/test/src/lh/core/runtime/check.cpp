@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/config.h>
 #include <lh/expect/death.h>
@@ -29,9 +29,8 @@ test_check_handler_prints(lh_self_ptr self, const lh_exception_t *exception)
     const char *desc = lh_runtime_error_get_desc(lh_exception_get_error(exception));
     const bool has_desc = desc != nullptr && *desc != '\0';
 
-    /* "known"/"none" rather than the number: the death-test regexes below must
-       work with googletest's simple regex (Windows, no [0-9]) and POSIX ERE
-       (Linux, no \d) alike. */
+    /* "known"/"none" rather than the number: the death-test patterns below
+       stay readable. */
     std::fprintf(stderr, "custom handler saw error %d line %s message %s\n",
                  lh_exception_get_code(exception),
                  origin != nullptr && lh_exception_origin_get_line(origin) != 0u ? "known" : "none",
@@ -83,7 +82,6 @@ TEST(runtime_check, passing_check_does_nothing)
 {
     lh_runtime_check_if(1 == 2, lh_runtime_error_code_invalid_argument);
     lh_runtime_check_ifn(1 == 1, lh_runtime_error_code_invalid_argument, "never shown");
-    SUCCEED();
 }
 
 #if LH_TEST_EXPECT_DEATH_ENABLED

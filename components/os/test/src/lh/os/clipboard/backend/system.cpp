@@ -3,7 +3,7 @@
  * @brief Tests for `lh/os/clipboard/backend/system.h`.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/config.h>
 

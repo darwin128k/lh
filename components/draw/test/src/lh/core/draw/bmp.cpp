@@ -3,7 +3,7 @@
  * @brief Tests for ::lh_draw_bmp_try_probe and ::lh_draw_bmp_try_decode.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/bmp.h>
 

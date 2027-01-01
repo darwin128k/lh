@@ -3,7 +3,7 @@
  * @brief The command line of a test program and its exit code.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <vector>
 
@@ -75,6 +75,15 @@ TEST(test_main, list_writes_the_names_and_runs_nothing)
     EXPECT_EQ(record.text, "a.good\na.bad\n");
 }
 
+TEST(test_main, trace_writes_the_name_before_the_test_runs)
+{
+    lh::test::record record;
+
+    EXPECT_EQ(run(record, {"--trace", "a.bad"}), LH_TEST_MAIN_FAILED);
+    EXPECT_EQ(record.text.substr(0, 14), "RUN     a.bad\n");
+    EXPECT_EQ(run(record, {"--trace"}), LH_TEST_MAIN_FAILED);
+}
+
 TEST(test_main, anything_else_is_a_usage_error)
 {
     lh::test::record record;
@@ -82,4 +91,5 @@ TEST(test_main, anything_else_is_a_usage_error)
     EXPECT_EQ(run(record, {"--lists"}), LH_TEST_MAIN_USAGE);
     EXPECT_EQ(run(record, {"a.good", "a.bad"}), LH_TEST_MAIN_USAGE);
     EXPECT_EQ(run(record, {"--list", "a.bad"}), LH_TEST_MAIN_USAGE);
+    EXPECT_EQ(run(record, {"--trace", "--list"}), LH_TEST_MAIN_USAGE);
 }

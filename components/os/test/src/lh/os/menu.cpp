@@ -3,7 +3,7 @@
  * @brief Tests for `lh/os/menu.h` and `lh/os/menu/backend/system.h`.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/os/menu.h>
 

@@ -3,7 +3,7 @@
  * @brief Independent VM tests with a small non-graphics instruction set.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/vm.h>
 

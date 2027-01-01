@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/net/modbus/server.h>
 
@@ -564,21 +564,21 @@ exchange(bench &b, lh_mb_link_t *link)
 
 } // namespace
 
-class lh_mb_server_with_link : public ::testing::TestWithParam<lh_mb_framing_t>
+class lh_mb_server_with_link : public lh::test::test_case_with<lh_mb_framing_t>
 {
 };
 
-INSTANTIATE_TEST_SUITE_P(framing, lh_mb_server_with_link,
-                         ::testing::Values(lh_mb_framing_rtu, lh_mb_framing_mbap));
+TEST_VALUES(framing, lh_mb_server_with_link,
+                         lh::test::values(lh_mb_framing_rtu, lh_mb_framing_mbap));
 
 TEST_P(lh_mb_server_with_link, five_thousand_random_questions_agree_with_the_map)
 {
-    bench b(GetParam());
+    bench b(get_param());
     lh_mb_link_t link;
-    std::mt19937 rng(GetParam() == lh_mb_framing_rtu ? 3U : 5U);
+    std::mt19937 rng(get_param() == lh_mb_framing_rtu ? 3U : 5U);
     lh_u16_t count = 0;
 
-    lh_mb_link_init(&link, &b.master_stream, GetParam(), 17, bench_clock, &b);
+    lh_mb_link_init(&link, &b.master_stream, get_param(), 17, bench_clock, &b);
     b.master_end.chunk = 7; /* bytes arrive in pieces, never a frame at a time */
     b.server_end.chunk = 5;
     for (int step = 0; step < 5000; ++step)
@@ -632,10 +632,10 @@ TEST_P(lh_mb_server_with_link, five_thousand_random_questions_agree_with_the_map
 
 TEST_P(lh_mb_server_with_link, a_refusal_reaches_the_link_with_its_code)
 {
-    bench b(GetParam());
+    bench b(get_param());
     lh_mb_link_t link;
 
-    lh_mb_link_init(&link, &b.master_stream, GetParam(), 17, bench_clock, &b);
+    lh_mb_link_init(&link, &b.master_stream, get_param(), 17, bench_clock, &b);
     ASSERT_TRUE(lh_mb_link_ask(&link, 65535, 1));
     ASSERT_EQ(exchange(b, &link), lh_mb_link_answered);
     lh_mb_link_release(&link);

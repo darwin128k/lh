@@ -3,7 +3,7 @@
  * @brief A display list recorded, played by the machine into a memory target.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/canvas.h>
 #include <lh/core/draw/machine.h>

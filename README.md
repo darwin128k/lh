@@ -47,7 +47,7 @@ from Windows XP up, X11) and a browser — see [Usage](#usage).
 - **Crypto** — `lh_crypto_rijndael_t` (`lh/core/crypto/rijndael.h`): Rijndael/AES block cipher, 16/24/32-byte keys and blocks, ECB/CBC/CFB modes, pure computation (no OS, no allocator); 16-byte (AES) blocks run on AES-NI when the CPU has it (`lh_cpu_simd_has_aesni`), Rijndael's 24/32-byte blocks and other CPUs use the table path; `lh_crypto_sha_t` (`lh/core/crypto/sha.h`): SHA-1/224/256/384/512 (FIPS 180-4) with incremental `init`/`update`/`finish` and one-shot `lh_crypto_sha_hash`
 - **Pseudo-random numbers** — `lh_random_t` (`lh/core/random.h`): xorshift32 with an explicit seed, `lh_random_next` and the percent chance `lh_random_is_hit`; deterministic, no heap or clock, not for cryptography
 - **Version** — `lh_version_t` via `lh/core/version.h`; the version of lh itself, `LH_VERSION_MAJOR` / `_MINOR` / `_PATCH` via `lh/version.h`
-- **Build** — CMake, generated `lh/config.h` and `lh/version.h`, optional Doxygen docs and bundled GoogleTest
+- **Build** — CMake, generated `lh/config.h` and `lh/version.h`, optional Doxygen docs, and tests on LH's own `lh_test`
 
 ## Requirements
 
@@ -58,19 +58,14 @@ from Windows XP up, X11) and a browser — see [Usage](#usage).
 | C++ compiler | **C++17** for tests |
 | Doxygen     | any (optional, for docs) |
 | Graphviz    | any (optional, for graphs) |
-| GoogleTest  | bundled submodule; required with `LH_BUILD_TESTS=ON` |
 
 ## Building
 
-Initialize the pinned GoogleTest dependency before building with tests enabled:
-
-```sh
-git submodule update --init --recursive test/lib/googletest
-```
-
-All LH C/C++ unit tests use GoogleTest and the common runner under `test/src/`.
-A missing dependency is a configure error when `LH_BUILD_TESTS=ON`; use
-`-DLH_BUILD_TESTS=OFF` for a library-only build.
+The tests need nothing from outside: they run on `lh_test` (`components/test`), LH's own
+list of tests, checks and report, with `TEST` and `EXPECT_EQ` in C++ over it
+(`test/include/lh/test/cpp.h`). Use `-DLH_BUILD_TESTS=OFF` for a library-only build.
+A test program takes `--list`, `--trace`, and the name of a test or a pattern like
+`date.*`.
 
 ```sh
 cmake -S . -B build
@@ -101,7 +96,7 @@ Details are in [scripts/README.md](scripts/README.md).
 | CMake option | Default | Description |
 |---|---|---|
 | `LH_BUILD_DOCS` | `ON` | Generate Doxygen documentation |
-| `LH_BUILD_TESTS` | `ON` | Build GoogleTest targets |
+| `LH_BUILD_TESTS` | `ON` | Build the tests |
 | `LH_BUILD_BENCH` | `OFF` | Build Google Benchmark microbenchmarks (`bench/lib/benchmark` submodule) |
 | `LH_DOCS_GRAPHS` | `ON` | Include Graphviz dependency graphs |
 | `LH_ENABLE_RELEASE_MAX_OPT` | `ON` | Aggressive Release optimizations for the library (`-O3`, section GC; `/O2 /Oi /Ot /Gy` on MSVC) |

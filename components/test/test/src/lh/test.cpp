@@ -3,7 +3,7 @@
  * @brief The state of a running test: checks are counted and told to the report.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <vector>
 
@@ -28,7 +28,7 @@ remember(lh_self_ptr self, const lh_test_entry_t *, const lh_test_failure_t *fai
              lh_test_failure_get_right(failure) != nullptr});
 }
 
-class test_state : public ::testing::Test
+class test_state : public lh::test::test_case
 {
   protected:
     std::vector<seen> failures;
@@ -37,9 +37,9 @@ class test_state : public ::testing::Test
     lh_test_t test;
 
     void
-    SetUp() override
+    set_up() override
     {
-        lh_test_report_init(&report, nullptr, remember, nullptr, nullptr, &failures);
+        lh_test_report_init(&report, nullptr, remember, nullptr, nullptr, nullptr, &failures);
         lh_test_init(&test, &entry, &report);
     }
 };
@@ -72,7 +72,7 @@ TEST_F(test_state, every_failure_is_counted_and_told)
 
 TEST_F(test_state, a_skip_does_not_hide_a_failure)
 {
-    lh_test_skip(&test);
+    lh_test_skip(&test, nullptr);
     EXPECT_EQ(lh_test_get_outcome(&test), lh_test_outcome_skipped);
     lh_test_check_at(&test, lh_bool_false, "a.c", 1, "x");
     EXPECT_EQ(lh_test_get_outcome(&test), lh_test_outcome_failed);
@@ -80,7 +80,7 @@ TEST_F(test_state, a_skip_does_not_hide_a_failure)
 
 TEST_F(test_state, an_empty_report_is_silent)
 {
-    lh_test_report_init(&report, nullptr, nullptr, nullptr, nullptr, nullptr);
+    lh_test_report_init(&report, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
     EXPECT_FALSE(lh_test_check_at(&test, lh_bool_false, "a.c", 1, "x"));
     EXPECT_EQ(lh_test_get_failures(&test), 1u);
 }

@@ -3,7 +3,7 @@
  * @brief Tests for HTTP request content coding selection.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 #include <lh/core/http/content/encoding.h>
 #include <lh/expect/death.h>
 

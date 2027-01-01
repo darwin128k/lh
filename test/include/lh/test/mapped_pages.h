@@ -19,7 +19,7 @@
 #    include <unistd.h>
 #endif
 
-namespace lh_test
+namespace lh::test
 {
 
 class mapped_pages
@@ -105,6 +105,6 @@ private:
     std::size_t m_count;
 };
 
-} // namespace lh_test
+} // namespace lh::test
 
 #endif /* LH_TEST_MAPPED_PAGES_H */

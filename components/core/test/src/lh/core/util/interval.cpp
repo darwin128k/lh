@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 #include <lh/core/numeric/fixed/limits.h>
 #include <lh/core/numeric/fixed/types.h>
 #include <lh/core/util/interval.h>

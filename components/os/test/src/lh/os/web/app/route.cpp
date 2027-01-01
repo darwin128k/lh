@@ -4,7 +4,7 @@
  *        alone, and a route matches by the method and path it was given.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/config.h>
 

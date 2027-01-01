@@ -3,7 +3,7 @@
  * @brief The translate and the clips of a display list.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/state.h>
 #include <lh/expect/death.h>

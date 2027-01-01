@@ -3,7 +3,7 @@
  * @brief Reading the data descriptor that follows a member's data.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/zip/descriptor.h>
 #include <lh/expect/death.h>

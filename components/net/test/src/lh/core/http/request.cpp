@@ -2,7 +2,7 @@
  * @brief HTTP request target path tests.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/http/request.h>
 

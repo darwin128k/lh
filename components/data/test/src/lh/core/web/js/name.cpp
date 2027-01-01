@@ -3,7 +3,7 @@
  * @brief ASCII JavaScript name classification.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/js/lexer/name.h>
 

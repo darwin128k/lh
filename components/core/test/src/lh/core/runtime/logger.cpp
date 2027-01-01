@@ -3,7 +3,7 @@
  * @brief The runtime logger: one instance library code writes to, reconfigured by the app.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/config.h>
 #include <lh/core/library/option.h>

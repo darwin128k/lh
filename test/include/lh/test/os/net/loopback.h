@@ -2,9 +2,9 @@
  * @file loopback.h
  * @brief Test helpers: a free port on 127.0.0.1 and a connection to one.
  *
- * `lh_test::free_port()` asks the system for a port nobody holds by binding
+ * `lh::test::free_port()` asks the system for a port nobody holds by binding
  * port `0` and reading back what it got; the port is released at once, so a
- * test listens on it right after. `lh_test::connect_loopback(sock, port)`
+ * test listens on it right after. `lh::test::connect_loopback(sock, port)`
  * opens a TCP socket to 127.0.0.1:`port`. The web host's tests use them to
  * reach a host they started themselves.
  */
@@ -14,7 +14,7 @@
 
 #include <lh/os/net/socket.h>
 
-namespace lh_test
+namespace lh::test
 {
 
 /* A port on 127.0.0.1 that was free a moment ago; 0 when the system would not say. */
@@ -61,6 +61,6 @@ connect_loopback(lh_os_net_socket_t *sock, lh_net_port_t port)
     return true;
 }
 
-} // namespace lh_test
+} // namespace lh::test
 
 #endif // LH_TEST_OS_NET_LOOPBACK_H

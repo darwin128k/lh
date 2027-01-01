@@ -3,7 +3,7 @@
  * @brief Tests for `lh/core/md.h` (`lh_md_block_next` and `lh_md_inline_next`).
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/md.h>
 #include <string>

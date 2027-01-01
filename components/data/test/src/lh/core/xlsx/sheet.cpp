@@ -4,7 +4,7 @@
  *        its rows, and the rows and cells of a whole sheet.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/xml.h>
 #include <lh/core/xlsx/node.h>

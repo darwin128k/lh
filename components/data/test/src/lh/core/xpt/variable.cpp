@@ -3,7 +3,7 @@
  * @brief One variable of an XPORT dataset: its accessors, its kind and its name.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/xpt/variable.h>
 #include <lh/expect/death.h>

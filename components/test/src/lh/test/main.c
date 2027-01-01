@@ -1,7 +1,6 @@
 #include <lh/test/main.h>
 
 #include <lh/core/char/map.h>
-#include <lh/core/util/return.h>
 #include <lh/test/report/text.h>
 #include <lh/test/run.h>
 #include <lh/test/text.h>
@@ -16,32 +15,43 @@ lh_test_main_list(const lh_test_entry_t *entries, lh_usize_t count, lh_io_writer
     }
 }
 
+lh_bool_t
+lh_test_main_is_option(lh_str_cptr argument, lh_str_cptr option)
+{
+    const lh_test_value_t left = lh_test_value_from_text(argument);
+    const lh_test_value_t right = lh_test_value_from_text(option);
+
+    return lh_test_value_is_equal(&left, &right);
+}
+
 lh_sint_t
 lh_test_main(lh_sint_t argc, lh_char_t **argv, const lh_test_entry_t *entries, lh_usize_t count,
              lh_io_writer_t *writer)
 {
-    lh_str_cptr pattern = argc > 1 ? argv[1] : lh_null;
+    lh_sint_t index = 1;
+    const lh_bool_t traced = argc > index && lh_test_main_is_option(argv[index], "--trace");
 
-    if (!lh_null_eq(pattern) && pattern[0] == lh_char_map_minus)
+    if (traced)
     {
-        const lh_test_value_t option = lh_test_value_from_text(pattern);
-        const lh_test_value_t list = lh_test_value_from_text("--list");
-
-        if (argc == 2 && lh_test_value_is_equal(&option, &list))
-        {
-            lh_test_main_list(entries, count, writer);
-            return LH_TEST_MAIN_PASSED;
-        }
+        ++index;
     }
-    if (argc > 2 || (!lh_null_eq(pattern) && pattern[0] == lh_char_map_minus))
+    else if (argc == index + 1 && lh_test_main_is_option(argv[index], "--list"))
     {
-        (lh_void) lh_test_text_write(writer, "usage: [--list | suite.name | pattern*]\n");
+        lh_test_main_list(entries, count, writer);
+        return LH_TEST_MAIN_PASSED;
+    }
+
+    lh_str_cptr pattern = argc > index ? argv[index] : lh_null;
+
+    if (argc > index + 1 || (!lh_null_eq(pattern) && pattern[0] == lh_char_map_minus))
+    {
+        (lh_void) lh_test_text_write(writer, "usage: --list | [--trace] [suite.name | pattern*]\n");
         return LH_TEST_MAIN_USAGE;
     }
 
     lh_test_report_t report;
 
-    lh_test_report_text_init(&report, writer);
+    lh_test_report_text_init(&report, writer, traced);
 
     const lh_test_summary_t summary = lh_test_run(entries, count, pattern, &report);
 

@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/rail/base.h>
 #include <lh/rail/base/initializer.h>

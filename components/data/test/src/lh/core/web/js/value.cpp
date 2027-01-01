@@ -3,7 +3,7 @@
  * @brief Tests for ::lh_web_js_value_t conversions, equality, and lifecycle.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/js/value.h>
 

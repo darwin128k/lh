@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/atomic/option.h>
 #include <lh/core/atomic/uint.h>

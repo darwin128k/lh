@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 #include <type_traits>
 
 #include <lh/config.h>

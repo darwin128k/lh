@@ -3,7 +3,7 @@
  * @brief The contract under the machine.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/backend.h>
 

@@ -3,7 +3,7 @@
  * @brief CSV pull parser: records, line ends, blank lines and errors.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/csv.h>
 #include <lh/expect/death.h>

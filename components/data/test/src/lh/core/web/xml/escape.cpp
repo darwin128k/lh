@@ -3,7 +3,7 @@
  * @brief XML escaping: which bytes become references in text and in attribute values.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/xml/escape.h>
 

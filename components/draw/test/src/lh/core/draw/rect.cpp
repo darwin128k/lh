@@ -3,7 +3,7 @@
  * @brief One rectangle of the drawing format: x, y, width, height.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <vector>
 

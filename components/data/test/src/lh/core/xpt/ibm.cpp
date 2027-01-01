@@ -3,7 +3,7 @@
  * @brief The IBM System/360 float of one XPORT numeric cell.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/real.h>
 #include <lh/core/xpt/ibm.h>

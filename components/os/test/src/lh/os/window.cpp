@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/expect/death.h>
 #include <lh/os/app.h>
@@ -34,7 +34,7 @@ lh_test_has_display()
 
 #    define LH_TEST_NEEDS_DISPLAY()                                                                \
         if (!lh_test_has_display())                                                                \
-        GTEST_SKIP() << "no display to open a window on"
+        TEST_SKIP() << "no display to open a window on"
 
 /* The system backends, installed on @p app the way a desktop host installs them: the
    tables are the host's and outlive the application. */
@@ -1248,7 +1248,7 @@ TEST(os_window, a_long_press_comes_due_on_the_window_timer_alone)
     {
         lh_os_window_close(lh_addr_of(window));
         lh_os_app_deinit(lh_addr_of(app));
-        GTEST_SKIP() << "the window lost the focus, which cancels the press";
+        TEST_SKIP() << "the window lost the focus, which cancels the press";
     }
     EXPECT_EQ(log.long_presses, 1);
     lh_os_window_close(lh_addr_of(window));

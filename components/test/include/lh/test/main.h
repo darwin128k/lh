@@ -47,11 +47,16 @@ LH_COMPILER_EXTERN_C_BEGIN
 lh_void
 lh_test_main_list(const lh_test_entry_t *entries, lh_usize_t count, lh_io_writer_t *writer);
 
+/** @brief Whether @p argument of a command line is the word @p option. */
+lh_bool_t
+lh_test_main_is_option(lh_str_cptr argument, lh_str_cptr option);
+
 /**
  * @brief Run a list of tests as the command line says.
  *
  * Without an argument all tests run. One argument is a full name or a pattern
- * (`lh/test/filter.h`); `--list` writes the names instead, for a build system.
+ * (`lh/test/filter.h`). `--list` writes the names instead, for a build system. `--trace`,
+ * before the name if there is one, writes the name of every test as it starts.
  *
  * @param argc    As `main` got it; 0 where there is no command line.
  * @param argv    As `main` got it; not read beyond @p argc.

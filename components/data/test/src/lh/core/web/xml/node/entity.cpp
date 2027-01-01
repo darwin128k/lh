@@ -3,7 +3,7 @@
  * @brief XML tree entity data access and composition with node operations.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/xml/node.h>
 

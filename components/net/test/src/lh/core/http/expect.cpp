@@ -3,7 +3,7 @@
  * @brief HTTP request expectation parsing tests.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/expect/death.h>
 #include <lh/core/http/expect.h>

@@ -6,7 +6,7 @@
  * has only the answers of a closed output to check, and the rest is skipped there.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/os/audio.h>
 #include <lh/os/tick.h>
@@ -48,7 +48,7 @@ TEST(os_audio, what_is_written_is_queued_and_then_played)
     lh_os_audio_init(lh_addr_of(audio));
     if (!lh_os_audio_open(lh_addr_of(audio), 48000U, 2U))
     {
-        GTEST_SKIP() << "nothing to play on";
+        TEST_SKIP() << "nothing to play on";
     }
     /* 20 ms, and three bytes that are not a frame. */
     std::vector<lh_byte_t> packet(960U * 4U + 3U, lh_type_cast(lh_byte_t, 0));
@@ -95,7 +95,7 @@ TEST(os_audio, a_full_output_says_so_and_does_not_wait)
     lh_os_audio_init(lh_addr_of(audio));
     if (!lh_os_audio_open(lh_addr_of(audio), 8000U, 1U))
     {
-        GTEST_SKIP() << "nothing to play on";
+        TEST_SKIP() << "nothing to play on";
     }
     lh_os_audio_get_writer(lh_addr_of(audio), lh_addr_of(writer));
     std::vector<lh_byte_t> second(8000U * 2U, lh_type_cast(lh_byte_t, 0));

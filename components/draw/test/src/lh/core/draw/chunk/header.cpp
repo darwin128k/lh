@@ -3,7 +3,7 @@
  * @brief The header in front of one chunk of commands.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/chunk/header.h>
 

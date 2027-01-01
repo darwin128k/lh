@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/os/sql/mysql.h>
 
@@ -233,14 +233,14 @@ view(const std::string &s)
     return v;
 }
 
-struct sql_mysql : ::testing::Test
+struct sql_mysql : lh::test::test_case
 {
     fake_server server;
     lh_os_sql_mysql_api_t api;
     lh_sql_db_t db;
 
     void
-    SetUp() override
+    set_up() override
     {
         g_server = &server;
         lh_os_sql_mysql_api_init(&api);
@@ -263,7 +263,7 @@ struct sql_mysql : ::testing::Test
     }
 
     void
-    TearDown() override
+    tear_down() override
     {
         lh_sql_db_deinit(&db);
         g_server = nullptr;

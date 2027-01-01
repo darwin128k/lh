@@ -3,7 +3,7 @@
  * @brief HTTP status code and reason tests.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/http/status.h>
 

@@ -3,7 +3,7 @@
  * @brief Reading the ZIP64 extra field of a record.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/numeric/fixed/limits.h>
 #include <lh/core/size/limits.h>

@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/numeric/limits.h>
 #include <lh/core/str/parse/uint.h>

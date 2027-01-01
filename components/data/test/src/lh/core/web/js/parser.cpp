@@ -3,7 +3,7 @@
  * @brief Tests for ::lh_web_js_parser_t: expressions, statements, ASI, round-trip, and errors.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/js/parser.h>
 #include <lh/core/web/js/writer.h>

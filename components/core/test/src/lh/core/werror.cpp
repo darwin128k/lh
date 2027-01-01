@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 #include <wchar.h>
 
 #include <lh/core/werror.h>

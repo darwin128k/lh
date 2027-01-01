@@ -6,7 +6,7 @@
  * B, G, R, A and premultiplied, and that the rest stays as it was.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/os/window/surface.h>
 

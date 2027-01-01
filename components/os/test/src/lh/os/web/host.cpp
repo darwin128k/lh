@@ -8,7 +8,7 @@
  * that only writes down what it was asked.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/config.h>
 
@@ -34,7 +34,7 @@
 #    include <string>
 #    include <thread>
 
-using lh_test::read_head;
+using lh::test::read_head;
 
 TEST(ui_web_host_try_read_request, leaves_length_unchanged_when_storage_is_empty)
 {
@@ -1304,7 +1304,7 @@ TEST(web_host, head_preserves_a_64_bit_representation_length)
 {
     if (sizeof(lh_usize_t) < sizeof(lh_u64_t))
     {
-        GTEST_SKIP() << "size type cannot represent this length";
+        TEST_SKIP() << "size type cannot represent this length";
     }
     ASSERT_TRUE(lh_os_net_init());
     lh_os_system_net_socket_handle_t handles[2];

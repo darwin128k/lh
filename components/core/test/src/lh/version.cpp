@@ -8,7 +8,7 @@
 #    error "lh/version.h holds no version"
 #endif
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <string>
 

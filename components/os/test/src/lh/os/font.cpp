@@ -3,7 +3,7 @@
  * @brief Tests for `lh/os/font.h` and `lh/os/font/backend/system.h`.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <filesystem>
 #include <fstream>

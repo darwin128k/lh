@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/critical/initializer.h>
 #include <lh/core/runtime/critical.h>

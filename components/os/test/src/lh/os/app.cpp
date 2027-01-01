@@ -9,7 +9,7 @@
  * call into a platform.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/expect/death.h>
 #include <lh/os/app.h>

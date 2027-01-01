@@ -9,7 +9,7 @@
  * the edge and skipped before the next line, and no breaking at a width of 0.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/str/wrap.h>
 

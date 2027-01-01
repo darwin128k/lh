@@ -1,26 +1,32 @@
-# The runner and GoogleTest, shared by the tests of every component. The tests
+# The runner and the checks in C++ over lh_test, shared by the tests of every component. The tests
 # themselves are in components/<component>/test; LH_TEST_COMPONENTS says whose are built.
 project(lh_tests)
 
-# Paths for bundled test dependencies and test sources.
-set(LH_TEST_LIB_PATH "${CMAKE_CURRENT_SOURCE_DIR}/lib")
+# Paths of the runner.
 set(LH_TEST_SRC_PATH "${CMAKE_CURRENT_SOURCE_DIR}/src")
 set(LH_TEST_INCLUDE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
-# Test builds require the dependency already pinned by LH's submodule.
-if (NOT EXISTS "${LH_TEST_LIB_PATH}/googletest/CMakeLists.txt")
-    message(FATAL_ERROR
-            "GoogleTest is required with LH_BUILD_TESTS=ON. "
-            "Run git submodule update --init --recursive test/lib/googletest in the LH tree.")
-endif ()
+# The checks and the list of tests: lh_test, which the component test holds.
+lh_require(test)
 
-# Keep GoogleTest CRT consistent with this project on MSVC (/MD vs /MT).
-if (MSVC)
-    set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+# lh_test_cpp: TEST, EXPECT_EQ and the others (include/lh/test/cpp.h). Hosted C++, unlike
+# lh_test itself.
+set(LH_TEST_CPP_SOURCES
+        src/cpp/compare.cpp
+        src/cpp/death.cpp
+        src/cpp/failure.cpp
+        src/cpp/registry.cpp
+)
+if (WIN32)
+    list(APPEND LH_TEST_CPP_SOURCES src/cpp/death/windows.cpp)
+else ()
+    list(APPEND LH_TEST_CPP_SOURCES src/cpp/death/posix.cpp)
 endif ()
-
-# Add GoogleTest from the local submodule.
-add_subdirectory(${LH_TEST_LIB_PATH}/googletest)
+add_library(lh_test_cpp STATIC ${LH_TEST_CPP_SOURCES})
+target_compile_features(lh_test_cpp PUBLIC cxx_std_17)
+target_include_directories(lh_test_cpp PUBLIC "${LH_TEST_INCLUDE_PATH}")
+find_package(Threads REQUIRED)
+target_link_libraries(lh_test_cpp PUBLIC lh_test Threads::Threads)
 
 # One executable per mechanism, not one for everything. The guard at the end of every
 # component's list turns "a test file nobody runs" from a silent hole into a
@@ -47,15 +53,14 @@ function(lh_add_test_core name)
     if (LH_TEST_IPO)
         set_property(TARGET ${name} PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
     endif ()
-    target_include_directories(${name} PRIVATE "${LH_TEST_INCLUDE_PATH}")
-    target_link_libraries(${name} PRIVATE lh_${LH_TEST_COMPONENT} gtest)
+    target_link_libraries(${name} PRIVATE lh_${LH_TEST_COMPONENT} lh_test_cpp)
     # The runner gives rail the OS base where there is one.
     if (LH_LIBRARY_OPTION_OS AND LH_TEST_COMPONENT STREQUAL "os")
         target_compile_definitions(${name} PRIVATE LH_TEST_HAS_OS=1)
     endif ()
     # The bare target name (not $<TARGET_FILE:...>): CMake then runs the test through
     # CMAKE_CROSSCOMPILING_EMULATOR when there is one (cmake/toolchain/m68k-linux.cmake).
-    add_test(NAME ${name} COMMAND ${name})
+    add_test(NAME ${name} COMMAND ${name} --trace)
     set(LH_TEST_LISTED_SOURCES ${LH_TEST_LISTED_SOURCES} ${ARGN} PARENT_SCOPE)
 endfunction()
 

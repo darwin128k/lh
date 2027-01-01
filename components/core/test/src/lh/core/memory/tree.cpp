@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/array.h>
 #include <lh/expect/death.h>
@@ -49,11 +49,11 @@ tree_test_record_destroy(lh_ptr ptr)
 
 LH_COMPILER_EXTERN_C_END
 
-class MemoryTree : public ::testing::Test
+class MemoryTree : public lh::test::test_case
 {
 protected:
     void
-    SetUp() override
+    set_up() override
     {
         heap = counting_heap();
         sized = lh_memory_allocator_initializer_with_context(tree_test_alloc, tree_test_dealloc,

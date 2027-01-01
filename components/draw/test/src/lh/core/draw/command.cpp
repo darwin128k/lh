@@ -3,7 +3,7 @@
  * @brief One drawing command and its bytes.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/command.h>
 

@@ -3,7 +3,7 @@
  * @brief ::lh_xlsx_node_*: what the workbook parts ask of an XML node.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/xml.h>
 #include <lh/core/xlsx/node.h>

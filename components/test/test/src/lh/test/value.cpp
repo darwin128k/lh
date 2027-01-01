@@ -3,7 +3,7 @@
  * @brief Values of a check: compared as numbers, addresses and texts, and printed.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/test/value.h>
 

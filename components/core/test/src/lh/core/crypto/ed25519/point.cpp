@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/crypto/ed25519/point.h>
 #include <lh/core/crypto/sha.h>

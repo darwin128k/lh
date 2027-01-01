@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/memory.h>
 
@@ -19,7 +19,7 @@ public:
     unsigned char *tail(std::size_t n) { return m_pages.data() + m_pages.page_size() - n; }
 
 private:
-    lh_test::mapped_pages m_pages{2};
+    lh::test::mapped_pages m_pages{2};
     bool m_ok = m_pages.protect_none(1);
 };
 

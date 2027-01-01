@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 #include <lh/core/http/parser.h>
 #include <cstring>
 #include <string>
@@ -10,7 +10,7 @@ view(const char *text, lh_usize_t size)
     return result;
 }
 
-static testing::AssertionResult
+static lh::test::verdict
 equal(lh_str_view_t value, const char *text)
 {
     const std::string actual = value.size
@@ -18,10 +18,10 @@ equal(lh_str_view_t value, const char *text)
                                    : std::string();
     if (actual == text)
     {
-        return testing::AssertionSuccess();
+        return lh::test::verdict(true);
     }
-    return testing::AssertionFailure() << "actual view: " << testing::PrintToString(actual)
-                                       << ", expected: " << testing::PrintToString(text);
+    return lh::test::verdict(false)
+           << "actual view: " << lh::test::show(actual) << ", expected: " << lh::test::show(text);
 }
 
 TEST(http_header_find, matches_case_insensitively_and_returns_first)

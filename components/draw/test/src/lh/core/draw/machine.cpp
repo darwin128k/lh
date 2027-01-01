@@ -3,7 +3,7 @@
  * @brief Playing a display list on a backend that records its calls.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/canvas.h>
 #include <lh/core/draw/machine.h>

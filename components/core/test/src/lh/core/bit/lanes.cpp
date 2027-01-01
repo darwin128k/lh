@@ -3,7 +3,7 @@
  * @brief The four 16-bit lanes of a 64-bit word.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/bit/lanes.h>
 #include <lh/core/math/ops.h>

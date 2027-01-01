@@ -8,7 +8,7 @@
 
 /**
  * @enum lh_test_value_kind
- * @brief The four families a check compares and prints.
+ * @brief The families a check compares and prints.
  */
 enum lh_test_value_kind
 {
@@ -19,7 +19,9 @@ enum lh_test_value_kind
     /** An address. */
     lh_test_value_kind_ptr,
     /** A NUL-terminated text, compared by its characters; may be ::lh_null. */
-    lh_test_value_kind_text
+    lh_test_value_kind_text,
+    /** Anything else, given as the text a reader sees; it is shown and never compared. */
+    lh_test_value_kind_other
 };
 
 /** @copybrief lh_test_value_kind */

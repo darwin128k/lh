@@ -3,7 +3,7 @@
  * @brief End-to-end tests for JS parser -> compiler -> ::lh_web_js_vm_t (on ::lh_vm_t).
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/js/parser.h>
 #include <lh/core/web/js/vm.h>

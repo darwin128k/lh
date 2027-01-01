@@ -3,7 +3,7 @@
  * @brief One fill as the machine hands it to a backend.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/fill.h>
 

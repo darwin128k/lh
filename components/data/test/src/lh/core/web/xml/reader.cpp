@@ -4,7 +4,7 @@
  *        own, every error with its position, and the writer's output read back.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/xml.h>
 

@@ -3,7 +3,7 @@
  * @brief ::lh_web_xml_writer_t: markup from a node tree, escaped and validated.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/expect/death.h>
 #include <lh/core/web/xml/writer.h>

@@ -3,7 +3,7 @@
  * @brief DEFLATE encoder state bricks.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 #include <lh/core/compress/deflate/encoder.h>
 #include <memory>
 

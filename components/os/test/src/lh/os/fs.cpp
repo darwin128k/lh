@@ -3,7 +3,7 @@
  * @brief Tests for `lh/os/fs.h` and `lh/os/fs/backend/system.h`.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/memory.h>
 #include <lh/os/fs.h>

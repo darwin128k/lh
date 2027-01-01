@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 #include <lh/os/module/event/bus.h>
 #include <lh/core/runtime/allocator.h>
 #include <lh/expect/death.h>
@@ -19,7 +19,7 @@ invoke(const lh_char_t *name, lh_ptr payload, lh_ptr context)
     return (*static_cast<handler *>(context))(name, payload);
 }
 
-class event_bus : public testing::Test
+class event_bus : public lh::test::test_case
 {
     lh_os_module_event_bus_t bus;
 
@@ -31,13 +31,13 @@ class event_bus : public testing::Test
     }
 
     void
-    SetUp() override
+    set_up() override
     {
         lh_os_module_event_bus_init(get_bus());
     }
 
     void
-    TearDown() override
+    tear_down() override
     {
         lh_os_module_event_bus_deinit(get_bus());
     }

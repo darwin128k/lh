@@ -4,7 +4,7 @@
  *        others alone, and init starts every field from nothing.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/config.h>
 

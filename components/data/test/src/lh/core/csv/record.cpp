@@ -4,7 +4,7 @@
  *        name.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/csv.h>
 #include <lh/expect/death.h>

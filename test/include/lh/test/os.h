@@ -1,10 +1,10 @@
 /**
  * @file os.h
- * @brief Scoped OS resources for GoogleTest fixtures and fatal assertion cleanup.
+ * @brief Scoped OS resources for fixtures and fatal assertion cleanup.
  */
 #ifndef LH_TEST_OS_H
 #define LH_TEST_OS_H
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 #include <lh/os/net.h>
 #include <lh/os/net/socket.h>
 #include <lh/os/system/net/socket.h>
@@ -13,7 +13,7 @@
 #include <chrono>
 #include <utility>
 
-namespace lh_test
+namespace lh::test
 {
 template <class F> class scope_exit
 {
@@ -33,19 +33,19 @@ template <class F> class scope_exit
 };
 template <class F> scope_exit(F) -> scope_exit<F>;
 
-class network_test : public testing::Test
+class network_test : public lh::test::test_case
 {
     bool initialized = false;
 
   protected:
     void
-    SetUp() override
+    set_up() override
     {
         initialized = lh_os_net_init();
         ASSERT_TRUE(initialized);
     }
     void
-    TearDown() override
+    tear_down() override
     {
         if (initialized)
         {
@@ -145,5 +145,5 @@ wait_until(Predicate predicate)
     }
     return true;
 }
-} // namespace lh_test
+} // namespace lh::test
 #endif /* LH_TEST_OS_H */

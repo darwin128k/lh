@@ -339,12 +339,15 @@ file of LH and of Authum — reads and writes through them. No exceptions.
 
 ## 6. Tests per brick
 
-- Every brick has its own GoogleTest in `components/<component>/test/src/lh/`
-  (common runner in `test/`, pinned submodule). A composite is tested through its bricks plus one test of the
+- Every brick has its own test in `components/<component>/test/src/lh/`, written with
+  `lh/test/cpp.h` (common runner in `test/`). A composite is tested through its bricks plus one test of the
   composition. Death tests (`LH_EXPECT_CHECK_DEATH`) for every checked form.
-- No standalone runners, manual `CHECK` macros or parallel frameworks. The one exception is
-  `components/test`, LH's own, which is to replace GoogleTest; until it does, GoogleTest
-  judges it, and only its sample program runs on it alone.
+- LH tests itself with `lh_test` (`components/test`) and nothing from outside. No standalone
+  runners, manual `CHECK` macros or parallel frameworks.
+- A check has to be able to fail. A new kind of check comes with a test in
+  `components/test/test/src/lh/test/cpp/broken.cpp`, where every test has to fail.
+- What decides inside `lh_test` uses the operators of C and no other brick, so that a broken
+  brick cannot hide its own failure; only the report stands on bricks.
 
 ## 7. Documentation: briefs, not one-liners
 

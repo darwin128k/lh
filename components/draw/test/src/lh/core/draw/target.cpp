@@ -3,7 +3,7 @@
  * @brief A pixel buffer in memory and the reference rasterizer into it.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/target.h>
 

@@ -3,7 +3,7 @@
  * @brief Which HTML elements hold raw text.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/html/rawtext.h>
 

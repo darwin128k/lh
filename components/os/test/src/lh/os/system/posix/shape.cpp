@@ -3,7 +3,7 @@
  * @brief Tests for the shape an X window is given out of its pixels.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/os/window/surface.h>
 

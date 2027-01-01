@@ -3,7 +3,7 @@
  * @brief One point of the drawing format: x, then y.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <vector>
 

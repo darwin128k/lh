@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/input/contacts.h>
 #include <lh/core/input/contacts/initializer.h>

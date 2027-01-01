@@ -4,7 +4,7 @@
  *        list and from its fills.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/pieces.h>
 #include <lh/core/draw/canvas.h>

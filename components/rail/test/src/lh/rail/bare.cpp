@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/timer.h>
 #include <lh/rail/bare.h>
@@ -22,11 +22,11 @@ timer_interrupt(lh_ptr user)
 
 /* Runs a test on the base without an OS: the model ticks, the rail slot holds
    the bare base; both are put back afterwards. */
-class rail_bare : public ::testing::Test
+class rail_bare : public lh::test::test_case
 {
   protected:
     void
-    SetUp() override
+    set_up() override
     {
         lh_rail_base_assign(&saved, lh_rail_runtime_base_get());
         lh_rail_base_assign(lh_rail_runtime_base_get_mut(), lh_rail_bare_get());
@@ -34,7 +34,7 @@ class rail_bare : public ::testing::Test
     }
 
     void
-    TearDown() override
+    tear_down() override
     {
         lh_rail_system_sim_cpu_set_interrupt(lh_null, lh_null);
         lh_rail_base_assign(lh_rail_runtime_base_get_mut(), &saved);

@@ -3,7 +3,7 @@
  * @brief ::lh_input_queue_t: order, wrap of the indices, overflow, folded moves, drain.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/input/queue.h>
 #include <lh/core/input/queue/initializer.h>

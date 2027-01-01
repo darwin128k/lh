@@ -3,7 +3,7 @@
  * @brief One member of a ZIP archive: accessors, predicates and the CRC check.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/zip/entry.h>
 #include <lh/expect/death.h>

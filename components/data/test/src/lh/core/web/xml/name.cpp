@@ -3,7 +3,7 @@
  * @brief Which names the XML writer accepts and the reader reads.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/xml/name.h>
 

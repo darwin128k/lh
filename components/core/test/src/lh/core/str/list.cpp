@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/expect/death.h>
 #include <lh/core/str/list.h>
@@ -30,17 +30,17 @@ as_string(lh_str_view_t view)
     return std::string(lh_str_view_get_data(&view), lh_str_view_get_size(&view));
 }
 
-class str_list : public ::testing::Test
+class str_list : public lh::test::test_case
 {
 protected:
     void
-    SetUp() override
+    set_up() override
     {
         lh_str_list_init(&list);
     }
 
     void
-    TearDown() override
+    tear_down() override
     {
         lh_str_list_deinit(&list);
     }
@@ -64,7 +64,7 @@ TEST_F(str_list, get_span_locates_each_element_in_the_shared_buffer)
 TEST_F(str_list, starts_empty_without_allocating)
 {
     lh_str_list_t fresh;
-    lh_test::alloc_counter counter;
+    lh::test::alloc_counter counter;
 
     lh_str_list_init(&fresh);
     EXPECT_TRUE(lh_str_list_is_empty(&fresh));
@@ -80,9 +80,9 @@ TEST_F(str_list, push_back_returns_indices_and_keeps_empty_elements)
     EXPECT_EQ(lh_str_list_push_back(&list, lh_str_view_lit("three")), 2u);
 
     ASSERT_EQ(lh_str_list_get_size(&list), 3u);
-    EXPECT_EQ(as_string(lh_test::out(lh_str_list_get, &list, 0)), "one");
-    EXPECT_EQ(as_string(lh_test::out(lh_str_list_get, &list, 1)), "");
-    EXPECT_EQ(as_string(lh_test::out(lh_str_list_get, &list, 2)), "three");
+    EXPECT_EQ(as_string(lh::test::out(lh_str_list_get, &list, 0)), "one");
+    EXPECT_EQ(as_string(lh::test::out(lh_str_list_get, &list, 1)), "");
+    EXPECT_EQ(as_string(lh::test::out(lh_str_list_get, &list, 2)), "three");
 }
 
 TEST_F(str_list, get_data_is_nul_terminated_per_element)
@@ -105,7 +105,7 @@ TEST_F(str_list, push_back_str_copies_the_string)
     lh_str_list_push_back_str(&list, &s);
     lh_str_clear(&s);
     lh_str_append(&s, "changed", 7);
-    EXPECT_EQ(as_string(lh_test::out(lh_str_list_get, &list, 0)), "copy");
+    EXPECT_EQ(as_string(lh::test::out(lh_str_list_get, &list, 0)), "copy");
     lh_str_deinit(&s);
 }
 
@@ -127,10 +127,10 @@ TEST_F(str_list, clear_keeps_buffers_for_reuse)
     lh_str_list_clear(&list);
     EXPECT_TRUE(lh_str_list_is_empty(&list));
 
-    lh_test::alloc_counter counter;
+    lh::test::alloc_counter counter;
     lh_str_list_split_of(&list, lh_str_view_lit("w/x/y/z"), "/", 1);
     EXPECT_EQ(counter.count(), 0);
-    EXPECT_EQ(as_string(lh_test::out(lh_str_list_get, &list, 3)), "z");
+    EXPECT_EQ(as_string(lh::test::out(lh_str_list_get, &list, 3)), "z");
 }
 
 TEST_F(str_list, join_glues_with_separator)
@@ -184,16 +184,16 @@ TEST_F(str_list, split_of_skips_empty_pieces)
 
     lh_str_list_split_of(&list, lh_str_view_lit("//C:\\Users/x\\\\"), seps, 2);
     ASSERT_EQ(lh_str_list_get_size(&list), 3u);
-    EXPECT_EQ(as_string(lh_test::out(lh_str_list_get, &list, 0)), "C:");
-    EXPECT_EQ(as_string(lh_test::out(lh_str_list_get, &list, 1)), "Users");
-    EXPECT_EQ(as_string(lh_test::out(lh_str_list_get, &list, 2)), "x");
+    EXPECT_EQ(as_string(lh::test::out(lh_str_list_get, &list, 0)), "C:");
+    EXPECT_EQ(as_string(lh::test::out(lh_str_list_get, &list, 1)), "Users");
+    EXPECT_EQ(as_string(lh::test::out(lh_str_list_get, &list, 2)), "x");
 }
 
 #if LH_TEST_EXPECT_DEATH_ENABLED
 TEST_F(str_list, get_out_of_range_dies)
 {
     lh_str_list_push_back(&list, lh_str_view_lit("only"));
-    LH_EXPECT_DEATH((void)lh_test::out(lh_str_list_get, &list, 1));
+    LH_EXPECT_DEATH((void)lh::test::out(lh_str_list_get, &list, 1));
     LH_EXPECT_DEATH((void)lh_str_list_get_data(&list, 1));
 }
 #endif

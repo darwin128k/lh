@@ -1,7 +1,7 @@
 #include <lh/core/runtime/allocator.h>
 #include <functional>
 #include <memory>
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/expect/death.h>
 #include <lh/core/memory/bounds/allocated.h>

@@ -3,7 +3,7 @@
  * @brief Hash-chain match finder bricks.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 #include <lh/core/compress/deflate/matcher.h>
 #include <lh/expect/death.h>
 #include <memory>

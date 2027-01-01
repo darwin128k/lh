@@ -3,7 +3,7 @@
  * @brief Tests for ::lh_font_ttf_t parser, cmap lookup, AA rasterizer, and font builder.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/font/ttf.h>
 

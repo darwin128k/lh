@@ -3,7 +3,7 @@
  * @brief ::lh_input_event_t: each way of building one, and every accessor.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/input/event.h>
 #include <lh/core/input/event/initializer.h>

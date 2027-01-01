@@ -3,7 +3,7 @@
  * @brief Reading the length and the name out of one 140-byte NAMESTR record.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/xpt/namestr.h>
 #include <lh/expect/death.h>

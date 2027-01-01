@@ -3,13 +3,13 @@
  * @brief Reading one local file header of a ZIP archive.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/zip/local.h>
 #include <lh/expect/death.h>
 #include <lh/test/core/zip/archive.h>
 
-using namespace lh_test::zip;
+using namespace lh::test::zip;
 
 TEST(zip_local, reads_one_header_and_its_data)
 {

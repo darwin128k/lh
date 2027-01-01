@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/net/modbus/link.h>
 #include <lh/os/net.h>
@@ -107,7 +107,7 @@ struct connection
             lh_os_net_socket_close(&socket);
             return false;
         }
-        stream = lh_test::out(lh_os_net_socket_get_stream, &socket);
+        stream = lh::test::out(lh_os_net_socket_get_stream, &socket);
         return true;
     }
 };
@@ -160,17 +160,17 @@ poll_until_done(lh_mb_link_t *link)
     return state;
 }
 
-class os_net_modbus_tcp : public ::testing::Test
+class os_net_modbus_tcp : public lh::test::test_case
 {
   protected:
     void
-    SetUp() override
+    set_up() override
     {
         ASSERT_TRUE(lh_os_net_init());
     }
 
     void
-    TearDown() override
+    tear_down() override
     {
         lh_os_net_deinit();
     }

@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 #include <lh/test/os.h>
 #include <lh/os/system.h>
 #if defined(_WIN32)
@@ -31,7 +31,7 @@ lh_ssize_t
 receive_within(lh_os_net_socket_t *self, lh_char_t *byte)
 {
     lh_ssize_t result = LH_OS_RESULT_PENDING;
-    if (!lh_test::wait_until(
+    if (!lh::test::wait_until(
             [&]
             {
                 result = lh_os_net_socket_recv(self, byte, 1);
@@ -44,17 +44,17 @@ receive_within(lh_os_net_socket_t *self, lh_char_t *byte)
     return result;
 }
 
-class nonblocking_socket : public lh_test::network_test
+class nonblocking_socket : public lh::test::network_test
 {
   protected:
-    lh_test::socket_owner listener, client, accepted;
+    lh::test::socket_owner listener, client, accepted;
     lh_net_ip4_t ip;
     lh_net_ip4_socket_addr_t address, peer;
 
     void
-    SetUp() override
+    set_up() override
     {
-        ASSERT_NO_FATAL_FAILURE(lh_test::network_test::SetUp());
+        ASSERT_NO_FATAL_FAILURE(lh::test::network_test::set_up());
         lh_net_ip4_init(&ip, 127, 0, 0, 1);
         lh_net_ip4_socket_addr_init(&address, &ip, 0);
         lh_net_ip4_socket_addr_init(&peer, &ip, 77);
@@ -68,16 +68,16 @@ class nonblocking_socket : public lh_test::network_test
     }
 
     void
-    TearDown() override
+    tear_down() override
     {
         lh_os_net_socket_close(&accepted.value);
         lh_os_net_socket_close(&client.value);
         lh_os_net_socket_close(&listener.value);
-        lh_test::network_test::TearDown();
+        lh::test::network_test::tear_down();
     }
 };
 
-using nonblocking_udp = lh_test::network_test;
+using nonblocking_udp = lh::test::network_test;
 } // namespace
 
 TEST_F(nonblocking_udp, an_exclusive_listener_keeps_its_port)
@@ -89,14 +89,14 @@ TEST_F(nonblocking_udp, an_exclusive_listener_keeps_its_port)
     lh_net_ip4_init(&ip, 127, 0, 0, 1);
     lh_net_ip4_socket_addr_t address;
     lh_net_ip4_socket_addr_init(&address, &ip, 0);
-    lh_test::socket_owner listener;
+    lh::test::socket_owner listener;
     ASSERT_TRUE(lh_os_net_socket_open_nonblocking(&listener.value, lh_net_socket_type_tcp));
     ASSERT_TRUE(lh_os_net_socket_set_exclusive_addr(&listener.value, lh_bool_true));
     ASSERT_TRUE(lh_os_net_socket_bind(&listener.value, &address));
     ASSERT_TRUE(lh_os_net_socket_listen(&listener.value, 4));
     ASSERT_TRUE(lh_os_net_socket_get_local_addr(&listener.value, &address));
 
-    lh_test::socket_owner thief;
+    lh::test::socket_owner thief;
     ASSERT_TRUE(lh_os_net_socket_open_nonblocking(&thief.value, lh_net_socket_type_tcp));
     ASSERT_TRUE(lh_os_net_socket_set_reuse_addr(&thief.value, lh_bool_true));
     EXPECT_FALSE(lh_os_net_socket_bind(&thief.value, &address));
@@ -110,13 +110,13 @@ TEST_F(nonblocking_udp, an_exclusive_datagram_socket_keeps_its_port)
     lh_net_ip4_init(&ip, 127, 0, 0, 1);
     lh_net_ip4_socket_addr_t address;
     lh_net_ip4_socket_addr_init(&address, &ip, 0);
-    lh_test::socket_owner owner;
+    lh::test::socket_owner owner;
     ASSERT_TRUE(lh_os_net_socket_open(&owner.value, lh_net_socket_type_udp));
     ASSERT_TRUE(lh_os_net_socket_set_exclusive_addr(&owner.value, lh_bool_true));
     ASSERT_TRUE(lh_os_net_socket_bind(&owner.value, &address));
     ASSERT_TRUE(lh_os_net_socket_get_local_addr(&owner.value, &address));
 
-    lh_test::socket_owner thief;
+    lh::test::socket_owner thief;
     ASSERT_TRUE(lh_os_net_socket_open(&thief.value, lh_net_socket_type_udp));
     ASSERT_TRUE(lh_os_net_socket_set_reuse_addr(&thief.value, lh_bool_true));
     EXPECT_FALSE(lh_os_net_socket_bind(&thief.value, &address));
@@ -124,7 +124,7 @@ TEST_F(nonblocking_udp, an_exclusive_datagram_socket_keeps_its_port)
 
 TEST_F(nonblocking_udp, opens_with_noninheritable_handle)
 {
-    lh_test::socket_owner socket;
+    lh::test::socket_owner socket;
     ASSERT_TRUE(lh_os_net_socket_open_nonblocking(&socket.value, lh_net_socket_type_udp));
     check_flags(&socket.value);
 }

@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/expect/death.h>
 
@@ -22,7 +22,7 @@ TEST(wstr_contract, delegated_checks_reject_null_arguments)
 
 TEST(wstr_init, allocates_nothing_and_reads_empty)
 {
-    lh_test::alloc_counter counter;
+    lh::test::alloc_counter counter;
     lh_wstr_t s;
 
     lh_wstr_init(&s);
@@ -42,7 +42,7 @@ TEST(wstr_bufferless, readers_and_resets_work_before_first_grow)
     lh_wstr_init(&other);
     lh_wstr_clear(&s);
     lh_wstr_truncate(&s, 0);
-    lh_wstr_view_t view = lh_test::out(lh_wstr_as_view, &s);
+    lh_wstr_view_t view = lh::test::out(lh_wstr_as_view, &s);
     EXPECT_TRUE(lh_wstr_view_is_empty(&view));
     lh_wstr_assign(&s, &other);
     lh_wstr_append_str(&s, &other);
@@ -53,7 +53,7 @@ TEST(wstr_bufferless, readers_and_resets_work_before_first_grow)
 
 TEST(wstr_append, grows_once_and_stays_terminated)
 {
-    lh_test::alloc_counter counter;
+    lh::test::alloc_counter counter;
     lh_wstr_t s;
 
     lh_wstr_init(&s);

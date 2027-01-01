@@ -5,7 +5,7 @@
  *        stands for, and the checked forms.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/runtime/allocator.h>
 #include <lh/core/web/xml.h>

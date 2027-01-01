@@ -1,7 +1,7 @@
 #ifndef _GNU_SOURCE
 #    define _GNU_SOURCE
 #endif
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 #include <lh/core/library/fallback.h>
 #include <lh/os/thread.h>
 #include <lh/os/mutex.h>
@@ -39,7 +39,7 @@ wait_for_permit(void *user)
 {
     group *self = static_cast<group *>(user);
     ASSERT_TRUE(lh_os_mutex_lock(&self->mutex));
-    lh_test::scope_exit unlock([&] { EXPECT_TRUE(lh_os_mutex_unlock(&self->mutex)); });
+    lh::test::scope_exit unlock([&] { EXPECT_TRUE(lh_os_mutex_unlock(&self->mutex)); });
     ++self->waiting;
     ASSERT_TRUE(lh_os_condition_signal(&self->ready));
     while (!self->permits)
@@ -61,7 +61,7 @@ increment(void *user)
     for (int i = 0; i < 10000; ++i)
     {
         ASSERT_TRUE(lh_os_mutex_lock(&self->mutex));
-        lh_test::scope_exit unlock([&] { EXPECT_TRUE(lh_os_mutex_unlock(&self->mutex)); });
+        lh::test::scope_exit unlock([&] { EXPECT_TRUE(lh_os_mutex_unlock(&self->mutex)); });
         ++self->counter;
     }
 }
@@ -90,7 +90,7 @@ refuse_self_join(void *user)
 {
     self_join *self = static_cast<self_join *>(user);
     ASSERT_TRUE(lh_os_mutex_lock(&self->gate));
-    lh_test::scope_exit unlock([&] { EXPECT_TRUE(lh_os_mutex_unlock(&self->gate)); });
+    lh::test::scope_exit unlock([&] { EXPECT_TRUE(lh_os_mutex_unlock(&self->gate)); });
     self->refused = !lh_os_thread_join(&self->thread);
 }
 
@@ -121,7 +121,7 @@ check_affinity(void *user)
 #endif
 }
 
-class os_condition : public testing::TestWithParam<int>
+class os_condition : public lh::test::test_case_with<int>
 {
 };
 
@@ -299,7 +299,7 @@ TEST(os_clock, monotonic_sleep_and_invalid_output)
 TEST(os_thread, invalid_starts_never_run_callbacks_and_join_is_idempotent)
 {
     std::atomic_int callbacks{0};
-    lh_test::thread_owner owner;
+    lh::test::thread_owner owner;
     auto &thread = owner.value;
     ASSERT_TRUE(lh_os_thread_join(&thread));
     ASSERT_FALSE(lh_os_thread_start(&thread, nullptr, nullptr, -1, 0));
@@ -320,7 +320,7 @@ TEST(os_thread, self_join_preserves_worker_and_owner_error)
     self_join self;
     lh_os_thread_init(&self.thread);
     lh_os_mutex_init(&self.gate);
-    lh_test::scope_exit cleanup(
+    lh::test::scope_exit cleanup(
         [&]
         {
             if (locked)
@@ -351,7 +351,7 @@ TEST(os_thread, self_join_preserves_worker_and_owner_error)
 
 TEST_P(os_condition, signal_broadcast_and_mutex_contention)
 {
-    SCOPED_TRACE(GetParam());
+    SCOPED_TRACE(get_param());
     group state{};
     bool mutex_open = false, ready_open = false, wake_open = false, locked = false;
     lh_os_thread_t workers[4];
@@ -362,7 +362,7 @@ TEST_P(os_condition, signal_broadcast_and_mutex_contention)
     lh_os_mutex_init(&state.mutex);
     lh_os_condition_init(&state.ready);
     lh_os_condition_init(&state.wake);
-    lh_test::scope_exit cleanup(
+    lh::test::scope_exit cleanup(
         [&]
         {
             if (locked)
@@ -463,12 +463,12 @@ TEST_P(os_condition, signal_broadcast_and_mutex_contention)
     mutex_open = false;
 }
 
-INSTANTIATE_TEST_SUITE_P(repeated_synchronization, os_condition, testing::Range(0, 20));
+TEST_VALUES(repeated_synchronization, os_condition, lh::test::range(0, 20));
 
 TEST(os_thread, applies_affinity_and_rejects_unavailable_cpu)
 {
     std::atomic_int callbacks{0};
-    lh_test::thread_owner owner;
+    lh::test::thread_owner owner;
     auto &thread = owner.value;
     affinity_job affinity = {-1, 0};
     int unavailable_cpu = -1;

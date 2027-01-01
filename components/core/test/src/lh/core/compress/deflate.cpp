@@ -2,7 +2,7 @@
  * @brief Independent stored, fixed and dynamic DEFLATE vectors.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 #include <lh/core/compress/deflate.h>
 #include <lh/core/compress/deflate/reader.h>
 #include <lh/expect/death.h>

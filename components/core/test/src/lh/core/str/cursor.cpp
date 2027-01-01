@@ -3,7 +3,7 @@
  * @brief ::lh_str_cursor_t: position, peeking, moving and matching in a borrowed text.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/str/cursor.h>
 

@@ -41,6 +41,10 @@ LH_COMPILER_EXTERN_C_BEGIN
 lh_void
 lh_test_init(lh_test_t *self, const lh_test_entry_t *entry, const lh_test_report_t *report);
 
+/** @brief The test that runs: its entry in the list. */
+const lh_test_entry_t *
+lh_test_get_entry(const lh_test_t *self);
+
 /** @brief Number of checks that did not hold so far. */
 lh_usize_t
 lh_test_get_failures(const lh_test_t *self);
@@ -57,9 +61,12 @@ lh_test_fail(lh_test_t *self, const lh_test_failure_t *failure);
  * @brief Say that the test cannot run here, for example for want of a device.
  *
  * The test has to return afterwards. A failure, before or after, still counts.
+ *
+ * @param self   The running test.
+ * @param reason What is missing, for the report; may be ::lh_null.
  */
 lh_void
-lh_test_skip(lh_test_t *self);
+lh_test_skip(lh_test_t *self, lh_str_cptr reason);
 
 /**
  * @brief Check that @p holds is not zero.

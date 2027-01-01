@@ -3,7 +3,7 @@
  * @brief Walking a stored display list.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/canvas.h>
 #include <lh/core/draw/reader.h>

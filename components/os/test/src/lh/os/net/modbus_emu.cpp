@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/net/modbus/server.h>
 #include <lh/os/net.h>
@@ -136,7 +136,7 @@ struct line
                lh_os_net_socket_connect_within(&socket, &addr, 2000);
         if (open)
         {
-            stream = lh_test::out(lh_os_net_socket_get_stream, &socket);
+            stream = lh::test::out(lh_os_net_socket_get_stream, &socket);
         }
         return open;
     }
@@ -268,7 +268,7 @@ recovers(lh_mb_link_t *link, int tries)
 
 /* -- device.py -------------------------------------------------------------- */
 
-class emu : public ::testing::TestWithParam<bool>
+class emu : public lh::test::test_case_with<bool>
 {
   protected:
     line wire;
@@ -276,14 +276,14 @@ class emu : public ::testing::TestWithParam<bool>
     lh_mb_link_t control;
 
     void
-    SetUp() override
+    set_up() override
     {
-        const bool tcp = GetParam();
+        const bool tcp = get_param();
         const char *where = env(tcp ? "LH_TEST_MB_EMU_TCP" : "LH_TEST_MB_EMU_RTU");
 
         if (where == nullptr)
         {
-            GTEST_SKIP() << "device.py is not running (test/emu/modbus/run.sh starts it)";
+            TEST_SKIP() << "device.py is not running (test/emu/modbus/run.sh starts it)";
         }
         ASSERT_TRUE(tcp ? wire.open_tcp((lh_u16_t)std::atoi(where))
                         : wire.open_rtu(where, 9600, 1));
@@ -307,17 +307,17 @@ class emu : public ::testing::TestWithParam<bool>
     bool
     tcp() const
     {
-        return GetParam();
+        return get_param();
     }
 };
 
 std::string
-framing_name(const ::testing::TestParamInfo<bool> &info)
+framing_name(const lh::test::param_info<bool> &info)
 {
     return info.param ? "tcp" : "rtu";
 }
 
-INSTANTIATE_TEST_SUITE_P(lh_mb_emu, emu, ::testing::Values(false, true), framing_name);
+TEST_VALUES(lh_mb_emu, emu, lh::test::values(false, true), framing_name);
 
 /* -- What a device that behaves is asked ------------------------------------ */
 
@@ -412,7 +412,7 @@ TEST_P(emu, a_broadcast_write_is_done_once_sent_and_reaches_the_device)
 {
     if (tcp())
     {
-        GTEST_SKIP() << "Modbus TCP has no broadcast: unit 0 is the server's own address";
+        TEST_SKIP() << "Modbus TCP has no broadcast: unit 0 is the server's own address";
     }
     lh_mb_link_t everyone;
 
@@ -438,7 +438,7 @@ TEST_P(emu, an_answer_with_a_bad_crc_is_a_crc_failure_and_not_a_timeout)
 {
     if (tcp())
     {
-        GTEST_SKIP() << "Modbus TCP has no CRC";
+        TEST_SKIP() << "Modbus TCP has no CRC";
     }
     arm(1);
     const lh_u64_t start = lh_os_tick_us();
@@ -618,7 +618,7 @@ TEST_P(emu, an_answer_with_silence_in_its_middle_breaks_rtu_framing)
 {
     if (tcp())
     {
-        GTEST_SKIP() << "a TCP stream has no silence that means anything";
+        TEST_SKIP() << "a TCP stream has no silence that means anything";
     }
     /* 50 ms is more than three and a half characters at any rate Modbus runs at: by
        the specification the two halves are two broken frames, not one answer. */
@@ -644,7 +644,7 @@ TEST_P(emu, mbap_another_transaction_is_stepped_over)
 {
     if (!tcp())
     {
-        GTEST_SKIP() << "RTU has no transaction id";
+        TEST_SKIP() << "RTU has no transaction id";
     }
     arm(22);
     const reading r = read(&link, LH_MB_FC_READ_HOLDING, 10, 3);
@@ -657,7 +657,7 @@ TEST_P(emu, mbap_a_header_that_is_not_modbus_is_garbage_at_once)
 {
     if (!tcp())
     {
-        GTEST_SKIP() << "RTU has no protocol id";
+        TEST_SKIP() << "RTU has no protocol id";
     }
     arm(23);
     const lh_u64_t start = lh_os_tick_us();
@@ -671,7 +671,7 @@ TEST_P(emu, mbap_a_late_answer_in_front_of_ours_is_stepped_over)
 {
     if (!tcp())
     {
-        GTEST_SKIP() << "RTU cannot tell a late answer by anything but its values";
+        TEST_SKIP() << "RTU cannot tell a late answer by anything but its values";
     }
     arm(24);
     EXPECT_EQ(read(&link, LH_MB_FC_READ_HOLDING, 10, 3).state, lh_mb_link_failed);
@@ -684,7 +684,7 @@ TEST_P(emu, mbap_a_closed_connection_is_lost_and_a_new_one_works)
 {
     if (!tcp())
     {
-        GTEST_SKIP() << "a serial line does not close";
+        TEST_SKIP() << "a serial line does not close";
     }
     arm(25);
     const reading r = read(&link, LH_MB_FC_READ_HOLDING, 10, 3);
@@ -697,21 +697,21 @@ TEST_P(emu, mbap_a_closed_connection_is_lost_and_a_new_one_works)
 
 /* -- reference.py: pymodbus --------------------------------------------------- */
 
-class ref : public ::testing::TestWithParam<bool>
+class ref : public lh::test::test_case_with<bool>
 {
   protected:
     line wire;
     lh_mb_link_t link;
 
     void
-    SetUp() override
+    set_up() override
     {
-        const bool tcp = GetParam();
+        const bool tcp = get_param();
         const char *where = env(tcp ? "LH_TEST_MB_REF_TCP" : "LH_TEST_MB_REF_RTU");
 
         if (where == nullptr)
         {
-            GTEST_SKIP() << "reference.py is not running (test/emu/modbus/run.sh starts it)";
+            TEST_SKIP() << "reference.py is not running (test/emu/modbus/run.sh starts it)";
         }
         if (tcp)
         {
@@ -730,7 +730,7 @@ class ref : public ::testing::TestWithParam<bool>
     }
 };
 
-INSTANTIATE_TEST_SUITE_P(lh_mb_ref, ref, ::testing::Values(false, true), framing_name);
+TEST_VALUES(lh_mb_ref, ref, lh::test::values(false, true), framing_name);
 
 TEST_P(ref, reads_what_pymodbus_holds)
 {
@@ -774,7 +774,7 @@ TEST_P(ref, a_unit_pymodbus_does_not_serve_is_silence)
 TEST_P(ref, two_thousand_random_questions_agree_with_a_model)
 {
     std::vector<lh_u16_t> model(kRefSize);
-    std::mt19937 rng(GetParam() ? 7U : 11U);
+    std::mt19937 rng(get_param() ? 7U : 11U);
 
     {
         const reading first = read(&link, LH_MB_FC_READ_HOLDING, 0, 125);
@@ -874,20 +874,20 @@ served_write(lh_ptr owner, lh_u16_t address, lh_u16_t count, const lh_u16_t *val
     return 0;
 }
 
-class serve : public ::testing::TestWithParam<bool>
+class serve : public lh::test::test_case_with<bool>
 {
 };
 
-INSTANTIATE_TEST_SUITE_P(lh_mb_serve, serve, ::testing::Values(false, true), framing_name);
+TEST_VALUES(lh_mb_serve, serve, lh::test::values(false, true), framing_name);
 
 TEST_P(serve, serves_client_py_until_it_says_stop)
 {
-    const bool tcp = GetParam();
+    const bool tcp = get_param();
     const char *where = env(tcp ? "LH_TEST_MB_SERVE_TCP" : "LH_TEST_MB_SERVE_RTU");
 
     if (where == nullptr)
     {
-        GTEST_SKIP() << "client.py is not running (test/emu/modbus/run.sh starts it)";
+        TEST_SKIP() << "client.py is not running (test/emu/modbus/run.sh starts it)";
     }
     lh_os_net_socket_t listener;
     lh_os_net_socket_init(&listener);
@@ -933,7 +933,7 @@ TEST_P(serve, serves_client_py_until_it_says_stop)
             if (lh_os_net_socket_accept_nonblocking(&listener, &wire.socket, &peer))
             {
                 ASSERT_TRUE(lh_os_net_socket_set_blocking(&wire.socket, lh_bool_false));
-                wire.stream = lh_test::out(lh_os_net_socket_get_stream, &wire.socket);
+                wire.stream = lh::test::out(lh_os_net_socket_get_stream, &wire.socket);
                 lh_mb_server_set_stream(&server, &wire.stream);
                 connected = true;
                 ++connections;

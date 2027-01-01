@@ -3,7 +3,7 @@
  * @brief The converter as a backend: machine -> palette -> recorder.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/canvas.h>
 #include <lh/core/draw/converter/backend.h>

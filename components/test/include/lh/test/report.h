@@ -15,10 +15,11 @@
 #include <lh/test/report/end.h>
 #include <lh/test/report/fail.h>
 #include <lh/test/report/finish.h>
+#include <lh/test/report/skip.h>
 
 /**
  * @struct lh_test_report
- * @brief Four calls and the context they get.
+ * @brief Five calls and the context they get.
  */
 struct lh_test_report
 {
@@ -26,6 +27,8 @@ struct lh_test_report
     lh_test_report_begin_fn *begin;
     /** A check did not hold, or ::lh_null. */
     lh_test_report_fail_fn *fail;
+    /** A test is skipped, or ::lh_null. */
+    lh_test_report_skip_fn *skip;
     /** A test ended, or ::lh_null. */
     lh_test_report_end_fn *end;
     /** The run is over, or ::lh_null. */
@@ -42,8 +45,8 @@ LH_COMPILER_EXTERN_C_BEGIN
 /** @brief Fill every field of @p self; any slot may be ::lh_null. */
 lh_void
 lh_test_report_init(lh_test_report_t *self, lh_test_report_begin_fn *begin,
-                    lh_test_report_fail_fn *fail, lh_test_report_end_fn *end,
-                    lh_test_report_finish_fn *finish, lh_ptr context);
+                    lh_test_report_fail_fn *fail, lh_test_report_skip_fn *skip,
+                    lh_test_report_end_fn *end, lh_test_report_finish_fn *finish, lh_ptr context);
 
 /** @brief Tell that @p entry starts, if @p self listens. */
 lh_void
@@ -53,6 +56,10 @@ lh_test_report_begin(const lh_test_report_t *self, const lh_test_entry_t *entry)
 lh_void
 lh_test_report_fail(const lh_test_report_t *self, const lh_test_entry_t *entry,
                     const lh_test_failure_t *failure);
+
+/** @brief Tell that @p entry is skipped for @p reason, if @p self listens. */
+lh_void
+lh_test_report_skip(const lh_test_report_t *self, const lh_test_entry_t *entry, lh_str_cptr reason);
 
 /** @brief Tell that @p entry ended with @p outcome, if @p self listens. */
 lh_void

@@ -3,7 +3,7 @@
  * @brief A span of packed pixels in memory, and the blend of one colour over it.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/color.h>
 #include <lh/core/draw/span.h>

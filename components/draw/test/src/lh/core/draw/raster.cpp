@@ -3,7 +3,7 @@
  * @brief Regression tests for analytical edge coverage and caller-owned scratch.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/raster.h>
 

@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/date/initializer.h>
 #include <lh/core/datetime/initializer.h>

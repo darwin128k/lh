@@ -8,7 +8,7 @@
  * before any component/layout work is added.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/array.h>
 #include <lh/core/draw/canvas.h>
@@ -301,7 +301,6 @@ TEST(ui_slice, metrics_list_bytes_of_the_screen)
 {
     /* 18 commands: 14 fills, one clip/unclip pair, two translates, in one chunk. */
     const std::vector<lh_byte_t> list = record_screen();
-    RecordProperty("list_bytes", static_cast<int>(list.size()));
     EXPECT_EQ(list.size(), 214U);
 }
 
@@ -322,7 +321,7 @@ TEST(ui_slice, metrics_play_does_not_allocate)
     scene s;
     s.list = list;
 
-    lh_test::alloc_counter counter;
+    lh::test::alloc_counter counter;
     s.play();
     s.play(rect(124, 48, 72, 40));
     EXPECT_EQ(counter.count(), 0);
@@ -332,8 +331,7 @@ TEST(ui_slice, metrics_record_allocations)
 {
     /* The list grows from a capacity of one byte, so recording allocates; the
      * count is pinned so that a change to the growth policy is seen. */
-    lh_test::alloc_counter counter;
+    lh::test::alloc_counter counter;
     const std::vector<lh_byte_t> list = record_screen();
-    RecordProperty("record_allocations", counter.count());
     EXPECT_EQ(counter.count(), 6);
 }

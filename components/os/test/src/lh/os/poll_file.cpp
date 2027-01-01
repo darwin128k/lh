@@ -5,7 +5,7 @@
 #ifndef _GNU_SOURCE
 #    define _GNU_SOURCE
 #endif
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/os/net.h>
 #include <lh/os/net/socket.h>
@@ -29,7 +29,7 @@
 #endif
 namespace
 {
-using socket_poll = lh_test::network_test;
+using socket_poll = lh::test::network_test;
 
 /* How long to wait for what is bound to come. A network filter on the machine (an
    ad blocker, a VPN) can hold a loopback byte back for more than a second under load. */
@@ -64,9 +64,9 @@ signal_later(lh_ptr user)
 /** @brief Timeout, output clearing, ignored entries, cross-thread wake and saturation. */
 TEST_F(socket_poll, wakes_across_threads_and_coalesces_notifications)
 {
-    lh_test::wake_owner wake_owner;
+    lh::test::wake_owner wake_owner;
     auto &wake = wake_owner.value;
-    lh_test::thread_owner thread_owner;
+    lh::test::thread_owner thread_owner;
     auto &thread = thread_owner.value;
     lh_os_wake_close(&wake);
     ASSERT_TRUE(lh_os_wake_open(&wake, LH_OS_WAKE_OPEN_TIMEOUT_MS));
@@ -125,7 +125,7 @@ TEST_F(socket_poll, wakes_across_threads_and_coalesces_notifications)
 /** @brief Exercise more than Winsock's default 64 active descriptors. */
 TEST_F(socket_poll, supports_more_than_64_active_descriptors)
 {
-    lh_test::wake_owner wakes[70];
+    lh::test::wake_owner wakes[70];
     lh_os_net_socket_poll_t watch[70];
     for (lh_usize_t i = 0; i < 70; ++i)
     {
@@ -149,7 +149,7 @@ TEST_F(socket_poll, supports_more_than_64_active_descriptors)
 /** @brief Read readiness must still report EOF after the peer closes. */
 TEST_F(socket_poll, reports_eof_as_readiness)
 {
-    lh_test::socket_pair pair_owner;
+    lh::test::socket_pair pair_owner;
     auto *pair = pair_owner.handles;
     ASSERT_TRUE(pair_owner.open());
     pair_owner.close(1);
@@ -163,7 +163,7 @@ TEST_F(socket_poll, reports_eof_as_readiness)
        there is no EOF to look at; plain Winsock gets the reset on such a machine too. */
     if (received == LH_OS_RESULT_INVALID && lh_os_system_get_last_error_code() == WSAECONNRESET)
     {
-        GTEST_SKIP() << "the loopback connection was reset instead of closed";
+        TEST_SKIP() << "the loopback connection was reset instead of closed";
     }
 #endif
     ASSERT_EQ(received, 0);
@@ -187,14 +187,14 @@ read_exact(lh_os_system_net_socket_handle_t handle, lh_char_t *buffer, lh_usize_
 /** @brief Partial sends, EOF, errors, backpressure and offsets beyond 32 bits. */
 TEST_F(socket_poll, transfers_file_with_explicit_offsets_and_preserves_offset_on_pending)
 {
-    lh_test::socket_pair pair_owner;
+    lh::test::socket_pair pair_owner;
     auto *pair = pair_owner.handles;
 #if !defined(_WIN32)
     struct sigaction ignore_pipe = {}, previous_pipe;
     ignore_pipe.sa_handler = SIG_IGN;
     sigemptyset(&ignore_pipe.sa_mask);
     ASSERT_EQ(sigaction(SIGPIPE, &ignore_pipe, &previous_pipe), 0);
-    lh_test::scope_exit restore_pipe(
+    lh::test::scope_exit restore_pipe(
         [&] { EXPECT_EQ(sigaction(SIGPIPE, &previous_pipe, nullptr), 0); });
 #endif
     lh_char_t data[4096] = {0};
@@ -300,14 +300,14 @@ interrupt_later(lh_ptr user)
 TEST_F(socket_poll, interruption_preserves_captured_error_and_clears_readiness)
 {
     struct sigaction action = {0}, previous;
-    lh_test::wake_owner wake_owner;
+    lh::test::wake_owner wake_owner;
     auto &wake = wake_owner.value;
-    lh_test::thread_owner thread_owner;
+    lh::test::thread_owner thread_owner;
     auto &thread = thread_owner.value;
     action.sa_handler = receive_signal;
     sigemptyset(&action.sa_mask);
     ASSERT_EQ(sigaction(SIGUSR1, &action, &previous), 0);
-    lh_test::scope_exit restore_signal(
+    lh::test::scope_exit restore_signal(
         [&]
         {
             EXPECT_TRUE(lh_os_thread_join(&thread));
@@ -329,7 +329,7 @@ TEST_F(socket_poll, interruption_preserves_captured_error_and_clears_readiness)
 
 TEST_F(socket_poll, a_wake_entry_is_readable_once_signalled)
 {
-    lh_test::wake_owner wake_owner;
+    lh::test::wake_owner wake_owner;
     auto &wake = wake_owner.value;
 
     ASSERT_TRUE(lh_os_wake_open(&wake, LH_OS_WAKE_OPEN_TIMEOUT_MS));

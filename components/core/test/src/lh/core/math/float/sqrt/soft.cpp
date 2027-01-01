@@ -3,7 +3,7 @@
  * @brief Tests for `lh/core/math/float/sqrt/soft.h`: bit for bit against the host's root.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/math/float/bits.h>
 #include <lh/core/math/float/sqrt/soft.h>

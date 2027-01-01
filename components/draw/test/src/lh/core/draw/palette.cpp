@@ -3,7 +3,7 @@
  * @brief Colours a pixel names by index.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/palette.h>
 

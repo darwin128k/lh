@@ -3,7 +3,7 @@
  * @brief HTTP cursor whitespace and token scanning tests.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/http/cursor.h>
 #include <lh/expect/death.h>

@@ -3,7 +3,7 @@
  * @brief Reflected CRC and gzip CRC-32 test vectors.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 #include <lh/core/hash/crc.h>
 
 TEST(hash_crc32, standard_vectors_and_incremental_updates)

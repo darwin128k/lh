@@ -3,7 +3,7 @@
  * @brief The printable-ASCII test that tells text columns from numeric ones.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/xpt/text.h>
 #include <lh/expect/death.h>

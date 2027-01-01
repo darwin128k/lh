@@ -3,7 +3,7 @@
  * @brief Which code points XML allows (the `Char` production).
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/xml/char.h>
 

@@ -19,7 +19,7 @@
 
 #include <cstdlib>
 
-namespace lh_test
+namespace lh::test
 {
 
 inline int &
@@ -77,6 +77,6 @@ private:
     lh_memory_allocator_t m_saved;
 };
 
-} // namespace lh_test
+} // namespace lh::test
 
 #endif /* LH_TEST_ALLOC_COUNTER_H */

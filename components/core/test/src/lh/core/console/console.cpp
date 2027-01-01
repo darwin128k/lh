@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 #include <lh/core/console.h>
 #include <functional>
 #include <string>
@@ -33,7 +33,7 @@ make_command(const char *name, handler *fn, const char *usage = nullptr, const c
     return command;
 }
 
-class console : public testing::Test
+class console : public lh::test::test_case
 {
     lh_console_t registry;
 
@@ -53,13 +53,13 @@ class console : public testing::Test
     }
 
     void
-    SetUp() override
+    set_up() override
     {
         lh_console_init(get_console());
     }
 
     void
-    TearDown() override
+    tear_down() override
     {
         lh_console_deinit(get_console());
     }

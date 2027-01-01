@@ -4,7 +4,7 @@
  *        ::lh_draw_png_try_decode, and ::lh_draw_png_try_encode.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/png.h>
 #include <lh/core/hash/crc.h>

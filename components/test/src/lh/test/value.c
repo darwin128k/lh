@@ -47,6 +47,16 @@ lh_test_value_from_text(lh_str_cptr text)
     return value;
 }
 
+lh_test_value_t
+lh_test_value_from_other(lh_str_cptr text)
+{
+    lh_test_value_t value;
+
+    value.kind = lh_test_value_kind_other;
+    value.data.text = text;
+    return value;
+}
+
 lh_test_value_kind_t
 lh_test_value_get_kind(const lh_test_value_t *self)
 {
@@ -60,6 +70,7 @@ lh_test_value_is_comparable(const lh_test_value_t *self, const lh_test_value_t *
     const lh_test_value_kind_t left = lh_test_value_get_kind(self);
     const lh_test_value_kind_t right = lh_test_value_get_kind(other);
 
+    lh_return_if(left == lh_test_value_kind_other, lh_bool_false);
     /* The two integer kinds come first and are comparable with each other. */
     return left == right || (left <= lh_test_value_kind_uint && right <= lh_test_value_kind_uint);
 }
@@ -125,7 +136,10 @@ lh_test_value_write(const lh_test_value_t *self, lh_io_writer_t *writer)
     default:
         break;
     }
-    lh_return_if(lh_null_eq(self->data.text), lh_test_text_write(writer, lh_null));
+    if (self->kind == lh_test_value_kind_other || lh_null_eq(self->data.text))
+    {
+        return lh_test_text_write(writer, self->data.text);
+    }
     return lh_test_text_write(writer, "\"") && lh_test_text_write(writer, self->data.text) &&
            lh_test_text_write(writer, "\"");
 }

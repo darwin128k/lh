@@ -3,7 +3,7 @@
  * @brief Known HTTP method names and request matching.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/http/method.h>
 #include <lh/core/http/request.h>

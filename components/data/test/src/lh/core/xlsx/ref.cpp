@@ -4,7 +4,7 @@
  *        and back; what is not a reference; the checked forms.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/xlsx/ref.h>
 #include <lh/expect/death.h>

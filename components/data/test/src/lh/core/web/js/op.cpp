@@ -3,7 +3,7 @@
  * @brief ::lh_web_js_op_t: each operator's text and precedence.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/js/op.h>
 

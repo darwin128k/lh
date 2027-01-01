@@ -2,7 +2,7 @@
  * @file read_head.h
  * @brief Test helper: read an HTTP head off a socket.
  *
- * `lh_test::read_head(sock)` reads one byte at a time until the blank line that
+ * `lh::test::read_head(sock)` reads one byte at a time until the blank line that
  * ends an HTTP head, or until the peer closes, and returns what it read. The
  * web host's tests use it to look at a status line and the headers of a reply
  * without parsing a body.
@@ -15,7 +15,7 @@
 
 #include <string>
 
-namespace lh_test
+namespace lh::test
 {
 
 /* Everything up to the blank line that ends an HTTP head, or up to the peer closing. */
@@ -33,6 +33,6 @@ read_head(lh_os_net_socket_t *sock)
     return head;
 }
 
-} // namespace lh_test
+} // namespace lh::test
 
 #endif // LH_TEST_OS_NET_READ_HEAD_H

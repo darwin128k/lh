@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/expect/death.h>
 #include <lh/core/wstr/list.h>
@@ -29,17 +29,17 @@ as_wstring(lh_wstr_view_t view)
     return std::wstring(lh_wstr_view_get_data(&view), lh_wstr_view_get_size(&view));
 }
 
-class wstr_list : public ::testing::Test
+class wstr_list : public lh::test::test_case
 {
 protected:
     void
-    SetUp() override
+    set_up() override
     {
         lh_wstr_list_init(&list);
     }
 
     void
-    TearDown() override
+    tear_down() override
     {
         lh_wstr_list_deinit(&list);
     }
@@ -54,9 +54,9 @@ TEST_F(wstr_list, elements_are_wide_characters_not_bytes)
     lh_wstr_list_push_back(&list, lh_wstr_view_lit(L"\x0436\x0443\x043a"));
 
     ASSERT_EQ(lh_wstr_list_get_size(&list), 3u);
-    EXPECT_EQ(as_wstring(lh_test::out(lh_wstr_list_get, &list, 0)), L"alpha");
-    EXPECT_EQ(as_wstring(lh_test::out(lh_wstr_list_get, &list, 1)), L"");
-    EXPECT_EQ(as_wstring(lh_test::out(lh_wstr_list_get, &list, 2)), L"\x0436\x0443\x043a");
+    EXPECT_EQ(as_wstring(lh::test::out(lh_wstr_list_get, &list, 0)), L"alpha");
+    EXPECT_EQ(as_wstring(lh::test::out(lh_wstr_list_get, &list, 1)), L"");
+    EXPECT_EQ(as_wstring(lh::test::out(lh_wstr_list_get, &list, 2)), L"\x0436\x0443\x043a");
     EXPECT_EQ(std::wcscmp(lh_wstr_list_get_data(&list, 2), L"\x0436\x0443\x043a"), 0);
     EXPECT_EQ(std::wcscmp(lh_wstr_list_get_data(&list, 1), L""), 0);
 }
@@ -84,7 +84,7 @@ TEST_F(wstr_list, join_assign_append_self)
 #if LH_TEST_EXPECT_DEATH_ENABLED
 TEST_F(wstr_list, get_out_of_range_dies)
 {
-    LH_EXPECT_DEATH((void)lh_test::out(lh_wstr_list_get, &list, 0));
+    LH_EXPECT_DEATH((void)lh::test::out(lh_wstr_list_get, &list, 0));
 }
 #endif
 

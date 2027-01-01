@@ -3,7 +3,7 @@
  * @brief A backend that keeps the fills of a frame in an array.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/fill/backend.h>
 

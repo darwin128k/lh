@@ -32,7 +32,7 @@
 #include <string>
 #include <vector>
 
-namespace lh_test
+namespace lh::test
 {
 namespace zip
 {
@@ -198,6 +198,6 @@ bytes_of(lh_memory_view_t view)
 }
 
 } // namespace zip
-} // namespace lh_test
+} // namespace lh::test
 
 #endif // LH_TEST_CORE_ZIP_ARCHIVE_H

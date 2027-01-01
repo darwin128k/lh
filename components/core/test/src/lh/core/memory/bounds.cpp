@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/expect/death.h>
 #include <lh/core/memory.h>
@@ -440,7 +440,7 @@ TEST(memory_bounds_as_view, same_memory_read_only)
     lh_byte_t buf[16] = {7};
     lh_memory_bounds_t b;
     lh_memory_bounds_init(lh_addr_of(b), buf, sizeof(buf));
-    lh_memory_view_t v = lh_test::out(lh_memory_bounds_as_view, &b);
+    lh_memory_view_t v = lh::test::out(lh_memory_bounds_as_view, &b);
 
     EXPECT_EQ(lh_memory_view_get_begin(&v), static_cast<const void *>(buf));
     EXPECT_EQ(lh_memory_view_get_end(&v), static_cast<const void *>(buf + 16));
@@ -453,7 +453,7 @@ TEST(memory_bounds_as_view, empty_stays_empty)
     lh_memory_bounds_t b;
 
     lh_memory_bounds_init_empty(lh_addr_of(b));
-    lh_memory_view_t v = lh_test::out(lh_memory_bounds_as_view, &b);
+    lh_memory_view_t v = lh::test::out(lh_memory_bounds_as_view, &b);
 
     EXPECT_TRUE(lh_memory_view_is_empty(&v));
 }
@@ -461,7 +461,7 @@ TEST(memory_bounds_as_view, empty_stays_empty)
 #if LH_TEST_EXPECT_DEATH_ENABLED
 TEST(memory_bounds_as_view_death, null_self)
 {
-    LH_EXPECT_DEATH((void)lh_test::out(lh_memory_bounds_as_view, nullptr));
+    LH_EXPECT_DEATH((void)lh::test::out(lh_memory_bounds_as_view, nullptr));
 }
 #endif /* LH_TEST_EXPECT_DEATH_ENABLED */
 

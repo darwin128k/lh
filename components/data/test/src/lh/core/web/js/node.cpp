@@ -3,7 +3,7 @@
  * @brief ::lh_web_js_node_t: shapes, owned children, functions and statements.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/js/node.h>
 

@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/array.h>
 #include <lh/core/memory/allocator/initializer.h>
@@ -16,13 +16,13 @@
 namespace
 {
 
-class MemoryHeapTest : public ::testing::Test
+class MemoryHeapTest : public lh::test::test_case
 {
   protected:
     static constexpr lh_usize_t kBufferSize = 8192U;
 
     void
-    SetUp() override
+    set_up() override
     {
         lh_memory_heap_init(&heap, buffer, sizeof(buffer));
     }

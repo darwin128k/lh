@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/memory/std.h>
 #include <lh/os/memory.h>
@@ -9,7 +9,7 @@ namespace
 
 TEST(os_memory, protect_changes_and_restores_access)
 {
-    lh_test::mapped_pages page(1);
+    lh::test::mapped_pages page(1);
     ASSERT_NE(page.data(), nullptr);
 
     ASSERT_TRUE(lh_os_memory_protect(page.data(), page.size(), lh_os_memory_access_read));
@@ -24,10 +24,10 @@ TEST(os_memory, protect_changes_and_restores_access)
 
 TEST(os_memory, protect_execute_follows_native_policy)
 {
-    lh_test::mapped_pages reference(1);
+    lh::test::mapped_pages reference(1);
     ASSERT_NE(reference.data(), nullptr);
 
-    lh_test::mapped_pages page(1);
+    lh::test::mapped_pages page(1);
     ASSERT_NE(page.data(), nullptr);
 
     const bool native = reference.protect_read_execute();
@@ -42,7 +42,7 @@ TEST(os_memory, protect_execute_follows_native_policy)
 
 TEST(os_memory, protect_widens_an_unaligned_range_to_its_pages)
 {
-    lh_test::mapped_pages pages(2);
+    lh::test::mapped_pages pages(2);
     ASSERT_NE(pages.data(), nullptr);
     ASSERT_TRUE(lh_os_memory_protect(pages.data(), pages.size(), lh_os_memory_access_read));
 
@@ -58,7 +58,7 @@ TEST(os_memory, protect_widens_an_unaligned_range_to_its_pages)
 
 TEST(os_memory, protect_rejects_an_empty_range)
 {
-    lh_test::mapped_pages page(1);
+    lh::test::mapped_pages page(1);
     ASSERT_NE(page.data(), nullptr);
     EXPECT_FALSE(lh_os_memory_protect(nullptr, 16U, lh_os_memory_access_read));
     EXPECT_FALSE(lh_os_memory_protect(page.data(), 0U, lh_os_memory_access_read));

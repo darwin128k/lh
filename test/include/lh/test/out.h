@@ -3,7 +3,7 @@
  * @brief Test helper: call a function that writes its result through a trailing
  *        out-parameter and get that result back as a value.
  *
- * `lh_test::out(f, a, b)` calls `f(a, b, &result)` and returns `result`, so a
+ * `lh::test::out(f, a, b)` calls `f(a, b, &result)` and returns `result`, so a
  * getter stays usable inside an expectation. The result type comes from the
  * last parameter of `f`.
  */
@@ -16,7 +16,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace lh_test
+namespace lh::test
 {
 
 template <typename... P>
@@ -32,6 +32,6 @@ out(void (*fn)(P...), A &&...args)
     return result;
 }
 
-} // namespace lh_test
+} // namespace lh::test
 
 #endif // LH_TEST_OUT_H

@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/net/modbus.h>
 #include <lh/core/net/modbus/batch.h>
@@ -129,7 +129,7 @@ begin(lh_mb_batch_t *batch, std::vector<lh_u16_t> addresses, std::vector<lh_u16_
 } // namespace
 
 /* The batch, the device and a job to make, which a test needs and does not want to declare. */
-class lh_mb_batch_test : public ::testing::Test
+class lh_mb_batch_test : public lh::test::test_case
 {
   protected:
     lh_mb_batch_t batch;

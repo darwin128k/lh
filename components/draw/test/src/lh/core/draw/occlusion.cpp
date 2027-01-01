@@ -4,7 +4,7 @@
  *        parts of one fill, and a frame drawn both ways, pixel for pixel.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/occlusion.h>
 #include <lh/core/draw/target.h>

@@ -3,7 +3,7 @@
  * @brief Tests for RFC 7932 Brotli decoder ::lh_compress_brotli_try_decode.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/compress/brotli.h>
 #include <lh/core/compress/brotli/dict.h>

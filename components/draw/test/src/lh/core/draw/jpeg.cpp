@@ -3,7 +3,7 @@
  * @brief Tests for YCbCr color brick, 8x8 IDCT brick, JPEG Huffman/bits, and baseline JPEG decode.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/color.h>
 #include <lh/core/draw/jpeg.h>

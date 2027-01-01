@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/os/system/input.h>
 #include <lh/core/input/recognizer/config/defaults.h>

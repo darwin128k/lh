@@ -3,7 +3,7 @@
  * @brief Finding and reading the end of central directory record.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/zip/eocd.h>
 #include <lh/expect/death.h>

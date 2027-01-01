@@ -35,24 +35,21 @@ function Build-Net([string]$Why) {
 
 function Run-Net {
     # The exe's output goes through a file, not through the PowerShell pipeline.
-    # gtest prints its summary on **stderr**, and with `$ErrorActionPreference`
+    # A failed check of the library writes to **stderr**, and with `$ErrorActionPreference`
     # left alone a native command's stderr does not reliably come back through
     # `2>&1 |` -- it arrives as ErrorRecords that the pipeline drops. The first
     # version of this script read the failure count out of an empty string,
     # turned that into zero, and reported all seven mutations as missed while the
     # tests were in fact catching them. An instrument that cannot see the number it
     # exists to read reports "nothing happened" for everything.
-    # No --gtest_brief: brief mode prints the *names* of the failed tests but not the
-    # count line, and this script's whole job is to read that count. Looking for a line
-    # the tool does not print in the mode you asked for is how a run of seven real
-    # failures gets reported as seven clean passes.
     $log = Join-Path $env:TEMP 'lh-mutation-run.txt'
     $cmd = '"' + $exe + '" > "' + $log + '" 2>&1'
     & cmd.exe /c $cmd
     $out = Get-Content $log -Raw -Encoding UTF8
-    return @{ Failed = [int]([regex]::Match($out, '\[  FAILED  \] (\d+) test').Groups[1].Value)
-              Total  = [int]([regex]::Match($out, '\[==========\] (\d+) tests').Groups[1].Value)
-              Which  = (([regex]::Matches($out, '\[  FAILED  \] (lh_mb_link\.[^\r\n]+)') |
+    $sum = [regex]::Match($out, '(?m)^(\d+) passed, (\d+) failed, (\d+) skipped')
+    return @{ Failed = [int]$sum.Groups[2].Value
+              Total  = [int]$sum.Groups[1].Value + [int]$sum.Groups[2].Value + [int]$sum.Groups[3].Value
+              Which  = (([regex]::Matches($out, '(?m)^FAILED  (lh_mb_link\.[^\r\n]+)') |
                          ForEach-Object { $_.Groups[1].Value }) -join ', ')
               Text   = $out }
 }

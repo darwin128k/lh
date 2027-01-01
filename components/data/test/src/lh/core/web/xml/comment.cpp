@@ -3,7 +3,7 @@
  * @brief Which texts an XML comment can hold.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/xml/comment.h>
 

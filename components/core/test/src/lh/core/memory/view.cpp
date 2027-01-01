@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/expect/death.h>
 #include <lh/core/memory/view.h>
@@ -340,9 +340,9 @@ TEST(memory_view_empty_range, reports_zero_size_and_no_containment)
     EXPECT_EQ(lh_memory_view_find_by_size(&other, p(buf + 1), span_size(p(buf + 1), p(buf + 1))), p(buf));
     EXPECT_EQ(lh_memory_view_rfind_by_size(&other, p(buf + 1), span_size(p(buf + 1), p(buf + 1))), p(buf));
 
-    lh_memory_view_t taken = lh_test::out(take_first_span, p(buf), p(buf), 0);
+    lh_memory_view_t taken = lh::test::out(take_first_span, p(buf), p(buf), 0);
     EXPECT_TRUE(is_span(&taken, p(buf), p(buf)));
-    lh_memory_view_t dropped = lh_test::out(lh_memory_view_drop_first, &empty, 0);
+    lh_memory_view_t dropped = lh::test::out(lh_memory_view_drop_first, &empty, 0);
     EXPECT_TRUE(is_span(&dropped, p(buf), p(buf)));
 }
 
@@ -379,19 +379,19 @@ TEST(memory_view_sub_range, takes_and_drops_bytes)
     const unsigned char buf[6] = {10, 20, 30, 40, 50, 60};
     lh_memory_view_t v = view(p(buf), p(buf + 6));
 
-    lh_memory_view_t offset = lh_test::out(lh_memory_view_from_offset, &v, 2, 3);
+    lh_memory_view_t offset = lh::test::out(lh_memory_view_from_offset, &v, 2, 3);
     EXPECT_TRUE(is_span(&offset, p(buf + 2), p(buf + 5)));
 
-    lh_memory_view_t first = lh_test::out(lh_memory_view_from_begin, &v, 2);
+    lh_memory_view_t first = lh::test::out(lh_memory_view_from_begin, &v, 2);
     EXPECT_TRUE(is_span(&first, p(buf), p(buf + 2)));
 
-    lh_memory_view_t last = lh_test::out(lh_memory_view_from_end, &v, 2);
+    lh_memory_view_t last = lh::test::out(lh_memory_view_from_end, &v, 2);
     EXPECT_TRUE(is_span(&last, p(buf + 4), p(buf + 6)));
 
-    lh_memory_view_t dropped = lh_test::out(lh_memory_view_drop_last, &v, 2);
+    lh_memory_view_t dropped = lh::test::out(lh_memory_view_drop_last, &v, 2);
     EXPECT_TRUE(is_span(&dropped, p(buf), p(buf + 4)));
 
-    lh_memory_view_t trimmed = lh_test::out(lh_memory_view_trim, &v, 1, 2);
+    lh_memory_view_t trimmed = lh::test::out(lh_memory_view_trim, &v, 1, 2);
     EXPECT_TRUE(is_span(&trimmed, p(buf + 1), p(buf + 4)));
 }
 
@@ -400,25 +400,25 @@ TEST(memory_view_empty_result, stays_where_it_was_taken)
     const unsigned char buf[3] = {10, 20, 30};
     lh_memory_view_t v = view(p(buf), p(buf + 3));
 
-    lh_memory_view_t first = lh_test::out(take_first_span, p(buf), p(buf + 3), 0);
+    lh_memory_view_t first = lh::test::out(take_first_span, p(buf), p(buf + 3), 0);
     EXPECT_TRUE(is_span(&first, p(buf), p(buf)));
 
-    lh_memory_view_t last = lh_test::out(take_last_span, p(buf), p(buf + 3), 0);
+    lh_memory_view_t last = lh::test::out(take_last_span, p(buf), p(buf + 3), 0);
     EXPECT_TRUE(is_span(&last, p(buf + 3), p(buf + 3)));
 
-    lh_memory_view_t middle = lh_test::out(lh_memory_view_from_offset, &v, 1, 0);
+    lh_memory_view_t middle = lh::test::out(lh_memory_view_from_offset, &v, 1, 0);
     EXPECT_TRUE(is_span(&middle, p(buf + 1), p(buf + 1)));
 
-    lh_memory_view_t at_end = lh_test::out(lh_memory_view_from_offset, &v, 3, 0);
+    lh_memory_view_t at_end = lh::test::out(lh_memory_view_from_offset, &v, 3, 0);
     EXPECT_TRUE(is_span(&at_end, p(buf + 3), p(buf + 3)));
 
-    lh_memory_view_t dropped_first = lh_test::out(lh_memory_view_drop_first, &v, 3);
+    lh_memory_view_t dropped_first = lh::test::out(lh_memory_view_drop_first, &v, 3);
     EXPECT_TRUE(is_span(&dropped_first, p(buf + 3), p(buf + 3)));
 
-    lh_memory_view_t dropped_last = lh_test::out(lh_memory_view_drop_last, &v, 3);
+    lh_memory_view_t dropped_last = lh::test::out(lh_memory_view_drop_last, &v, 3);
     EXPECT_TRUE(is_span(&dropped_last, p(buf), p(buf)));
 
-    lh_memory_view_t trimmed = lh_test::out(lh_memory_view_trim, &v, 2, 1);
+    lh_memory_view_t trimmed = lh::test::out(lh_memory_view_trim, &v, 2, 1);
     EXPECT_TRUE(is_span(&trimmed, p(buf + 2), p(buf + 2)));
     EXPECT_TRUE(lh_memory_view_is_empty(&trimmed));
     EXPECT_FALSE(lh_memory_view_is_uninitialized(&trimmed));
@@ -555,7 +555,7 @@ TEST(memory_view_empty_range, rejects_indexed_access_death)
 
     LH_EXPECT_DEATH((void)lh_memory_view_get_ptr_from_end(&empty, 0));
     LH_EXPECT_DEATH((void)lh_memory_view_get_offset_from_end(&empty, p(buf)));
-    LH_EXPECT_DEATH((void)lh_test::out(take_first_span, p(buf), p(buf), 1));
+    LH_EXPECT_DEATH((void)lh::test::out(take_first_span, p(buf), p(buf), 1));
 }
 
 TEST(memory_view_get_size_v, rejects_backward_death)
@@ -596,7 +596,7 @@ TEST(memory_view_uninitialized, rejects_element_access_death)
     LH_EXPECT_DEATH((void)lh_memory_view_get_first_ptr(&v));
     LH_EXPECT_DEATH((void)lh_memory_view_get_last_ptr(&v));
     LH_EXPECT_DEATH((void)lh_memory_view_get_value(&v, 0));
-    LH_EXPECT_DEATH((void)lh_test::out(lh_memory_view_from_offset, &v, 0, 1));
+    LH_EXPECT_DEATH((void)lh::test::out(lh_memory_view_from_offset, &v, 0, 1));
 }
 
 #endif /* LH_TEST_EXPECT_DEATH_ENABLED */

@@ -3,7 +3,7 @@
  * @brief ::lh_web_xml_node_t: kinds, owned children and attributes, attribute lookup.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/xml/node.h>
 

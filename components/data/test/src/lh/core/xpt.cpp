@@ -3,7 +3,7 @@
  * @brief Reading a SAS XPORT v5 dataset out of memory: layout, variables, kinds and cells.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/real.h>
 #include <lh/core/xpt.h>

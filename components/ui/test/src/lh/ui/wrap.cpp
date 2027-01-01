@@ -3,7 +3,7 @@
  * @brief Tests for the OS-free wrapping flow layout.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/math/rect.h>
 #include <lh/ui/button.h>

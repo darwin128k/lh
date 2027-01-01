@@ -36,7 +36,7 @@ struct lh_test_value
         lh_ullong_t uint;
         /** ::lh_test_value_kind_ptr. */
         const lh_void *ptr;
-        /** ::lh_test_value_kind_text. */
+        /** ::lh_test_value_kind_text and ::lh_test_value_kind_other. */
         lh_str_cptr text;
     } data;
 };
@@ -61,6 +61,14 @@ lh_test_value_from_ptr(const lh_void *ptr);
 /** @brief A value holding the NUL-terminated @p text, or ::lh_null. It is not copied. */
 lh_test_value_t
 lh_test_value_from_text(lh_str_cptr text);
+
+/**
+ * @brief A value of a type that is none of the others, as the @p text a reader should see.
+ *
+ * The caller has compared it already: it is equal to nothing, itself included.
+ */
+lh_test_value_t
+lh_test_value_from_other(lh_str_cptr text);
 
 /** @brief What @p self holds. */
 lh_test_value_kind_t
@@ -94,7 +102,8 @@ lh_bool_t
 lh_test_value_is_comparable(const lh_test_value_t *self, const lh_test_value_t *other);
 
 /**
- * @brief Write @p self for a reader: a decimal number, a `0x` address, or a quoted text.
+ * @brief Write @p self for a reader: a decimal number, a `0x` address, a quoted text, or the
+ *        text of another value as it is.
  *
  * @return ::lh_bool_false when @p writer refuses it.
  */

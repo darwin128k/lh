@@ -3,7 +3,7 @@
  * @brief JSON escaping: which bytes a string cannot hold, and the plain run before the first one.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/json/escape.h>
 

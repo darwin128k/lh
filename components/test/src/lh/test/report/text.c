@@ -1,5 +1,6 @@
 #include <lh/test/report/text.h>
 
+#include <lh/core/null.h>
 #include <lh/test/text.h>
 
 lh_void
@@ -8,6 +9,14 @@ lh_test_report_text_put_entry(lh_io_writer_t *writer, const lh_test_entry_t *ent
     (lh_void) lh_test_text_write(writer, lh_test_entry_get_suite(entry));
     (lh_void) lh_test_text_write(writer, ".");
     (lh_void) lh_test_text_write(writer, lh_test_entry_get_name(entry));
+}
+
+lh_void
+lh_test_report_text_begin(lh_self_ptr self, const lh_test_entry_t *entry)
+{
+    (lh_void) lh_test_text_write(self, "RUN     ");
+    lh_test_report_text_put_entry(self, entry);
+    (lh_void) lh_test_text_write(self, "\n");
 }
 
 lh_void
@@ -31,19 +40,36 @@ lh_test_report_text_fail(lh_self_ptr self, const lh_test_entry_t *entry,
         (lh_void) lh_test_value_write(lh_test_failure_get_right(failure), writer);
         (lh_void) lh_test_text_write(writer, "\n");
     }
+    if (!lh_null_eq(lh_test_failure_get_note(failure)))
+    {
+        (lh_void) lh_test_text_write(writer, "    note:  ");
+        (lh_void) lh_test_text_write(writer, lh_test_failure_get_note(failure));
+        (lh_void) lh_test_text_write(writer, "\n");
+    }
+}
+
+lh_void
+lh_test_report_text_skip(lh_self_ptr self, const lh_test_entry_t *entry, lh_str_cptr reason)
+{
+    (lh_void) lh_test_text_write(self, "SKIPPED ");
+    lh_test_report_text_put_entry(self, entry);
+    if (!lh_null_eq(reason))
+    {
+        (lh_void) lh_test_text_write(self, ": ");
+        (lh_void) lh_test_text_write(self, reason);
+    }
+    (lh_void) lh_test_text_write(self, "\n");
 }
 
 lh_void
 lh_test_report_text_end(lh_self_ptr self, const lh_test_entry_t *entry, lh_test_outcome_t outcome)
 {
-    if (outcome == lh_test_outcome_passed)
+    if (outcome == lh_test_outcome_failed)
     {
-        return;
+        (lh_void) lh_test_text_write(self, "FAILED  ");
+        lh_test_report_text_put_entry(self, entry);
+        (lh_void) lh_test_text_write(self, "\n");
     }
-    (lh_void)
-        lh_test_text_write(self, outcome == lh_test_outcome_skipped ? "SKIPPED " : "FAILED  ");
-    lh_test_report_text_put_entry(self, entry);
-    (lh_void) lh_test_text_write(self, "\n");
 }
 
 lh_void
@@ -55,8 +81,9 @@ lh_test_report_text_finish(lh_self_ptr self, const lh_test_summary_t *summary)
 }
 
 lh_void
-lh_test_report_text_init(lh_test_report_t *self, lh_io_writer_t *writer)
+lh_test_report_text_init(lh_test_report_t *self, lh_io_writer_t *writer, lh_bool_t traced)
 {
-    lh_test_report_init(self, lh_null, lh_test_report_text_fail, lh_test_report_text_end,
+    lh_test_report_init(self, traced ? lh_test_report_text_begin : lh_null,
+                        lh_test_report_text_fail, lh_test_report_text_skip, lh_test_report_text_end,
                         lh_test_report_text_finish, writer);
 }

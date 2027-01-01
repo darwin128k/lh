@@ -3,7 +3,7 @@
  * @brief Finding and reading the `HEADER RECORD*******` lines of an XPORT file.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/xpt/header.h>
 #include <lh/expect/death.h>

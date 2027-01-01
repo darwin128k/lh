@@ -7,7 +7,7 @@
  * slot is set. The system backend, where there is one, fills all of them.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/config.h>
 #include <lh/os/app/backend.h>

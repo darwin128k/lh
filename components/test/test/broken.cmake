@@ -1,0 +1,38 @@
+# Run every test of a program alone; each has to fail, and to say that it did.
+#   cmake -DPROGRAM=<path> [-DEMULATOR=<command>] -P broken.cmake
+execute_process(COMMAND ${EMULATOR} "${PROGRAM}" --list OUTPUT_VARIABLE names RESULT_VARIABLE code)
+if (NOT code EQUAL 0 OR names STREQUAL "")
+    message(FATAL_ERROR "${PROGRAM} --list ended with ${code}")
+endif ()
+
+# What the reader has to see beside the name.
+set(text_broken.expect_eq "1 == 2\n    left:  1\n    right: 2\n")
+set(text_broken.expect_eq_of_texts "left:  \"a\"\n    right: \"b\"")
+set(text_broken.expect_streq_of_none "left:  \"\"\n    right: nullptr")
+set(text_broken.one_of_many "note:  round 57\n")
+set(text_broken.add_failure "note:  said so\n")
+set(text_broken.exception "note:  lost\n")
+set(text_broken.trace "note:  at outer\n")
+set(text_broken.verdict_with_a_reason "note:  because 7\n")
+set(text_broken.skipped_after_a_failure "0 passed, 1 failed, 0 skipped")
+set(text_broken.death_of_a_statement_that_throws "did not die")
+set(text_broken.death_without_the_text "died without the text never written")
+set(text_broken.death_of_the_second "(void)0\n    note:  did not die")
+set(text_broken_tear_down.runs_after_a_fatal_failure "note:  left open\n")
+
+string(REPLACE "\n" ";" names "${names}")
+set(count 0)
+foreach (name IN LISTS names)
+    if (name STREQUAL "")
+        continue()
+    endif ()
+    execute_process(COMMAND ${EMULATOR} "${PROGRAM}" "${name}"
+            OUTPUT_VARIABLE output ERROR_VARIABLE errors RESULT_VARIABLE code)
+    string(FIND "${output}" "FAILED  ${name}\n" told)
+    string(FIND "${output}" "${text_${name}}" shown)
+    if (NOT code EQUAL 1 OR told EQUAL -1 OR shown EQUAL -1)
+        message(SEND_ERROR "${name}: exit code ${code}\n${output}${errors}")
+    endif ()
+    math(EXPR count "${count} + 1")
+endforeach ()
+message(STATUS "${count} tests failed as they should")

@@ -3,7 +3,7 @@
  * @brief Tests for `lh/ui/textarea.h`.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/clipboard/backend/memory.h>
 #include <lh/core/memory.h>

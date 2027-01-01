@@ -3,7 +3,7 @@
  * @brief Waiting on sockets: what a server loop calls instead of sleeping.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/os/net.h>
 #include <lh/os/fs/file.h>

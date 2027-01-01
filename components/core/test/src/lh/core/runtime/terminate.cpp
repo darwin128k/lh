@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/config.h>
 #include <lh/expect/death.h>
@@ -31,7 +31,6 @@ call_cb_on_new_thread(void)
 TEST(runtime_terminate, unless_returns_when_the_invariant_holds)
 {
     lh_runtime_terminate_unless(lh_bool_true);
-    SUCCEED();
 }
 
 TEST(runtime_terminate_get, is_the_same_object_read_only)

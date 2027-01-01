@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/expect/death.h>
 
@@ -110,7 +110,7 @@ TEST(str_as_view, reflects_current_contents)
     lh_str_init(&s);
     lh_str_append(&s, "hello", 5);
 
-    lh_str_view_t v = lh_test::out(lh_str_as_view, &s);
+    lh_str_view_t v = lh::test::out(lh_str_as_view, &s);
 
     ASSERT_EQ(lh_str_view_get_size(&v), 5u);
     EXPECT_TRUE(lh_str_view_equals(&v, &v, lh_bool_false));
@@ -257,7 +257,7 @@ TEST(str_format, writes_into_self)
 
 TEST(str_init, allocates_nothing)
 {
-    lh_test::alloc_counter counter;
+    lh::test::alloc_counter counter;
     lh_str_t s;
 
     lh_str_init(&s);
@@ -269,7 +269,7 @@ TEST(str_init, allocates_nothing)
 
 TEST(str_bufferless, every_reader_and_reset_works_before_first_grow)
 {
-    lh_test::alloc_counter counter;
+    lh::test::alloc_counter counter;
     lh_str_t s;
 
     lh_str_init(&s);
@@ -278,7 +278,7 @@ TEST(str_bufferless, every_reader_and_reset_works_before_first_grow)
 
     lh_str_clear(&s);
     lh_str_truncate(&s, 0);
-    lh_str_view_t view = lh_test::out(lh_str_as_view, &s);
+    lh_str_view_t view = lh::test::out(lh_str_as_view, &s);
     EXPECT_TRUE(lh_str_view_is_empty(&view));
     lh_str_append_str(&s, &other);
     lh_str_assign(&s, &other);
@@ -309,7 +309,7 @@ TEST(str_assign, from_empty_string_empties_target)
 
 TEST(str_append, first_append_grows_once_for_text_and_terminator)
 {
-    lh_test::alloc_counter counter;
+    lh::test::alloc_counter counter;
     lh_str_t s;
 
     lh_str_init(&s);
@@ -321,7 +321,7 @@ TEST(str_append, first_append_grows_once_for_text_and_terminator)
 
 TEST(str_reserve, then_appends_within_it_do_not_allocate)
 {
-    lh_test::alloc_counter counter;
+    lh::test::alloc_counter counter;
     lh_str_t s;
 
     lh_str_init(&s);
@@ -340,7 +340,7 @@ TEST(str_reserve, then_appends_within_it_do_not_allocate)
 
 TEST(str_clear, keeps_the_buffer_for_reuse)
 {
-    lh_test::alloc_counter counter;
+    lh::test::alloc_counter counter;
     lh_str_t s;
 
     lh_str_init(&s);

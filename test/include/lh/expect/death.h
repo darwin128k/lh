@@ -1,6 +1,6 @@
 /**
  * @file death.h
- * @brief GoogleTest death-test helper for lh APIs that fail via lh_runtime_check_ref.
+ * @brief Death-test helper for lh APIs that fail via lh_runtime_check_ref.
  *
  * Include from test sources that assert on null pointers and similar runtime checks.
  * LH_EXPECT_DEATH / LH_EXPECT_CHECK_DEATH are always defined: where death tests cannot
@@ -20,7 +20,7 @@
 #ifndef LH_TEST_EXPECT_DEATH_H
 #define LH_TEST_EXPECT_DEATH_H
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 #include <lh/config.h>
 
 #include <lh/core/runtime/assert.h>
@@ -39,7 +39,7 @@
         }                                                                                          \
     } while (0)
 
-#if GTEST_HAS_DEATH_TEST
+#if LH_TEST_HAS_DEATH
 
 /**
  * A failed check calls lh_runtime_terminate(), which is abort() (the stdlib default
@@ -69,7 +69,7 @@
 
 #else
 
-/* No death tests here (no GTEST_HAS_DEATH_TEST): both macros compile their
+/* No death tests here (no LH_TEST_HAS_DEATH): both macros compile their
    statement and never run it. */
 #    define LH_EXPECT_DEATH(stmt) LH_TEST_EXPECT_DEATH_SKIP(stmt)
 #    define LH_EXPECT_CHECK_DEATH(stmt) LH_TEST_EXPECT_DEATH_SKIP(stmt)

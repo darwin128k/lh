@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/os/system/fs/path.h>
 #include <lh/os/fs/path.h>
@@ -27,14 +27,14 @@ from_utf8(lh_str_cptr text)
 #endif
 }
 
-struct os_fs_path : testing::Test
+struct os_fs_path : lh::test::test_case
 {
     fs::path directory;
     lh_bool_t owned = lh_bool_false;
     lh_str_t result;
 
     lh_void
-    SetUp() override
+    set_up() override
     {
         lh_str_init(&result);
         directory = fs::temp_directory_path() /
@@ -51,7 +51,7 @@ struct os_fs_path : testing::Test
     }
 
     lh_void
-    TearDown() override
+    tear_down() override
     {
         lh_str_deinit(&result);
         if (owned)
@@ -114,7 +114,7 @@ TEST_F(os_fs_path, resolves_symbolic_links_to_their_targets)
         create_link_fn, GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "CreateSymbolicLinkW"));
     if (!create_link)
     {
-        GTEST_SKIP() << "CreateSymbolicLinkW is unavailable";
+        TEST_SKIP() << "CreateSymbolicLinkW is unavailable";
     }
     const fs::path alias = directory / "alias", target = directory / "nested";
     if (!create_link(alias.c_str(), target.c_str(), 3UL))
@@ -131,7 +131,7 @@ TEST_F(os_fs_path, resolves_symbolic_links_to_their_targets)
 #endif
     if (error)
     {
-        GTEST_SKIP() << "Cannot create test symlink: " << error.message();
+        TEST_SKIP() << "Cannot create test symlink: " << error.message();
     }
     ASSERT_TRUE(canonical(directory / "nested"));
     const std::string expected = lh_str_get_data(&result);

@@ -3,7 +3,7 @@
  * @brief The five entities XML predefines.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/xml/entity.h>
 

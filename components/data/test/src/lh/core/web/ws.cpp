@@ -3,7 +3,7 @@
  * @brief WebSocket frames: ping/pong, close, mask, size, continuation.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/ws.h>
 

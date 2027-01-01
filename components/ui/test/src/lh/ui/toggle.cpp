@@ -3,7 +3,7 @@
  * @brief Tests for the OS-free UI switch/toggle control.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/array.h>
 #include <lh/core/draw/canvas.h>

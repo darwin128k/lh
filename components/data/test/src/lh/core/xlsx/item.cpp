@@ -4,7 +4,7 @@
  *        inside an item is not its text.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/xml.h>
 #include <lh/core/xlsx/item.h>

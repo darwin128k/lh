@@ -5,7 +5,7 @@
  *        and a stop that aborts what is unfinished.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/config.h>
 

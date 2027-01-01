@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/expect/death.h>
 #include <lh/core/memory/allocator/initializer.h>
@@ -45,11 +45,11 @@ recording_dealloc(lh_self_ptr self, lh_ptr ptr)
 
 LH_COMPILER_EXTERN_C_END
 
-class SizedAllocator : public ::testing::Test
+class SizedAllocator : public lh::test::test_case
 {
 protected:
     void
-    SetUp() override
+    set_up() override
     {
         heap = recording_heap();
         sized = lh_memory_allocator_initializer_with_context(recording_alloc, recording_dealloc, lh_null, &heap);

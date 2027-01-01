@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/os/fs/dir.h>
 #include <lh/os/logger/daily.h>

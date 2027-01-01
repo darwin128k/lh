@@ -3,7 +3,7 @@
  * @brief Decompressing one member of a ZIP archive into caller-owned bytes.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/zip/inflate.h>
 #include <lh/expect/death.h>

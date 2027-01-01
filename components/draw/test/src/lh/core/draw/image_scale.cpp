@@ -3,7 +3,7 @@
  * @brief Tests for `lh/core/draw/image/scale.h`.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/image/scale.h>
 

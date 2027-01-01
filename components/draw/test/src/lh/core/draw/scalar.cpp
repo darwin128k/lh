@@ -3,7 +3,7 @@
  * @brief One coordinate of the drawing format: s16, little-endian.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/scalar.h>
 

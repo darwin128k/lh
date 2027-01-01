@@ -3,7 +3,7 @@
  * @brief Tests for `lh/core/clipboard.h` and `lh/core/clipboard/backend/memory.h`.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/clipboard.h>
 #include <lh/core/clipboard/backend/memory.h>

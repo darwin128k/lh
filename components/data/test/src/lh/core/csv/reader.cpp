@@ -3,7 +3,7 @@
  * @brief CSV field scanning by RFC 4180: quoting, record ends and errors.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/csv.h>
 #include <lh/expect/death.h>

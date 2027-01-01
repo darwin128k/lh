@@ -29,7 +29,7 @@ set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "" FORCE)
 set(BENCHMARK_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
 set(BENCHMARK_ENABLE_WERROR OFF CACHE BOOL "" FORCE)
 
-# Keep benchmark's CRT consistent with this project on MSVC (/MD vs /MT), same as googletest.
+# Keep benchmark's CRT consistent with this project on MSVC (/MD vs /MT).
 if (MSVC)
     set(BENCHMARK_USE_LIBCXX OFF CACHE BOOL "" FORCE)
 endif ()

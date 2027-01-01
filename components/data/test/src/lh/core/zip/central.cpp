@@ -3,13 +3,13 @@
  * @brief Reading one central directory record of a ZIP archive.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/zip/central.h>
 #include <lh/expect/death.h>
 #include <lh/test/core/zip/archive.h>
 
-using namespace lh_test::zip;
+using namespace lh::test::zip;
 
 TEST(zip_central, reads_one_record_and_resolves_the_data)
 {

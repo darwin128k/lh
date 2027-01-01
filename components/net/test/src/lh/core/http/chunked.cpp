@@ -3,7 +3,7 @@
  * @brief Chunked body parsing, validation and in-place decoding.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/expect/death.h>
 #include <lh/core/http/chunked.h>

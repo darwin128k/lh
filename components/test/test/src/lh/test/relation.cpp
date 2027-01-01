@@ -3,7 +3,7 @@
  * @brief The six relations on a smaller, an equal and a greater left side.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/test/relation.h>
 

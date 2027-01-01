@@ -3,7 +3,7 @@
  * @brief Tests for `lh/os/dialog.h` and `lh/os/dialog/backend/system.h`.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/os/dialog.h>
 

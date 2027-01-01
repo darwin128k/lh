@@ -12,6 +12,13 @@ lh_test_init(lh_test_t *self, const lh_test_entry_t *entry, const lh_test_report
     self->skipped = lh_bool_false;
 }
 
+const lh_test_entry_t *
+lh_test_get_entry(const lh_test_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->entry;
+}
+
 lh_usize_t
 lh_test_get_failures(const lh_test_t *self)
 {
@@ -35,10 +42,11 @@ lh_test_fail(lh_test_t *self, const lh_test_failure_t *failure)
 }
 
 lh_void
-lh_test_skip(lh_test_t *self)
+lh_test_skip(lh_test_t *self, lh_str_cptr reason)
 {
     lh_assert_runtime_ref(self);
     self->skipped = lh_bool_true;
+    lh_test_report_skip(self->report, self->entry, reason);
 }
 
 lh_bool_t

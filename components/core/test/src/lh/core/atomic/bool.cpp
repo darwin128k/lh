@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/atomic/bool.h>
 #include <lh/core/atomic/bool/initializer.h>

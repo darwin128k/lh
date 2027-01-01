@@ -3,13 +3,13 @@
  * @brief Walking the members of an archive held in memory, by either layout.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/zip.h>
 #include <lh/expect/death.h>
 #include <lh/test/core/zip/archive.h>
 
-using namespace lh_test::zip;
+using namespace lh::test::zip;
 
 TEST(zip, reads_members_from_a_central_directory)
 {

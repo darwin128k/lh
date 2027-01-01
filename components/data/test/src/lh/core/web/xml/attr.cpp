@@ -3,7 +3,7 @@
  * @brief ::lh_web_xml_attr_t: an owned name and value, linked into an element.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/web/xml/attr.h>
 

@@ -1,4 +1,4 @@
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/rail/mailbox.h>
 #include <lh/rail/task/initializer.h>

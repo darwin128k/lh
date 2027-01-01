@@ -3,7 +3,7 @@
  * @brief Tests for the zero-allocation UI frame runner.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/draw/color.h>
 #include <lh/core/draw/target.h>

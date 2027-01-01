@@ -3,7 +3,7 @@
  * @brief Incremental chunked decoding across arbitrary input and output sizes.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/expect/death.h>
 #include <lh/core/http/chunked/decoder.h>

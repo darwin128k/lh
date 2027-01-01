@@ -2,7 +2,7 @@
 #include <lh/core/size/limits.h>
 #include <functional>
 #include <memory>
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/array.h>
 #include <lh/expect/death.h>

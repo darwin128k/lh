@@ -3,7 +3,7 @@
  * @brief The power of two a binary mantissa is scaled by.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/core/math/pow2.h>
 

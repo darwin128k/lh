@@ -3,7 +3,7 @@
  * @brief Gzip member checks and independent compression vectors.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 #include <lh/core/compress/gzip.h>
 #include <lh/core/compress/gzip/reader.h>
 #include <lh/core/hash/crc.h>

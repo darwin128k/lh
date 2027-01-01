@@ -3,7 +3,7 @@
  * @brief HTTP response and field serialization tests.
  */
 
-#include <gtest/gtest.h>
+#include <lh/test/cpp.h>
 
 #include <lh/expect/death.h>
 #include <lh/core/http/format.h>
