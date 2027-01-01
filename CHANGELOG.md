@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Standard streams (`lh/os/terminal`)**: added `lh_os_terminal_t`, standard input, output or error output as an `lh_io_stream_t`. Text is UTF-8 everywhere, cut anywhere: a Windows console is read and written in UTF-16 underneath, with its code page and mode left alone, and a redirected stream passes bytes unchanged. `lh_os_terminal_is_interactive` says whether a person is there. The native calls are in `lh/os/system/terminal.h`.
+  - `lh_str_utf8_get_unfinished_size` (`lh/core/str/utf8.h`): how many bytes at the end of a piece of text start a character that the next piece finishes.
+  - On Windows, `lh_os_fs_file_read` of a pipe whose writer is gone answers `0`, the end, as on POSIX, and not a failure.
+
 - **Tests in C (`lh/test`)**: added the component `lh_test`, a CMake target of its own that is not part of `lh`: a list of tests (`lh_test_entry_t`), checks that show both values (`lh/test/check.h`), the choice of tests by name or pattern, a report through a `lh_io_writer_t`, and the exit code (`lh_test_main`). It needs no heap and no operating system.
 
 - **Tests without GoogleTest**: LH's own tests run on `lh_test`, with `TEST`, `TEST_F`, `TEST_P`, `EXPECT_*`, `ASSERT_*` and `EXPECT_DEATH` in C++ over it (`lh/test/cpp.h` in `test/include`). The submodule `test/lib/googletest` is gone, and `LH_BUILD_TESTS=ON` needs no other repository.

@@ -30,6 +30,8 @@ set(LH_TEST_OS_SOURCES
         src/lh/os/net/socket.cpp
         src/lh/os/audio.cpp
         src/lh/os/serial.cpp
+        src/lh/os/terminal.cpp
+        src/lh/os/terminal/pending.cpp
         src/lh/os/shared.cpp
         src/lh/os/tick.cpp
         src/lh/os/timestamp.cpp
@@ -121,6 +123,8 @@ if (NOT LH_LIBRARY_OPTION_OS)
     list(REMOVE_ITEM LH_TEST_OS_SOURCES src/lh/os/audio.cpp)
     list(APPEND LH_TEST_OPTION_OFF_SOURCES src/lh/os/serial.cpp)
     list(REMOVE_ITEM LH_TEST_OS_SOURCES src/lh/os/serial.cpp)
+    list(APPEND LH_TEST_OPTION_OFF_SOURCES src/lh/os/terminal.cpp src/lh/os/terminal/pending.cpp)
+    list(REMOVE_ITEM LH_TEST_OS_SOURCES src/lh/os/terminal.cpp src/lh/os/terminal/pending.cpp)
     list(APPEND LH_TEST_OPTION_OFF_SOURCES src/lh/os/shared.cpp)
     list(REMOVE_ITEM LH_TEST_OS_SOURCES src/lh/os/shared.cpp)
     list(APPEND LH_TEST_OPTION_OFF_SOURCES src/lh/os/sql/mysql.cpp)

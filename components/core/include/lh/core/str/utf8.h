@@ -141,6 +141,23 @@ lh_bool_t
 lh_str_utf8_is_valid(const lh_char_t *text, lh_usize_t length);
 
 /**
+ * @brief How many bytes at the end of @p text start a character that is not finished:
+ *        0, 1, 2 or 3.
+ *
+ * For text that arrives in pieces, cut anywhere: these bytes wait for the next piece,
+ * everything before them can be read now. Only the lead byte decides how long the
+ * character has to be (::lh_str_utf8_get_lead_size_v), so bytes that already are not
+ * UTF-8 do not wait, except behind a lead byte that still misses some.
+ *
+ * @param text   The text; may be null only when @p length is `0`.
+ * @param length How many bytes @p text has.
+ * @return The bytes to keep, `0` when the text ends with a whole character or with
+ *         something that no further byte completes.
+ */
+lh_u32_t
+lh_str_utf8_get_unfinished_size(const lh_char_t *text, lh_usize_t length);
+
+/**
  * @brief Whether byte @p offset of the @p length bytes of @p text is between two
  *        characters: the start, the end, or any byte that is not a continuation.
  *

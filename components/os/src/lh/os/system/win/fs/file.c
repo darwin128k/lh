@@ -103,6 +103,8 @@ lh_os_system_fs_file_read(lh_os_system_fs_file_handle_t handle, lh_ptr buf, lh_u
     if (!ReadFile(lh_os_system_fs_file_native(handle), buf, lh_os_system_fs_file_size(size),
                   lh_addr_of(result), lh_null))
     {
+        /* A pipe has no other way to say that its writer is gone: this is the end. */
+        lh_return_if(GetLastError() == LH_OS_SYSTEM_WIN_ERROR_BROKEN_PIPE, 0);
         lh_os_system_error_capture();
         return LH_OS_RESULT_INVALID;
     }

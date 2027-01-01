@@ -58,6 +58,8 @@ if (LH_LIBRARY_OPTION_OS)
             src/lh/os/net/interface.c
             src/lh/os/audio.c
             src/lh/os/serial.c
+            src/lh/os/terminal.c
+            src/lh/os/terminal/pending.c
             src/lh/os/shared.c
             src/lh/os/module.c
             src/lh/os/module/api.c
@@ -116,6 +118,7 @@ if (LH_LIBRARY_OPTION_OS)
                 src/lh/os/system/${LH_OS_SYSTEM_BACKEND}/net/socket.c
                 src/lh/os/system/${LH_OS_SYSTEM_BACKEND}/net/interface.c
                 src/lh/os/system/${LH_OS_SYSTEM_BACKEND}/serial.c
+                src/lh/os/system/${LH_OS_SYSTEM_BACKEND}/terminal.c
                 src/lh/os/system/${LH_OS_SYSTEM_BACKEND}/str.c
         )
     endif ()

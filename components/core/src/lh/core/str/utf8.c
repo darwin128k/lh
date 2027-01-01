@@ -218,3 +218,18 @@ lh_str_utf8_get_next_boundary(const lh_char_t *text, lh_usize_t length, lh_usize
     lh_return_if(size == 0U || size > length - start, length);
     return start + size;
 }
+
+lh_u32_t
+lh_str_utf8_get_unfinished_size(const lh_char_t *text, lh_usize_t length)
+{
+    for (lh_u32_t size = 1U; size <= 3U && size <= length; ++size)
+    {
+        const lh_byte_t byte = lh_cast_static(lh_byte_t, text[length - size]);
+
+        if (!lh_str_utf8_is_continuation(byte))
+        {
+            return lh_str_utf8_get_lead_size_v(byte) > size ? size : 0U;
+        }
+    }
+    return 0U;
+}

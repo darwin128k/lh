@@ -199,3 +199,19 @@ TEST(str_utf8, next_boundary_is_the_end_of_the_character_at_the_offset)
     EXPECT_EQ(lh_str_utf8_get_next_boundary(cut, sizeof(cut), 1U), 3U);
     EXPECT_EQ(lh_str_utf8_get_next_boundary(lh_null, 4U, 0U), 4U);
 }
+
+TEST(str_utf8, the_unfinished_end_of_a_piece_is_what_its_lead_byte_still_misses)
+{
+    const lh_char_t *text = "x\xF0\x9F\x98\x80"; /* an x and a character of four bytes */
+
+    EXPECT_EQ(lh_str_utf8_get_unfinished_size(text, 0U), 0U);
+    EXPECT_EQ(lh_str_utf8_get_unfinished_size(text, 1U), 0U);
+    EXPECT_EQ(lh_str_utf8_get_unfinished_size(text, 2U), 1U);
+    EXPECT_EQ(lh_str_utf8_get_unfinished_size(text, 3U), 2U);
+    EXPECT_EQ(lh_str_utf8_get_unfinished_size(text, 4U), 3U);
+    EXPECT_EQ(lh_str_utf8_get_unfinished_size(text, 5U), 0U);
+    /* Nothing that comes later makes these a character, so they do not wait. */
+    EXPECT_EQ(lh_str_utf8_get_unfinished_size("\x80\x80\x80\x80", 4U), 0U);
+    EXPECT_EQ(lh_str_utf8_get_unfinished_size("x\xFF", 2U), 0U);
+    EXPECT_EQ(lh_str_utf8_get_unfinished_size("\xD0\x9F\x80", 3U), 0U);
+}

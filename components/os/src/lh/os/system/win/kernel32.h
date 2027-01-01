@@ -33,7 +33,11 @@
 #define LH_OS_SYSTEM_WIN_ERROR_FILE_NOT_FOUND 2UL
 #define LH_OS_SYSTEM_WIN_ERROR_PATH_NOT_FOUND 3UL
 #define LH_OS_SYSTEM_WIN_ERROR_NO_MORE_FILES 18UL
+/** The other end of a pipe is closed. */
+#define LH_OS_SYSTEM_WIN_ERROR_BROKEN_PIPE 109UL
 #define LH_OS_SYSTEM_WIN_ERROR_DIRECTORY 267UL
+/** Ctrl+C ended a read of the console. */
+#define LH_OS_SYSTEM_WIN_ERROR_OPERATION_ABORTED 995UL
 /** @} */
 
 /** MultiByteToWideChar / WideCharToMultiByte. */
@@ -275,6 +279,31 @@ LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_bool_t LH_OS_SYSTEM_WIN_CALL
 WriteFile(lh_os_system_win_handle_t hFile, const lh_ptr lpBuffer,
           lh_os_system_win_dword_t nNumberOfBytesToWrite,
           lh_os_system_win_dword_t *lpNumberOfBytesWritten, lh_ptr lpOverlapped);
+
+/* The console and the standard streams. */
+
+/** `STD_INPUT_HANDLE`; the output and the error output are one and two below it. */
+#define LH_OS_SYSTEM_WIN_STD_INPUT_HANDLE 0xFFFFFFF6UL
+
+/** A standard stream of the process. Present since Windows 95. */
+LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_handle_t LH_OS_SYSTEM_WIN_CALL
+GetStdHandle(lh_os_system_win_dword_t nStdHandle);
+
+/** Mode of a console; fails for anything that is none. Present since Windows 95. */
+LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_bool_t LH_OS_SYSTEM_WIN_CALL
+GetConsoleMode(lh_os_system_win_handle_t hConsoleHandle, lh_os_system_win_dword_t *lpMode);
+
+/** Read typed text. Present since Windows NT 3.1. */
+LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_bool_t LH_OS_SYSTEM_WIN_CALL
+ReadConsoleW(lh_os_system_win_handle_t hConsoleInput, lh_ptr lpBuffer,
+             lh_os_system_win_dword_t nNumberOfCharsToRead,
+             lh_os_system_win_dword_t *lpNumberOfCharsRead, lh_ptr pInputControl);
+
+/** Write text to a console. Present since Windows NT 3.1. */
+LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_bool_t LH_OS_SYSTEM_WIN_CALL
+WriteConsoleW(lh_os_system_win_handle_t hConsoleOutput, const lh_ptr lpBuffer,
+              lh_os_system_win_dword_t nNumberOfCharsToWrite,
+              lh_os_system_win_dword_t *lpNumberOfCharsWritten, lh_ptr lpReserved);
 
 /** Attributes, size and times of a path. Present since Windows NT 4.0 / 98. */
 LH_OS_SYSTEM_WIN_IMPORT lh_os_system_win_bool_t LH_OS_SYSTEM_WIN_CALL
