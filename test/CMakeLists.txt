@@ -1,6 +1,6 @@
 # The runner and GoogleTest, shared by the tests of every component. The tests
 # themselves are in components/<component>/test; LH_TEST_COMPONENTS says whose are built.
-project(lh_test)
+project(lh_tests)
 
 # Paths for bundled test dependencies and test sources.
 set(LH_TEST_LIB_PATH "${CMAKE_CURRENT_SOURCE_DIR}/lib")

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Tests in C (`lh/test`)**: added the component `lh_test`, a CMake target of its own that is not part of `lh`: a list of tests (`lh_test_entry_t`), checks that show both values (`lh/test/check.h`), the choice of tests by name or pattern, a report through a `lh_io_writer_t`, and the exit code (`lh_test_main`). It needs no heap and no operating system.
+
 - **The library in parts (CMake)**: seven static libraries, each over the ones it needs: `lh_core` (the foundation), `lh_draw` (drawing and fonts), `lh_net` (addresses, Modbus, HTTP), `lh_data` (XML, JSON, JavaScript, ZIP, CSV and the other formats, the SQL contract), `lh_rail` (tasks), `lh_os` (windows and the operating system), `lh_ui` (controls), and `lh`, a CMake name for all of them at once with no archive of its own. Headers and symbols are unchanged, and `target_link_libraries(app lh)` works as before. Each is a project of its own under `components/`, with its `include/`, `src/` and `test/`; the include names (`lh/core/...`) are the same. A component sees the headers of what it stands on and of nothing else, so an include upwards does not compile.
   - Breaking for a build that names the sources or the include folder by hand: `include/` and `src/` are now `components/*/include` and `components/*/src`; the template of `lh/config.h` is `components/core/include/lh/config.h.in`.
   - Breaking for a build that names the archive by hand: `liblh.a` no longer holds everything; link `lh_ui`, `lh_os`, `lh_rail`, `lh_data`, `lh_net`, `lh_draw` and `lh_core`, in this order. The archives are in the build root.

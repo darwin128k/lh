@@ -1,0 +1,82 @@
+#include <lh/test.h>
+
+#include <lh/core/assert/runtime.h>
+
+lh_void
+lh_test_init(lh_test_t *self, const lh_test_entry_t *entry, const lh_test_report_t *report)
+{
+    lh_assert_runtime_ref(self);
+    self->entry = entry;
+    self->report = report;
+    self->failures = 0u;
+    self->skipped = lh_bool_false;
+}
+
+lh_usize_t
+lh_test_get_failures(const lh_test_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->failures;
+}
+
+lh_bool_t
+lh_test_is_skipped(const lh_test_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->skipped;
+}
+
+lh_void
+lh_test_fail(lh_test_t *self, const lh_test_failure_t *failure)
+{
+    lh_assert_runtime_ref(self);
+    ++self->failures;
+    lh_test_report_fail(self->report, self->entry, failure);
+}
+
+lh_void
+lh_test_skip(lh_test_t *self)
+{
+    lh_assert_runtime_ref(self);
+    self->skipped = lh_bool_true;
+}
+
+lh_bool_t
+lh_test_check_at(lh_test_t *self, lh_bool_t holds, lh_str_cptr file, lh_uint_t line,
+                 lh_str_cptr expression)
+{
+    if (!holds)
+    {
+        lh_test_failure_t failure;
+
+        lh_test_failure_init(&failure, file, line, expression, lh_null, lh_null);
+        lh_test_fail(self, &failure);
+    }
+    return holds;
+}
+
+lh_bool_t
+lh_test_compare_at(lh_test_t *self, lh_test_relation_t relation, lh_test_value_t left,
+                   lh_test_value_t right, lh_str_cptr file, lh_uint_t line, lh_str_cptr expression)
+{
+    const lh_bool_t holds = lh_test_relation_holds(relation, &left, &right);
+
+    if (!holds)
+    {
+        lh_test_failure_t failure;
+
+        lh_test_failure_init(&failure, file, line, expression, &left, &right);
+        lh_test_fail(self, &failure);
+    }
+    return holds;
+}
+
+lh_test_outcome_t
+lh_test_get_outcome(const lh_test_t *self)
+{
+    if (lh_test_get_failures(self) != 0u)
+    {
+        return lh_test_outcome_failed;
+    }
+    return lh_test_is_skipped(self) ? lh_test_outcome_skipped : lh_test_outcome_passed;
+}

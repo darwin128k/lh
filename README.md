@@ -124,6 +124,7 @@ over them. One component builds alone, with what it stands on and its tests:
 | `lh_os` | the application and its windows, the operating system, SQL drivers, the web host | all of the above |
 | `lh_ui` | the frame, layouts and controls | `lh_draw` |
 | `lh` | nothing of its own: a name for every part at once | all of the above |
+| `lh_test` | a list of tests in C, their checks and the run over them; not part of `lh` | `lh_core` |
 
 `target_link_libraries(app PRIVATE lh)` brings all of them; a host that needs only
 some of it links that part, which brings what it stands on: `lh_core` alone for the

@@ -172,7 +172,8 @@ every brick.
 ## 0.3. Components
 
 - The library is cut into the components of `components/`: `core`, `draw`, `net`,
-  `data`, `rail`, `os`, `ui`. Each is a CMake project with its own `include/lh/`,
+  `data`, `rail`, `os`, `ui`, and `test`, which is for programs that test and is not part of
+  `lh`. Each is a CMake project with its own `include/lh/`,
   `src/lh/` and `test/`, and builds on its own: `cmake -S components/draw -B build-draw`.
 - That is as fine as it gets: a component is not cut into further projects. Bricks
   inside it stay small, as before.
@@ -341,7 +342,9 @@ file of LH and of Authum — reads and writes through them. No exceptions.
 - Every brick has its own GoogleTest in `components/<component>/test/src/lh/`
   (common runner in `test/`, pinned submodule). A composite is tested through its bricks plus one test of the
   composition. Death tests (`LH_EXPECT_CHECK_DEATH`) for every checked form.
-- No standalone runners, manual `CHECK` macros or parallel frameworks.
+- No standalone runners, manual `CHECK` macros or parallel frameworks. The one exception is
+  `components/test`, LH's own, which is to replace GoogleTest; until it does, GoogleTest
+  judges it, and only its sample program runs on it alone.
 
 ## 7. Documentation: briefs, not one-liners
 

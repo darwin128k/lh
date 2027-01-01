@@ -25,7 +25,9 @@ target_link_libraries(${PROJECT_NAME} INTERFACE lh_ui lh_os lh_rail lh_data lh_n
 # Tests of every component.
 if (LH_BUILD_TESTS)
     enable_testing()
-    set(LH_TEST_COMPONENTS ${LH_COMPONENTS})
+    # lh_test is for programs that test; it is no part of what lh gives a host.
+    lh_require(test)
+    set(LH_TEST_COMPONENTS ${LH_COMPONENTS} test)
     add_subdirectory(test)
 endif ()
 

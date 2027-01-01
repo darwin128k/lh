@@ -41,7 +41,9 @@ INPUT                  = @CMAKE_SOURCE_DIR@/README.md \
                          @CMAKE_SOURCE_DIR@/components/os/include \
                          @CMAKE_SOURCE_DIR@/components/os/src \
                          @CMAKE_SOURCE_DIR@/components/ui/include \
-                         @CMAKE_SOURCE_DIR@/components/ui/src
+                         @CMAKE_SOURCE_DIR@/components/ui/src \
+                         @CMAKE_SOURCE_DIR@/components/test/include \
+                         @CMAKE_SOURCE_DIR@/components/test/src
 
 # Search path for @image / \image in comments (files stay in place; paths are relative to this).
 IMAGE_PATH             = @CMAKE_SOURCE_DIR@/docs/assets
