@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Tests in C (`lh/test`)**: added the component `lh_test`, a CMake target of its own that is not part of `lh`: a list of tests (`lh_test_entry_t`), checks that show both values (`lh/test/check.h`), the choice of tests by name or pattern, a report through a `lh_io_writer_t`, and the exit code (`lh_test_main`). It needs no heap and no operating system.
 
+- **No Modbus emulator bench**: removed `test/emu` (Python programs that play a faulty device) and `lh/os/net/modbus_emu`, the tests that only ran beside them. What it found stays covered by the tests of `lh/core/net/modbus/link`.
+
 - **Tests without GoogleTest**: LH's own tests run on `lh_test`, with `TEST`, `TEST_F`, `TEST_P`, `EXPECT_*`, `ASSERT_*` and `EXPECT_DEATH` in C++ over it (`lh/test/cpp.h` in `test/include`). The submodule `test/lib/googletest` is gone, and `LH_BUILD_TESTS=ON` needs no other repository.
   - Breaking for a script that runs a test program: `--gtest_list_tests` is `--list`, `--gtest_filter=<pattern>` is the pattern itself as the argument, and the report ends in `N passed, N failed, N skipped`.
 

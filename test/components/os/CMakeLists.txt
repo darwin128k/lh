@@ -25,7 +25,6 @@ set(LH_TEST_OS_SOURCES
         src/lh/os/input.cpp
         src/lh/os/memory.cpp
         src/lh/os/net/interface.cpp
-        src/lh/os/net/modbus_emu.cpp
         src/lh/os/net/modbus_tcp.cpp
         src/lh/os/net/socket.cpp
         src/lh/os/audio.cpp
@@ -113,8 +112,6 @@ if (NOT LH_LIBRARY_OPTION_OS)
     list(REMOVE_ITEM LH_TEST_OS_SOURCES src/lh/os/input.cpp)
     list(APPEND LH_TEST_OPTION_OFF_SOURCES src/lh/os/tick.cpp)
     list(REMOVE_ITEM LH_TEST_OS_SOURCES src/lh/os/tick.cpp)
-    list(APPEND LH_TEST_OPTION_OFF_SOURCES src/lh/os/net/modbus_emu.cpp)
-    list(REMOVE_ITEM LH_TEST_OS_SOURCES src/lh/os/net/modbus_emu.cpp)
     list(APPEND LH_TEST_OPTION_OFF_SOURCES src/lh/os/net/modbus_tcp.cpp)
     list(REMOVE_ITEM LH_TEST_OS_SOURCES src/lh/os/net/modbus_tcp.cpp)
     list(APPEND LH_TEST_OPTION_OFF_SOURCES src/lh/os/net/socket.cpp)

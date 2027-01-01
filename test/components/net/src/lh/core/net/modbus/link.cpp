@@ -1197,7 +1197,7 @@ TEST(lh_mb_link, a_new_stream_forgets_the_question_in_flight)
     EXPECT_EQ(lh_mb_link_counters_get_failed(lh_mb_link_get_counters(&t.link)), (lh_u32_t)1) << "the counters are the device's and are kept";
 }
 
-/* -- RTU: what the emulator found (test/emu/modbus) ---------------------------
+/* -- RTU: what a device emulator found -----------------------------------------
    Each of these is a fault the device emulator put on a real line, and the link
    got wrong before; here it is again with no line, no process and no clock but the
    test's own. */
