@@ -9,7 +9,7 @@
  * date.c:41: date.a_leap_year_has_366_days: days == 366
  *     left:  365
  *     right: 366
- *     note:  the year is 2024
+ *     at:    year = 2024
  * FAILED  date.a_leap_year_has_366_days
  * SKIPPED date.reads_the_clock: no clock here
  * 12 passed, 1 failed, 1 skipped

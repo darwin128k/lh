@@ -6,7 +6,7 @@
 #ifndef LH_TEST_FAILURE_H
 #define LH_TEST_FAILURE_H
 
-#include <lh/test/value.h>
+#include <lh/test/place.h>
 
 /**
  * @struct lh_test_failure
@@ -28,6 +28,10 @@ struct lh_test_failure
     const lh_test_value_t *right;
     /** What the test adds for the reader, or ::lh_null. */
     lh_str_cptr note;
+    /** Where in the test it happened, the outermost place first; may be ::lh_null. */
+    const lh_test_place_t *places;
+    /** Number of @ref places. */
+    lh_usize_t places_count;
 };
 
 /** @copybrief lh_test_failure */
@@ -36,7 +40,7 @@ typedef struct lh_test_failure lh_test_failure_t;
 LH_COMPILER_EXTERN_C_BEGIN
 
 /**
- * @brief Fill @p self, without a note.
+ * @brief Fill @p self, without a note and without places.
  *
  * @p left and @p right are both set or both ::lh_null.
  */
@@ -48,6 +52,19 @@ lh_test_failure_init(lh_test_failure_t *self, lh_str_cptr file, lh_uint_t line,
 /** @brief Write only the note, a text for the reader, or ::lh_null. */
 lh_void
 lh_test_failure_set_note(lh_test_failure_t *self, lh_str_cptr note);
+
+/** @brief Write only the places, @p count of them, the outermost first. */
+lh_void
+lh_test_failure_set_places(lh_test_failure_t *self, const lh_test_place_t *places,
+                           lh_usize_t count);
+
+/** @brief Number of places. */
+lh_usize_t
+lh_test_failure_get_places_count(const lh_test_failure_t *self);
+
+/** @brief Place @p index, which is less than their number. */
+const lh_test_place_t *
+lh_test_failure_get_place(const lh_test_failure_t *self, lh_usize_t index);
 
 /** @brief Source file of the check. */
 lh_str_cptr

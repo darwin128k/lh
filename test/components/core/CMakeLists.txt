@@ -1,100 +1,100 @@
 # Tests of lh_core, linked against it and what it stands on (test/CMakeLists.txt).
 
 # Types, errors and the few pieces every core leans on.
-lh_add_test_core(lh_test_console src/lh/core/console/console.cpp)
+lh_add_test_core(lh_test_console src/lh/core/console/console.c)
 
 lh_add_test_core(lh_test_core
-        src/lh/core/atomic/bool.cpp
-        src/lh/core/atomic/ptr.cpp
-        src/lh/core/atomic/uint.cpp
-        src/lh/core/spsc.cpp
-        src/lh/core/array.cpp
-        src/lh/core/clipboard.cpp
-        src/lh/core/error.cpp
-        src/lh/core/exception.cpp
-        src/lh/core/exception/origin.cpp
-        src/lh/core/foreach.cpp
-        src/lh/core/list.cpp
-        src/lh/core/lanes.cpp
-        src/lh/core/logger.cpp
-        src/lh/core/value.cpp
-        src/lh/core/real.cpp
-        src/lh/core/pair.cpp
-        src/lh/core/version.cpp
-        src/lh/core/werror.cpp
-        src/lh/version.cpp
+        src/lh/core/atomic/bool.c
+        src/lh/core/atomic/ptr.c
+        src/lh/core/atomic/uint.c
+        src/lh/core/spsc.c
+        src/lh/core/array.c
+        src/lh/core/clipboard.c
+        src/lh/core/error.c
+        src/lh/core/exception.c
+        src/lh/core/exception/origin.c
+        src/lh/core/foreach.c
+        src/lh/core/list.c
+        src/lh/core/lanes.c
+        src/lh/core/logger.c
+        src/lh/core/value.c
+        src/lh/core/real.c
+        src/lh/core/pair.c
+        src/lh/core/version.c
+        src/lh/core/werror.c
+        src/lh/version.c
 )
 # What the generated header has to say, read here without lh_read_version.
 file(STRINGS "${LH_ROOT}/VERSION" LH_TEST_VERSION LIMIT_COUNT 1)
-set_source_files_properties(src/lh/version.cpp PROPERTIES
+set_source_files_properties(src/lh/version.c PROPERTIES
         COMPILE_DEFINITIONS "LH_TEST_VERSION=\"${LH_TEST_VERSION}\"")
 
 lh_add_test_core(lh_test_runtime
-        src/lh/core/runtime/allocator.cpp
-        src/lh/core/runtime/critical.cpp
-        src/lh/core/critical.cpp
-        src/lh/core/runtime/check.cpp
-        src/lh/core/runtime/check/handler.cpp
-        src/lh/core/runtime/error.cpp
-        src/lh/core/runtime/terminate.cpp
-        src/lh/core/runtime/terminate/handler.cpp
-        src/lh/core/runtime/logger.cpp
-        src/lh/core/runtime/reader.cpp
-        src/lh/core/runtime/writer.cpp
+        src/lh/core/runtime/allocator.c
+        src/lh/core/runtime/critical.c
+        src/lh/core/critical.c
+        src/lh/core/runtime/check.c
+        src/lh/core/runtime/check/handler.c
+        src/lh/core/runtime/error.c
+        src/lh/core/runtime/terminate.c
+        src/lh/core/runtime/terminate/handler.c
+        src/lh/core/runtime/logger.c
+        src/lh/core/runtime/reader.c
+        src/lh/core/runtime/writer.c
 )
 
 lh_add_test_core(lh_test_bit
-        src/lh/core/bit/bswap.cpp
-        src/lh/core/bit/endian.cpp
-        src/lh/core/bit/half.cpp
-        src/lh/core/bit/lanes.cpp
-        src/lh/core/bit/packed.cpp
-        src/lh/core/bit/reverse.cpp
-        src/lh/core/bit/rotate.cpp
-        src/lh/core/bit/scan.cpp
+        src/lh/core/bit/bswap.c
+        src/lh/core/bit/endian.c
+        src/lh/core/bit/half.c
+        src/lh/core/bit/lanes.c
+        src/lh/core/bit/packed.c
+        src/lh/core/bit/reverse.c
+        src/lh/core/bit/rotate.c
+        src/lh/core/bit/scan.c
 )
 
 lh_add_test_core(lh_test_char
-        src/lh/core/char/digit.cpp
-        src/lh/core/char/dot.cpp
-        src/lh/core/char/word.cpp
-        src/lh/core/char/ascii.cpp
-        src/lh/core/char/letter.cpp
-        src/lh/core/char/slash.cpp
-        src/lh/core/char/xdigit.cpp
+        src/lh/core/char/digit.c
+        src/lh/core/char/dot.c
+        src/lh/core/char/word.c
+        src/lh/core/char/ascii.c
+        src/lh/core/char/letter.c
+        src/lh/core/char/slash.c
+        src/lh/core/char/xdigit.c
 )
 
 lh_add_test_core(lh_test_cpu
-        src/lh/core/cpu/cache.cpp
-        src/lh/core/cpu/id.cpp
-        src/lh/core/cpu/simd.cpp
-        src/lh/core/cpu/vendor.cpp
+        src/lh/core/cpu/cache.c
+        src/lh/core/cpu/id.c
+        src/lh/core/cpu/simd.c
+        src/lh/core/cpu/vendor.c
 )
 
 lh_add_test_core(lh_test_crypto
-        src/lh/core/crypto/curve25519/field.cpp
-        src/lh/core/crypto/ed25519.cpp
-        src/lh/core/crypto/ed25519/point.cpp
-        src/lh/core/crypto/ed25519/scalar.cpp
-        src/lh/core/crypto/is_equal.cpp
-        src/lh/core/crypto/rijndael.cpp
-        src/lh/core/crypto/sha.cpp
+        src/lh/core/crypto/curve25519/field.c
+        src/lh/core/crypto/ed25519.c
+        src/lh/core/crypto/ed25519/point.c
+        src/lh/core/crypto/ed25519/scalar.c
+        src/lh/core/crypto/is_equal.c
+        src/lh/core/crypto/rijndael.c
+        src/lh/core/crypto/sha.c
 )
 
 lh_add_test_core(lh_test_hash
-        src/lh/core/hash/fnv.cpp
-        src/lh/core/hash/crc.cpp
-        src/lh/core/hash/adler.cpp
+        src/lh/core/hash/fnv.c
+        src/lh/core/hash/crc.c
+        src/lh/core/hash/adler.c
 )
 
 # The deflate / gzip codec exists only with LH_LIBRARY_OPTION_COMPRESS.
 set(LH_TEST_COMPRESS_SOURCES
-        src/lh/core/compress/deflate.cpp
-        src/lh/core/compress/deflate/encoder.cpp
-        src/lh/core/compress/deflate/matcher.cpp
-        src/lh/core/compress/deflate/tokens.cpp
-        src/lh/core/compress/gzip.cpp
-        src/lh/core/compress/brotli.cpp
+        src/lh/core/compress/deflate.c
+        src/lh/core/compress/deflate/encoder.c
+        src/lh/core/compress/deflate/matcher.c
+        src/lh/core/compress/deflate/tokens.c
+        src/lh/core/compress/gzip.c
+        src/lh/core/compress/brotli.c
 )
 if (LH_LIBRARY_OPTION_COMPRESS)
     lh_add_test_core(lh_test_compress ${LH_TEST_COMPRESS_SOURCES})
@@ -103,56 +103,56 @@ else ()
 endif ()
 
 lh_add_test_core(lh_test_fs
-        src/lh/core/fs/path.cpp
-        src/lh/core/fs/path/style.cpp
+        src/lh/core/fs/path.c
+        src/lh/core/fs/path/style.c
 )
 
 lh_add_test_core(lh_test_io
-        src/lh/core/io/reader.cpp
-        src/lh/core/io/stream.cpp
-        src/lh/core/io/writer.cpp
-        src/lh/core/terminal/sequence.cpp
-        src/lh/core/terminal/style.cpp
-        src/lh/core/terminal/cursor.cpp
-        src/lh/core/terminal/erase.cpp
-        src/lh/core/terminal/input.cpp
-        src/lh/core/terminal/input/code.cpp
-        src/lh/core/terminal/input/sequence.cpp
+        src/lh/core/io/reader.c
+        src/lh/core/io/stream.c
+        src/lh/core/io/writer.c
+        src/lh/core/terminal/sequence.c
+        src/lh/core/terminal/style.c
+        src/lh/core/terminal/cursor.c
+        src/lh/core/terminal/erase.c
+        src/lh/core/terminal/input.c
+        src/lh/core/terminal/input/code.c
+        src/lh/core/terminal/input/sequence.c
 )
 
 set(LH_TEST_MATH_FLOAT_SOURCES
-        src/lh/core/math/float/bits.cpp
-        src/lh/core/math/float/exp.cpp
-        src/lh/core/math/float/expm1.cpp
-        src/lh/core/math/float/log.cpp
-        src/lh/core/math/float/pow.cpp
-        src/lh/core/math/float/sqrt.cpp
-        src/lh/core/math/float/sqrt/soft.cpp
-        src/lh/core/math/float/sin_cos.cpp
-        src/lh/core/math/float/round.cpp
-        src/lh/core/math/float/finite.cpp
-        src/lh/core/math/float/tan.cpp
-        src/lh/core/math/float/tanh.cpp
+        src/lh/core/math/float/bits.c
+        src/lh/core/math/float/exp.c
+        src/lh/core/math/float/expm1.c
+        src/lh/core/math/float/log.c
+        src/lh/core/math/float/pow.c
+        src/lh/core/math/float/sqrt.c
+        src/lh/core/math/float/sqrt/soft.c
+        src/lh/core/math/float/sin_cos.c
+        src/lh/core/math/float/round.c
+        src/lh/core/math/float/finite.c
+        src/lh/core/math/float/tan.c
+        src/lh/core/math/float/tanh.c
 )
 set(LH_TEST_MATH_FPU_SOURCES
-        src/lh/core/math/fpoint.cpp
-        src/lh/core/math/fsize.cpp
-        src/lh/core/math/frect.cpp
-        src/lh/core/math/vec2.cpp
-        src/lh/core/math/vec3.cpp
-        src/lh/core/math/vec4.cpp
-        src/lh/core/math/quat.cpp
-        src/lh/core/math/mat4.cpp
-        src/lh/core/math/convert.cpp
-        src/lh/core/math/slice.cpp
-        src/lh/core/math/view.cpp
+        src/lh/core/math/fpoint.c
+        src/lh/core/math/fsize.c
+        src/lh/core/math/frect.c
+        src/lh/core/math/vec2.c
+        src/lh/core/math/vec3.c
+        src/lh/core/math/vec4.c
+        src/lh/core/math/quat.c
+        src/lh/core/math/mat4.c
+        src/lh/core/math/convert.c
+        src/lh/core/math/slice.c
+        src/lh/core/math/view.c
 )
 set(LH_TEST_MATH_SOURCES
-        src/lh/core/math.cpp
-        src/lh/core/math/point.cpp
-        src/lh/core/math/size.cpp
-        src/lh/core/math/rect.cpp
-        src/lh/core/math/pow2.cpp
+        src/lh/core/math.c
+        src/lh/core/math/point.c
+        src/lh/core/math/size.c
+        src/lh/core/math/rect.c
+        src/lh/core/math/pow2.c
 )
 list(APPEND LH_TEST_MATH_SOURCES ${LH_TEST_MATH_FLOAT_SOURCES} ${LH_TEST_MATH_FPU_SOURCES})
 lh_add_test_core(lh_test_math ${LH_TEST_MATH_SOURCES})
@@ -164,116 +164,116 @@ lh_add_test_core(lh_test_math ${LH_TEST_MATH_SOURCES})
 # without /GL to avoid that codegen path.
 if (MSVC AND CMAKE_SIZEOF_VOID_P EQUAL 4
         AND LH_OS_WINDOWS_VERSION STREQUAL "0x0501" AND LH_TEST_IPO)
-    set_source_files_properties(src/lh/core/memory/std.cpp
+    set_source_files_properties(src/lh/core/memory/std.c
             PROPERTIES COMPILE_OPTIONS "/GL-")
 endif ()
 
 lh_add_test_core(lh_test_memory
-        src/lh/core/memory/allocator.cpp
-        src/lh/core/memory/arena.cpp
-        src/lh/core/memory/bounds.cpp
-        src/lh/core/memory/bounds/allocated.cpp
-        src/lh/core/memory/heap.cpp
-        src/lh/core/memory/memory.cpp
-        src/lh/core/memory/scan_page.cpp
-        src/lh/core/memory/sized/allocator.cpp
-        src/lh/core/memory/std.cpp
-        src/lh/core/memory/tree.cpp
-        src/lh/core/memory/typed.cpp
-        src/lh/core/memory/view.cpp
+        src/lh/core/memory/allocator.c
+        src/lh/core/memory/arena.c
+        src/lh/core/memory/bounds.c
+        src/lh/core/memory/bounds/allocated.c
+        src/lh/core/memory/heap.c
+        src/lh/core/memory/memory.c
+        src/lh/core/memory/scan_page.c
+        src/lh/core/memory/sized/allocator.c
+        src/lh/core/memory/std.c
+        src/lh/core/memory/tree.c
+        src/lh/core/memory/typed.c
+        src/lh/core/memory/view.c
 )
 
 lh_add_test_core(lh_test_numeric
-        src/lh/core/numeric/big.cpp
-        src/lh/core/numeric/float.cpp
-        src/lh/core/numeric/mul.cpp
-        src/lh/core/numeric/parse/bytes.cpp
+        src/lh/core/numeric/big.c
+        src/lh/core/numeric/float.c
+        src/lh/core/numeric/mul.c
+        src/lh/core/numeric/parse/bytes.c
 )
 
 set(LH_TEST_STR_SOURCES
-        src/lh/core/str.cpp
-        src/lh/core/str/format/bytes.cpp
-        src/lh/core/str/format/base64.cpp
-        src/lh/core/str/format/hex.cpp
-        src/lh/core/str/template.cpp
-        src/lh/core/str/wrap.cpp
-        src/lh/core/str/template/registry.cpp
-        src/lh/core/str/format/sint.cpp
-        src/lh/core/str/format/sllong.cpp
-        src/lh/core/str/format/text.cpp
-        src/lh/core/str/format/uint.cpp
-        src/lh/core/str/format/ullong.cpp
-        src/lh/core/str/list.cpp
-        src/lh/core/str/list/span.cpp
-        src/lh/core/str/parse/hex.cpp
-        src/lh/core/str/parse/radix.cpp
-        src/lh/core/str/parse/text.cpp
-        src/lh/core/str/parse/uint.cpp
-        src/lh/core/str/parse/ullong.cpp
-        src/lh/core/str/parse/sllong.cpp
-        src/lh/core/str/scanf/next.cpp
-        src/lh/core/str/scanf/spec.cpp
-        src/lh/core/str/split/next.cpp
-        src/lh/core/str/split/line.cpp
-        src/lh/core/str/split/once.cpp
-        src/lh/core/str/utf8.cpp
-        src/lh/core/str/line/reader.cpp
-        src/lh/core/str/view.cpp
-        src/lh/core/str/cursor.cpp
-        src/lh/core/wchar/case/map.cpp
-        src/lh/core/wstr.cpp
-        src/lh/core/wstr/list.cpp
-        src/lh/core/wstr/view.cpp
-        src/lh/core/str/format/float.cpp
+        src/lh/core/str.c
+        src/lh/core/str/format/bytes.c
+        src/lh/core/str/format/base64.c
+        src/lh/core/str/format/hex.c
+        src/lh/core/str/template.c
+        src/lh/core/str/wrap.c
+        src/lh/core/str/template/registry.c
+        src/lh/core/str/format/sint.c
+        src/lh/core/str/format/sllong.c
+        src/lh/core/str/format/text.c
+        src/lh/core/str/format/uint.c
+        src/lh/core/str/format/ullong.c
+        src/lh/core/str/list.c
+        src/lh/core/str/list/span.c
+        src/lh/core/str/parse/hex.c
+        src/lh/core/str/parse/radix.c
+        src/lh/core/str/parse/text.c
+        src/lh/core/str/parse/uint.c
+        src/lh/core/str/parse/ullong.c
+        src/lh/core/str/parse/sllong.c
+        src/lh/core/str/scanf/next.c
+        src/lh/core/str/scanf/spec.c
+        src/lh/core/str/split/next.c
+        src/lh/core/str/split/line.c
+        src/lh/core/str/split/once.c
+        src/lh/core/str/utf8.c
+        src/lh/core/str/line/reader.c
+        src/lh/core/str/view.c
+        src/lh/core/str/cursor.c
+        src/lh/core/wchar/case/map.c
+        src/lh/core/wstr.c
+        src/lh/core/wstr/list.c
+        src/lh/core/wstr/view.c
+        src/lh/core/str/format/float.c
 )
 lh_add_test_core(lh_test_str ${LH_TEST_STR_SOURCES})
 
 lh_add_test_core(lh_test_time
-        src/lh/core/date.cpp
-        src/lh/core/datetime.cpp
-        src/lh/core/time.cpp
-        src/lh/core/time/hour.cpp
-        src/lh/core/time/minute.cpp
-        src/lh/core/time/second.cpp
-        src/lh/core/timestamp.cpp
+        src/lh/core/date.c
+        src/lh/core/datetime.c
+        src/lh/core/time.c
+        src/lh/core/time/hour.c
+        src/lh/core/time/minute.c
+        src/lh/core/time/second.c
+        src/lh/core/timestamp.c
 )
 
 # lh/os/input: the event, the queue, the recognizer and the wheel step's conversion
 # need no OS, so they are tested in every build.
 lh_add_test_core(lh_test_os_input
-        src/lh/core/input/contacts.cpp
-        src/lh/core/input/sample.cpp
-        src/lh/core/input/touch.cpp
-        src/lh/core/input/pad.cpp
-        src/lh/core/input/keys.cpp
-        src/lh/core/input/event.cpp
-        src/lh/core/input/queue.cpp
-        src/lh/core/input/recognizer.cpp
-        src/lh/core/input/wheel.cpp
+        src/lh/core/input/contacts.c
+        src/lh/core/input/sample.c
+        src/lh/core/input/touch.c
+        src/lh/core/input/pad.c
+        src/lh/core/input/keys.c
+        src/lh/core/input/event.c
+        src/lh/core/input/queue.c
+        src/lh/core/input/recognizer.c
+        src/lh/core/input/wheel.c
 )
 
 lh_add_test_core(lh_test_vm
-        src/lh/core/vm/vm.cpp)
+        src/lh/core/vm/vm.c)
 
 lh_add_test_core(lh_test_random
-        src/lh/core/random.cpp
+        src/lh/core/random.c
 )
 
 lh_add_test_core(lh_test_timer
-        src/lh/core/timer.cpp
-        src/lh/core/timer/tick.cpp
+        src/lh/core/timer.c
+        src/lh/core/timer/tick.c
 )
 
 lh_add_test_core(lh_test_util
-        src/lh/core/util/interval.cpp
-        src/lh/core/util/memory.cpp
-        src/lh/core/util/null.cpp
-        src/lh/core/util/char/case/map.cpp
-        src/lh/core/util/str/case/map.cpp
-        src/lh/core/util/str/ptr.cpp
-        src/lh/core/util/str/ptr/dot.cpp
-        src/lh/core/util/swap.cpp
-        src/lh/core/util/wstr/ptr.cpp
+        src/lh/core/util/interval.c
+        src/lh/core/util/memory.c
+        src/lh/core/util/null.c
+        src/lh/core/util/char/case/map.c
+        src/lh/core/util/str/case/map.c
+        src/lh/core/util/str/ptr.c
+        src/lh/core/util/str/ptr/dot.c
+        src/lh/core/util/swap.c
+        src/lh/core/util/wstr/ptr.c
 )
 
 lh_check_test_sources()

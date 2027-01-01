@@ -40,6 +40,16 @@ lh_test_report_text_fail(lh_self_ptr self, const lh_test_entry_t *entry,
         (lh_void) lh_test_value_write(lh_test_failure_get_right(failure), writer);
         (lh_void) lh_test_text_write(writer, "\n");
     }
+    for (lh_usize_t i = 0u; i < lh_test_failure_get_places_count(failure); ++i)
+    {
+        const lh_test_place_t *place = lh_test_failure_get_place(failure, i);
+
+        (lh_void) lh_test_text_write(writer, "    at:    ");
+        (lh_void) lh_test_text_write(writer, lh_test_place_get_label(place));
+        (lh_void) lh_test_text_write(writer, " = ");
+        (lh_void) lh_test_value_write(lh_test_place_get_value(place), writer);
+        (lh_void) lh_test_text_write(writer, "\n");
+    }
     if (!lh_null_eq(lh_test_failure_get_note(failure)))
     {
         (lh_void) lh_test_text_write(writer, "    note:  ");

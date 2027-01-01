@@ -21,7 +21,7 @@
 #define LH_TEST_MAIN_H
 
 #include <lh/core/io/writer.h>
-#include <lh/test/entry.h>
+#include <lh/test/list.h>
 
 /**
  * @def LH_TEST_MAIN_PASSED
@@ -68,6 +68,13 @@ lh_test_main_is_option(lh_str_cptr argument, lh_str_cptr option);
 lh_sint_t
 lh_test_main(lh_sint_t argc, lh_char_t **argv, const lh_test_entry_t *entries, lh_usize_t count,
              lh_io_writer_t *writer);
+
+/**
+ * @brief ::lh_test_main over @p count lists, for a program made of several files.
+ */
+lh_sint_t
+lh_test_main_lists(lh_sint_t argc, lh_char_t **argv, const lh_test_list_t *const *lists,
+                   lh_usize_t count, lh_io_writer_t *writer);
 
 LH_COMPILER_EXTERN_C_END
 

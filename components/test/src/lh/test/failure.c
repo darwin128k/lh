@@ -15,6 +15,30 @@ lh_test_failure_init(lh_test_failure_t *self, lh_str_cptr file, lh_uint_t line,
     self->left = left;
     self->right = right;
     self->note = lh_null;
+    self->places = lh_null;
+    self->places_count = 0u;
+}
+
+lh_void
+lh_test_failure_set_places(lh_test_failure_t *self, const lh_test_place_t *places, lh_usize_t count)
+{
+    lh_assert_runtime_ref(self);
+    self->places = places;
+    self->places_count = count;
+}
+
+lh_usize_t
+lh_test_failure_get_places_count(const lh_test_failure_t *self)
+{
+    lh_assert_runtime_ref(self);
+    return self->places_count;
+}
+
+const lh_test_place_t *
+lh_test_failure_get_place(const lh_test_failure_t *self, lh_usize_t index)
+{
+    lh_assert_runtime_ref(self);
+    return &self->places[index];
 }
 
 lh_void

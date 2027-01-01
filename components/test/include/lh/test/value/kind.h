@@ -20,6 +20,8 @@ enum lh_test_value_kind
     lh_test_value_kind_ptr,
     /** A NUL-terminated text, compared by its characters; may be ::lh_null. */
     lh_test_value_kind_text,
+    /** Bytes of a known number, compared one by one; zeros count. */
+    lh_test_value_kind_bytes,
     /** Anything else, given as the text a reader sees; it is shown and never compared. */
     lh_test_value_kind_other
 };

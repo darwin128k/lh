@@ -48,6 +48,17 @@ lh_test_value_from_text(lh_str_cptr text)
 }
 
 lh_test_value_t
+lh_test_value_from_bytes(const lh_void *begin, lh_usize_t size)
+{
+    lh_test_value_t value;
+
+    value.kind = lh_test_value_kind_bytes;
+    value.data.bytes.begin = begin;
+    value.data.bytes.size = size;
+    return value;
+}
+
+lh_test_value_t
 lh_test_value_from_other(lh_str_cptr text)
 {
     lh_test_value_t value;
@@ -101,6 +112,20 @@ lh_test_value_is_less(const lh_test_value_t *self, const lh_test_value_t *other)
         }
         return lh_cast_static(lh_byte_t, *left) < lh_cast_static(lh_byte_t, *right);
     }
+    if (self->kind == lh_test_value_kind_bytes)
+    {
+        const lh_usize_t size = self->data.bytes.size;
+        const lh_usize_t other_size = other->data.bytes.size;
+
+        for (lh_usize_t i = 0u; i < size && i < other_size; ++i)
+        {
+            if (self->data.bytes.begin[i] != other->data.bytes.begin[i])
+            {
+                return self->data.bytes.begin[i] < other->data.bytes.begin[i];
+            }
+        }
+        return size < other_size;
+    }
     if (self->kind == other->kind)
     {
         return self->kind == lh_test_value_kind_sint ? self->data.sint < other->data.sint
@@ -133,6 +158,10 @@ lh_test_value_write(const lh_test_value_t *self, lh_io_writer_t *writer)
         return lh_io_writer_print(writer, "%llu", self->data.uint) > 0;
     case lh_test_value_kind_ptr:
         return lh_io_writer_print(writer, "%p", self->data.ptr) > 0;
+    case lh_test_value_kind_bytes:
+        return lh_test_text_write(writer, "\"") &&
+               lh_test_text_write_bytes(writer, self->data.bytes.begin, self->data.bytes.size) &&
+               lh_test_text_write(writer, "\"");
     default:
         break;
     }

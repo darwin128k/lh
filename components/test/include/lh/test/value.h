@@ -38,6 +38,13 @@ struct lh_test_value
         const lh_void *ptr;
         /** ::lh_test_value_kind_text and ::lh_test_value_kind_other. */
         lh_str_cptr text;
+
+        /** ::lh_test_value_kind_bytes. */
+        struct
+        {
+            const lh_byte_t *begin;
+            lh_usize_t size;
+        } bytes;
     } data;
 };
 
@@ -61,6 +68,15 @@ lh_test_value_from_ptr(const lh_void *ptr);
 /** @brief A value holding the NUL-terminated @p text, or ::lh_null. It is not copied. */
 lh_test_value_t
 lh_test_value_from_text(lh_str_cptr text);
+
+/**
+ * @brief A value holding @p size bytes at @p begin. They are not copied.
+ *
+ * @param begin May be ::lh_null when @p size is 0.
+ * @param size  Number of bytes.
+ */
+lh_test_value_t
+lh_test_value_from_bytes(const lh_void *begin, lh_usize_t size);
 
 /**
  * @brief A value of a type that is none of the others, as the @p text a reader should see.
@@ -89,7 +105,7 @@ lh_test_value_is_equal(const lh_test_value_t *self, const lh_test_value_t *other
  * @brief Whether @p self comes before @p other.
  *
  * Integers are compared as numbers, addresses by their position, texts by the first byte
- * that differs, with ::lh_null before every text.
+ * that differs, with ::lh_null before every text, and bytes like texts.
  *
  * @return ::lh_bool_false also for an integer, an address and a text among each other;
  *         ::lh_test_value_is_comparable tells that case apart.
@@ -97,13 +113,14 @@ lh_test_value_is_equal(const lh_test_value_t *self, const lh_test_value_t *other
 lh_bool_t
 lh_test_value_is_less(const lh_test_value_t *self, const lh_test_value_t *other);
 
-/** @brief Whether both are integers, both addresses, or both texts. */
+/** @brief Whether both are integers, both addresses, both texts, or both bytes. */
 lh_bool_t
 lh_test_value_is_comparable(const lh_test_value_t *self, const lh_test_value_t *other);
 
 /**
- * @brief Write @p self for a reader: a decimal number, a `0x` address, a quoted text, or the
- *        text of another value as it is.
+ * @brief Write @p self for a reader: a decimal number, a `0x` address, a quoted text or
+ *        quoted bytes with `\\x` before those that are no ASCII text, or the text of another value
+ * as it is.
  *
  * @return ::lh_bool_false when @p writer refuses it.
  */

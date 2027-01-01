@@ -17,6 +17,12 @@
 #include <lh/test/report.h>
 
 /**
+ * @def LH_TEST_PLACES_MAX
+ * @brief How many places inside each other a test can name; a deeper one is not shown.
+ */
+#define LH_TEST_PLACES_MAX 4U
+
+/**
  * @struct lh_test
  * @brief The state of a test between its start and its end.
  */
@@ -30,6 +36,10 @@ struct lh_test
     lh_usize_t failures;
     /** Whether the test said that it cannot run here. */
     lh_bool_t skipped;
+    /** Where the test is, the outermost place first. */
+    lh_test_place_t places[LH_TEST_PLACES_MAX];
+    /** Number of @ref places in use. */
+    lh_usize_t places_count;
 };
 
 /** @copybrief lh_test */
@@ -52,6 +62,23 @@ lh_test_get_failures(const lh_test_t *self);
 /** @brief Whether ::lh_test_skip was called. */
 lh_bool_t
 lh_test_is_skipped(const lh_test_t *self);
+
+/**
+ * @brief Say where the test is now: @p label is @p value, for failures that follow.
+ *
+ * A label that is already known gets the new value and ends the places inside it, so the
+ * inner of two loops never shows a round of the outer one that is over.
+ *
+ * @param self  The running test.
+ * @param label What is counted; borrowed until the test ends.
+ * @param value Where it stands; a text or bytes are borrowed as long as the place is.
+ */
+lh_void
+lh_test_enter(lh_test_t *self, lh_str_cptr label, lh_test_value_t value);
+
+/** @brief Forget the places, after the loop that named them. */
+lh_void
+lh_test_leave(lh_test_t *self);
 
 /** @brief Count @p failure and tell it to the report. */
 lh_void

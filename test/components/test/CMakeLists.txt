@@ -21,7 +21,7 @@ add_test(NAME lh_test_broken COMMAND "${CMAKE_COMMAND}"
         "-DPROGRAM=$<TARGET_FILE:lh_test_broken>"
         "-DEMULATOR=${CMAKE_CROSSCOMPILING_EMULATOR}"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/broken.cmake")
-list(APPEND LH_TEST_LISTED_SOURCES src/lh/test/cpp/broken.cpp)
+list(APPEND LH_TEST_LISTED_SOURCES src/lh/test/cpp/broken.cpp src/lh/test/sample.c)
 
 lh_check_test_sources()
 

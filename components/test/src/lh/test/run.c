@@ -22,14 +22,29 @@ lh_test_summary_t
 lh_test_run(const lh_test_entry_t *entries, lh_usize_t count, lh_str_cptr pattern,
             const lh_test_report_t *report)
 {
+    const lh_test_list_t list = lh_test_list_initializer_by_count(entries, count);
+    const lh_test_list_t *lists[] = {&list};
+
+    return lh_test_run_lists(lists, 1u, pattern, report);
+}
+
+lh_test_summary_t
+lh_test_run_lists(const lh_test_list_t *const *lists, lh_usize_t count, lh_str_cptr pattern,
+                  const lh_test_report_t *report)
+{
     lh_test_summary_t summary;
 
     lh_test_summary_init(&summary);
     for (lh_usize_t i = 0u; i < count; ++i)
     {
-        if (lh_test_filter_matches(pattern, &entries[i]))
+        for (lh_usize_t k = 0u; k < lh_test_list_get_count(lists[i]); ++k)
         {
-            lh_test_summary_add(&summary, lh_test_run_one(&entries[i], report));
+            const lh_test_entry_t *entry = lh_test_list_get_entry(lists[i], k);
+
+            if (lh_test_filter_matches(pattern, entry))
+            {
+                lh_test_summary_add(&summary, lh_test_run_one(entry, report));
+            }
         }
     }
     lh_test_report_finish(report, &summary);

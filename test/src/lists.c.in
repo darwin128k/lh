@@ -1,0 +1,9 @@
+/* The lists of one test program, written by CMake (lh_add_test_core, test/CMakeLists.txt). */
+
+#include <lh/test/lists.h>
+
+@LH_TEST_LIST_EXTERNS@
+const lh_test_list_t *const lh_test_lists[] = {
+@LH_TEST_LIST_NAMES@};
+
+const lh_usize_t lh_test_lists_count = sizeof(lh_test_lists) / sizeof(lh_test_lists[0]);

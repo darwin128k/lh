@@ -24,4 +24,13 @@
  */
 #define lh_test_entry_initializer(suite, name, fn) lh_initializer(suite, name, fn)
 
+/**
+ * @def lh_test_entry_of(suite, name)
+ * @brief The entry of the function `suite_name`: the name of a test written once.
+ *
+ * @param suite Suite, a word.
+ * @param name  Name inside the suite, a word.
+ */
+#define lh_test_entry_of(suite, name) lh_test_entry_initializer(#suite, #name, suite##_##name)
+
 #endif /* LH_TEST_ENTRY_INITIALIZER_H */

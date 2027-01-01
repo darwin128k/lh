@@ -28,6 +28,16 @@ lh_sint_t
 lh_test_main(lh_sint_t argc, lh_char_t **argv, const lh_test_entry_t *entries, lh_usize_t count,
              lh_io_writer_t *writer)
 {
+    const lh_test_list_t list = lh_test_list_initializer_by_count(entries, count);
+    const lh_test_list_t *lists[] = {&list};
+
+    return lh_test_main_lists(argc, argv, lists, 1u, writer);
+}
+
+lh_sint_t
+lh_test_main_lists(lh_sint_t argc, lh_char_t **argv, const lh_test_list_t *const *lists,
+                   lh_usize_t count, lh_io_writer_t *writer)
+{
     lh_sint_t index = 1;
     const lh_bool_t traced = argc > index && lh_test_main_is_option(argv[index], "--trace");
 
@@ -37,7 +47,10 @@ lh_test_main(lh_sint_t argc, lh_char_t **argv, const lh_test_entry_t *entries, l
     }
     else if (argc == index + 1 && lh_test_main_is_option(argv[index], "--list"))
     {
-        lh_test_main_list(entries, count, writer);
+        for (lh_usize_t i = 0u; i < count; ++i)
+        {
+            lh_test_main_list(lists[i]->entries, lh_test_list_get_count(lists[i]), writer);
+        }
         return LH_TEST_MAIN_PASSED;
     }
 
@@ -53,7 +66,7 @@ lh_test_main(lh_sint_t argc, lh_char_t **argv, const lh_test_entry_t *entries, l
 
     lh_test_report_text_init(&report, writer, traced);
 
-    const lh_test_summary_t summary = lh_test_run(entries, count, pattern, &report);
+    const lh_test_summary_t summary = lh_test_run_lists(lists, count, pattern, &report);
 
     return lh_test_summary_is_success(&summary) ? LH_TEST_MAIN_PASSED : LH_TEST_MAIN_FAILED;
 }

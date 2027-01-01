@@ -6,7 +6,7 @@
 #ifndef LH_TEST_RUN_H
 #define LH_TEST_RUN_H
 
-#include <lh/test/entry.h>
+#include <lh/test/list.h>
 #include <lh/test/outcome.h>
 #include <lh/test/report.h>
 #include <lh/test/summary.h>
@@ -29,6 +29,13 @@ lh_test_run_one(const lh_test_entry_t *entry, const lh_test_report_t *report);
 lh_test_summary_t
 lh_test_run(const lh_test_entry_t *entries, lh_usize_t count, lh_str_cptr pattern,
             const lh_test_report_t *report);
+
+/**
+ * @brief ::lh_test_run over @p count lists, one after the other, with one report.
+ */
+lh_test_summary_t
+lh_test_run_lists(const lh_test_list_t *const *lists, lh_usize_t count, lh_str_cptr pattern,
+                  const lh_test_report_t *report);
 
 LH_COMPILER_EXTERN_C_END
 
