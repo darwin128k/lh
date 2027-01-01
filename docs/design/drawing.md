@@ -442,8 +442,7 @@ every speed tool is added only with the numbers before and after.
 
    The two backends are alternatives, not one drawing into the other: the
    picture's tiles and the tileset's tiles both want the first tiles of VRAM.
-   That is why both are in the tree for now and the cartridge picks one
-   (`docs/cleanup.md`).
+   That is why both are in the tree for now and the cartridge picks one.
 
    **Cut 2026-12-07 (owner): the pixel path is gone.** `draw.h`, `draw.c` and
    `draw/fields.h` were removed, `tiles` was trimmed to what the tileset uses,

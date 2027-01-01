@@ -67,11 +67,6 @@ not treated as conditionals; exact repeated includes are reported (the lite
 stand misses them); only include lines starting a line are parsed (no
 continuations or macro bodies).
 
-Do not run `--fix` over the whole tree before the nn-origin migration finishes:
-it also removes the 28 redundant includes in `components/data/src/lh/core/csv`, `xpt` and
-`xlsx` that `docs/cleanup.md` keeps for the move. Pass paths or review the
-list first.
-
 ## Unicode Code Generation
 
 Scripts that generate Unicode character tables from external data.

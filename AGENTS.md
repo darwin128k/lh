@@ -3,7 +3,7 @@
 Read this before changing anything in LH. These rules are not suggestions:
 they are the owner's standing requirements, repeated in every session.
 When a rule and existing code disagree, the code is the debt — follow the rule
-and note the debt in the parent project's `docs/cleanup.md`.
+and name the debt to the owner.
 
 ## What LH is
 
@@ -166,8 +166,8 @@ every brick.
   the network, threads, windows, input. A part does not depend on "the OS";
   the OS is assembled from the parts. So the filesystem is not built on the
   OS — the OS includes the filesystem. (Today the portable filesystem sits
-  under `lh/os/fs/`; moving the parts out from under `lh/os/` is tracked in
-  `docs/cleanup.md`.)
+  under `lh/os/fs/`; moving the parts out from under `lh/os/` is still to be
+  done.)
 
 ## 0.3. Components
 

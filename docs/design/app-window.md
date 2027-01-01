@@ -335,7 +335,7 @@ native window does not have to be settled before the engine starts.
 
 Until the split was made, `lh/os/window.h` and `lh/os/app.h` required an
 operating system, and the portable half of a window did not exist as a brick of
-its own. That debt is paid and gone from `docs/cleanup.md`.
+its own. That debt is paid.
 
 What is left of it: the **title**. A window has no title of its own — the
 system's window has the caption it was opened with, and a window on a board has
