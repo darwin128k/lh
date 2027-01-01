@@ -2,7 +2,7 @@
 # lh_generate_config()
 #
 # Runs configure_file on components/core/include/lh/config.h.in -> <build dir>/include/lh/config.h
-# so #include <lh/config.h> finds it on the build include path.
+# so #include <lh/config.h> finds it on the build include path. The same for lh/version.h.
 #
 # Into the build tree, not the source tree: the source tree is one checkout
 # that several build trees share — Debug and Release, Windows and Linux — and a
@@ -13,7 +13,7 @@
 # placed FIRST on the include path (see the lh target), which is what lets it
 # override a config.h in the source tree.
 #
-# Non-CMake: copy config.h.in to config.h and substitute placeholders
+# Non-CMake: copy config.h.in to config.h and version.h.in to version.h, and substitute placeholders
 # (see comments in the .in file). Placeholder names must match set() names below.
 # ---------------------------------------------------------------------------
 function(lh_generate_config)
@@ -220,4 +220,6 @@ function(lh_generate_config)
     set(_out "${LH_BINARY_DIR}/include/lh/config.h")
     file(MAKE_DIRECTORY "${LH_BINARY_DIR}/include/lh")
     configure_file("${_in}" "${_out}" @ONLY)
+    configure_file("${LH_ROOT}/components/core/include/lh/version.h.in"
+            "${LH_BINARY_DIR}/include/lh/version.h" @ONLY)
 endfunction()

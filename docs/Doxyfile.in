@@ -28,8 +28,6 @@ INPUT                  = @CMAKE_SOURCE_DIR@/README.md \
                          @CMAKE_SOURCE_DIR@/docs/subsystems/http.md \
                          @CMAKE_SOURCE_DIR@/scripts/README.md \
                          @CMAKE_SOURCE_DIR@/tools/README.md \
-                         @CMAKE_SOURCE_DIR@/include \
-                         @CMAKE_SOURCE_DIR@/src \
                          @CMAKE_SOURCE_DIR@/components/core/include \
                          @CMAKE_SOURCE_DIR@/components/core/src \
                          @CMAKE_SOURCE_DIR@/components/draw/include \

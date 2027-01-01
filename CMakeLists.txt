@@ -14,13 +14,13 @@ if (LH_BUILD_DOCS)
     add_subdirectory(docs)
 endif ()
 
-# The components, each a project of its own under components/, and lh over them: the
-# version and every component at once. A host links lh for everything, or only the
-# component it needs, which brings what it stands on.
+# The components, each a project of its own under components/, and lh over them: a
+# name for all of them at once, with no code of its own. A host links lh for everything,
+# or only the component it needs, which brings what it stands on.
 set(LH_COMPONENTS core draw net data rail os ui)
 lh_require(${LH_COMPONENTS})
-lh_add_library(${PROJECT_NAME} src/lh.c)
-target_link_libraries(${PROJECT_NAME} PUBLIC lh_ui lh_os lh_rail lh_data lh_net lh_draw lh_core)
+add_library(${PROJECT_NAME} INTERFACE)
+target_link_libraries(${PROJECT_NAME} INTERFACE lh_ui lh_os lh_rail lh_data lh_net lh_draw lh_core)
 
 # Tests of every component.
 if (LH_BUILD_TESTS)

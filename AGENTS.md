@@ -179,7 +179,8 @@ every brick.
 - A component names in `lh_require` what it stands on. A header of anything else is
   not on its include path, so an include upwards does not compile.
 - Names follow the include path (`lh/core/net/ip.h`, `lh_net_ip4_t`), not the
-  component's folder. `include/` and `src/` of the root hold only `lh.h`.
+  component's folder. The root holds no code: `lh` is a name for
+  all components at once.
 
 ## 0.2. The reference layering: native backend below, LH above
 

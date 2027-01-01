@@ -22,7 +22,12 @@ lh_add_test_core(lh_test_core
         src/lh/core/pair.cpp
         src/lh/core/version.cpp
         src/lh/core/werror.cpp
+        src/lh/version.cpp
 )
+# What the generated header has to say, read here without lh_read_version.
+file(STRINGS "${LH_ROOT}/VERSION" LH_TEST_VERSION LIMIT_COUNT 1)
+set_source_files_properties(src/lh/version.cpp PROPERTIES
+        COMPILE_DEFINITIONS "LH_TEST_VERSION=\"${LH_TEST_VERSION}\"")
 
 lh_add_test_core(lh_test_runtime
         src/lh/core/runtime/allocator.cpp

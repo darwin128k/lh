@@ -1,0 +1,49 @@
+// clang-format off
+
+/**
+ * @file lh/version.h
+ * @brief The version of lh whose headers are in use (generated from `version.h.in` by CMake).
+ *
+ * Three numbers for the preprocessor and nothing else: this header includes nothing, so
+ * a program can test the version before it includes the rest of lh.
+ *
+ * @code{.c}
+ * #include <lh/version.h>
+ *
+ * #if LH_VERSION_MAJOR == 0 && LH_VERSION_MINOR < 5
+ * #    error "lh 0.5 or later is required"
+ * #endif
+ * @endcode
+ *
+ * `lh/core/version.h` is a different thing: ::lh_version_t, a value type for any version
+ * number. ::lh_version_initializer makes one from these macros.
+ *
+ * With **CMake** the numbers come from the root `VERSION` file; do not edit the generated
+ * file by hand. **Manual build (no CMake):** copy this file to `version.h`, next to
+ * `config.h`, and substitute every placeholder from `VERSION`.
+ */
+
+#ifndef LH_VERSION_NUMBERS_H
+#define LH_VERSION_NUMBERS_H
+
+/**
+ * @def LH_VERSION_MAJOR
+ * @brief Major component of the library version (semantic versioning).
+ */
+#define LH_VERSION_MAJOR @LH_VERSION_MAJOR@
+
+/**
+ * @def LH_VERSION_MINOR
+ * @brief Minor component of the library version.
+ */
+#define LH_VERSION_MINOR @LH_VERSION_MINOR@
+
+/**
+ * @def LH_VERSION_PATCH
+ * @brief Patch component of the library version.
+ */
+#define LH_VERSION_PATCH @LH_VERSION_PATCH@
+
+#endif /* LH_VERSION_NUMBERS_H */
+
+// clang-format on

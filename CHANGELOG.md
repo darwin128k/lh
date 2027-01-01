@@ -7,9 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- **The library in parts (CMake)**: eight static libraries, each over the ones it needs: `lh_core` (the foundation), `lh_draw` (drawing and fonts), `lh_net` (addresses, Modbus, HTTP), `lh_data` (XML, JSON, JavaScript, ZIP, CSV and the other formats, the SQL contract), `lh_rail` (tasks), `lh_os` (windows and the operating system), `lh_ui` (controls), and `lh`, the version and all of them at once. Headers and symbols are unchanged, and `target_link_libraries(app lh)` works as before. Each is a project of its own under `components/`, with its `include/`, `src/` and `test/`; the include names (`lh/core/...`) are the same. A component sees the headers of what it stands on and of nothing else, so an include upwards does not compile.
+- **The library in parts (CMake)**: seven static libraries, each over the ones it needs: `lh_core` (the foundation), `lh_draw` (drawing and fonts), `lh_net` (addresses, Modbus, HTTP), `lh_data` (XML, JSON, JavaScript, ZIP, CSV and the other formats, the SQL contract), `lh_rail` (tasks), `lh_os` (windows and the operating system), `lh_ui` (controls), and `lh`, a CMake name for all of them at once with no archive of its own. Headers and symbols are unchanged, and `target_link_libraries(app lh)` works as before. Each is a project of its own under `components/`, with its `include/`, `src/` and `test/`; the include names (`lh/core/...`) are the same. A component sees the headers of what it stands on and of nothing else, so an include upwards does not compile.
   - Breaking for a build that names the sources or the include folder by hand: `include/` and `src/` are now `components/*/include` and `components/*/src`; the template of `lh/config.h` is `components/core/include/lh/config.h.in`.
-  - Breaking for a build that names the archive by hand: `liblh.a` no longer holds everything; link `lh`, `lh_ui`, `lh_os`, `lh_rail`, `lh_data`, `lh_net`, `lh_draw` and `lh_core`, in this order. The archives are in the build root.
+  - Breaking for a build that names the archive by hand: `liblh.a` no longer holds everything; link `lh_ui`, `lh_os`, `lh_rail`, `lh_data`, `lh_net`, `lh_draw` and `lh_core`, in this order. The archives are in the build root.
 
 - **The interface without the operating system**: `lh_ui` stands on `lh_draw` and `lh_core` alone, so a host with no OS layer links the controls. The clipboard contract the text area takes moved from `lh/os/` to `lh/core/`.
   - Breaking for a host that took it from an unreleased version: `lh/os/clipboard.h` and `lh/os/clipboard/backend/memory.h` are now `lh/core/clipboard.h` and `lh/core/clipboard/backend/memory.h`; `lh_os_clipboard_*` is `lh_clipboard_*`. The system backend keeps its place and names: `lh/os/clipboard/backend/system.h`, `lh_os_clipboard_backend_system_*`.
@@ -37,8 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Font cursor & line-wrap bricks (`lh/core/font`)**: added `lh_font_get_glyph_advance`, `lh_font_measure_x`, `lh_font_hit_test` (pixel X to UTF-8 code-point boundary), and `lh_font_wrap_next` (zero-allocation word-wrap iterator over UTF-8 text).
 
-- **The library's own header (`lh.h`)**: `lh_get_version` is in `lh.h`, at the top of the include folder; everything else stays under `lh/`.
-  - Breaking: `#include <lh/lh.h>` is now `#include <lh.h>`.
+- **The version of the library (`lh/version.h`)**: added a generated header with `LH_VERSION_MAJOR`, `LH_VERSION_MINOR` and `LH_VERSION_PATCH` alone, which includes nothing. They were among the options in `lh/config.h`, which now includes it, so existing code keeps working.
+  - For a build without CMake: a `config.h` made from the new template also needs `version.h`, made from `components/core/include/lh/version.h.in`.
+  - Removed: `lh/lh.h` with `lh_get_version`, and `lh/core/version/fallback.h`, which only it used. The library is static, so the macros say the same. For a value, write `lh_version_initializer(LH_VERSION_MAJOR, LH_VERSION_MINOR, LH_VERSION_PATCH)`.
 
 - **Square root without an FPU (`lh/core/math/float/sqrt/soft`)**: added `lh_math_float_sqrt_soft`, the correctly rounded root in integers, and `LH_COMPILER_ARCH_HAS_FLOAT_SQRT` (`lh/core/compiler/arch/sqrt.h`), whether the target has the instruction. `lh_math_float_sqrt` takes the first where the second is `0`: a build for a CPU without an FPU (Cortex-M0) no longer needs libm's `sqrtf`.
 

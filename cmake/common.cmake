@@ -70,12 +70,12 @@ option(LH_ENABLE_RELEASE_MAX_OPT
         ON)
 
 # ---------------------------------------------------------------------------
-# Version (read from VERSION file; substituted into lh/config.h via .in)
+# Version (read from VERSION file; substituted into lh/version.h via .in)
 # ---------------------------------------------------------------------------
 lh_read_version("${LH_ROOT}/VERSION"
         LH_VERSION_MAJOR LH_VERSION_MINOR LH_VERSION_PATCH)
 
-# Generate `lh/config.h` from components/core/include/lh/config.h.in.
+# Generate `lh/config.h` and `lh/version.h` from the .in files in components/core/include/lh.
 lh_generate_config()
 
 # ---------------------------------------------------------------------------

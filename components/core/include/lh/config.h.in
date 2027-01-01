@@ -8,7 +8,7 @@
  *
  * **Manual build (no CMake):** copy this file to `config.h` and substitute every
  * CMake-style placeholder (at-sign delimited identifiers) with decimal integers:
- * version macros from the root `VERSION` file; library options use `0` or `1`
+ * library options use `0` or `1`
  * except `LH_LIBRARY_OPTION_ARRAY_INITIAL_CAPACITY` (must be > 0),
  * `LH_LIBRARY_OPTION_ARRAY_GROWTH_FACTOR` (must be > 1),
  * `LH_LIBRARY_OPTION_ALGORITHM_COMPARE_BLOCK` (must be > 0), and the
@@ -19,6 +19,8 @@
  * (if slower) default; set `1` only once you have confirmed the toolchain
  * actually compiles that tier's intrinsics for your target.
  *
+ * The version is in `lh/version.h`, included here; a manual build copies `version.h.in` too.
+ *
  * Also defines ::LH_CHAR_BITS (from `CHAR_BIT` in `<limits.h>`) and ::LH_INT_BITS
  * (from `UINT_MAX`) unless you predefine them for a freestanding or unusual
  * toolchain.
@@ -28,6 +30,7 @@
 #define LH_CONFIG_H
 
 #include <limits.h>
+#include <lh/version.h>
 
 /**
  * @def LH_CHAR_BITS
@@ -68,24 +71,6 @@
 #        error "lh supports an int of 16 or 32 bits"
 #    endif
 #endif
-
-/**
- * @def LH_VERSION_MAJOR
- * @brief Major component of the library version (semantic versioning).
- */
-#define LH_VERSION_MAJOR @LH_VERSION_MAJOR@
-
-/**
- * @def LH_VERSION_MINOR
- * @brief Minor component of the library version.
- */
-#define LH_VERSION_MINOR @LH_VERSION_MINOR@
-
-/**
- * @def LH_VERSION_PATCH
- * @brief Patch component of the library version.
- */
-#define LH_VERSION_PATCH @LH_VERSION_PATCH@
 
 /**
  * @def LH_COMPILE_BY

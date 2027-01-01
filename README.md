@@ -46,8 +46,8 @@ from Windows XP up, X11) and a browser — see [Usage](#usage).
 - **Web host & JavaScript engine** — HTTP/1.1 + WebSocket server (`lh/os/web/`, `LH_LIBRARY_OPTION_WEB`), standalone HTML5 `<canvas>` UI player (`example/ui_web`), and a self-contained C11 JavaScript engine (`lh/core/web/js/`, `LH_LIBRARY_OPTION_JS`) with lexer, recursive-descent parser/AST, writer, tagged values, objects/arrays, bytecode compiler/VM, native C host bindings, closures, `try`/`catch`/`finally`/`throw`, `while`/`do-while`/`continue`, `this`, array/string methods, and mark-and-sweep GC
 - **Crypto** — `lh_crypto_rijndael_t` (`lh/core/crypto/rijndael.h`): Rijndael/AES block cipher, 16/24/32-byte keys and blocks, ECB/CBC/CFB modes, pure computation (no OS, no allocator); 16-byte (AES) blocks run on AES-NI when the CPU has it (`lh_cpu_simd_has_aesni`), Rijndael's 24/32-byte blocks and other CPUs use the table path; `lh_crypto_sha_t` (`lh/core/crypto/sha.h`): SHA-1/224/256/384/512 (FIPS 180-4) with incremental `init`/`update`/`finish` and one-shot `lh_crypto_sha_hash`
 - **Pseudo-random numbers** — `lh_random_t` (`lh/core/random.h`): xorshift32 with an explicit seed, `lh_random_next` and the percent chance `lh_random_is_hit`; deterministic, no heap or clock, not for cryptography
-- **Version** — `lh_version_t`, `lh_get_version()` via `lh.h`
-- **Build** — CMake, generated `lh/config.h`, optional Doxygen docs and bundled GoogleTest
+- **Version** — `lh_version_t` via `lh/core/version.h`; the version of lh itself, `LH_VERSION_MAJOR` / `_MINOR` / `_PATCH` via `lh/version.h`
+- **Build** — CMake, generated `lh/config.h` and `lh/version.h`, optional Doxygen docs and bundled GoogleTest
 
 ## Requirements
 
@@ -123,11 +123,11 @@ over them. One component builds alone, with what it stands on and its tests:
 | `lh_rail` | tasks, queues, executors and the loop | `lh_core` |
 | `lh_os` | the application and its windows, the operating system, SQL drivers, the web host | all of the above |
 | `lh_ui` | the frame, layouts and controls | `lh_draw` |
-| `lh` | the version, and every part at once | all of the above |
+| `lh` | nothing of its own: a name for every part at once | all of the above |
 
 `target_link_libraries(app PRIVATE lh)` brings all of them; a host that needs only
 some of it links that part, which brings what it stands on: `lh_core` alone for the
-foundation. A build system that names the archives by hand links `lh`, `lh_ui`,
+foundation. A build system that names the archives by hand links `lh_ui`,
 `lh_os`, `lh_rail`, `lh_data`, `lh_net`, `lh_draw`, `lh_core`, in this order.
 
 Example — without docs, as plain machine code any host can link:
@@ -242,12 +242,14 @@ The subsystem guides: [modules and loaders](docs/subsystems/module-loader.md),
 [OS threads and synchronization](docs/subsystems/concurrency.md),
 [HTTP/1 head parser](docs/subsystems/http.md).
 
-Umbrella header (version entry point):
+There is no umbrella header. The version of lh is three macros:
 
 ```c
-#include <lh.h>
+#include <lh/version.h>
 
-const lh_version_t *v = lh_get_version();
+#if LH_VERSION_MAJOR == 0 && LH_VERSION_MINOR < 5
+#    error "lh 0.5 or later is required"
+#endif
 ```
 
 Include only what you need, for example:
