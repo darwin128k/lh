@@ -1,5 +1,5 @@
 # The runner and the checks in C++ over lh_test, shared by the tests of every component. The tests
-# themselves are beside it, in test/<component>, where each lies at the path of its source;
+# themselves are beside it, in test/components/<component>, where each lies at the path of its source;
 # LH_TEST_COMPONENTS says whose are built.
 project(lh_tests)
 
@@ -81,5 +81,5 @@ function(lh_check_test_sources)
 endfunction()
 
 foreach (LH_TEST_COMPONENT IN LISTS LH_TEST_COMPONENTS)
-    add_subdirectory(${LH_TEST_COMPONENT})
+    add_subdirectory(components/${LH_TEST_COMPONENT})
 endforeach ()
