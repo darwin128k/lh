@@ -44,3 +44,13 @@ lh_test_thread_yield(lh_void)
 {
     sched_yield();
 }
+
+lh_ptr
+lh_test_thread_get_id(lh_void)
+{
+    const pthread_t thread = pthread_self();
+    lh_ptr id = lh_null;
+
+    memcpy(&id, &thread, sizeof(thread));
+    return id;
+}

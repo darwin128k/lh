@@ -55,15 +55,14 @@ from Windows XP up, X11) and a browser — see [Usage](#usage).
 |-------------|-----------------|
 | CMake       | 3.13 |
 | C compiler  | **C11** or later |
-| C++ compiler | **C++17** for tests |
+| C++ compiler | **C++14**, only for `LH_BUILD_BENCH=ON` |
 | Doxygen     | any (optional, for docs) |
 | Graphviz    | any (optional, for graphs) |
 
 ## Building
 
 The tests need nothing from outside: they run on `lh_test` (`components/test`), LH's own
-list of tests, checks and report, with `TEST` and `EXPECT_EQ` in C++ over it
-(`test/include/lh/test/cpp.h`). Use `-DLH_BUILD_TESTS=OFF` for a library-only build.
+list of tests, checks and report, and are written in C as the library is. Use `-DLH_BUILD_TESTS=OFF` for a library-only build.
 A test program takes `--list`, `--trace`, and the name of a test or a pattern like
 `date.*`.
 
@@ -216,7 +215,7 @@ int main(void)
 
 A firmware does the same with its own pieces: a pool or `pvPortMalloc` /
 `vPortFree` for the allocator, a UART for the writer and the logger, a board
-reset or `HardFault_Handler` for terminate. `test/src/main.cpp` is a complete
+reset or `HardFault_Handler` for terminate. `test/src/lh/test/main.c` is a complete
 example that also installs a logger and a writer.
 
 ### Generating documentation

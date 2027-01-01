@@ -339,13 +339,19 @@ file of LH and of Authum — reads and writes through them. No exceptions.
 
 ## 6. Tests per brick
 
-- Every brick has its own test in `test/components/<component>/src/lh/`, at the path of its source, written with
-  `lh/test/cpp.h` (common runner in `test/`). A composite is tested through its bricks plus one test of the
-  composition. Death tests (`LH_EXPECT_CHECK_DEATH`) for every checked form.
+- Every brick has its own test in `test/components/<component>/src/lh/`, at the path of its source,
+  written in C on `lh/test/check.h` (common runner in `test/`). A composite is tested through its
+  bricks plus one test of the composition. Death tests (`lh_test_check_death`) for every checked
+  form.
+- A test is a function `<suite>_<name>(lh_test_t *test)`, and the list at the end of its file
+  (`lh/test/list.h`) names it. `test/listed.cmake` finds one that no list names.
+- What only a test needs from the host (a child process, threads, a heap buffer, files, a pair
+  of sockets) is a brick too: headers in `test/include/lh/test/`, sources at the same paths in
+  `test/src/lh/test/`. What needs no host belongs to `components/test`.
 - LH tests itself with `lh_test` (`components/test`) and nothing from outside. No standalone
   runners, manual `CHECK` macros or parallel frameworks.
 - A check has to be able to fail. A new kind of check comes with a test in
-  `test/components/test/src/lh/test/cpp/broken.cpp`, where every test has to fail.
+  `test/components/test/src/lh/test/broken.c`, where every test has to fail.
 - What decides inside `lh_test` uses the operators of C and no other brick, so that a broken
   brick cannot hide its own failure; only the report stands on bricks.
 

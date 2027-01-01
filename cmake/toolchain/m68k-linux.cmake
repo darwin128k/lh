@@ -3,7 +3,7 @@
 # with strict alignment (docs/design/drawing.md, section 9).
 #
 # On Debian / Ubuntu:
-#   sudo apt install gcc-m68k-linux-gnu g++-m68k-linux-gnu qemu-user-static
+#   sudo apt install gcc-m68k-linux-gnu qemu-user-static
 #
 #   cmake -S . -B build-m68k -G Ninja \
 #         -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/m68k-linux.cmake \
@@ -11,7 +11,7 @@
 #   cmake --build build-m68k
 #   ctest --test-dir build-m68k
 #
-# The compiler is Linux's (m68k-linux-gnu): the tests need a C++ runtime and a
+# The compiler is Linux's (m68k-linux-gnu): the tests need a
 # C library. The executables are linked statically and ctest runs each one
 # through qemu-m68k-static, so nothing of the target is installed on the host.
 

@@ -1,6 +1,6 @@
 /**
  * @file sample.c
- * @brief A test program as a user of lh_test writes it: in C, without the C++ over it.
+ * @brief A test program as a user of lh_test writes it.
  *
  * CTest runs the suite `sample`, which has to pass, and the suite `broken`, whose failure
  * has to reach the exit code.

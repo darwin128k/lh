@@ -39,7 +39,6 @@ jobs:
       - name: Configure
         env:
           CC: clang
-          CXX: clang++
         run: >-
           cmake -S . -B build
           -DCMAKE_BUILD_TYPE=Release

@@ -52,6 +52,9 @@ lh_test_thread_run(lh_test_thread_fn run, lh_ptr context);
 /** @brief Let another thread run; for a loop that waits. */
 lh_void lh_test_thread_yield(lh_void);
 
+/** @brief A name of the calling thread: the same within it, another in every other one. */
+lh_ptr lh_test_thread_get_id(lh_void);
+
 LH_COMPILER_EXTERN_C_END
 
 #endif /* LH_TEST_THREAD_H */

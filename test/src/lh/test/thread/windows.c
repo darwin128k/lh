@@ -38,3 +38,9 @@ lh_test_thread_yield(lh_void)
 {
     SwitchToThread();
 }
+
+lh_ptr
+lh_test_thread_get_id(lh_void)
+{
+    return (lh_ptr)(ULONG_PTR)GetCurrentThreadId();
+}
