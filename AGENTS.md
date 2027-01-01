@@ -173,8 +173,8 @@ every brick.
 
 - The library is cut into the components of `components/`: `core`, `draw`, `net`,
   `data`, `rail`, `os`, `ui`, and `test`, which is for programs that test and is not part of
-  `lh`. Each is a CMake project with its own `include/lh/`,
-  `src/lh/` and `test/`, and builds on its own: `cmake -S components/draw -B build-draw`.
+  `lh`. Each is a CMake project with its own `include/lh/`
+  and `src/lh/`, its tests in `test/<component>/`, and builds on its own: `cmake -S components/draw -B build-draw`.
 - That is as fine as it gets: a component is not cut into further projects. Bricks
   inside it stay small, as before.
 - A component names in `lh_require` what it stands on. A header of anything else is
@@ -339,13 +339,13 @@ file of LH and of Authum — reads and writes through them. No exceptions.
 
 ## 6. Tests per brick
 
-- Every brick has its own test in `components/<component>/test/src/lh/`, written with
+- Every brick has its own test in `test/<component>/src/lh/`, at the path of its source, written with
   `lh/test/cpp.h` (common runner in `test/`). A composite is tested through its bricks plus one test of the
   composition. Death tests (`LH_EXPECT_CHECK_DEATH`) for every checked form.
 - LH tests itself with `lh_test` (`components/test`) and nothing from outside. No standalone
   runners, manual `CHECK` macros or parallel frameworks.
 - A check has to be able to fail. A new kind of check comes with a test in
-  `components/test/test/src/lh/test/cpp/broken.cpp`, where every test has to fail.
+  `test/test/src/lh/test/cpp/broken.cpp`, where every test has to fail.
 - What decides inside `lh_test` uses the operators of C and no other brick, so that a broken
   brick cannot hide its own failure; only the report stands on bricks.
 

@@ -105,7 +105,7 @@ Details are in [scripts/README.md](scripts/README.md).
 | `LH_LIBRARY_OPTION_LTO` | `FAT` | Release LTO of the static library: `OFF` (machine code, links anywhere), `ON` (IR only, host must link with LTO and the same compiler), `FAT` (IR + machine code, links with or without LTO; falls back to `ON` on MSVC / Clang < 17) |
 
 lh is built as static libraries only. Each is a component: a CMake project of its own
-under `components/`, with its `include/`, `src/` and `test/`. `lh` is the root project
+under `components/`, with its `include/` and `src/`, and its tests in `test/`. `lh` is the root project
 over them. One component builds alone, with what it stands on and its tests:
 `cmake -S components/draw -B build-draw -DLH_BUILD_TESTS=ON`.
 
