@@ -57,7 +57,6 @@ char_to_lower_nonascii_agrees_with_the_inline_form(lh_test_t *test)
     {
         lh_test_at(test, c);
         lh_test_check_eq(test, lh_char_to_lower(byte(c)), lh_char_to_lower_nonascii(byte(c)));
-        lh_test_at(test, c);
         lh_test_check_eq(test, lh_char_to_upper(byte(c)), lh_char_to_upper_nonascii(byte(c)));
     }
 }

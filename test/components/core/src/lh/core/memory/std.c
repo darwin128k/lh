@@ -1472,8 +1472,6 @@ memory_std_move_matches_memmove_for_every_size_and_shift(lh_test_t *test)
             lh_test_at(test, n);
             lh_test_at(test, shift);
             lh_test_require_eq(test, end, (lh_ptr)(dst + n));
-            lh_test_at(test, n);
-            lh_test_at(test, shift);
             lh_test_require(test, lh_test_buffer_is_equal(&got, &want));
             lh_test_buffer_deinit(&got);
             lh_test_buffer_deinit(&want);
@@ -1516,8 +1514,6 @@ memory_std_move_matches_memmove_for_large_sizes(lh_test_t *test)
             lh_test_at(test, n);
             lh_test_at(test, shift);
             lh_test_require_eq(test, end, (lh_ptr)(dst + n));
-            lh_test_at(test, n);
-            lh_test_at(test, shift);
             lh_test_require(test, lh_test_buffer_is_equal(&got, &want));
             lh_test_buffer_deinit(&got);
             lh_test_buffer_deinit(&want);
@@ -1558,7 +1554,6 @@ memory_std_copy_words_matches_a_plain_copy_at_every_size(lh_test_t *test)
 
         lh_test_at(test, n);
         lh_test_require_eq(test, end, (lh_ptr)(dst + n));
-        lh_test_at(test, n);
         lh_test_check(test, lh_test_buffer_is_equal(&got, &want));
         lh_test_buffer_deinit(&want);
         lh_test_buffer_deinit(&got);
@@ -1655,9 +1650,6 @@ memory_std_copy_mismatched_matches_a_plain_copy_at_every_size_and_offset(lh_test
                 lh_test_at(test, src_off);
                 lh_test_at(test, dst_off);
                 lh_test_require_eq(test, end, (lh_ptr)(dst + n));
-                lh_test_at(test, n);
-                lh_test_at(test, src_off);
-                lh_test_at(test, dst_off);
                 lh_test_require(test, lh_test_buffer_is_equal(&got, &expect));
                 lh_test_buffer_deinit(&source);
                 lh_test_buffer_deinit(&got);
@@ -1748,8 +1740,6 @@ memory_std_rcopy_words_matches_memmove_for_a_word_aligned_backward_overlap(lh_te
             lh_test_at(test, n);
             lh_test_at(test, shift);
             lh_test_require_eq(test, end, (lh_ptr)(dst + n));
-            lh_test_at(test, n);
-            lh_test_at(test, shift);
             lh_test_require(test, lh_test_buffer_is_equal(&got, &want));
             lh_test_buffer_deinit(&got);
             lh_test_buffer_deinit(&want);
@@ -1800,9 +1790,6 @@ memory_std_rcopy_words_survives_every_pair_of_misalignments(lh_test_t *test)
                 lh_test_at(test, src_off);
                 lh_test_at(test, dst_off);
                 lh_test_require_eq(test, end, (lh_ptr)(dst + n));
-                lh_test_at(test, n);
-                lh_test_at(test, src_off);
-                lh_test_at(test, dst_off);
                 lh_test_require(test, lh_test_buffer_is_equal(&got, &expect));
                 lh_test_buffer_deinit(&source);
                 lh_test_buffer_deinit(&got);
@@ -1849,9 +1836,6 @@ memory_std_rcopy_words_matches_memmove_for_ranges_that_do_not_overlap(lh_test_t 
                 lh_test_at(test, src_off);
                 lh_test_at(test, dst_off);
                 lh_test_require_eq(test, end, (lh_ptr)(dst + n));
-                lh_test_at(test, n);
-                lh_test_at(test, src_off);
-                lh_test_at(test, dst_off);
                 lh_test_require(test, lh_test_buffer_is_equal(&got, &expect));
                 lh_test_buffer_deinit(&source);
                 lh_test_buffer_deinit(&got);
@@ -1882,7 +1866,6 @@ memory_std_fill_words_zero_word_zeroes_the_range(lh_test_t *test)
 
         lh_test_at(test, n);
         lh_test_require_eq(test, end, (lh_ptr)(dst + n));
-        lh_test_at(test, n);
         lh_test_check(test, lh_test_buffer_is_equal(&got, &want));
         lh_test_buffer_deinit(&got);
         lh_test_buffer_deinit(&want);

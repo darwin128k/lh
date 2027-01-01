@@ -246,7 +246,6 @@ lh_mb_link_a_frame_is_not_complete_before_the_arithmetic_says_so(lh_test_t *test
         lh_test_check_le(test, need, (lh_u16_t)LH_MB_ADU_MAX);
         if (have < 15)
         {
-            lh_test_at(test, have);
             lh_test_check_gt(test, need, have);
         }
     }

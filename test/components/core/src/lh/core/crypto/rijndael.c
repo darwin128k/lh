@@ -64,7 +64,6 @@ crypto_rijndael_mix_column_words_match_the_gf_products(lh_test_t *test)
             lh_test_at(test, state);
             lh_test_at(test, row);
             lh_test_require_eq(test, (forward >> (8U * row)) & 0xFFU, f);
-            lh_test_at(test, state);
             lh_test_require_eq(test, (inverse >> (8U * row)) & 0xFFU, g);
         }
         lh_test_check_eq(test, lh_crypto_rijndael_inv_mix_column_word(forward), state);
@@ -210,7 +209,6 @@ crypto_rijndael_aes_ecb_fips197_all_key_sizes(lh_test_t *test)
         lh_test_at(test, cases[i_c].key_size);
         lh_test_check_string_eq(test, bytes_hex(ct, 16), cases[i_c].ct);
         lh_test_require(test, lh_crypto_rijndael_decrypt_block(lh_addr_of(aes), ct, back));
-        lh_test_at(test, cases[i_c].key_size);
         lh_test_check_strings_eq(test, bytes_hex(back, 16), bytes_hex(pt, 16));
     }
 }
@@ -252,7 +250,6 @@ crypto_rijndael_aes128_cbc_cfb_sp800_38a(lh_test_t *test)
         lh_test_require(test, lh_crypto_rijndael_init(lh_addr_of(aes), (lh_byte_t *)key, 16,
                                                       (lh_byte_t *)iv, 16, 16, cases[i].mode));
         lh_test_require(test, lh_crypto_rijndael_decrypt_block(lh_addr_of(aes), ct, back));
-        lh_test_at(test, (int)cases[i].mode);
         lh_test_check_strings_eq(test, bytes_hex(back, 16), bytes_hex(pt, 16));
     }
 }

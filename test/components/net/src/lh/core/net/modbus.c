@@ -493,14 +493,12 @@ lh_mb_the_counter_agrees_with_the_planner_on_every_shape(lh_test_t *test)
         lh_u16_t next = 0;
         for (lh_u16_t r = 0; r < planned; ++r)
         {
-            lh_test_at(test, each->name);
             lh_test_check_eq(test, reads[r].first, next);
             lh_test_check_eq(test, reads[r].last, (lh_u16_t)(reads[r].last));
             lh_test_check_gt(test, reads[r].last, reads[r].first - 1);
             lh_test_check_le(test, reads[r].count, LH_MB_READ_MAX);
             next = (lh_u16_t)(reads[r].last + 1);
         }
-        lh_test_at(test, each->name);
         lh_test_check_eq(test, next, each->count);
     }
 }

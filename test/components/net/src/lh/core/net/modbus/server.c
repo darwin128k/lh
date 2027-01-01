@@ -726,7 +726,6 @@ ask_at_random(lh_test_t *test, lh_mb_framing_t framing, lh_u32_t seed)
             for (lh_u16_t i = 0; i < n; ++i)
             {
                 const lh_u32_t a = (lh_u32_t)address + i;
-                lh_test_at(test, step);
                 lh_test_at(test, a);
                 lh_test_require_eq(test, values[i],
                                    fc == LH_MB_FC_READ_HOLDING ? b.dev.holding[a]
@@ -885,8 +884,6 @@ lh_mb_server_eight_masters_on_one_thread_share_one_map_without_losing_a_frame(lh
                     lh_u16_t count = 0;
                     const lh_u16_t *values = lh_mb_link_take(&links[m], &count);
                     lh_test_require_eq(test, count, sizes[m]);
-                    lh_test_at(test, round);
-                    lh_test_at(test, m);
                     lh_test_require_eq(test, memcmp(wrote[m], values, count * sizeof(values[0])),
                                        0);
                 }

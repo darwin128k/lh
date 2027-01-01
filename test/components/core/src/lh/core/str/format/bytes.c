@@ -60,10 +60,8 @@ str_ptr_format_bytes_hex_dump_size_matches_what_the_dump_writes(lh_test_t *test)
         lh_test_at(test, n);
         lh_test_check_eq(
             test, lh_str_ptr_format_bytes_hex_dump(data, n, lh_bool_false, str, sizeof(str)), size);
-        lh_test_at(test, n);
         lh_test_check_eq(test, lh_str_ptr_format_bytes_hex_dump(data, n, lh_bool_false, str, size),
                          size);
-        lh_test_at(test, n);
         lh_test_check_eq(
             test, lh_str_ptr_format_bytes_hex_dump(data, n, lh_bool_false, str, size - 1), 0u);
     }

@@ -216,7 +216,6 @@ net_ip4_public_excludes_every_special_purpose_block(lh_test_t *test)
 
         lh_test_at(test, text);
         lh_test_require(test, lh_net_ip4_parse(text, strlen(text), &ip));
-        lh_test_at(test, text);
         lh_test_check(test, !lh_net_ip4_is_public(&ip));
     }
     lh_test_require(test, lh_net_ip4_parse("8.8.8.8", 7, &ip));

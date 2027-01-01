@@ -165,9 +165,7 @@ date_from_epoch_days_matches_a_day_by_day_walk_for_ten_thousand_years(lh_test_t 
 
         lh_test_at(test, days);
         lh_test_require_eq(test, lh_date_get_year(&got), year);
-        lh_test_at(test, days);
         lh_test_require_eq(test, lh_date_get_month(&got), month);
-        lh_test_at(test, days);
         lh_test_require_eq(test, lh_date_get_day(&got), day);
         lh_test_require_eq(test, lh_date_days_since_epoch(&got), days);
 

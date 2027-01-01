@@ -63,8 +63,6 @@ numeric_mul_u64_full_halves_agree_with_the_fast_path(lh_test_t *test)
         lh_test_at(test, a);
         lh_test_at(test, b);
         lh_test_require_eq(test, low_fast, low_halves);
-        lh_test_at(test, a);
-        lh_test_at(test, b);
         lh_test_require_eq(test, high_fast, high_halves);
 #if defined(__SIZEOF_INT128__)
         const unsigned __int128 product = (unsigned __int128)a * b;

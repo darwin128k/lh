@@ -843,7 +843,6 @@ str_raw_equals_reads_nothing_past_the_terminator(lh_test_t *test)
         if (size > 1)
         {
             b[size - 2] = 'r';
-            lh_test_at(test, size);
             lh_test_check(test, !lh_str_ptr_equals(a, b, lh_bool_false));
         }
         free(a);

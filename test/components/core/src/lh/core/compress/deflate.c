@@ -789,7 +789,6 @@ compress_deflate_decodes_independent_varied_streams(lh_test_t *test)
         lh_test_require(test, lh_compress_deflate_try_decode(inputs[seed], sizes[seed],
                                                              (lh_byte_t *)&actual.data[0], size,
                                                              &used, &written));
-        lh_test_at(test, seed);
         lh_test_check(test, lh_test_buffer_is_equal(&actual, &expected));
         lh_test_check_eq(test, used, sizes[seed]);
         lh_test_buffer_deinit(&expected);

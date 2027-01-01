@@ -164,12 +164,10 @@ memory_set_pattern_matches_reference_for_every_size(lh_test_t *test)
             lh_test_require_eq(test, end, (lh_ptr)(dst + n));
             for (lh_usize_t i = 0; i < n; ++i)
             {
-                lh_test_at(test, m);
                 lh_test_at(test, n);
                 lh_test_at(test, i);
                 lh_test_require_eq(test, dst[i], pat[i % m]);
             }
-            lh_test_at(test, m);
             lh_test_at(test, n);
             lh_test_require_eq(test, dst[n], 0xEE);
         }
@@ -206,8 +204,6 @@ memory_set_pattern_matches_reference_for_unaligned_offsets(lh_test_t *test)
                 lh_test_require_eq(test, end, (lh_ptr)(dst + n));
                 for (lh_usize_t i = 0U; i < n; ++i)
                 {
-                    lh_test_at(test, m);
-                    lh_test_at(test, offset);
                     lh_test_at(test, n);
                     lh_test_at(test, i);
                     lh_test_require_eq(test, dst[i], pat[i % m]);
