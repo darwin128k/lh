@@ -2,7 +2,7 @@
 
 # Web formats, INI and the SQL contract.
 lh_add_test_core(lh_test_data
-        src/lh/core/web/js/name.c
+        src/lh/core/web/js/lexer/name.c
         src/lh/core/ini/entry.c
         src/lh/core/ini/parser.c
         src/lh/core/web/json/escape.c

@@ -1,5 +1,5 @@
 /**
- * @file image_decode.c
+ * @file decode.c
  * @brief Tests for ::lh_draw_image_detect_format, ::lh_draw_image_try_probe_any, and
  * ::lh_draw_image_try_decode_any.
  */

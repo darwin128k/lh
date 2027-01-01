@@ -93,4 +93,4 @@ static const lh_test_entry_t entries[] = {
     lh_test_entry_of(wstr_raw_to_upper, maps_prefix_in_place),
 };
 
-const lh_test_list_t lh_core_wchar_case_map_tests = lh_test_list_initializer(entries);
+const lh_test_list_t lh_core_util_wstr_case_map_tests = lh_test_list_initializer(entries);

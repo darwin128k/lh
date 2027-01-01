@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include <lh/core/str/list.h>
-#include <lh/test/alloc/counter.h>
+#include <lh/test/alloc/meter.h>
 #include <lh/test/check.h>
 #include <lh/test/death.h>
 #include <lh/test/list.h>
@@ -75,17 +75,17 @@ str_list_starts_empty_without_allocating(lh_test_t *test)
 
     str_list_init(&self);
     lh_str_list_t fresh;
-    lh_test_alloc_counter_t counter;
+    lh_test_alloc_meter_t memory;
 
-    lh_test_alloc_counter_init(&counter);
+    lh_test_alloc_meter_init(&memory);
 
     lh_str_list_init(&fresh);
     lh_test_check(test, lh_str_list_is_empty(&fresh));
     lh_test_check_eq(test, lh_str_list_get_size(&fresh), 0u);
-    lh_test_check_eq(test, lh_test_alloc_counter_get_count(&counter), 0);
+    lh_test_check_eq(test, memory.taken, 0);
     lh_str_list_deinit(&fresh);
     str_list_deinit(&self);
-    lh_test_alloc_counter_deinit(&counter);
+    lh_test_alloc_meter_deinit(&memory);
 }
 
 lh_void
@@ -178,17 +178,17 @@ str_list_clear_keeps_buffers_for_reuse(lh_test_t *test)
     lh_str_list_clear(&self.list);
     lh_test_check(test, lh_str_list_is_empty(&self.list));
 
-    lh_test_alloc_counter_t counter;
+    lh_test_alloc_meter_t memory;
 
-    lh_test_alloc_counter_init(&counter);
+    lh_test_alloc_meter_init(&memory);
     lh_str_list_split_of(&self.list, lh_str_view_lit("w/x/y/z"), "/", 1);
-    lh_test_check_eq(test, lh_test_alloc_counter_get_count(&counter), 0);
+    lh_test_check_eq(test, memory.taken, 0);
     lh_str_view_t list_get_4;
 
     lh_str_list_get(&self.list, 3, &list_get_4);
     lh_test_check_string_eq(test, as_string(list_get_4), "z");
     str_list_deinit(&self);
-    lh_test_alloc_counter_deinit(&counter);
+    lh_test_alloc_meter_deinit(&memory);
 }
 
 lh_void

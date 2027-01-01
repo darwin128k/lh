@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include <lh/core/str.h>
-#include <lh/test/alloc/counter.h>
+#include <lh/test/alloc/meter.h>
 #include <lh/test/check.h>
 #include <lh/test/death.h>
 #include <lh/test/list.h>
@@ -271,25 +271,25 @@ str_format_writes_into_self(lh_test_t *test)
 lh_void
 str_init_allocates_nothing(lh_test_t *test)
 {
-    lh_test_alloc_counter_t counter;
+    lh_test_alloc_meter_t memory;
 
-    lh_test_alloc_counter_init(&counter);
+    lh_test_alloc_meter_init(&memory);
     lh_str_t s;
 
     lh_str_init(&s);
-    lh_test_check_eq(test, lh_test_alloc_counter_get_count(&counter), 0);
+    lh_test_check_eq(test, memory.taken, 0);
     lh_test_check_eq(test, strcmp(lh_str_get_data(&s), ""), 0);
     lh_str_deinit(&s);
-    lh_test_check_eq(test, lh_test_alloc_counter_get_count(&counter), 0);
-    lh_test_alloc_counter_deinit(&counter);
+    lh_test_check_eq(test, memory.taken, 0);
+    lh_test_alloc_meter_deinit(&memory);
 }
 
 lh_void
 str_bufferless_every_reader_and_reset_works_before_first_grow(lh_test_t *test)
 {
-    lh_test_alloc_counter_t counter;
+    lh_test_alloc_meter_t memory;
 
-    lh_test_alloc_counter_init(&counter);
+    lh_test_alloc_meter_init(&memory);
     lh_str_t s;
 
     lh_str_init(&s);
@@ -307,11 +307,11 @@ str_bufferless_every_reader_and_reset_works_before_first_grow(lh_test_t *test)
     lh_str_append(&s, "", 0);
     lh_test_check(test, lh_str_is_empty(&s));
     lh_test_check_eq(test, strcmp(lh_str_get_data(&s), ""), 0);
-    lh_test_check_eq(test, lh_test_alloc_counter_get_count(&counter), 0);
+    lh_test_check_eq(test, memory.taken, 0);
 
     lh_str_deinit(&other);
     lh_str_deinit(&s);
-    lh_test_alloc_counter_deinit(&counter);
+    lh_test_alloc_meter_deinit(&memory);
 }
 
 lh_void
@@ -334,58 +334,58 @@ str_assign_from_empty_string_empties_target(lh_test_t *test)
 lh_void
 str_append_first_append_grows_once_for_text_and_terminator(lh_test_t *test)
 {
-    lh_test_alloc_counter_t counter;
+    lh_test_alloc_meter_t memory;
 
-    lh_test_alloc_counter_init(&counter);
+    lh_test_alloc_meter_init(&memory);
     lh_str_t s;
 
     lh_str_init(&s);
     lh_str_append(&s, "segment", 7);
-    lh_test_check_eq(test, lh_test_alloc_counter_get_count(&counter), 1);
+    lh_test_check_eq(test, memory.taken, 1);
     lh_test_check_eq(test, strcmp(lh_str_get_data(&s), "segment"), 0);
     lh_str_deinit(&s);
-    lh_test_alloc_counter_deinit(&counter);
+    lh_test_alloc_meter_deinit(&memory);
 }
 
 lh_void
 str_reserve_then_appends_within_it_do_not_allocate(lh_test_t *test)
 {
-    lh_test_alloc_counter_t counter;
+    lh_test_alloc_meter_t memory;
 
-    lh_test_alloc_counter_init(&counter);
+    lh_test_alloc_meter_init(&memory);
     lh_str_t s;
 
     lh_str_init(&s);
     lh_str_reserve(&s, 64);
-    lh_test_check_eq(test, lh_test_alloc_counter_get_count(&counter), 1);
+    lh_test_check_eq(test, memory.taken, 1);
     lh_test_check_eq(test, strcmp(lh_str_get_data(&s), ""), 0);
     for (int i = 0; i < 64; ++i)
     {
         lh_str_push_back(&s, 'x');
     }
-    lh_test_check_eq(test, lh_test_alloc_counter_get_count(&counter), 1);
+    lh_test_check_eq(test, memory.taken, 1);
     lh_test_check_eq(test, lh_str_get_size(&s), 64u);
     lh_test_check_eq(test, lh_str_get_data(&s)[64], '\0');
     lh_str_deinit(&s);
-    lh_test_alloc_counter_deinit(&counter);
+    lh_test_alloc_meter_deinit(&memory);
 }
 
 lh_void
 str_clear_keeps_the_buffer_for_reuse(lh_test_t *test)
 {
-    lh_test_alloc_counter_t counter;
+    lh_test_alloc_meter_t memory;
 
-    lh_test_alloc_counter_init(&counter);
+    lh_test_alloc_meter_init(&memory);
     lh_str_t s;
 
     lh_str_init(&s);
     lh_str_append(&s, "abcdef", 6);
     lh_str_clear(&s);
     lh_str_append(&s, "xyz", 3);
-    lh_test_check_eq(test, lh_test_alloc_counter_get_count(&counter), 1);
+    lh_test_check_eq(test, memory.taken, 1);
     lh_test_check_eq(test, strcmp(lh_str_get_data(&s), "xyz"), 0);
     lh_str_deinit(&s);
-    lh_test_alloc_counter_deinit(&counter);
+    lh_test_alloc_meter_deinit(&memory);
 }
 
 lh_void

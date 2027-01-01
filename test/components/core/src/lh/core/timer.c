@@ -251,7 +251,7 @@ struct stopper
 typedef struct stopper stopper_t;
 
 lh_void
-on_stop_other(lh_timer_t * /*self*/, lh_ptr context)
+on_stop_other(lh_timer_t *self, lh_ptr context)
 {
     stopper_t *s = (stopper_t *)context;
 

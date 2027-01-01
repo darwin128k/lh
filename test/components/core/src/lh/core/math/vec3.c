@@ -115,10 +115,10 @@ vec3_normalize_zero_stays_zero(lh_test_t *test)
     lh_math_vec3_t vec3_5;
 
     lh_math_vec3_init(&vec3_5, 0, 0, 0);
-    lh_math_vec3_t vec3_normalize;
+    lh_math_vec3_t unit;
 
-    lh_math_vec3_normalize(vec3_5, &vec3_normalize);
-    expect_vec3(test, vec3_normalize, 0.0f, 0.0f, 0.0f);
+    lh_math_vec3_normalize(vec3_5, &unit);
+    expect_vec3(test, unit, 0.0f, 0.0f, 0.0f);
 }
 
 lh_void
@@ -230,10 +230,10 @@ vec3_lerp(lh_test_t *test)
 
     lh_math_vec3_lerp(a, b, 0.5f, &vec3_lerp_4);
     expect_vec3(test, vec3_lerp_4, 5.0f, 15.0f, 0.0f);
-    lh_math_vec3_t vec3_lerp;
+    lh_math_vec3_t mixed;
 
-    lh_math_vec3_lerp(a, b, 2.0f, &vec3_lerp);
-    expect_vec3(test, vec3_lerp, 20.0f, 30.0f, 12.0f); // not clamped
+    lh_math_vec3_lerp(a, b, 2.0f, &mixed);
+    expect_vec3(test, mixed, 20.0f, 30.0f, 12.0f); // not clamped
 }
 
 lh_void

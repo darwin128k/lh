@@ -10,7 +10,7 @@
 
 /* The plain run of @p size bytes at @p data. */
 lh_usize_t
-plain_size(const char *data, size_t size)
+plain_size(const char *data, lh_usize_t size)
 {
     lh_str_view_t view;
 
@@ -39,7 +39,7 @@ web_json_escape_plain_size_of_empty_and_plain_text_is_the_whole_text(lh_test_t *
     lh_test_check_eq(test, 0U, lh_web_json_escape_get_plain_size(empty));
 
     const lh_test_string_t text = lh_test_string_from_char('a', 100);
-    for (size_t size = 0; size <= text.size; ++size)
+    for (lh_usize_t size = 0; size <= text.size; ++size)
     {
         lh_test_check_eq(test, size, plain_size(text.data, size));
     }
@@ -57,9 +57,9 @@ web_json_escape_plain_size_agrees_with_the_byte_test_for_every_byte_and_place(lh
         const char ch = (char)byte;
         const lh_bool_t stops = lh_web_json_escape_is_needed(ch) != 0;
 
-        for (size_t offset = 0; offset < 8; ++offset)
+        for (lh_usize_t offset = 0; offset < 8; ++offset)
         {
-            for (size_t at = 0; at < 24; ++at)
+            for (lh_usize_t at = 0; at < 24; ++at)
             {
                 text.data[offset + at] = ch;
                 lh_test_at(test, byte);

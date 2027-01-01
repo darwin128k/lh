@@ -4,9 +4,6 @@
 #include <lh/test/check.h>
 #include <lh/test/list.h>
 
-static const lh_sllong_t k_min = LH_SLLONG_T_MIN;
-static const lh_sllong_t k_max = LH_SLLONG_T_MAX;
-
 lh_bool_t
 sllong_parse(const char *text, lh_sllong_t *out, lh_sllong_t min, lh_sllong_t max)
 {
@@ -17,9 +14,9 @@ lh_void
 str_ptr_parse_sllong_parses_positive_and_negative(lh_test_t *test)
 {
     lh_sllong_t value = 0;
-    lh_test_check(test, sllong_parse("15169", &value, k_min, k_max));
+    lh_test_check(test, sllong_parse("15169", &value, LH_SLLONG_T_MIN, LH_SLLONG_T_MAX));
     lh_test_check_eq(test, value, 15169);
-    lh_test_check(test, sllong_parse("-42", &value, k_min, k_max));
+    lh_test_check(test, sllong_parse("-42", &value, LH_SLLONG_T_MIN, LH_SLLONG_T_MAX));
     lh_test_check_eq(test, value, -42);
 }
 
@@ -27,18 +24,22 @@ lh_void
 str_ptr_parse_sllong_parses_both_ends_of_the_range(lh_test_t *test)
 {
     lh_sllong_t value = 0;
-    lh_test_check(test, sllong_parse("9223372036854775807", &value, k_min, k_max));
-    lh_test_check_eq(test, value, k_max);
-    lh_test_check(test, sllong_parse("-9223372036854775808", &value, k_min, k_max));
-    lh_test_check_eq(test, value, k_min);
+    lh_test_check(test,
+                  sllong_parse("9223372036854775807", &value, LH_SLLONG_T_MIN, LH_SLLONG_T_MAX));
+    lh_test_check_eq(test, value, LH_SLLONG_T_MAX);
+    lh_test_check(test,
+                  sllong_parse("-9223372036854775808", &value, LH_SLLONG_T_MIN, LH_SLLONG_T_MAX));
+    lh_test_check_eq(test, value, LH_SLLONG_T_MIN);
 }
 
 lh_void
 str_ptr_parse_sllong_rejects_one_past_either_end(lh_test_t *test)
 {
     lh_sllong_t value = 7;
-    lh_test_check(test, !sllong_parse("9223372036854775808", &value, k_min, k_max));
-    lh_test_check(test, !sllong_parse("-9223372036854775809", &value, k_min, k_max));
+    lh_test_check(test,
+                  !sllong_parse("9223372036854775808", &value, LH_SLLONG_T_MIN, LH_SLLONG_T_MAX));
+    lh_test_check(test,
+                  !sllong_parse("-9223372036854775809", &value, LH_SLLONG_T_MIN, LH_SLLONG_T_MAX));
     lh_test_check_eq(test, value, 7);
 }
 
@@ -46,7 +47,7 @@ lh_void
 str_ptr_parse_sllong_minus_zero_is_zero(lh_test_t *test)
 {
     lh_sllong_t value = 7;
-    lh_test_check(test, sllong_parse("-0", &value, k_min, k_max));
+    lh_test_check(test, sllong_parse("-0", &value, LH_SLLONG_T_MIN, LH_SLLONG_T_MAX));
     lh_test_check_eq(test, value, 0);
 }
 
@@ -67,14 +68,14 @@ lh_void
 str_ptr_parse_sllong_rejects_malformed_text(lh_test_t *test)
 {
     lh_sllong_t value = 7;
-    lh_test_check(test, !lh_str_ptr_parse_sllong("", 0, k_min, k_max, &value));
-    lh_test_check(test, !sllong_parse("-", &value, k_min, k_max));
-    lh_test_check(test, !sllong_parse("+1", &value, k_min, k_max));
-    lh_test_check(test, !sllong_parse("--1", &value, k_min, k_max));
-    lh_test_check(test, !sllong_parse("-01", &value, k_min, k_max));
-    lh_test_check(test, !sllong_parse("01", &value, k_min, k_max));
-    lh_test_check(test, !sllong_parse("1e3", &value, k_min, k_max));
-    lh_test_check(test, !sllong_parse(" 1", &value, k_min, k_max));
+    lh_test_check(test, !lh_str_ptr_parse_sllong("", 0, LH_SLLONG_T_MIN, LH_SLLONG_T_MAX, &value));
+    lh_test_check(test, !sllong_parse("-", &value, LH_SLLONG_T_MIN, LH_SLLONG_T_MAX));
+    lh_test_check(test, !sllong_parse("+1", &value, LH_SLLONG_T_MIN, LH_SLLONG_T_MAX));
+    lh_test_check(test, !sllong_parse("--1", &value, LH_SLLONG_T_MIN, LH_SLLONG_T_MAX));
+    lh_test_check(test, !sllong_parse("-01", &value, LH_SLLONG_T_MIN, LH_SLLONG_T_MAX));
+    lh_test_check(test, !sllong_parse("01", &value, LH_SLLONG_T_MIN, LH_SLLONG_T_MAX));
+    lh_test_check(test, !sllong_parse("1e3", &value, LH_SLLONG_T_MIN, LH_SLLONG_T_MAX));
+    lh_test_check(test, !sllong_parse(" 1", &value, LH_SLLONG_T_MIN, LH_SLLONG_T_MAX));
     lh_test_check_eq(test, value, 7);
 }
 

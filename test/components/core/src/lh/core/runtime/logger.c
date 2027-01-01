@@ -75,7 +75,7 @@ runtime_logger_is_one_instance(lh_test_t *test)
     lh_test_check_eq(test, lh_runtime_logger_get_mut(), lh_runtime_logger_get_mut());
 }
 
-/* The core starts empty; the runner (test/src/main.cpp) installed its logger. */
+/* The core starts empty; the runner (test/src/lh/test/main.c) installed its logger. */
 lh_void
 runtime_logger_the_runner_installed_its_logger(lh_test_t *test)
 {

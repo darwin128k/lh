@@ -16,9 +16,12 @@
  * pointer and becomes an address. That includes `char *`: a text is compared by its
  * characters only through ::lh_test_value_from_text. A `float`, a `double` or a
  * structure does not compile.
+ *
+ * The type is the one that arithmetic gives: a compiler may keep an enumeration apart from
+ * every integer type until then.
  */
 #define lh_test_value_of(expression)                                                               \
-    _Generic((expression),                                                                         \
+    _Generic(1 ? (expression) : (expression),                                                      \
         _Bool: lh_test_value_from_uint,                                                            \
         unsigned char: lh_test_value_from_uint,                                                    \
         unsigned short: lh_test_value_from_uint,                                                   \

@@ -80,7 +80,7 @@ http_body_reader_read_streams_chunked_across_fragments_and_reports_truncation(lh
         {
             break;
         }
-        lh_test_string_append_bytes(&result, out, (size_t)n);
+        lh_test_string_append_bytes(&result, out, (lh_usize_t)n);
     }
     lh_test_check_string_eq(test, result, "abcde");
     lh_str_cursor_init(&source_cursor, lh_str_view_lit("3\r\na"));

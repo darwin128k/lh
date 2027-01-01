@@ -29,10 +29,10 @@ memory_scan_page_byte_scan_stops_before_guard_page(lh_test_t *test)
 
     // Every terminator position within the last block, including the very
     // last byte of the page.
-    for (size_t len = 1; len <= 40; ++len)
+    for (lh_usize_t len = 1; len <= 40; ++len)
     {
         unsigned char *s = guarded_page_tail(&page, len);
-        for (size_t i = 0; i + 1 < len; ++i)
+        for (lh_usize_t i = 0; i + 1 < len; ++i)
         {
             s[i] = 'a';
         }
@@ -52,10 +52,10 @@ memory_scan_page_wide_scan_stops_before_guard_page(lh_test_t *test)
     lh_test_require(test, guarded_page_init(&page));
 
     const lh_byte_t nul2[2] = {0, 0};
-    for (size_t units = 1; units <= 20; ++units)
+    for (lh_usize_t units = 1; units <= 20; ++units)
     {
         unsigned char *s = guarded_page_tail(&page, 2 * units);
-        for (size_t i = 0; i + 2 < 2 * units; i += 2)
+        for (lh_usize_t i = 0; i + 2 < 2 * units; i += 2)
         {
             s[i] = 'a';
             s[i + 1] = 0;

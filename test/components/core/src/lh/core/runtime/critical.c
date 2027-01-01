@@ -5,6 +5,7 @@
 
 static int g_enters = 0;
 static int g_leaves = 0;
+static lh_usize_t g_state = 0u;
 
 lh_usize_t
 count_enter(lh_void)
@@ -14,9 +15,9 @@ count_enter(lh_void)
 }
 
 lh_void
-count_leave(lh_test_t *test, lh_usize_t state)
+count_leave(lh_usize_t state)
 {
-    lh_test_check_eq(test, state, 7u);
+    g_state = state;
     ++g_leaves;
 }
 
@@ -39,6 +40,7 @@ runtime_critical_enter_and_leave_go_through_the_slot(lh_test_t *test)
     lh_runtime_critical_leave(lh_runtime_critical_enter());
     lh_test_check_eq(test, g_enters, 1);
     lh_test_check_eq(test, g_leaves, 1);
+    lh_test_check_eq(test, g_state, 7u);
 
     lh_critical_assign(lh_runtime_critical_get_mut(), &saved);
 }

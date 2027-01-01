@@ -812,4 +812,4 @@ static const lh_test_entry_t entries[] = {
     lh_test_entry_of(memory_scan, reads_nothing_past_the_sentinel),
 };
 
-const lh_test_list_t lh_core_memory_memory_tests = lh_test_list_initializer(entries);
+const lh_test_list_t lh_core_memory_tests = lh_test_list_initializer(entries);

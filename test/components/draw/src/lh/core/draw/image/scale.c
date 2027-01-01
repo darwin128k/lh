@@ -1,5 +1,5 @@
 /**
- * @file image_scale.c
+ * @file scale.c
  * @brief Tests for `lh/core/draw/image/scale.h`.
  */
 

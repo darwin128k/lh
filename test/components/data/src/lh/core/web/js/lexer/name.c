@@ -50,4 +50,4 @@ static const lh_test_entry_t entries[] = {
     lh_test_entry_of(js_lexer_name_is_ascii_identifier, recognizes_the_complete_ascii_name),
 };
 
-const lh_test_list_t lh_core_web_js_name_tests = lh_test_list_initializer(entries);
+const lh_test_list_t lh_core_web_js_lexer_name_tests = lh_test_list_initializer(entries);

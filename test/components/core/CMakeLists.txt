@@ -1,7 +1,7 @@
 # Tests of lh_core, linked against it and what it stands on (test/CMakeLists.txt).
 
 # Types, errors and the few pieces every core leans on.
-lh_add_test_core(lh_test_console src/lh/core/console/console.c)
+lh_add_test_core(lh_test_console src/lh/core/console.c)
 
 lh_add_test_core(lh_test_core
         src/lh/core/atomic/bool.c
@@ -174,7 +174,7 @@ lh_add_test_core(lh_test_memory
         src/lh/core/memory/bounds.c
         src/lh/core/memory/bounds/allocated.c
         src/lh/core/memory/heap.c
-        src/lh/core/memory/memory.c
+        src/lh/core/memory.c
         src/lh/core/memory/scan_page.c
         src/lh/core/memory/sized/allocator.c
         src/lh/core/memory/std.c
@@ -220,7 +220,7 @@ set(LH_TEST_STR_SOURCES
         src/lh/core/str/line/reader.c
         src/lh/core/str/view.c
         src/lh/core/str/cursor.c
-        src/lh/core/wchar/case/map.c
+        src/lh/core/util/wstr/case/map.c
         src/lh/core/wstr.c
         src/lh/core/wstr/list.c
         src/lh/core/wstr/view.c
@@ -253,7 +253,7 @@ lh_add_test_core(lh_test_os_input
 )
 
 lh_add_test_core(lh_test_vm
-        src/lh/core/vm/vm.c)
+        src/lh/core/vm.c)
 
 lh_add_test_core(lh_test_random
         src/lh/core/random.c
@@ -267,7 +267,7 @@ lh_add_test_core(lh_test_timer
 lh_add_test_core(lh_test_util
         src/lh/core/util/interval.c
         src/lh/core/util/memory.c
-        src/lh/core/util/null.c
+        src/lh/core/null.c
         src/lh/core/util/char/case/map.c
         src/lh/core/util/str/case/map.c
         src/lh/core/util/str/ptr.c

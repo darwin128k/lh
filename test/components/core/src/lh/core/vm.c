@@ -154,4 +154,4 @@ static const lh_test_entry_t entries[] = {
     lh_test_entry_of(vm, range_seek_and_invalid_callback_result),
 };
 
-const lh_test_list_t lh_core_vm_vm_tests = lh_test_list_initializer(entries);
+const lh_test_list_t lh_core_vm_tests = lh_test_list_initializer(entries);

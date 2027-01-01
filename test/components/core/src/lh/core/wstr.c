@@ -1,7 +1,7 @@
 #include <wchar.h>
 
 #include <lh/core/wstr.h>
-#include <lh/test/alloc/counter.h>
+#include <lh/test/alloc/meter.h>
 #include <lh/test/check.h>
 #include <lh/test/death.h>
 #include <lh/test/list.h>
@@ -19,18 +19,18 @@ wstr_contract_delegated_checks_reject_null_arguments(lh_test_t *test)
 lh_void
 wstr_init_allocates_nothing_and_reads_empty(lh_test_t *test)
 {
-    lh_test_alloc_counter_t counter;
+    lh_test_alloc_meter_t memory;
 
-    lh_test_alloc_counter_init(&counter);
+    lh_test_alloc_meter_init(&memory);
     lh_wstr_t s;
 
     lh_wstr_init(&s);
-    lh_test_check_eq(test, lh_test_alloc_counter_get_count(&counter), 0);
+    lh_test_check_eq(test, memory.taken, 0);
     lh_test_check(test, lh_wstr_is_empty(&s));
     lh_test_check_eq(test, wcscmp(lh_wstr_get_data(&s), L""), 0);
     lh_wstr_deinit(&s);
-    lh_test_check_eq(test, lh_test_alloc_counter_get_count(&counter), 0);
-    lh_test_alloc_counter_deinit(&counter);
+    lh_test_check_eq(test, memory.taken, 0);
+    lh_test_alloc_meter_deinit(&memory);
 }
 
 lh_void
@@ -57,18 +57,18 @@ wstr_bufferless_readers_and_resets_work_before_first_grow(lh_test_t *test)
 lh_void
 wstr_append_grows_once_and_stays_terminated(lh_test_t *test)
 {
-    lh_test_alloc_counter_t counter;
+    lh_test_alloc_meter_t memory;
 
-    lh_test_alloc_counter_init(&counter);
+    lh_test_alloc_meter_init(&memory);
     lh_wstr_t s;
 
     lh_wstr_init(&s);
     lh_wstr_append(&s, L"\x0436\x0443\x043a", 3);
-    lh_test_check_eq(test, lh_test_alloc_counter_get_count(&counter), 1);
+    lh_test_check_eq(test, memory.taken, 1);
     lh_test_check_eq(test, lh_wstr_get_size(&s), 3u);
     lh_test_check_eq(test, wcscmp(lh_wstr_get_data(&s), L"\x0436\x0443\x043a"), 0);
     lh_wstr_deinit(&s);
-    lh_test_alloc_counter_deinit(&counter);
+    lh_test_alloc_meter_deinit(&memory);
 }
 
 lh_void

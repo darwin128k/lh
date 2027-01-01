@@ -1,7 +1,7 @@
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include <stddef.h>
 #include <lh/core/array.h>
 #include <lh/core/memory/allocator/initializer.h>
 #include <lh/core/memory/tree.h>
@@ -177,8 +177,8 @@ memory_tree_size_and_alignment(lh_test_t *test)
     lh_ptr p = lh_memory_tree_alloc_child(root, 100);
     lh_test_check_eq(test, lh_memory_tree_get_size(root), 0u);
     lh_test_check_eq(test, lh_memory_tree_get_size(p), 100u);
-    // The headers are multiples of 16, so data keeps malloc's alignment.
-    lh_test_check_eq(test, (uintptr_t)p % _Alignof(max_align_t), 0u);
+    // The headers are multiples of 16, so data keeps the alignment of a block.
+    lh_test_check_eq(test, (uintptr_t)p % _Alignof(lh_sllong_t), 0u);
     lh_memory_tree_free(root);
 }
 

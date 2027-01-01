@@ -16,7 +16,7 @@
 #include <lh/core/draw/machine.h>
 #include <lh/core/draw/target.h>
 #include <lh/core/draw/target/backend.h>
-#include <lh/test/alloc/counter.h>
+#include <lh/test/alloc/meter.h>
 #include <lh/test/block.h>
 #include <lh/test/check.h>
 #include <lh/test/list.h>
@@ -338,13 +338,13 @@ ui_slice_metrics_play_does_not_allocate(lh_test_t *test)
     static struct scene s;
     scene_init(&s, &list);
 
-    lh_test_alloc_counter_t counter;
+    lh_test_alloc_meter_t memory;
 
-    lh_test_alloc_counter_init(&counter);
+    lh_test_alloc_meter_init(&memory);
     scene_play(test, &s, whole_screen());
     scene_play(test, &s, slice_rect(124, 48, 72, 40));
-    lh_test_check_eq(test, lh_test_alloc_counter_get_count(&counter), 0);
-    lh_test_alloc_counter_deinit(&counter);
+    lh_test_check_eq(test, memory.taken, 0);
+    lh_test_alloc_meter_deinit(&memory);
 }
 
 lh_void
@@ -352,13 +352,13 @@ ui_slice_metrics_record_allocations(lh_test_t *test)
 {
     /* The list grows from a capacity of one byte, so recording allocates; the
      * count is pinned so that a change to the growth policy is seen. */
-    lh_test_alloc_counter_t counter;
+    lh_test_alloc_meter_t memory;
 
-    lh_test_alloc_counter_init(&counter);
+    lh_test_alloc_meter_init(&memory);
     const lh_test_block_t list = record_screen(BUTTON_B);
     lh_test_check_eq(test, list.size, 214U);
-    lh_test_check_eq(test, lh_test_alloc_counter_get_count(&counter), 6);
-    lh_test_alloc_counter_deinit(&counter);
+    lh_test_check_eq(test, memory.taken, 6);
+    lh_test_alloc_meter_deinit(&memory);
 }
 
 static const lh_test_entry_t entries[] = {

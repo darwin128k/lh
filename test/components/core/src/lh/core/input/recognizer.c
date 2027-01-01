@@ -541,7 +541,7 @@ input_recognizer_forget_drops_every_gesture_and_sends_nothing(lh_test_t *test)
 
     feed_down(&f, 10, 10, 0U, 0U, lh_input_button_primary);
     feed_move(&f, 40, 10, 10U, 0U);
-    const size_t before = f.seen.events_count;
+    const lh_usize_t before = f.seen.events_count;
     lh_input_recognizer_forget(&f.recognizer);
     /* No cancel, no drag end. */
     lh_test_check_eq(test, f.seen.events_count, before);

@@ -59,7 +59,9 @@ console_accept(const lh_console_call_t *call, lh_ptr user)
 lh_bool_t
 console_accept_too(const lh_console_call_t *call, lh_ptr user)
 {
-    return console_accept(call, user);
+    /* Not the same code as console_accept: a linker may make one function of two. */
+    (lh_void) user;
+    return call != lh_null ? lh_bool_true : lh_bool_false;
 }
 
 lh_bool_t
@@ -355,4 +357,4 @@ static const lh_test_entry_t entries[] = {
     lh_test_entry_of(console, nested_run_defers_freeing_until_the_outermost_returns),
 };
 
-const lh_test_list_t lh_core_console_console_tests = lh_test_list_initializer(entries);
+const lh_test_list_t lh_core_console_tests = lh_test_list_initializer(entries);

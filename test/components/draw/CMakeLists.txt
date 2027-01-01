@@ -18,7 +18,7 @@ set(LH_TEST_DRAW_SOURCES
         src/lh/core/draw/color.c
         src/lh/core/draw/span.c
         src/lh/core/draw/target.c
-        src/lh/core/draw/image_scale.c
+        src/lh/core/draw/image/scale.c
         src/lh/core/draw/target/backend.c
         src/lh/core/draw/palette.c
         src/lh/core/draw/converter.c
@@ -34,11 +34,11 @@ set(LH_TEST_DRAW_SOURCES
 )
 if (LH_LIBRARY_OPTION_COMPRESS)
     list(APPEND LH_TEST_DRAW_SOURCES
-            src/lh/core/draw/image_decode.c
+            src/lh/core/draw/image/decode.c
             src/lh/core/draw/png.c)
 else ()
     list(APPEND LH_TEST_OPTION_OFF_SOURCES
-            src/lh/core/draw/image_decode.c
+            src/lh/core/draw/image/decode.c
             src/lh/core/draw/png.c)
 endif ()
 lh_add_test_core(lh_test_draw ${LH_TEST_DRAW_SOURCES})

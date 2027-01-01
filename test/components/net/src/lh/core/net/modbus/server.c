@@ -614,12 +614,12 @@ lh_void
 lh_mb_server_mbap_the_answer_carries_the_transaction_id(lh_test_t *test)
 {
     struct bench b;
+    const lh_test_block_t want = mbap(0xBEEF, 17, lh_test_block_of(0x03, 0x02, 0x00, 30));
     bench_init(&b, lh_mb_framing_mbap);
 
     bench_put(&b, mbap(0xBEEF, 17, lh_test_block_of(0x03, 0x00, 0x0A, 0x00, 0x01)));
     lh_test_require_eq(test, lh_mb_server_poll(&b.server), lh_mb_server_answered);
-    lh_test_check_block_eq(test, bench_take(&b),
-                           mbap(0xBEEF, 17, lh_test_block_of(0x03, 0x02, 0x00, 30)));
+    lh_test_check_block_eq(test, bench_take(&b), want);
 }
 
 lh_void
@@ -658,12 +658,13 @@ lh_void
 lh_mb_server_mbap_an_unknown_code_is_refused_at_once(lh_test_t *test)
 {
     struct bench b;
+    const lh_test_block_t want = mbap(9, 17, lh_test_block_of(0xAB, 0x01));
     bench_init(&b, lh_mb_framing_mbap);
 
     bench_put(&b, mbap(9, 17, lh_test_block_of(0x2B, 0x0E, 0x01, 0x00)));
     /* The header gives the length. */
     lh_test_check_eq(test, lh_mb_server_poll(&b.server), lh_mb_server_refused);
-    lh_test_check_block_eq(test, bench_take(&b), mbap(9, 17, lh_test_block_of(0xAB, 0x01)));
+    lh_test_check_block_eq(test, bench_take(&b), want);
 }
 
 lh_void

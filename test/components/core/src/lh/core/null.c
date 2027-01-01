@@ -32,4 +32,4 @@ static const lh_test_entry_t entries[] = {
     lh_test_entry_of(util_null, initializes_typed_object_pointers_without_a_cast),
 };
 
-const lh_test_list_t lh_core_util_null_tests = lh_test_list_initializer(entries);
+const lh_test_list_t lh_core_null_tests = lh_test_list_initializer(entries);

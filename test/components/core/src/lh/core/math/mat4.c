@@ -212,10 +212,10 @@ mat4_transpose(lh_test_t *test)
     lh_test_check_float_eq(test, lh_math_vec4_get_y(&c0), 5.0f);
     lh_test_check_float_eq(test, lh_math_vec4_get_x(&c3), 4.0f);
     lh_test_check_float_eq(test, lh_math_vec4_get_w(&c2), 15.0f);
-    lh_math_mat4_t mat4_transpose;
+    lh_math_mat4_t twice;
 
-    lh_math_mat4_transpose(t, &mat4_transpose);
-    lh_test_check(test, lh_math_mat4_near(mat4_transpose, m, 0.0f));
+    lh_math_mat4_transpose(t, &twice);
+    lh_test_check(test, lh_math_mat4_near(twice, m, 0.0f));
 }
 
 lh_void
