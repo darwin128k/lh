@@ -64,6 +64,13 @@ jobs:
           cmake --build build --parallel 3 --target $targets
 
       - name: Run non-UI tests
-        run: >-
-          ctest --test-dir build --output-on-failure --timeout 120
-          -E '^lh_test_(draw.*|ui_.*|font|os_input)$'
+        shell: bash
+        run: |
+          set -uo pipefail
+          ctest --test-dir build --output-on-failure --timeout 120 \
+            -E '^lh_test_(draw.*|ui_.*|font|os_input)$' | tee ctest.log && exit 0
+          # Logs need an account, the summary of a run does not. Show there what failed.
+          text=$(grep -B 12 -E '^FAILED |\*\*\*' ctest.log | grep -vE ' Passed |^ *Start ' | head -n 60)
+          text=${text//'%'/'%25'}
+          echo "::error title=Failed tests::${text//$'\n'/'%0A'}"
+          exit 1
