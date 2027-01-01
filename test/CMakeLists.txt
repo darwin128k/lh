@@ -4,7 +4,7 @@
 project(lh_tests)
 
 # Paths of the runner.
-set(LH_TEST_SRC_PATH "${CMAKE_CURRENT_SOURCE_DIR}/src")
+set(LH_TEST_SRC_PATH "${CMAKE_CURRENT_SOURCE_DIR}/src/lh/test")
 set(LH_TEST_INCLUDE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
 # The checks and the list of tests: lh_test, which the component test holds.
@@ -13,15 +13,15 @@ lh_require(test)
 # lh_test_cpp: TEST, EXPECT_EQ and the others (include/lh/test/cpp.h). Hosted C++, unlike
 # lh_test itself.
 set(LH_TEST_CPP_SOURCES
-        src/cpp/compare.cpp
-        src/cpp/death.cpp
-        src/cpp/failure.cpp
-        src/cpp/registry.cpp
+        src/lh/test/cpp/compare.cpp
+        src/lh/test/cpp/death.cpp
+        src/lh/test/cpp/failure.cpp
+        src/lh/test/cpp/registry.cpp
 )
 if (WIN32)
-    list(APPEND LH_TEST_CPP_SOURCES src/cpp/death/windows.cpp)
+    list(APPEND LH_TEST_CPP_SOURCES src/lh/test/cpp/death/windows.cpp)
 else ()
-    list(APPEND LH_TEST_CPP_SOURCES src/cpp/death/posix.cpp)
+    list(APPEND LH_TEST_CPP_SOURCES src/lh/test/cpp/death/posix.cpp)
 endif ()
 add_library(lh_test_cpp STATIC ${LH_TEST_CPP_SOURCES})
 target_compile_features(lh_test_cpp PUBLIC cxx_std_17)
@@ -37,14 +37,14 @@ else ()
     set(LH_TEST_SYSTEM posix)
 endif ()
 add_library(lh_test_host STATIC
-        src/alloc/counter.c
-        src/buffer.c
-        src/death.c
-        src/death/${LH_TEST_SYSTEM}.c
-        src/lock/${LH_TEST_SYSTEM}.c
-        src/pages/${LH_TEST_SYSTEM}.c
-        src/thread.c
-        src/thread/${LH_TEST_SYSTEM}.c
+        src/lh/test/alloc/counter.c
+        src/lh/test/buffer.c
+        src/lh/test/death.c
+        src/lh/test/death/${LH_TEST_SYSTEM}.c
+        src/lh/test/lock/${LH_TEST_SYSTEM}.c
+        src/lh/test/pages/${LH_TEST_SYSTEM}.c
+        src/lh/test/thread.c
+        src/lh/test/thread/${LH_TEST_SYSTEM}.c
 )
 target_compile_features(lh_test_host PUBLIC c_std_11)
 target_include_directories(lh_test_host PUBLIC "${LH_TEST_INCLUDE_PATH}")
@@ -81,7 +81,7 @@ function(lh_add_test_core name)
             string(APPEND LH_TEST_LIST_EXTERNS "extern const lh_test_list_t ${list};\n")
             string(APPEND LH_TEST_LIST_NAMES "    &${list},\n")
         endforeach ()
-        configure_file("${LH_ROOT}/test/src/lists.c.in" "${CMAKE_CURRENT_BINARY_DIR}/${name}.c" @ONLY)
+        configure_file("${LH_TEST_SRC_PATH}/lists.c.in" "${CMAKE_CURRENT_BINARY_DIR}/${name}.c" @ONLY)
         set(runner "${LH_TEST_SRC_PATH}/main.c" "${CMAKE_CURRENT_BINARY_DIR}/${name}.c")
         set(library lh_test_host)
     else ()
