@@ -55,7 +55,11 @@ jobs:
           set -euo pipefail
           targets=$(ctest --test-dir build --show-only=json-v1 \
             -E '^lh_test_(draw.*|ui_.*|font|os_input)$' \
-            | python3 -c 'import json,sys; print(" ".join(t["name"] for t in json.load(sys.stdin)["tests"]))')
+            | python3 -c 'import json,sys; print("\n".join(t["name"] for t in json.load(sys.stdin)["tests"]))' \
+            | sort)
+          # Some tests run the program of another test, so they have no target of their own.
+          known=$(cmake --build build --target help | sed 's/^\.\.\. //' | sort)
+          targets=$(comm -12 <(echo "$targets") <(echo "$known"))
           test -n "$targets"
           cmake --build build --parallel 3 --target $targets
 
