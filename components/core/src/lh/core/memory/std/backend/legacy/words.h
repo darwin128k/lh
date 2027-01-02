@@ -1,6 +1,6 @@
 /**
  * @file words.h
- * @brief Portable ::lh_memory_std_* kernels (no CPUID, no SIMD ISA).
+ * @brief Portable `lh_memory_std_*` kernels (no CPUID, no SIMD ISA).
  */
 
 #ifndef LH_MEMORY_STD_WORDS_H

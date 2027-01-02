@@ -262,6 +262,51 @@ const lh_ptr
 lh_memory_find_unit(const lh_ptr lhs, lh_usize_t lhs_size, const lh_ptr unit, lh_usize_t unit_size);
 
 /**
+ * @brief Find the first bounded needle on a grid relative to the haystack.
+ *
+ * Uses the selected memory kernel to find occurrences, skipping off-grid
+ * results without discarding a later overlapping aligned match.
+ * @param lhs Readable haystack.
+ * @param lhs_size Actual haystack extent, never an address-space sentinel bound.
+ * @param rhs Readable needle.
+ * @param rhs_size Nonzero needle extent.
+ * @param step Nonzero byte distance between valid candidate starts.
+ * @return First grid-aligned occurrence or null.
+ */
+const lh_ptr
+lh_memory_find_grid(const lh_ptr lhs, lh_usize_t lhs_size, const lh_ptr rhs, lh_usize_t rhs_size,
+                    lh_usize_t step);
+
+/**
+ * @brief Find the last bounded needle on a grid relative to the haystack.
+ *
+ * Uses the selected reverse-search kernel on successively shorter prefixes.
+ * @param lhs Readable haystack.
+ * @param lhs_size Actual haystack extent, never an address-space sentinel bound.
+ * @param rhs Readable needle.
+ * @param rhs_size Nonzero needle extent.
+ * @param step Nonzero byte distance between valid candidate starts.
+ * @return Last grid-aligned occurrence or null.
+ */
+const lh_ptr
+lh_memory_rfind_grid(const lh_ptr lhs, lh_usize_t lhs_size, const lh_ptr rhs, lh_usize_t rhs_size,
+                     lh_usize_t step);
+
+/**
+ * @brief Find a consecutive run of a single byte in a bounded span.
+ *
+ * The selected raw find kernel locates the start of each possible run.
+ * A short run is skipped in full, rather than retrying every byte in it.
+ * @param lhs Readable haystack.
+ * @param lhs_size Actual byte extent.
+ * @param value Byte to match.
+ * @param count Required consecutive byte count (zero matches at the beginning).
+ * @return First complete run, or null when absent.
+ */
+const lh_ptr
+lh_memory_find_repeat(const lh_ptr lhs, lh_usize_t lhs_size, lh_byte_t value, lh_usize_t count);
+
+/**
  * @brief Offset of the last candidate on a @p step grid where @p rhs_size bytes fit.
  *
  * `lhs_size - rhs_size`, rounded down to a multiple of @p step (a mask when
@@ -388,7 +433,7 @@ lh_memory_rfind_step(const lh_ptr lhs, lh_usize_t lhs_size, const lh_ptr rhs, lh
  *                  Use @p rhs_size to search aligned fixed-size records (e.g. wide characters).
  *
  * Dispatches to the bricks above: with a real length ::lh_memory_std_find on a
- * byte grid and ::lh_memory_find_unit on a unit grid; for a sentinel
+ * byte grid and ::lh_memory_find_grid on any other grid; for a sentinel
  * scan (::lh_memory_is_unbounded) only the walks that read nothing past the
  * match.
  *

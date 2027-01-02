@@ -185,6 +185,9 @@ lh_add_test_core(lh_test_memory
         src/lh/core/memory/view.c
 )
 
+# Separate oracle/guard-page program: never depends on timing measurements.
+lh_add_test_core(lh_test_memory_kernel src/lh/core/memory/std/kernel.c)
+
 lh_add_test_core(lh_test_numeric
         src/lh/core/numeric/big.c
         src/lh/core/numeric/float.c

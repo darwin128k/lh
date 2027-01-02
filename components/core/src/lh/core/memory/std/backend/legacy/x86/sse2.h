@@ -1,6 +1,6 @@
 /**
  * @file sse2.h
- * @brief SSE2/SSSE3 tiers for ::lh_memory_std_*.
+ * @brief SSE2/SSSE3 tiers for `lh_memory_std_*`.
  */
 
 #ifndef LH_MEMORY_STD_X86_SSE2_H

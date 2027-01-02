@@ -11,6 +11,7 @@
 #include <lh/core/runtime/allocator.h>
 #include <lh/core/util/addr.h>
 #include <lh/core/util/return.h>
+#include <lh/core/util/wstr/ptr.h>
 
 #ifndef WIN32_LEAN_AND_MEAN
 #    define WIN32_LEAN_AND_MEAN
@@ -32,8 +33,8 @@ lh_os_system_win_dialog_utf8_to_wide(lh_str_view_t text)
     lh_return_if(wlen <= 0, lh_null);
 
     wchar_t *wide = lh_ptr_rcast(
-        wchar_t, lh_runtime_allocator_try_alloc((lh_cast_static(lh_usize_t, wlen) + 1U) *
-                                                sizeof(wchar_t)));
+        wchar_t,
+        lh_runtime_allocator_try_alloc((lh_cast_static(lh_usize_t, wlen) + 1U) * sizeof(wchar_t)));
 
     lh_return_if(lh_null_eq(wide), lh_null);
 
@@ -119,15 +120,16 @@ lh_os_system_win_dialog_build_filter(lh_str_view_t label, lh_str_view_t extensio
 
     wchar_t *w_label = lh_os_system_win_dialog_utf8_to_wide(label);
     const wchar_t *lbl = lh_null_ne(w_label) ? w_label : w_pat;
-    const size_t lbl_len = wcslen(lbl);
-    const size_t pat_len = wcslen(w_pat);
+    const size_t lbl_len = lh_wstr_ptr_len(lbl);
+    const size_t pat_len = lh_wstr_ptr_len(w_pat);
     const wchar_t all_lbl[] = L"All Files";
     const wchar_t all_pat[] = L"*.*";
     const size_t all_lbl_len = (sizeof(all_lbl) / sizeof(wchar_t)) - 1U;
     const size_t all_pat_len = (sizeof(all_pat) / sizeof(wchar_t)) - 1U;
     const size_t total = lbl_len + 1U + pat_len + 1U + all_lbl_len + 1U + all_pat_len + 2U;
 
-    wchar_t *filter = lh_ptr_rcast(wchar_t, lh_runtime_allocator_try_alloc(total * sizeof(wchar_t)));
+    wchar_t *filter =
+        lh_ptr_rcast(wchar_t, lh_runtime_allocator_try_alloc(total * sizeof(wchar_t)));
 
     if (lh_null_eq(filter))
     {
@@ -208,7 +210,7 @@ lh_os_system_dialog_try_save_file(lh_os_system_window_handle_t owner, lh_str_vie
 
     if (lh_null_ne(w_name))
     {
-        const size_t nlen = wcslen(w_name);
+        const size_t nlen = lh_wstr_ptr_len(w_name);
 
         if (nlen < (sizeof(path_buf) / sizeof(wchar_t)))
         {

@@ -1,6 +1,7 @@
 #include <lh/core/sql/mysql/query.h>
 #include <lh/core/assert.h>
 #include <lh/core/char/map.h>
+#include <lh/core/memory/std.h>
 
 lh_usize_t
 lh_sql_mysql_query_skip_quoted(const lh_str_ptr text, lh_usize_t size, lh_usize_t pos)
@@ -44,26 +45,16 @@ lh_sql_mysql_query_skip_comment(const lh_str_ptr text, lh_usize_t size, lh_usize
          lh_math_le(lh_cast_static(lh_byte_t, after),
                     lh_cast_static(lh_byte_t, lh_char_map_space))))
     {
-        lh_usize_t at;
-
-        for (at = pos; lh_math_lt(at, size) && lh_math_ne(text[at], lh_char_map_lf);
-             at = lh_math_add_one(at))
-        {
-        }
-        return at;
+        const lh_char_t newline = lh_char_map_lf;
+        const lh_ptr end = lh_memory_std_find(text + pos, size - pos, &newline, 1);
+        return lh_ptr_is_null(end) ? size : lh_ptr_udiff(end, text);
     }
     if (lh_math_eq(ch, lh_char_map_slash) && lh_math_eq(next, lh_char_map_asterisk))
     {
-        for (lh_usize_t at = lh_math_add(pos, 2U); lh_math_lt(lh_math_add_one(at), size);
-             at = lh_math_add_one(at))
-        {
-            if (lh_math_eq(text[at], lh_char_map_asterisk) &&
-                lh_math_eq(text[lh_math_add_one(at)], lh_char_map_slash))
-            {
-                return lh_math_add(at, 2U);
-            }
-        }
-        return size;
+        const lh_char_t closing[] = {lh_char_map_asterisk, lh_char_map_slash};
+        const lh_usize_t start = pos + 2U;
+        const lh_ptr end = lh_memory_std_find(text + start, size - start, closing, sizeof(closing));
+        return lh_ptr_is_null(end) ? size : lh_ptr_udiff(end, text) + sizeof(closing);
     }
     return pos;
 }

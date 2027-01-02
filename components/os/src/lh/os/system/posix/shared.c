@@ -14,12 +14,12 @@
 #include <lh/os/system/str.h>
 #include <lh/core/runtime/allocator.h>
 #include <lh/core/util/str/ptr/empty.h>
+#include <lh/core/util/str/ptr.h>
 
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <link.h>
 #include <stdint.h>
-#include <string.h>
 #include <unistd.h>
 
 lh_void
@@ -234,9 +234,10 @@ lh_os_system_shared_match(struct dl_phdr_info *info, size_t size, void *data)
     {
         return 0;
     }
-    lh_str_cptr const slash = strrchr(info->dlpi_name, lh_char_map_slash);
+    lh_str_cptr const slash = lh_str_ptr_rfind_of_char(
+        info->dlpi_name, lh_str_ptr_len(info->dlpi_name), lh_char_map_slash);
     lh_str_cptr const file = lh_null_eq(slash) ? info->dlpi_name : slash + 1;
-    if (strcmp(file, lh_os_system_shared_search_get_name(search)) != 0)
+    if (!lh_str_ptr_equals(file, lh_os_system_shared_search_get_name(search), lh_bool_false))
     {
         return 0;
     }
@@ -340,11 +341,14 @@ lh_os_system_shared_find_in_symtab(int fd, uintptr_t bias, lh_str_cptr name)
         strs = lh_ptr_cast(
             char, lh_os_system_shared_read_alloc(fd, (off_t)strtab->sh_offset, strtab->sh_size));
         const size_t count = symtab->sh_size / sizeof(ElfW(Sym));
+        const lh_usize_t name_size = lh_str_ptr_len(name) + 1U;
 
         for (size_t j = 0U; lh_null_ne(syms) && lh_null_ne(strs) && j < count; ++j)
         {
             if (syms[j].st_name != 0U && syms[j].st_value != 0U &&
-                syms[j].st_name < strtab->sh_size && strcmp(strs + syms[j].st_name, name) == 0)
+                syms[j].st_name < strtab->sh_size &&
+                name_size <= strtab->sh_size - syms[j].st_name &&
+                !lh_memory_std_compare(strs + syms[j].st_name, name, name_size))
             {
                 result = (lh_ptr)(bias + (uintptr_t)syms[j].st_value);
                 break;

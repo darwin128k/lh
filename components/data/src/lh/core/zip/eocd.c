@@ -107,7 +107,8 @@ lh_zip_eocd_try_find(const lh_memory_view_t *archive, lh_zip_eocd_t *self)
     /* The record is the last thing in the archive, so the candidates are taken
        from the end. A candidate whose comment length does not cover exactly the
        bytes after it is the same four bytes inside data or inside a comment. */
-    lh_usize_t end = size;
+    /* A candidate must fit all fixed record bytes before any field is read. */
+    lh_usize_t end = size - LH_ZIP_EOCD_SIZE + lh_array_ptr_get_size(m_zip_eocd_signature);
     for (;;)
     {
         const lh_ptr found = lh_memory_std_rfind(bytes, end, m_zip_eocd_signature,
@@ -120,10 +121,9 @@ lh_zip_eocd_try_find(const lh_memory_view_t *archive, lh_zip_eocd_t *self)
         const lh_usize_t offset = lh_ptr_udiff(found, bytes);
         const lh_byte_cptr record = bytes + offset;
         const lh_usize_t comment = lh_bit_unpack_le16(record + LH_ZIP_EOCD_COMMENT_SIZE_OFFSET);
-        if (lh_math_eq(lh_math_add(lh_math_add(offset, LH_ZIP_EOCD_SIZE), comment), size))
+        if (lh_math_eq(comment, size - offset - LH_ZIP_EOCD_SIZE))
         {
-            lh_zip_eocd_set(self, offset,
-                            lh_bit_unpack_le16(record + LH_ZIP_EOCD_ENTRIES_OFFSET),
+            lh_zip_eocd_set(self, offset, lh_bit_unpack_le16(record + LH_ZIP_EOCD_ENTRIES_OFFSET),
                             lh_bit_unpack_le32(record + LH_ZIP_EOCD_DIRECTORY_SIZE_OFFSET),
                             lh_bit_unpack_le32(record + LH_ZIP_EOCD_DIRECTORY_OFFSET_OFFSET));
             return lh_bool_true;

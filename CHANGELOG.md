@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+- **Complete memory kernel implementations**: CMake selects a pure C11 or hosted x86-64 NASM implementation of the raw memory API; the old adaptive kernel is an explicit LEGACY reference. AUTO falls back to C and never implicitly imports libc. Existing public names and return conventions remain. The standalone C11 memory benchmark measures kernel operations without Google Benchmark. Bounded grid searches now use the selected raw find/rfind kernel; unbounded sentinel scans retain their own safe walks. The repeated-byte search, SQL comment termination, Markdown delimiters, and loader comparisons now share LH primitives; ZIP EOCD candidate validation precedes field access. The paired benchmark can link the pinned original memory kernel under benchmark-only symbols. The NASM kernel uses overlap-safe short and medium moves, bounded SIMD search over 64 candidate positions, and independently reduced masks for long comparisons. The benchmark supports isolated `--case OPERATION BYTES` measurements. A separate `lh_test_memory_kernel` conformance executable tests every raw operation against independent byte oracles, immutable inputs, guard pages, and 1/8 MiB data blocks.
+
 
 - **Freestanding loader linkage**: checked lifecycle wrappers are separately linked from the fallible loader so a kernel using only try functions does not pull in the diagnostic termination path and its 64-bit formatting runtime.
 

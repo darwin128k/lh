@@ -44,7 +44,6 @@ set(LH_CORE_SOURCES
         src/lh/core/memory/typed.c
         src/lh/core/memory/typed/allocated.c
         src/lh/core/memory/view.c
-        src/lh/core/memory/std.c
         src/lh/core/memory.c
         src/lh/core/atomic/bool.c
         src/lh/core/atomic/ptr.c
@@ -263,6 +262,8 @@ if (CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang")
             PROPERTIES COMPILE_OPTIONS -fno-math-errno
     )
 endif ()
+
+include(src/lh/core/memory/std/backend/select.cmake)
 
 lh_add_library(lh_core ${LH_CORE_SOURCES})
 

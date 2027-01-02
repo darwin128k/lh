@@ -1,6 +1,9 @@
 /**
  * @file std.h
- * @brief Canonical untyped byte kernels: copy, move, fill, and compare.
+ * @brief Canonical untyped byte kernels: copy, move, fill, compare and search.
+ *
+ * CMake selects the complete memory kernel. C and ASM implementations are independent;
+ * AUTO does not require the C standard library. The std name is historical API.
  *
  * All sizes are in bytes (::lh_usize_t). Implementation files that need to
  * copy, fill, or compare bytes go through these functions — a second
@@ -25,7 +28,7 @@ LH_COMPILER_EXTERN_C_BEGIN
  * @brief Copy @p n bytes from @p src to @p dst in forward (low-to-high address) order.
  *
  * For overlapping ranges, behaviour is only defined when @p dst does not lie strictly
- * inside the source span (same constraints as `memcpy`).
+ * inside the source span. Forward overlap is permitted.
  *
  * @param dst Destination buffer.
  * @param src Source buffer.
@@ -45,23 +48,12 @@ lh_ptr
 lh_memory_std_copy(lh_ptr dst, const lh_ptr src, lh_usize_t n);
 
 /**
- * @brief Portable word-granular copy: moves one ::lh_usize_t at a time, with a
- *        byte head and a byte tail.
+ * @brief Unchecked forward byte copy.
  *
- * This is the libc-free primitive every tier is allowed to be built on, and the
- * one that runs when no vector unit was compiled in. Unlike
- * ::lh_memory_std_copy it never dispatches, so it costs the same everywhere.
- *
- * Source and destination must not overlap.
- *
- * The word body runs only when @p dst and @p src share an alignment relative to
- * ::lh_usize_t: both are then stepped in lockstep to a word boundary, so neither
- * is ever read or written through a misaligned pointer — that is the access a
- * strict-alignment target faults on. When the two alignments differ no amount
- * of lockstep stepping brings them together, so the copy goes to
- * ::lh_memory_std_copy_mismatched, which walks two bytes at a time while they
- * share a parity and one byte at a time when they do not.
- *
+ * The historical words name identifies the raw kernel, not a required access
+ * width. The selected backend chooses its own alignment-safe implementation.
+ * Forward overlap is permitted when dst is at or below src; otherwise
+ * the source and destination must not overlap.
  * @param dst Start of the destination range (length @p n bytes).
  * @param src Source buffer.
  * @param n   Number of bytes to copy.
@@ -72,19 +64,10 @@ lh_ptr
 lh_memory_std_copy_words(lh_ptr dst, const lh_ptr src, lh_usize_t n);
 
 /**
- * @brief Portable copy for a source and a destination whose alignments relative
- *        to ::lh_usize_t differ.
+ * @brief Unchecked forward copy for differently aligned buffers.
  *
- * ::lh_memory_std_copy_words cannot run its word body on such a pair: stepping
- * both pointers together keeps their alignments as far apart as they started,
- * so neither ever reaches a word boundary. This brick copies them anyway, as
- * wide as the pair allows: two bytes at a time while both sides are even or both
- * odd, one byte at a time otherwise. A strict-alignment target never faults on
- * either step.
- *
- * Source and destination must not overlap. Nothing is checked: this is the
- * kernel behind ::lh_memory_std_copy_words, not a validating entry point.
- *
+ * The backend chooses an alignment-safe implementation; forward overlap
+ * is permitted when dst is at or below src.
  * @param dst Start of the destination range (length @p n bytes).
  * @param src Source buffer.
  * @param n   Number of bytes to copy.
@@ -95,10 +78,10 @@ lh_ptr
 lh_memory_std_copy_mismatched(lh_ptr dst, const lh_ptr src, lh_usize_t n);
 
 /**
- * @brief Portable word-granular fill: writes a repeated ::lh_usize_t pattern.
+ * @brief Fill with a repeated native machine-word pattern.
  *
- * The same shape as ::lh_memory_std_copy_words — byte head, word body, byte tail
- * — and the same reason for it. @p word is broadcast, so filling with the word
+ * For a non-repeated-byte word, the unaligned byte head and byte tail use its
+ * low byte, matching the historical contract. Filling with a word
  * whose every byte is the wanted value writes that value across the range.
  *
  * @param dst   Start of the destination range (length @p n bytes).
@@ -156,31 +139,10 @@ lh_ptr
 lh_memory_std_rcopy(lh_ptr dst, const lh_ptr src, lh_usize_t n);
 
 /**
- * @brief Portable word-granular reverse copy: moves one ::lh_usize_t at a time
- *        from the high end down, with a byte head at the high end and a byte
- *        tail at the low end.
+ * @brief Unchecked high-to-low byte copy.
  *
- * This is ::lh_memory_std_copy_words walked backwards, and the primitive the
- * reverse tiers are built on: the one that runs when no vector unit was
- * compiled in. Like ::lh_memory_std_copy_words it never dispatches, so it costs
- * the same everywhere, and it is compiled on every target — x86 included — so
- * that the path a non-x86 target takes is tested on every machine.
- *
- * Because it walks from the high end down, the ranges may overlap with @p dst
- * above @p src (the shape ::lh_memory_std_rcopy exists for). Walking the other
- * way — @p dst below an overlapping @p src — is not this brick's contract.
- *
- * The word body runs only when @p dst and @p src share an alignment relative to
- * ::lh_usize_t: both are then stepped in lockstep down to a word boundary, so
- * neither is ever read or written through a misaligned pointer — that is the
- * access a strict-alignment target faults on. When the two alignments differ no
- * amount of lockstep stepping brings them together, so the copy goes two bytes
- * at a time while they still share a parity and one byte at a time when they do
- * not.
- *
- * Nothing is checked: this is the kernel behind ::lh_memory_std_rcopy_bytes, not
- * a validating entry point.
- *
+ * The backend chooses its alignment-safe implementation. For overlapping
+ * buffers the destination must lie at or above the source.
  * @param dst Start of the destination range (length @p n bytes).
  * @param src Source buffer.
  * @param n   Number of bytes to copy.

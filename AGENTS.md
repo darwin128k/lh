@@ -158,6 +158,23 @@ every brick.
   into the root's documentation and `CHANGELOG.md`. An unexplained local
   re-implementation is not allowed; nobody can later tell why it exists.
 
+## Memory kernel backend boundary
+
+- A selected memory kernel implements the entire raw memory contract in one language:
+  pure portable C11 or assembly for the selected architecture and ABI. CMake chooses
+  the whole implementation, never a mix of compiler intrinsics, inline assembly and
+  C in the valid-operation path. The only native-to-C edge is the existing contract
+  violation diagnostic; it moves no bytes.
+- Unknown or freestanding platforms use pure C without a libc dependency. Native
+  assembly is used only when its target and execution environment are supported.
+  The legacy mixed kernel is an explicit comparison/compatibility backend until
+  the migration is verified. Measure against the original implementation before
+  claiming a performance improvement.
+- A bounded raw byte search or comparison above the memory kernel delegates to
+  the kernel. A scan with a sentinel, typed grid, character class or case folding
+  has additional semantics; give that semantic its own reusable brick rather
+  than reading beyond the accessible range or duplicating the same scan in callers.
+
 ## 0.1.1. What a kernel is; the OS is the whole, not the base
 
 - A **kernel** is a set of small universal implementations that everything

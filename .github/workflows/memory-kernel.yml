@@ -1,0 +1,150 @@
+name: Memory kernel matrix
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - '0.5.0'
+      - memory-kernel
+    paths:
+      - 'components/core/src/lh/core/memory/std/**'
+      - 'components/core/include/lh/core/memory/std.h'
+      - 'components/core/include/lh/core/memory.h'
+      - 'components/core/src/lh/core/memory.c'
+      - 'components/data/src/lh/core/sql/mysql/query.c'
+      - 'components/data/src/lh/core/md/inline.c'
+      - 'components/data/src/lh/core/zip/eocd.c'
+      - 'components/os/src/lh/os/system/posix/shared.c'
+      - 'components/os/src/lh/os/system/win/dialog.c'
+      - 'components/core/CMakeLists.txt'
+      - 'bench/memory/**'
+      - 'test/components/core/src/lh/core/memory/std.c'
+      - 'test/components/core/src/lh/core/memory/std/**'
+      - 'test/components/core/CMakeLists.txt'
+      - 'cmake/config.cmake'
+      - 'cmake/library_options.cmake'
+      - '.github/workflows/memory-kernel.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  memory:
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.name }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux GCC x64
+            os: ubuntu-24.04
+            cc: gcc
+            asm: true
+          - name: Linux Clang x64
+            os: ubuntu-24.04
+            cc: clang
+            asm: true
+          - name: Windows MSVC x64
+            os: windows-2025-vs2026
+            cc: cl
+            asm: true
+          - name: macOS Intel Clang
+            os: macos-15-intel
+            cc: clang
+            asm: true
+          - name: macOS Apple Silicon Clang
+            os: macos-15
+            cc: clang
+            asm: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Checkout exact original LH for comparison
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: fb03e28e633e8642a2022c462e388356d03bcf11
+          path: reference
+      - name: Setup MSVC
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
+      - name: Install NASM (Linux)
+        if: runner.os == 'Linux' && matrix.asm
+        run: sudo apt-get update && sudo apt-get install -y nasm
+      - name: Install NASM (macOS)
+        if: runner.os == 'macOS' && matrix.asm
+        run: brew install nasm
+      - name: Install NASM (Windows)
+        if: runner.os == 'Windows' && matrix.asm
+        shell: pwsh
+        run: |
+          if (-not (Get-Command nasm -ErrorAction SilentlyContinue)) {
+            choco install nasm --yes --no-progress
+            "$env:ProgramFiles\NASM" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            "${env:ProgramFiles(x86)}\NASM" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+      - name: Test and benchmark each complete kernel
+        shell: bash
+        env:
+          CC: ${{ matrix.cc }}
+          MEMORY_ASM: ${{ matrix.asm }}
+        run: |
+          set -euo pipefail
+          cmake --version
+          uname -a
+          suffix=''
+          if [[ "$RUNNER_OS" == 'Windows' ]]; then suffix='.exe'; fi
+          cp -R bench/memory reference/bench/memory
+          cmake -S reference/bench/memory -B bench-ORIGINAL -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DLH_LIBRARY_OPTION_MEMORY_STD_BACKEND=OWN
+          cmake --build bench-ORIGINAL --parallel 3
+          kernels=(LEGACY C)
+          if [[ "$MEMORY_ASM" == 'true' ]]; then
+            nasm -v
+            kernels+=(X86_64_ASM)
+          fi
+          for kernel in "${kernels[@]}"; do
+            cmake -S components/core -B "test-$kernel" -G Ninja \
+              -DCMAKE_BUILD_TYPE=Debug -DLH_BUILD_TESTS=ON \
+              -DLH_LIBRARY_OPTION_OS=OFF -DLH_LIBRARY_OPTION_MEMORY_STD_BACKEND=OWN \
+              -DLH_LIBRARY_OPTION_MEMORY_KERNEL="$kernel"
+            cmake --build "test-$kernel" --parallel 3 --target lh_test_memory lh_test_memory_kernel
+            "./test-$kernel/test/lh_test_memory$suffix"
+            "./test-$kernel/test/lh_test_memory_kernel$suffix"
+            cmake -S components/core -B "test-release-$kernel" -G Ninja \
+              -DCMAKE_BUILD_TYPE=Release -DLH_BUILD_TESTS=ON \
+              -DLH_LIBRARY_OPTION_OS=OFF -DLH_LIBRARY_OPTION_MEMORY_STD_BACKEND=OWN \
+              -DLH_LIBRARY_OPTION_MEMORY_KERNEL="$kernel"
+            cmake --build "test-release-$kernel" --parallel 3 --target lh_test_memory_kernel
+            "./test-release-$kernel/test/lh_test_memory_kernel$suffix"
+            cmake -S bench/memory -B "bench-$kernel" -G Ninja \
+              -DCMAKE_BUILD_TYPE=Release -DLH_LIBRARY_OPTION_MEMORY_STD_BACKEND=OWN \
+              -DLH_MEMORY_BENCH_REFERENCE_DIR="$GITHUB_WORKSPACE/reference" \
+              -DLH_LIBRARY_OPTION_MEMORY_KERNEL="$kernel"
+            cmake --build "bench-$kernel" --parallel 3
+          done
+          echo "MEMORY KERNEL: ORIGINAL fb03e28"
+          "./bench-ORIGINAL/lh_memory_bench$suffix" | tee ORIGINAL.csv
+          # Never benchmark during another build on the same runner. Timing
+          # regressions are diagnostics, not flaky pass/fail thresholds.
+          for kernel in "${kernels[@]}"; do
+            echo "MEMORY KERNEL: $kernel"
+            "./bench-$kernel/lh_memory_bench$suffix" | tee "$kernel.csv"
+          done
+      - name: QEMU user-mode x86-64 verification and relative timings
+        if: matrix.name == 'Linux GCC x64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y qemu-user
+          qemu-x86_64 -cpu Nehalem ./test-X86_64_ASM/test/lh_test_memory
+          qemu-x86_64 -cpu Haswell ./test-X86_64_ASM/test/lh_test_memory
+          qemu-x86_64 -cpu Nehalem ./test-X86_64_ASM/test/lh_test_memory_kernel
+          qemu-x86_64 -cpu Haswell ./test-X86_64_ASM/test/lh_test_memory_kernel
+          qemu-x86_64 -cpu Nehalem ./test-C/test/lh_test_memory_kernel
+          qemu-x86_64 -cpu Nehalem ./test-release-X86_64_ASM/test/lh_test_memory_kernel
+          qemu-x86_64 -cpu Haswell ./test-release-X86_64_ASM/test/lh_test_memory_kernel
+          qemu-x86_64 -cpu Nehalem ./test-release-C/test/lh_test_memory_kernel
+          for kernel in ORIGINAL C X86_64_ASM; do
+            echo "QEMU Nehalem kernel: $kernel"
+            qemu-x86_64 -cpu Nehalem "./bench-$kernel/lh_memory_bench" --quick | tee "qemu-$kernel.csv"
+          done

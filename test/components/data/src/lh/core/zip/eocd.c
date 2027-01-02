@@ -151,10 +151,23 @@ zip_eocd_accessors_reject_a_null_record(lh_test_t *test)
     lh_test_check_death_of_assert(test, lh_zip_eocd_set_entries(lh_null, 1U));
 }
 
+lh_void
+zip_eocd_ignores_truncated_signature_at_end_of_comment(lh_test_t *test)
+{
+    /* A second signature at the exact end cannot contain even the fixed header. */
+    const lh_test_block_t archive = eocd_record(1U, 10U, 20U, "PK\x05\x06");
+    const lh_memory_view_t view = lh_test_block_get_view(&archive);
+    lh_zip_eocd_t eocd;
+    lh_test_require(test, lh_zip_eocd_try_find(&view, &eocd));
+    lh_test_check_eq(test, lh_zip_eocd_get_offset(&eocd), 0U);
+    lh_test_check_eq(test, lh_zip_eocd_get_entries(&eocd), 1U);
+}
+
 static const lh_test_entry_t entries[] = {
     lh_test_entry_of(zip_eocd, reads_a_record_that_ends_the_archive),
     lh_test_entry_of(zip_eocd, reads_a_record_in_front_of_its_comment),
     lh_test_entry_of(zip_eocd, skips_a_signature_whose_comment_length_does_not_fit),
+    lh_test_entry_of(zip_eocd, ignores_truncated_signature_at_end_of_comment),
     lh_test_entry_of(zip_eocd, reports_no_record_in_a_short_archive),
     lh_test_entry_of(zip_eocd, reports_no_record_without_a_signature),
     lh_test_entry_of(zip_eocd, reports_no_record_when_the_comment_length_does_not_fit),

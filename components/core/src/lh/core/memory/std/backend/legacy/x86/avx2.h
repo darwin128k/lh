@@ -1,6 +1,6 @@
 /**
  * @file avx2.h
- * @brief AVX2 tiers for ::lh_memory_std_*.
+ * @brief AVX2 tiers for `lh_memory_std_*`.
  */
 
 #ifndef LH_MEMORY_STD_X86_AVX2_H

@@ -239,19 +239,105 @@ lh_memory_find_byte_by_step(const lh_ptr lhs, lh_usize_t lhs_size, lh_byte_t byt
 }
 
 const lh_ptr
+lh_memory_find_grid(const lh_ptr lhs, lh_usize_t lhs_size, const lh_ptr rhs, lh_usize_t rhs_size,
+                    lh_usize_t step)
+{
+    if (!rhs_size || !step || rhs_size > lhs_size)
+    {
+        return lh_null;
+    }
+    lh_byte_cptr base = lh_ptr_ccast(lh_byte_t, lhs);
+    const lh_usize_t last = lhs_size - rhs_size;
+    lh_usize_t off = 0;
+    for (;;)
+    {
+        const lh_ptr hit = lh_memory_std_find(base + off, lhs_size - off, rhs, rhs_size);
+        if (lh_ptr_is_null(hit))
+        {
+            return lh_null;
+        }
+        const lh_usize_t at = lh_ptr_udiff(hit, base);
+        const lh_usize_t remainder = at % step;
+        if (!remainder)
+        {
+            return hit;
+        }
+        const lh_usize_t advance = step - remainder;
+        if (advance > last - at)
+        {
+            return lh_null;
+        }
+        off = at + advance;
+    }
+}
+
+const lh_ptr
+lh_memory_rfind_grid(const lh_ptr lhs, lh_usize_t lhs_size, const lh_ptr rhs, lh_usize_t rhs_size,
+                     lh_usize_t step)
+{
+    if (!rhs_size || !step || rhs_size > lhs_size)
+    {
+        return lh_null;
+    }
+    lh_byte_cptr base = lh_ptr_ccast(lh_byte_t, lhs);
+    lh_usize_t end = lhs_size;
+    for (;;)
+    {
+        const lh_ptr hit = lh_memory_std_rfind(base, end, rhs, rhs_size);
+        if (lh_ptr_is_null(hit))
+        {
+            return lh_null;
+        }
+        const lh_usize_t at = lh_ptr_udiff(hit, base);
+        const lh_usize_t remainder = at % step;
+        if (!remainder)
+        {
+            return hit;
+        }
+        /* Include the full earlier aligned candidate, even if it overlaps
+         * the rejected occurrence. This prefix strictly shrinks. */
+        end = at - remainder + rhs_size;
+    }
+}
+
+const lh_ptr
 lh_memory_find_unit(const lh_ptr lhs, lh_usize_t lhs_size, const lh_ptr unit, lh_usize_t unit_size)
 {
-    lh_byte_cptr base = lh_ptr_cast(const lh_byte_t, lhs);
-    lh_usize_t off = 0;
-    /* The byte search of the kernel; a hit off the unit grid resumes at the next unit. */
-    while (lh_math_ge(lh_memory_size_rest(lhs_size, off), unit_size))
+    return lh_memory_find_grid(lhs, lhs_size, unit, unit_size, unit_size);
+}
+
+const lh_ptr
+lh_memory_find_repeat(const lh_ptr lhs, lh_usize_t lhs_size, lh_byte_t value, lh_usize_t count)
+{
+    if (!count)
     {
-        lh_byte_cptr hit = lh_memory_std_find(lh_ptr_add_by_offset(const lh_byte_t, base, off),
-                                              lh_memory_size_rest(lhs_size, off), unit, unit_size);
-        lh_return_if(lh_null_eq(hit), lh_null);
-        const lh_usize_t at = lh_addr_diff(lh_ptr_to_uaddr(hit), lh_ptr_to_uaddr(base));
-        lh_return_if(lh_math_is_zero(at % unit_size), hit);
-        off = lh_math_add(at - at % unit_size, unit_size);
+        return lhs;
+    }
+    if (count > lhs_size)
+    {
+        return lh_null;
+    }
+    lh_byte_cptr base = lh_ptr_ccast(lh_byte_t, lhs);
+    lh_usize_t off = 0;
+    while (count <= lhs_size - off)
+    {
+        lh_byte_cptr hit =
+            lh_memory_std_find(base + off, lhs_size - off - count + 1U, &value, sizeof(value));
+        if (lh_ptr_is_null(hit))
+        {
+            return lh_null;
+        }
+        off = lh_ptr_udiff(hit, base);
+        lh_usize_t run = 1U;
+        while (run < count && hit[run] == value)
+        {
+            ++run;
+        }
+        if (run == count)
+        {
+            return hit;
+        }
+        off += run;
     }
     return lh_null;
 }
@@ -373,7 +459,7 @@ lh_memory_find_step(const lh_ptr lhs, lh_usize_t lhs_size, const lh_ptr rhs, lh_
     {
         /* A real length: the kernel's search, on a byte grid or a unit grid. */
         lh_return_if(step == 1U, lh_memory_std_find(lhs, lhs_size, rhs, rhs_size));
-        lh_return_if(rhs_size == step, lh_memory_find_unit(lhs, lhs_size, rhs, rhs_size));
+        return lh_memory_find_grid(lhs, lhs_size, rhs, rhs_size, step);
     }
     /* A sentinel scan reads nothing past the match. */
     lh_return_if(rhs_size == 1U, lh_memory_find_byte_by_step(
@@ -394,6 +480,8 @@ lh_memory_rfind_step(const lh_ptr lhs, lh_usize_t lhs_size, const lh_ptr rhs, lh
     /* A real length on a byte grid: the kernel's reverse search. */
     lh_return_if(step == 1U && !lh_memory_is_unbounded(lhs, lhs_size),
                  lh_memory_std_rfind(lhs, lhs_size, rhs, rhs_size));
+    lh_return_if(!lh_memory_is_unbounded(lhs, lhs_size),
+                 lh_memory_rfind_grid(lhs, lhs_size, rhs, rhs_size, step));
     return lh_memory_rfind_needle_by_step(lhs, lhs_size, rhs, rhs_size, step);
 }
 

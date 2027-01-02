@@ -746,6 +746,33 @@ memory_scan_reads_nothing_past_the_sentinel(lh_test_t *test)
     }
 }
 
+lh_void
+memory_find_grid_overlapping_candidates(lh_test_t *test)
+{
+    const lh_byte_t hay[] = {0, 7, 7, 7, 7, 7, 7, 0};
+    const lh_byte_t needle[] = {7, 7, 7};
+    lh_test_check_eq(test, lh_memory_find_step(hay, sizeof(hay), needle, sizeof(needle), 2),
+                     (const lh_ptr)(hay + 2));
+    lh_test_check_eq(test, lh_memory_rfind_step(hay, sizeof(hay), needle, sizeof(needle), 3),
+                     (const lh_ptr)(hay + 3));
+    lh_test_check_eq(test, lh_memory_find_grid(hay, sizeof(hay), needle, sizeof(needle), 99),
+                     lh_null);
+    lh_test_check_eq(test, lh_memory_rfind_grid(hay, sizeof(hay), needle, sizeof(needle), 99),
+                     lh_null);
+}
+
+lh_void
+memory_find_repeat_skips_short_runs_and_handles_empty(lh_test_t *test)
+{
+    const lh_byte_t hay[] = {7, 7, 0, 7, 0, 7, 7, 7};
+    lh_test_check_eq(test, lh_memory_find_repeat(hay, sizeof(hay), 7, 0), (const lh_ptr)hay);
+    lh_test_check_eq(test, lh_memory_find_repeat(hay, sizeof(hay), 7, 1), (const lh_ptr)hay);
+    lh_test_check_eq(test, lh_memory_find_repeat(hay, sizeof(hay), 7, 3), (const lh_ptr)(hay + 5));
+    lh_test_check_eq(test, lh_memory_find_repeat(hay, sizeof(hay), 7, 4), lh_null);
+    lh_test_check_eq(test, lh_memory_find_repeat(hay, 7, 7, 3), lh_null);
+    lh_test_check_eq(test, lh_memory_find_repeat(hay, 1, 7, 2), lh_null);
+}
+
 static const lh_test_entry_t entries[] = {
     lh_test_entry_of(memory_copy, destination_smaller_truncates),
     lh_test_entry_of(memory_copy, source_smaller_copies_only_source_length),
@@ -776,6 +803,8 @@ static const lh_test_entry_t entries[] = {
     lh_test_entry_of(memory_find, match_ends_at_haystack_end),
     lh_test_entry_of(memory_find, needle_cut_by_haystack_end_returns_null),
     lh_test_entry_of(memory_find_step, wide_needle_on_grid),
+    lh_test_entry_of(memory_find_grid, overlapping_candidates),
+    lh_test_entry_of(memory_find_repeat, skips_short_runs_and_handles_empty),
     lh_test_entry_of(memory_find_step, wide_needle_off_grid_is_skipped),
     lh_test_entry_of(memory_find_step, step_one_matches_memory_find),
     lh_test_entry_of(memory_find_step, aligned_step_skips_misaligned_match),

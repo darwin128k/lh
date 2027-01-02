@@ -1889,8 +1889,225 @@ memory_std_fill_words_a_word_fills_with_its_own_bytes(lh_test_t *test)
     }
 }
 
+/**
+ * @brief Check short-copy boundaries, valid forward overlap and the end pointer.
+ */
+lh_void
+memory_std_copy_short_forward_overlap(lh_test_t *test)
+{
+    if (LH_LIBRARY_OPTION_MEMORY_STD_BACKEND_LIBC)
+    {
+        return;
+    }
+    lh_byte_t buffer[288];
+    for (lh_usize_t n = 0; n <= 256; ++n)
+    {
+        for (lh_usize_t shift = 0; shift <= 15; ++shift)
+        {
+            for (lh_usize_t i = 0; i < sizeof(buffer); ++i)
+            {
+                buffer[i] = (lh_byte_t)(i * 37u + 13u);
+            }
+            lh_test_at(test, n);
+            lh_test_at(test, shift);
+            lh_test_require_eq(test, lh_memory_std_copy(buffer, buffer + shift, n),
+                               (lh_ptr)(buffer + n));
+            for (lh_usize_t i = 0; i < sizeof(buffer); ++i)
+            {
+                lh_usize_t original = i < n ? i + shift : i;
+                lh_test_require_eq(test, buffer[i], (lh_byte_t)(original * 37u + 13u));
+            }
+        }
+    }
+}
+
+lh_void
+memory_std_compare_large_exact_mismatch(lh_test_t *test)
+{
+    lh_byte_t lhs[513];
+    lh_byte_t rhs[513];
+    for (lh_usize_t i = 0; i < sizeof(lhs); ++i)
+    {
+        lhs[i] = rhs[i] = (lh_byte_t)(i * 13u + 7u);
+    }
+    lh_test_require_eq(test, lh_memory_std_compare(lhs, rhs, sizeof(lhs)), lh_null);
+    lh_test_require_eq(test, lh_memory_std_rcompare(lhs, rhs, sizeof(lhs)), lh_null);
+    for (lh_usize_t i = 0; i < sizeof(lhs); ++i)
+    {
+        rhs[i] ^= 0x80u;
+        lh_test_at(test, i);
+        lh_test_require_eq(test, lh_memory_std_compare(lhs, rhs, sizeof(lhs)), (lh_ptr)(lhs + i));
+        lh_test_require_eq(test, lh_memory_std_rcompare(lhs, rhs, sizeof(lhs)), (lh_ptr)(lhs + i));
+        rhs[i] ^= 0x80u;
+    }
+}
+
+/**
+ * @brief Check every alignment of the medium and large forward-overlap prefix.
+ */
+lh_void
+memory_std_copy_aligned_prefix_overlap(lh_test_t *test)
+{
+    if (LH_LIBRARY_OPTION_MEMORY_STD_BACKEND_LIBC)
+    {
+        return;
+    }
+    lh_byte_t buffer[1120];
+    const lh_usize_t n = 1025;
+    for (lh_usize_t offset = 0; offset < 32; ++offset)
+    {
+        for (lh_usize_t shift = 1; shift <= 32; ++shift)
+        {
+            for (lh_usize_t i = 0; i < sizeof(buffer); ++i)
+            {
+                buffer[i] = (lh_byte_t)(i * 37u + 13u);
+            }
+            lh_test_at(test, offset);
+            lh_test_at(test, shift);
+            lh_test_require_eq(test,
+                               lh_memory_std_copy(buffer + offset, buffer + offset + shift, n),
+                               (lh_ptr)(buffer + offset + n));
+            for (lh_usize_t i = 0; i < sizeof(buffer); ++i)
+            {
+                lh_usize_t original = i >= offset && i < offset + n ? i + shift : i;
+                lh_test_require_eq(test, buffer[i], (lh_byte_t)(original * 37u + 13u));
+            }
+        }
+    }
+}
+
+/**
+ * @brief Check the first differing byte at vector boundaries and overlapping tails.
+ */
+lh_void
+memory_std_compare_medium_exact_mismatch(lh_test_t *test)
+{
+    const lh_usize_t sizes[] = {32, 33, 63, 64, 65, 95, 96, 97, 127, 128, 129, 159, 191, 255};
+    lh_byte_t lhs[256];
+    lh_byte_t rhs[256];
+    for (lh_usize_t i = 0; i < sizeof(lhs); ++i)
+    {
+        lhs[i] = rhs[i] = (lh_byte_t)(i * 13u + 7u);
+    }
+    for (lh_usize_t index = 0; index < sizeof(sizes) / sizeof(sizes[0]); ++index)
+    {
+        const lh_usize_t n = sizes[index];
+        lh_test_at(test, n);
+        for (lh_usize_t offset = 0; offset <= 1; ++offset)
+        {
+            lh_test_require_eq(test, lh_memory_std_compare(lhs + offset, rhs + offset, n), lh_null);
+            for (lh_usize_t i = 0; i < n; ++i)
+            {
+                rhs[offset + i] ^= 0x80u;
+                lh_test_at(test, i);
+                lh_test_require_eq(test, lh_memory_std_compare(lhs + offset, rhs + offset, n),
+                                   (lh_ptr)(lhs + offset + i));
+                rhs[offset + i] ^= 0x80u;
+            }
+        }
+    }
+}
+
+/**
+ * @brief Verify all four-byte match positions, misses and the first/last order.
+ */
+lh_void
+memory_std_find_four_byte_positions(lh_test_t *test)
+{
+    const lh_byte_t needle[] = {0xA1, 0xB2, 0xC3, 0xD4};
+    lh_byte_t hay[132];
+    for (lh_usize_t n = 0; n <= 128; ++n)
+    {
+        lh_test_at(test, n);
+        for (lh_usize_t i = 0; i < sizeof(hay); ++i)
+        {
+            hay[i] = needle[0];
+        }
+        lh_test_require_eq(test, lh_memory_std_find(hay, n, needle, sizeof(needle)), lh_null);
+        lh_test_require_eq(test, lh_memory_std_rfind(hay, n, needle, sizeof(needle)), lh_null);
+        if (n < sizeof(needle))
+        {
+            continue;
+        }
+        for (lh_usize_t pos = 0; pos <= n - sizeof(needle); ++pos)
+        {
+            lh_test_at(test, pos);
+            for (lh_usize_t j = 0; j < sizeof(needle); ++j)
+            {
+                hay[pos + j] = needle[j];
+            }
+            lh_test_require_eq(test, lh_memory_std_find(hay, n, needle, sizeof(needle)),
+                               (const lh_ptr)(hay + pos));
+            lh_test_require_eq(test, lh_memory_std_rfind(hay, n, needle, sizeof(needle)),
+                               (const lh_ptr)(hay + pos));
+            for (lh_usize_t j = 0; j < sizeof(needle); ++j)
+            {
+                hay[pos + j] = needle[0];
+            }
+        }
+        if (n >= 2 * sizeof(needle))
+        {
+            for (lh_usize_t j = 0; j < sizeof(needle); ++j)
+            {
+                hay[j] = hay[n - sizeof(needle) + j] = needle[j];
+            }
+            lh_test_require_eq(test, lh_memory_std_find(hay, n, needle, sizeof(needle)),
+                               (const lh_ptr)hay);
+            lh_test_require_eq(test, lh_memory_std_rfind(hay, n, needle, sizeof(needle)),
+                               (const lh_ptr)(hay + n - sizeof(needle)));
+        }
+    }
+}
+
+/**
+ * @brief Verify comparisons around large-span vector and dispatch boundaries.
+ */
+lh_void
+memory_std_compare_large_boundaries(lh_test_t *test)
+{
+    const lh_usize_t sizes[] = {4095, 4096, 4097, 16384};
+    const lh_usize_t positions[] = {0, 31, 32, 63, 64, 127, 128, 383, 384, 511, 512, 2047, 2048};
+    lh_test_buffer_t lhs;
+    lh_test_buffer_t rhs;
+    lh_test_buffer_init(&lhs, 16385, 0u);
+    lh_test_buffer_init(&rhs, 16385, 0u);
+    for (lh_usize_t i = 0; i < lhs.size; ++i)
+    {
+        lhs.data[i] = rhs.data[i] = (lh_byte_t)(i * 13u + 7u);
+    }
+    for (lh_usize_t index = 0; index < sizeof(sizes) / sizeof(sizes[0]); ++index)
+    {
+        const lh_usize_t n = sizes[index];
+        lh_test_at(test, n);
+        for (lh_usize_t offset = 0; offset <= 1; ++offset)
+        {
+            lh_byte_t *l = lhs.data + offset;
+            lh_byte_t *r = rhs.data + offset;
+            lh_test_require_eq(test, lh_memory_std_compare(l, r, n), lh_null);
+            r[n - 1] ^= 0x80u;
+            lh_test_require_eq(test, lh_memory_std_compare(l, r, n), (lh_ptr)(l + n - 1));
+            for (lh_usize_t j = 0; j < sizeof(positions) / sizeof(positions[0]); ++j)
+            {
+                const lh_usize_t pos = positions[j];
+                lh_test_at(test, pos);
+                r[pos] ^= 0x80u;
+                lh_test_require_eq(test, lh_memory_std_compare(l, r, n), (lh_ptr)(l + pos));
+                r[pos] ^= 0x80u;
+            }
+            r[n - 1] ^= 0x80u;
+        }
+    }
+    lh_test_buffer_deinit(&lhs);
+    lh_test_buffer_deinit(&rhs);
+}
+
 static const lh_test_entry_t entries[] = {
     lh_test_entry_of(memory_std_copy, copies_bytes_and_returns_end),
+    lh_test_entry_of(memory_std_copy, short_forward_overlap),
+    lh_test_entry_of(memory_std_copy, aligned_prefix_overlap),
+    lh_test_entry_of(memory_std_compare, medium_exact_mismatch),
+    lh_test_entry_of(memory_std_compare, large_boundaries),
+    lh_test_entry_of(memory_std_find, four_byte_positions),
     lh_test_entry_of(memory_std_copy, zero_bytes),
     lh_test_entry_of(memory_std_copy, copies_bytes_above_rep_movsb_threshold),
     lh_test_entry_of(memory_std_copy, exact_bytes_across_every_tail_remainder),
@@ -1907,6 +2124,7 @@ static const lh_test_entry_t entries[] = {
     lh_test_entry_of(memory_std_set, fills_range),
     lh_test_entry_of(memory_std_set, fills_every_byte_across_every_tail_remainder),
     lh_test_entry_of(memory_std_compare, equal_returns_null),
+    lh_test_entry_of(memory_std_compare, large_exact_mismatch),
     lh_test_entry_of(memory_std_compare, returns_first_mismatch_in_lhs),
     lh_test_entry_of(memory_std_compare, equal_across_multiple_blocks),
     lh_test_entry_of(memory_std_compare, equal_at_exact_block_boundary),

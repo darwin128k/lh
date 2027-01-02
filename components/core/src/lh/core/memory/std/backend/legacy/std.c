@@ -1,13 +1,13 @@
 /**
  * @file std.c
- * @brief ::lh_memory_std_* — public entry points; folders under std/ are the namespaces.
+ * @brief `lh_memory_std_*` — public entry points; folders under std/ are the namespaces.
  *
- * One translation unit: pieces share static path-choice state and are inlined into
+ * Legacy baseline only. Pieces share static path-choice state and are inlined into
  * the entry points, so the words and x86 pieces are private headers beside this
- * file (`std/words.h` and the headers in `std/x86/`), included below after the macros
+ * file (`words.h` and the headers in `x86/`), included below after the macros
  * they use.
  */
-#include <lh/core/memory/std.h>
+#include <lh/core/memory/std/backend/legacy/copy.h>
 #include <lh/core/attribute/no_inline.h>
 #include <lh/core/attribute/unused.h>
 #include <lh/core/assert.h>
@@ -93,10 +93,10 @@
 #    define LH_MEMORY_STD_STREAM_SET_TRAFFIC 1U
 #endif
 
-#include <lh/core/memory/std/words.h>
-#include <lh/core/memory/std/x86/cpuid.h>
-#include <lh/core/memory/std/x86/sse2.h>
-#include <lh/core/memory/std/x86/avx2.h>
+#include <lh/core/memory/std/backend/legacy/words.h>
+#include <lh/core/memory/std/backend/legacy/x86/cpuid.h>
+#include <lh/core/memory/std/backend/legacy/x86/sse2.h>
+#include <lh/core/memory/std/backend/legacy/x86/avx2.h>
 
 #if LH_LIBRARY_OPTION_SIMD_HAVE_SSE2 || LH_LIBRARY_OPTION_SIMD_HAVE_AVX2
 
@@ -186,7 +186,7 @@ lh_memory_std_copy_simd_dispatch(lh_byte_ptr dst, lh_byte_cptr src, lh_usize_t n
 #endif /* SIMD */
 
 lh_ptr
-lh_memory_std_copy(lh_ptr dst, const lh_ptr src, lh_usize_t n)
+lh_memory_std_backend_copy(lh_ptr dst, const lh_ptr src, lh_usize_t n)
 {
     lh_assert_runtime_ref(dst);
     lh_assert_runtime_ref(src);

@@ -169,14 +169,14 @@ set_property(CACHE LH_LIBRARY_OPTION_LTO PROPERTY STRINGS OFF ON FAT)
 #
 # What moves the bytes in lh_memory_std_copy / move / rcopy / set:
 #
-#   OWN  — this library's own tiers (components/core/src/lh/core/memory/std.c): runtime-dispatched
+#   OWN  — this library's own tiers (components/core/src/lh/core/memory/std/backend/legacy/std.c): runtime-dispatched
 #          SSE2/AVX2, L3-sized non-temporal stores. No libc call.
 #   LIBC — the C library's memcpy / memmove / memset, wrapped to keep lh's
 #          contract (null checks, dst + n return). Compiles the own tiers out.
-#   AUTO — (default) LIBC on the 6502 (llvm-mos), OWN everywhere else. The
+#   AUTO — (default) OWN for every target. LIBC must be explicitly requested. The
 #          rest of the per-platform pick is pending measurements through lh's
 #          own callers, not just raw memcpy:
-#            6502 (llvm-mos, NES): the own tiers fall back to the word kernel,
+#            6502 (llvm-mos, NES; select LIBC explicitly): the own tiers fall back to the word kernel,
 #              which buys nothing on 8-bit registers and costs code:
 #              lh_memory_std_set is 124 bytes against llvm-mos's 34-byte
 #              memset, and a copy inlined into nesgfx's VRAM queue push grew it
@@ -337,7 +337,7 @@ set(LH_LIBRARY_OPTION_HTTP_LIMIT_BUCKET_SCALE "1000" CACHE STRING
 # -----------------------------------------------------------------------------
 # LH_LIBRARY_OPTION_ALGORITHM_COMPARE_BLOCK
 #
-# Byte block size the scalar path of lh_memory_std_compare (components/core/src/lh/core/memory/std.c)
+# Byte block size the scalar path of lh_memory_std_compare (components/core/src/lh/core/memory/std/backend/legacy/std.c)
 # scans branchlessly before falling back to a precise, byte-by-byte scan of
 # the block that turned out to differ — same block used by the single-element
 # fast path in lh_memory_find_step (components/core/src/lh/core/memory.c). Larger values give the
@@ -408,7 +408,7 @@ option(LH_LIBRARY_OPTION_WSTR_CASE_MAP_USE_TABLE
         ON)
 
 # -----------------------------------------------------------------------------
-# LH_LIBRARY_OPTION_MEMORY_STD_SIMD_* (components/core/src/lh/core/memory/std.c)
+# LH_LIBRARY_OPTION_MEMORY_STD_SIMD_* (components/core/src/lh/core/memory/std/backend/legacy/std.c)
 #
 # Every value below is a measured *crossover point* — "below this many bytes, X is
 # faster; above it, Y is" — not a correctness fact. All were measured on this

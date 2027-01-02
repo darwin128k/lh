@@ -7,6 +7,7 @@
 
 #include <lh/core/assert/runtime.h>
 #include <lh/core/char/map.h>
+#include <lh/core/memory.h>
 #include <lh/core/util/addr.h>
 #include <lh/core/util/return.h>
 
@@ -47,54 +48,48 @@ lh_md_inline_get_target(const lh_md_inline_t *self)
 
 lh_bool_t
 lh_md_inline_find_delim(const lh_str_cptr data, lh_usize_t size, lh_usize_t start, lh_char_t ch,
-                         lh_usize_t count, lh_usize_t *out_pos)
+                        lh_usize_t count, lh_usize_t *out_pos)
 {
-    for (lh_usize_t i = start; i + count <= size; ++i)
+    if (start > size || count > size - start)
     {
-        lh_bool_t match = lh_bool_true;
-
-        for (lh_usize_t k = 0U; k < count; ++k)
-        {
-            if (data[i + k] != ch)
-            {
-                match = lh_bool_false;
-                break;
-            }
-        }
-        if (match)
-        {
-            *out_pos = i;
-            return lh_bool_true;
-        }
+        return lh_bool_false;
     }
-    return lh_bool_false;
+    if (!count)
+    {
+        *out_pos = start;
+        return lh_bool_true;
+    }
+    const lh_ptr match = lh_memory_find_repeat(data + start, size - start, (lh_byte_t)ch, count);
+    if (lh_ptr_is_null(match))
+    {
+        return lh_bool_false;
+    }
+    *out_pos = lh_ptr_udiff(match, data);
+    return lh_bool_true;
 }
 
 lh_bool_t
 lh_md_inline_try_link_or_image(const lh_str_cptr data, lh_usize_t size, lh_usize_t pos,
-                               lh_bool_t is_image, lh_md_inline_t *out_inline,
-                               lh_usize_t *out_next)
+                               lh_bool_t is_image, lh_md_inline_t *out_inline, lh_usize_t *out_next)
 {
     const lh_usize_t bracket_pos = is_image ? pos + 1U : pos;
 
     lh_return_if(bracket_pos >= size || data[bracket_pos] != lh_char_map_lbracket, lh_bool_false);
 
-    lh_usize_t close_bracket = bracket_pos + 1U;
-
-    while (close_bracket < size && data[close_bracket] != lh_char_map_rbracket)
-    {
-        ++close_bracket;
-    }
+    const lh_char_t bracket = lh_char_map_rbracket;
+    const lh_ptr bracket_end =
+        lh_memory_std_find(data + bracket_pos + 1U, size - bracket_pos - 1U, &bracket, 1);
+    lh_return_if(lh_ptr_is_null(bracket_end), lh_bool_false);
+    lh_usize_t close_bracket = lh_ptr_udiff(bracket_end, data);
     lh_return_if(close_bracket + 1U >= size || data[close_bracket] != lh_char_map_rbracket ||
                      data[close_bracket + 1U] != lh_char_map_lparen,
                  lh_bool_false);
 
-    lh_usize_t close_paren = close_bracket + 2U;
-
-    while (close_paren < size && data[close_paren] != lh_char_map_rparen)
-    {
-        ++close_paren;
-    }
+    const lh_char_t paren = lh_char_map_rparen;
+    const lh_ptr paren_end =
+        lh_memory_std_find(data + close_bracket + 2U, size - close_bracket - 2U, &paren, 1);
+    lh_return_if(lh_ptr_is_null(paren_end), lh_bool_false);
+    lh_usize_t close_paren = lh_ptr_udiff(paren_end, data);
     lh_return_if(close_paren >= size || data[close_paren] != lh_char_map_rparen, lh_bool_false);
 
     out_inline->kind = is_image ? lh_md_inline_kind_image : lh_md_inline_kind_link;
@@ -165,9 +160,9 @@ lh_md_inline_try_delim(const lh_str_cptr data, lh_usize_t size, lh_usize_t pos,
         if (lh_md_inline_find_delim(data, size, pos + run, ch, run, lh_addr_of(close)) &&
             close > pos + run)
         {
-            out_inline->kind = run == 3U ? lh_md_inline_kind_bold_italic
-                                         : (run == 2U ? lh_md_inline_kind_bold
-                                                      : lh_md_inline_kind_italic);
+            out_inline->kind =
+                run == 3U ? lh_md_inline_kind_bold_italic
+                          : (run == 2U ? lh_md_inline_kind_bold : lh_md_inline_kind_italic);
             out_inline->start = pos;
             out_inline->end = close + run;
             lh_str_view_init_by_size(lh_addr_of(out_inline->content), data + pos + run,
@@ -186,8 +181,7 @@ lh_md_inline_try_delim(const lh_str_cptr data, lh_usize_t size, lh_usize_t pos,
 
     if (ch == lh_char_map_lbracket)
     {
-        return lh_md_inline_try_link_or_image(data, size, pos, lh_bool_false, out_inline,
-                                              out_next);
+        return lh_md_inline_try_link_or_image(data, size, pos, lh_bool_false, out_inline, out_next);
     }
 
     return lh_bool_false;
@@ -234,8 +228,7 @@ lh_md_inline_next(lh_str_view_t source, lh_usize_t *offset, lh_md_inline_t *out_
             lh_md_inline_t probe;
             lh_usize_t probe_next = scan;
 
-            if (lh_md_inline_try_delim(data, size, scan, lh_addr_of(probe),
-                                       lh_addr_of(probe_next)))
+            if (lh_md_inline_try_delim(data, size, scan, lh_addr_of(probe), lh_addr_of(probe_next)))
             {
                 break;
             }
