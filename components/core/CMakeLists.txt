@@ -263,7 +263,7 @@ if (CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang")
     )
 endif ()
 
-include(src/lh/core/memory/std/backend/select.cmake)
+include(../../cmake/memory_kernel.cmake)
 
 lh_add_library(lh_core ${LH_CORE_SOURCES})
 

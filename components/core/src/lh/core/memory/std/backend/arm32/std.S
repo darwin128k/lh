@@ -1,0 +1,544 @@
+/*
+ * ARMv5TE / AAPCS32 memory kernel. ARM state, no NEON, no unaligned
+ * word accesses, no libc. Valid operations use only this assembler.
+ * Copy/move/fill return the end pointer; checked rcopy returns the start.
+ */
+.syntax unified
+.arm
+.arch armv5te
+.text
+
+.macro LH_FUNC name
+    .p2align 2
+    .global \name
+    .type \name, %function
+\name:
+.endm
+.macro LH_END name
+    .size \name, .-\name
+.endm
+
+LH_FUNC lh_memory_std_copy
+    cmp r0, #0
+    beq .Linvalid
+    cmp r1, #0
+    beq .Linvalid
+    b lh_memory_std_copy_words
+LH_END lh_memory_std_copy
+
+LH_FUNC lh_memory_std_copy_mismatched
+    b lh_memory_std_copy_words
+LH_END lh_memory_std_copy_mismatched
+
+LH_FUNC lh_memory_std_copy_words
+    add r12, r0, r2
+    cmp r2, #0
+    beq .Lcopy_done
+    eor r3, r0, r1
+    tst r3, #3
+    bne .Lcopy_bytes
+    push {r4-r7}
+.Lcopy_peel:
+    tst r0, #3
+    beq .Lcopy_blocks
+    ldrb r3, [r1], #1
+    strb r3, [r0], #1
+    subs r2, r2, #1
+    bne .Lcopy_peel
+    b .Lcopy_pop
+.Lcopy_blocks:
+    cmp r2, #16
+    blo .Lcopy_words
+    ldmia r1!, {r3-r6}
+    stmia r0!, {r3-r6}
+    sub r2, r2, #16
+    b .Lcopy_blocks
+.Lcopy_words:
+    cmp r2, #4
+    blo .Lcopy_pop
+    ldr r3, [r1], #4
+    str r3, [r0], #4
+    sub r2, r2, #4
+    b .Lcopy_words
+.Lcopy_pop:
+    pop {r4-r7}
+.Lcopy_bytes:
+    cmp r2, #0
+    beq .Lcopy_done
+.Lcopy_byte_loop:
+    ldrb r3, [r1], #1
+    strb r3, [r0], #1
+    subs r2, r2, #1
+    bne .Lcopy_byte_loop
+.Lcopy_done:
+    mov r0, r12
+    bx lr
+LH_END lh_memory_std_copy_words
+
+LH_FUNC lh_memory_std_rcopy
+    cmp r0, #0
+    beq .Linvalid
+    cmp r1, #0
+    beq .Linvalid
+    push {r4, lr}
+    mov r4, r0
+    bl lh_memory_std_rcopy_words
+    mov r0, r4
+    pop {r4, lr}
+    bx lr
+LH_END lh_memory_std_rcopy
+
+LH_FUNC lh_memory_std_rcopy_words
+    add r12, r0, r2
+    mov r0, r12
+    add r1, r1, r2
+    cmp r2, #0
+    beq .Lrcopy_done
+    eor r3, r0, r1
+    tst r3, #3
+    bne .Lrcopy_mismatch
+    push {r4-r7}
+.Lrcopy_peel:
+    tst r0, #3
+    beq .Lrcopy_blocks
+    ldrb r3, [r1, #-1]!
+    strb r3, [r0, #-1]!
+    subs r2, r2, #1
+    bne .Lrcopy_peel
+    b .Lrcopy_pop
+.Lrcopy_blocks:
+    cmp r2, #16
+    blo .Lrcopy_words
+    ldmdb r1!, {r3-r6}
+    stmdb r0!, {r3-r6}
+    sub r2, r2, #16
+    b .Lrcopy_blocks
+.Lrcopy_words:
+    cmp r2, #4
+    blo .Lrcopy_pop
+    ldr r3, [r1, #-4]!
+    str r3, [r0, #-4]!
+    sub r2, r2, #4
+    b .Lrcopy_words
+.Lrcopy_pop:
+    pop {r4-r7}
+    b .Lrcopy_bytes
+.Lrcopy_mismatch:
+#ifndef __ARMEB__
+    push {r4-r8, lr}
+.Lrcopy_mismatch_peel:
+    tst r0, #3
+    beq .Lrcopy_mismatch_prepare
+    ldrb r3, [r1, #-1]!
+    strb r3, [r0, #-1]!
+    subs r2, r2, #1
+    bne .Lrcopy_mismatch_peel
+    b .Lrcopy_mismatch_done
+.Lrcopy_mismatch_prepare:
+    and r6, r1, #3
+    add r6, r6, #4
+    cmp r2, r6
+    blo .Lrcopy_mismatch_done
+    bic r3, r1, #3
+    ldrb r4, [r3]
+    cmp r6, #5
+    beq .Lrcopy_mismatch_shift
+    ldrb r5, [r3, #1]
+    orr r4, r4, r5, lsl #8
+    cmp r6, #6
+    beq .Lrcopy_mismatch_shift
+    ldrb r5, [r3, #2]
+    orr r4, r4, r5, lsl #16
+.Lrcopy_mismatch_shift:
+    sub r7, r6, #4
+    mov r7, r7, lsl #3
+    rsb r8, r7, #32
+.Lrcopy_mismatch_words:
+    cmp r2, r6
+    blo .Lrcopy_mismatch_done
+    ldr r5, [r3, #-4]!
+    mov lr, r5, lsr r7
+    orr lr, lr, r4, lsl r8
+    str lr, [r0, #-4]!
+    mov r4, r5
+    sub r1, r1, #4
+    sub r2, r2, #4
+    b .Lrcopy_mismatch_words
+.Lrcopy_mismatch_done:
+    pop {r4-r8, lr}
+#endif
+.Lrcopy_bytes:
+    cmp r2, #0
+    beq .Lrcopy_done
+.Lrcopy_byte_loop:
+    ldrb r3, [r1, #-1]!
+    strb r3, [r0, #-1]!
+    subs r2, r2, #1
+    bne .Lrcopy_byte_loop
+.Lrcopy_done:
+    mov r0, r12
+    bx lr
+LH_END lh_memory_std_rcopy_words
+
+LH_FUNC lh_memory_std_move
+    cmp r0, #0
+    beq .Linvalid
+    cmp r1, #0
+    beq .Linvalid
+    cmp r0, r1
+    bls lh_memory_std_copy_words
+    sub r3, r0, r1
+    cmp r3, r2
+    blo lh_memory_std_rcopy_words
+    b lh_memory_std_copy_words
+LH_END lh_memory_std_move
+
+LH_FUNC lh_memory_std_copy_rev
+    cmp r0, #0
+    beq .Linvalid
+    cmp r1, #0
+    beq .Linvalid
+    add r12, r0, r2
+    mov r0, r12
+    cmp r2, #0
+    beq .Lrev_done
+.Lrev_loop:
+    ldrb r3, [r1], #1
+    strb r3, [r0, #-1]!
+    subs r2, r2, #1
+    bne .Lrev_loop
+.Lrev_done:
+    mov r0, r12
+    bx lr
+LH_END lh_memory_std_copy_rev
+
+LH_FUNC lh_memory_std_set
+    cmp r0, #0
+    beq .Linvalid
+    and r1, r1, #255
+    orr r1, r1, r1, lsl #8
+    orr r1, r1, r1, lsl #16
+    b lh_memory_std_fill_words
+LH_END lh_memory_std_set
+
+LH_FUNC lh_memory_std_fill_words
+    add r12, r0, r2
+    cmp r2, #0
+    beq .Lfill_done
+.Lfill_peel:
+    tst r0, #3
+    beq .Lfill_blocks
+    strb r1, [r0], #1
+    subs r2, r2, #1
+    bne .Lfill_peel
+    b .Lfill_done
+.Lfill_blocks:
+    cmp r2, #16
+    blo .Lfill_words
+    push {r4-r7}
+    mov r3, r1
+    mov r4, r1
+    mov r5, r1
+    mov r6, r1
+.Lfill_block_loop:
+    stmia r0!, {r3-r6}
+    sub r2, r2, #16
+    cmp r2, #16
+    bhs .Lfill_block_loop
+    pop {r4-r7}
+.Lfill_words:
+    cmp r2, #4
+    blo .Lfill_bytes
+    str r1, [r0], #4
+    sub r2, r2, #4
+    b .Lfill_words
+.Lfill_bytes:
+    cmp r2, #0
+    beq .Lfill_done
+.Lfill_byte_loop:
+    strb r1, [r0], #1
+    subs r2, r2, #1
+    bne .Lfill_byte_loop
+.Lfill_done:
+    mov r0, r12
+    bx lr
+LH_END lh_memory_std_fill_words
+
+LH_FUNC lh_memory_std_xor
+    cmp r0, #0
+    beq .Linvalid
+    cmp r1, #0
+    beq .Linvalid
+    cmp r2, #0
+    beq .Linvalid
+    add r12, r0, r3
+    cmp r3, #0
+    beq .Lxor_done
+    push {r4, r5}
+    eor r4, r0, r1
+    eor r5, r0, r2
+    orr r4, r4, r5
+    tst r4, #3
+    bne .Lxor_bytes
+.Lxor_peel:
+    tst r0, #3
+    beq .Lxor_words
+    ldrb r4, [r1], #1
+    ldrb r5, [r2], #1
+    eor r4, r4, r5
+    strb r4, [r0], #1
+    subs r3, r3, #1
+    bne .Lxor_peel
+    b .Lxor_pop
+.Lxor_words:
+    cmp r3, #4
+    blo .Lxor_bytes
+    ldr r4, [r1], #4
+    ldr r5, [r2], #4
+    eor r4, r4, r5
+    str r4, [r0], #4
+    sub r3, r3, #4
+    b .Lxor_words
+.Lxor_bytes:
+    cmp r3, #0
+    beq .Lxor_pop
+.Lxor_byte_loop:
+    ldrb r4, [r1], #1
+    ldrb r5, [r2], #1
+    eor r4, r4, r5
+    strb r4, [r0], #1
+    subs r3, r3, #1
+    bne .Lxor_byte_loop
+.Lxor_pop:
+    pop {r4, r5}
+.Lxor_done:
+    mov r0, r12
+    bx lr
+LH_END lh_memory_std_xor
+
+LH_FUNC lh_memory_std_compare
+    cmp r2, #0
+    beq .Lnone
+    cmp r0, #0
+    beq .Linvalid
+    cmp r1, #0
+    beq .Linvalid
+    eor r3, r0, r1
+    tst r3, #3
+    bne .Lcmp_bytes
+.Lcmp_peel:
+    tst r0, #3
+    beq .Lcmp_words
+    ldrb r3, [r0]
+    ldrb r12, [r1]
+    cmp r3, r12
+    bxne lr
+    add r0, r0, #1
+    add r1, r1, #1
+    subs r2, r2, #1
+    bne .Lcmp_peel
+    b .Lnone
+.Lcmp_words:
+    cmp r2, #4
+    blo .Lcmp_bytes
+    ldr r3, [r0]
+    ldr r12, [r1]
+    cmp r3, r12
+    bne .Lcmp_bytes
+    add r0, r0, #4
+    add r1, r1, #4
+    sub r2, r2, #4
+    b .Lcmp_words
+.Lcmp_bytes:
+    cmp r2, #0
+    beq .Lnone
+.Lcmp_byte_loop:
+    ldrb r3, [r0]
+    ldrb r12, [r1]
+    cmp r3, r12
+    bxne lr
+    add r0, r0, #1
+    add r1, r1, #1
+    subs r2, r2, #1
+    bne .Lcmp_byte_loop
+    b .Lnone
+LH_END lh_memory_std_compare
+
+LH_FUNC lh_memory_std_rcompare
+    cmp r2, #0
+    beq .Lnone
+    cmp r0, #0
+    beq .Linvalid
+    cmp r1, #0
+    beq .Linvalid
+    add r0, r0, r2
+    add r1, r1, r2
+    eor r3, r0, r1
+    tst r3, #3
+    bne .Lrcmp_bytes
+.Lrcmp_peel:
+    tst r0, #3
+    beq .Lrcmp_words
+    ldrb r3, [r0, #-1]!
+    ldrb r12, [r1, #-1]!
+    cmp r3, r12
+    bxne lr
+    subs r2, r2, #1
+    bne .Lrcmp_peel
+    b .Lnone
+.Lrcmp_words:
+    cmp r2, #4
+    blo .Lrcmp_bytes
+    ldr r3, [r0, #-4]
+    ldr r12, [r1, #-4]
+    cmp r3, r12
+    bne .Lrcmp_bytes
+    sub r0, r0, #4
+    sub r1, r1, #4
+    sub r2, r2, #4
+    b .Lrcmp_words
+.Lrcmp_bytes:
+    cmp r2, #0
+    beq .Lnone
+.Lrcmp_byte_loop:
+    ldrb r3, [r0, #-1]!
+    ldrb r12, [r1, #-1]!
+    cmp r3, r12
+    bxne lr
+    subs r2, r2, #1
+    bne .Lrcmp_byte_loop
+    b .Lnone
+LH_END lh_memory_std_rcompare
+
+/* r1 is the last candidate offset after validating both lengths.
+ * Every candidate read is inside its exact input extent. */
+LH_FUNC lh_memory_std_find
+    cmp r1, #0
+    beq .Lf_check_needle
+    cmp r0, #0
+    beq .Linvalid
+.Lf_check_needle:
+    cmp r3, #0
+    bxeq lr
+    cmp r2, #0
+    beq .Linvalid
+    subs r1, r1, r3
+    blo .Lnone
+    push {r4-r8, lr}
+    ldrb r4, [r2]
+    orr r5, r4, r4, lsl #8
+    orr r5, r5, r5, lsl #16
+    ldr r7, =0x01010101
+    ldr r8, =0x80808080
+.Lf_filter:
+    cmp r1, #3
+    blo .Lf_candidate
+    tst r0, #3
+    bne .Lf_candidate
+    ldr r12, [r0]
+    eor r12, r12, r5
+    sub r6, r12, r7
+    bic r6, r6, r12
+    tst r6, r8
+    bne .Lf_candidate
+    add r0, r0, #4
+    subs r1, r1, #4
+    bhs .Lf_filter
+    b .Lf_none
+.Lf_candidate:
+    ldrb r12, [r0]
+    cmp r12, r4
+    bne .Lf_next
+    cmp r3, #1
+    beq .Lf_found
+    mov r6, #1
+.Lf_match:
+    ldrb lr, [r0, r6]
+    ldrb r12, [r2, r6]
+    cmp lr, r12
+    bne .Lf_next
+    add r6, r6, #1
+    cmp r6, r3
+    blo .Lf_match
+.Lf_found:
+    pop {r4-r8, lr}
+    bx lr
+.Lf_next:
+    add r0, r0, #1
+    subs r1, r1, #1
+    bhs .Lf_filter
+.Lf_none:
+    pop {r4-r8, lr}
+    b .Lnone
+LH_END lh_memory_std_find
+
+LH_FUNC lh_memory_std_rfind
+    cmp r1, #0
+    beq .Lrf_check_needle
+    cmp r0, #0
+    beq .Linvalid
+.Lrf_check_needle:
+    cmp r3, #0
+    bxeq lr
+    cmp r2, #0
+    beq .Linvalid
+    subs r1, r1, r3
+    blo .Lnone
+    add r0, r0, r1
+    push {r4-r8, lr}
+    ldrb r4, [r2]
+    orr r5, r4, r4, lsl #8
+    orr r5, r5, r5, lsl #16
+    ldr r7, =0x01010101
+    ldr r8, =0x80808080
+.Lrf_filter:
+    cmp r1, #3
+    blo .Lrf_candidate
+    sub r12, r0, #3
+    tst r12, #3
+    bne .Lrf_candidate
+    ldr r12, [r12]
+    eor r12, r12, r5
+    sub r6, r12, r7
+    bic r6, r6, r12
+    tst r6, r8
+    bne .Lrf_candidate
+    sub r0, r0, #4
+    subs r1, r1, #4
+    bhs .Lrf_filter
+    b .Lrf_none
+.Lrf_candidate:
+    ldrb r12, [r0]
+    cmp r12, r4
+    bne .Lrf_next
+    cmp r3, #1
+    beq .Lrf_found
+    mov r6, #1
+.Lrf_match:
+    ldrb lr, [r0, r6]
+    ldrb r12, [r2, r6]
+    cmp lr, r12
+    bne .Lrf_next
+    add r6, r6, #1
+    cmp r6, r3
+    blo .Lrf_match
+.Lrf_found:
+    pop {r4-r8, lr}
+    bx lr
+.Lrf_next:
+    sub r0, r0, #1
+    subs r1, r1, #1
+    bhs .Lrf_filter
+.Lrf_none:
+    pop {r4-r8, lr}
+    b .Lnone
+LH_END lh_memory_std_rfind
+
+.Lnone:
+    mov r0, #0
+    bx lr
+.Linvalid:
+    mov r0, #0
+    b lh_memory_std_backend_invalid
+
+.section .note.GNU-stack,"",%progbits

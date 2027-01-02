@@ -14,6 +14,25 @@ compatibility (including the old opt-in libc adapter). AUTO does not
 choose libc, even for llvm-mos; a size-limited legacy host may explicitly
 request LIBC. No runtime fallback from assembly into a C copy algorithm.
 
+The selector lives at `cmake/memory_kernel.cmake`, outside the implementation
+tree. `ARM32_ASM` implements all fourteen operations in ARMv5TE/AAPCS32
+assembly, with aligned word transfers and bounded word filters without NEON.
+`ARM64_ASM` uses AAPCS64 and hosted Advanced SIMD, with ELF and Mach-O symbols.
+Both have the same diagnostic-only C edge as x86. ARM kernels are explicit
+selections until real-device performance is measured; AUTO keeps C on ARM.
+Cortex-M and unknown targets continue to use C. In QEMU ARM926 and Cortex-A53,
+the existing 331-case memory suite and separate eight-group conformance
+suite both pass. QEMU timing is mixed, not a physical speed claim:
+the ARM926 aligned 4096-byte copy reached about 1.22x of the original,
+while 64 KiB overlapping move was 0.37x and byte search 1.04x. On
+Cortex-A53 TCG the ARM64 aligned copy reached about 1.29x but several
+SIMD operations were slower. The C backend remains available and preferred
+until those results can be measured on hardware.
+
+The original reference source and every one of its memory helper symbols
+are renamed for benchmark linkage, so comparison with the LEGACY backend
+does not collide with its selected implementation.
+
 The forward-overlap regression exposed the old overlapping SIMD tail
 at n=129, shift=1, and the original legacy entry now uses the safe
 forward word kernel for that valid overlap. Both new kernels preserve

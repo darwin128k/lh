@@ -5,7 +5,6 @@ on:
   push:
     branches:
       - '0.5.0'
-      - memory-kernel
     paths:
       - 'components/core/src/lh/core/memory/std/**'
       - 'components/core/include/lh/core/memory/std.h'
@@ -22,6 +21,9 @@ on:
       - 'test/components/core/src/lh/core/memory/std/**'
       - 'test/components/core/CMakeLists.txt'
       - 'cmake/config.cmake'
+      - 'cmake/memory_kernel.cmake'
+      - 'cmake/toolchain/armv5te-linux.cmake'
+      - 'cmake/toolchain/aarch64-linux.cmake'
       - 'cmake/library_options.cmake'
       - '.github/workflows/memory-kernel.yml'
 
@@ -87,6 +89,7 @@ jobs:
         env:
           CC: ${{ matrix.cc }}
           MEMORY_ASM: ${{ matrix.asm }}
+          MEMORY_ARM64: ${{ matrix.name == 'macOS Apple Silicon Clang' }}
         run: |
           set -euo pipefail
           cmake --version
@@ -101,6 +104,8 @@ jobs:
           if [[ "$MEMORY_ASM" == 'true' ]]; then
             nasm -v
             kernels+=(X86_64_ASM)
+          elif [[ "$MEMORY_ARM64" == 'true' ]]; then
+            kernels+=(ARM64_ASM)
           fi
           for kernel in "${kernels[@]}"; do
             cmake -S components/core -B "test-$kernel" -G Ninja \
@@ -147,4 +152,58 @@ jobs:
           for kernel in ORIGINAL C X86_64_ASM; do
             echo "QEMU Nehalem kernel: $kernel"
             qemu-x86_64 -cpu Nehalem "./bench-$kernel/lh_memory_bench" --quick | tee "qemu-$kernel.csv"
+          done
+
+  arm:
+    runs-on: ubuntu-24.04
+    name: ${{ matrix.name }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ARM926 (ARMv5TE QEMU)
+            kernel: ARM32_ASM
+            toolchain: armv5te-linux
+            compiler: gcc-arm-linux-gnueabi
+            emulator: qemu-arm
+            cpu: arm926
+          - name: Cortex-A53 (AArch64 QEMU)
+            kernel: ARM64_ASM
+            toolchain: aarch64-linux
+            compiler: gcc-aarch64-linux-gnu
+            emulator: qemu-aarch64
+            cpu: cortex-a53
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install cross compiler and emulator
+        run: sudo apt-get update && sudo apt-get install -y ${{ matrix.compiler }} qemu-user
+      - name: Checkout exact original LH for comparison
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: fb03e28e633e8642a2022c462e388356d03bcf11
+          path: reference
+      - name: Verify C and assembly on ARM
+        shell: bash
+        run: |
+          set -euo pipefail
+          toolchain="$GITHUB_WORKSPACE/cmake/toolchain/${{ matrix.toolchain }}.cmake"
+          for kernel in C ${{ matrix.kernel }}; do
+            for config in Debug Release; do
+              build="test-$kernel-$config"
+              cmake -S components/core -B "$build" -G Ninja \
+                -DCMAKE_TOOLCHAIN_FILE="$toolchain" -DCMAKE_BUILD_TYPE="$config" \
+                -DLH_BUILD_TESTS=ON -DLH_LIBRARY_OPTION_OS=OFF \
+                -DLH_LIBRARY_OPTION_MEMORY_STD_BACKEND=OWN \
+                -DLH_LIBRARY_OPTION_MEMORY_KERNEL="$kernel"
+              cmake --build "$build" --parallel 3 --target lh_test_memory lh_test_memory_kernel
+              ctest --test-dir "$build" -R '^lh_test_memory(_kernel)?$' --output-on-failure
+            done
+            cmake -S bench/memory -B "bench-$kernel" -G Ninja \
+              -DCMAKE_TOOLCHAIN_FILE="$toolchain" -DCMAKE_BUILD_TYPE=Release \
+              -DLH_MEMORY_BENCH_REFERENCE_DIR="$GITHUB_WORKSPACE/reference" \
+              -DLH_LIBRARY_OPTION_MEMORY_STD_BACKEND=OWN \
+              -DLH_LIBRARY_OPTION_MEMORY_KERNEL="$kernel"
+            cmake --build "bench-$kernel" --parallel 3
+            ${{ matrix.emulator }} -cpu ${{ matrix.cpu }} "./bench-$kernel/lh_memory_bench" --quick
           done

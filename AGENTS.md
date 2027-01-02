@@ -165,8 +165,9 @@ every brick.
   the whole implementation, never a mix of compiler intrinsics, inline assembly and
   C in the valid-operation path. The only native-to-C edge is the existing contract
   violation diagnostic; it moves no bytes.
-- Unknown or freestanding platforms use pure C without a libc dependency. Native
-  assembly is used only when its target and execution environment are supported.
+- Keep backend selection in the root `cmake/` directory, not beside implementation
+  sources. Unknown or freestanding platforms use pure C by default. Explicit native
+  assembly requires a supported CPU, ABI and execution environment.
   The legacy mixed kernel is an explicit comparison/compatibility backend until
   the migration is verified. Measure against the original implementation before
   claiming a performance improvement.
