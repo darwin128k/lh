@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Independent core headers**: the critical-section leave callback includes its own `lh_void` definition. The core test build compiles each public header as the first include of a separate C translation unit, including the generated configuration.
+
 - **Colours and the cursor of a terminal (`lh/core/terminal`)**: added control sequences that go into any `lh_io_writer_t`, without a heap, an operating system or 64-bit arithmetic: `style.h` (sixteen colours, bold, dim, italic, underlined, reversed), `cursor.h` (move, set the position, hide), `erase.h` (a line or the window), and `sequence.h`, the one they are all written with.
   - `input.h`: what is typed at a terminal as `lh_input_event_t`, the events of a window. Takes one byte at a time, so a key may be cut anywhere: text in UTF-8, arrows, Home, End, Page Up and Down, Delete, Backspace, Tab, Enter and Escape, with Shift, Alt and Control. `input/sequence.h` and `input/code.h` say which key a sequence or a character is.
   - `lh_os_terminal_has_sequences` and `lh_os_terminal_set_sequences` (`lh/os/terminal.h`): whether a terminal understands them, and the switch that a Windows console needs.

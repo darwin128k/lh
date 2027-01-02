@@ -8,6 +8,7 @@
 
 #include <lh/core/size.h>
 #include <lh/core/compiler/extern/c.h>
+#include <lh/core/void.h>
 
 LH_COMPILER_EXTERN_C_BEGIN
 

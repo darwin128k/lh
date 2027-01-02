@@ -1,5 +1,7 @@
 # Tests of lh_core, linked against it and what it stands on (test/CMakeLists.txt).
 
+include(headers.cmake)
+
 # Types, errors and the few pieces every core leans on.
 lh_add_test_core(lh_test_console src/lh/core/console.c)
 
