@@ -1,7 +1,7 @@
 # The tests of every component and what they need from the host, in C on lh_test. The tests
 # are in test/components/<component>, each at the path of its source; LH_TEST_COMPONENTS says
 # whose are built.
-project(lh_tests)
+project(lh_tests LANGUAGES C)
 
 # Paths of the runner.
 set(LH_TEST_SRC_PATH "${CMAKE_CURRENT_SOURCE_DIR}/src/lh/test")
