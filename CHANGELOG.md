@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Freestanding loader linkage**: checked lifecycle wrappers are separately linked from the fallible loader so a kernel using only try functions does not pull in the diagnostic termination path and its 64-bit formatting runtime.
+
 - **Independent reference set (`lh/core/ref/set.h`)**: caller-owned exact tokens protect arbitrary object identities, count live references without duplicating ownership state, reject copied releases and require no allocator or OS. Built on the existing intrusive list; shared by resource managers rather than tied to loaders.
 
 - **Native loader fixture on Windows**: explicitly export the two public data objects by their C names with a module definition file, instead of inferring the DLL export list from object files.

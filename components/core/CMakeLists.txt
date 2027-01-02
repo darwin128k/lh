@@ -74,6 +74,7 @@ set(LH_CORE_SOURCES
 
         src/lh/core/vm.c
         src/lh/core/loader.c
+        src/lh/core/loader/checked.c
         src/lh/core/loader/backend.c
         src/lh/core/ref/set.c
         src/lh/core/ref/set/acquire.c
