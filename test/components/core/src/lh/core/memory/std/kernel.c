@@ -269,6 +269,61 @@ memory_std_kernel_overlap_snapshot(lh_test_t *test)
     lh_test_buffer_deinit(&expected);
 }
 
+/** @brief Every short backward overlap length, alignment and byte tail. */
+lh_void
+memory_std_kernel_short_overlap(lh_test_t *test)
+{
+    lh_byte_t data[192];
+    lh_byte_t original[192];
+    lh_byte_t expected[192];
+    for (lh_usize_t n = 0; n <= 136; ++n)
+    {
+        for (lh_usize_t align = 0; align < 4; ++align)
+        {
+            const lh_usize_t src = 16 + align;
+            for (lh_usize_t shift = 1; shift <= 15; ++shift)
+            {
+                const lh_usize_t dst = src + shift;
+                memory_std_kernel_pattern(original, sizeof(original), (lh_u32_t)(n + shift));
+                for (lh_usize_t i = 0; i < sizeof(original); ++i)
+                {
+                    expected[i] = original[i];
+                }
+                for (lh_usize_t i = 0; i < n; ++i)
+                {
+                    expected[dst + i] = original[src + i];
+                }
+                lh_test_at(test, n);
+                lh_test_at(test, align);
+                lh_test_at(test, shift);
+                for (lh_usize_t op = 0; op < 3; ++op)
+                {
+                    for (lh_usize_t i = 0; i < sizeof(data); ++i)
+                    {
+                        data[i] = original[i];
+                    }
+                    lh_test_at(test, op);
+                    lh_ptr result;
+                    switch (op)
+                    {
+                    case 0:
+                        result = lh_memory_std_rcopy(data + dst, data + src, n);
+                        break;
+                    case 1:
+                        result = lh_memory_std_rcopy_words(data + dst, data + src, n);
+                        break;
+                    default:
+                        result = lh_memory_std_move(data + dst, data + src, n);
+                        break;
+                    }
+                    lh_test_require_eq(test, result, (lh_ptr)(data + dst + (op == 0 ? 0 : n)));
+                    memory_std_kernel_expect(test, data, expected, sizeof(data));
+                }
+            }
+        }
+    }
+}
+
 /** @brief Byte fill, nonuniform native word fill and in-place XOR. */
 lh_void
 memory_std_kernel_fill_and_in_place(lh_test_t *test)
@@ -888,6 +943,7 @@ memory_std_kernel_large_blocks(lh_test_t *test)
 static const lh_test_entry_t entries[] = {
     lh_test_entry_of(memory_std_kernel, disjoint_writes),
     lh_test_entry_of(memory_std_kernel, overlap_snapshot),
+    lh_test_entry_of(memory_std_kernel, short_overlap),
     lh_test_entry_of(memory_std_kernel, fill_and_in_place),
     lh_test_entry_of(memory_std_kernel, compare_reference_cases),
     lh_test_entry_of(memory_std_kernel, find_reference_cases),

@@ -62,12 +62,34 @@ One reproducible portable-C loss on ARM926 remains the unaligned
 physical speed claims or universal guarantees. The hosted original
 may have different performance when it is allowed to use libc.
 
+A subsequent ARM926 investigation used an exact separately renamed
+copy of the preceding assembly kernel (8de94d3) in the same process,
+plus a portable C reference. An A/A comparison of two identical
+assembly implementations checked measurement bias. Disassembly showed
+that the alignment/carry setup was expensive for small overlapping
+moves; the C compiler instead loaded four individual bytes per group.
+An eight-byte assembly experiment did not survive the paired test.
+The selected short unaligned path transfers four bytes per iteration,
+with every source byte loaded before the stores. Larger transfers
+retain the aligned-word carry path.
+
+Across three focused runs, all twelve short move cases at 4, 8, 15, 16,
+31 and 32 bytes (two offsets each) improved over the preceding ASM by
+1.09x to 1.43x. The unaligned 64-byte move improved 1.04x in the focused
+matrix and 1.07x in the full quick matrix, but remained approximately
+0.92x to 0.95x of portable C. Large overlapping moves remained within
+the measurement band of the preceding ASM. These QEMU measurements
+motivate the small-span path, not a claim of universal superiority.
+
 The separate search-lane test checks every match position, missing
 matches, multiple alignments and lengths in both directions. The
-existing 331 memory cases and nine conformance groups pass on both ARM
-assembly targets in Debug and Release, and on both portable-C targets
-in Release. Native hardware performance still needs the CI follow-up;
-AUTO selection on ARM is unchanged.
+short-overlap test covers lengths 0 through 136, all four source
+alignments and shifts 1 through 15 for move and both reverse-copy
+entries, checking the result pointer and entire sentinel buffer.
+The existing 331 memory cases and ten conformance groups pass on
+both ARM assembly targets in Debug and Release, and on both portable-C
+targets in Release. Native hardware performance still needs the CI
+follow-up; AUTO selection on ARM is unchanged.
 
 The original reference source and every one of its memory helper symbols
 are renamed for benchmark linkage, so comparison with the LEGACY backend

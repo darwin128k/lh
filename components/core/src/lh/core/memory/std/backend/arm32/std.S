@@ -124,6 +124,8 @@ LH_FUNC lh_memory_std_rcopy_words
     pop {r4-r7}
     b .Lrcopy_bytes
 .Lrcopy_mismatch:
+    cmp r2, #64
+    bls .Lrcopy_short
 #ifndef __ARMEB__
     push {r4-r8, r10, r11, lr}
 .Lrcopy_mismatch_peel:
@@ -189,6 +191,27 @@ LH_FUNC lh_memory_std_rcopy_words
     pop {r4-r8, r10, r11, lr}
 
 #endif /* !defined(__ARMEB__) */
+    b .Lrcopy_bytes
+/* Small unaligned spans do not need an alignment/carry setup. */
+.Lrcopy_short:
+    cmp r2, #4
+    blo .Lrcopy_bytes
+    push {r4-r7}
+    and r7, r2, #3
+    bic r2, r2, #3
+.Lrcopy_short4:
+    ldrb r3, [r1, #-4]!
+    ldrb r4, [r1, #1]
+    ldrb r5, [r1, #2]
+    ldrb r6, [r1, #3]
+    strb r3, [r0, #-4]!
+    strb r4, [r0, #1]
+    strb r5, [r0, #2]
+    strb r6, [r0, #3]
+    subs r2, r2, #4
+    bne .Lrcopy_short4
+    mov r2, r7
+    pop {r4-r7}
 .Lrcopy_bytes:
     cmp r2, #0
     beq .Lrcopy_done
