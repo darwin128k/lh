@@ -1,4 +1,5 @@
 #include <lh/os/loader.h>
+#include <lh/os/module/load.h>
 #include <lh/core/assert.h>
 #include <lh/core/attribute/static.h>
 #include <lh/os/alloc.h>
@@ -119,18 +120,9 @@ lh_bool_t
 lh_os_loader_bring_up(lh_os_loader_t *self, lh_os_module_t *child, const lh_fs_path_t *path)
 {
     lh_os_module_set_owner(child, self);
-    if (!lh_os_module_open(child, path))
-    {
-        return lh_bool_false;
-    }
-    const lh_os_module_api_t *const api = lh_ptr_cast(
-        const lh_os_module_api_t, lh_os_module_get_sym(child, lh_os_loader_get_entry(self)));
-    if (lh_null_eq(api))
-    {
-        return lh_bool_false; /* not a module: a plain shared library */
-    }
-    lh_os_module_set_api(child, api);
-    return lh_os_module_start(child);
+    lh_loader_t model;
+    lh_loader_init(&model, lh_os_module_load_get_backend(), child);
+    return lh_loader_try_load(&model, path) == lh_loader_result_ok;
 }
 
 lh_os_module_t *

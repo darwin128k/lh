@@ -168,6 +168,16 @@ if (LH_TEST_OS_SOURCES)
     lh_add_test_core(lh_test_os ${LH_TEST_OS_SOURCES})
     target_include_directories(lh_test_os PRIVATE "${LH_ROOT}/components/os/src")
     set_tests_properties(lh_test_os PROPERTIES TIMEOUT 120)
+    if (LH_LIBRARY_OPTION_OS)
+        # A real native shared image with an exported module table and counters.
+        # The same source builds as a DLL, SO or dylib using CMake's native linker.
+        add_library(lh_test_loader_fixture SHARED fixtures/loader/module.c)
+        target_link_libraries(lh_test_loader_fixture PRIVATE lh_os)
+        set_target_properties(lh_test_loader_fixture PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+        add_dependencies(lh_test_os lh_test_loader_fixture)
+        target_compile_definitions(lh_test_os PRIVATE
+                LH_TEST_LOADER_FIXTURE_PATH="$<TARGET_FILE:lh_test_loader_fixture>")
+    endif ()
 endif ()
 
 # The SQLite backend exists only with LH_LIBRARY_OPTION_SQL_SQLITE.

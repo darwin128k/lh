@@ -73,6 +73,8 @@ set(LH_CORE_SOURCES
         src/lh/core/math/idct8x8.c
 
         src/lh/core/vm.c
+        src/lh/core/loader.c
+        src/lh/core/loader/backend.c
 
         src/lh/core/version.c
         src/lh/core/date.c

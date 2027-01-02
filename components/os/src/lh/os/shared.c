@@ -1,3 +1,5 @@
+#include <lh/os/shared.h>
+#include <lh/os/shared/load.h>
 #include <lh/core/assert.h>
 #include <lh/core/attribute/static.h>
 #include <lh/os.h>
@@ -92,14 +94,9 @@ lh_os_shared_is_free(const lh_os_shared_t *self)
 lh_bool_t
 lh_os_shared_close(lh_os_shared_t *self)
 {
-    if (!lh_os_shared_is_open(self))
-    {
-        return lh_bool_true;
-    }
-    const lh_bool_t ok = lh_os_system_shared_close(lh_os_shared_get_handle(self));
-
-    lh_os_shared_set_handle(self, LH_OS_SYSTEM_SHARED_HANDLE_INVALID);
-    return ok;
+    lh_loader_t model;
+    lh_loader_init(&model, lh_os_shared_load_get_backend(), self);
+    return lh_loader_try_unload(&model) == lh_loader_result_ok;
 }
 
 /* -- symbols --------------------------------------------------------------- */
@@ -147,18 +144,9 @@ lh_os_shared_open(lh_os_shared_t *self, const lh_fs_path_t *path)
     {
         return lh_bool_false;
     }
-    lh_str_t buf;
-    lh_str_cptr const cstr = lh_os_fs_path_to_cstr(path, lh_addr_of(buf));
-    const lh_os_system_shared_handle_t handle =
-        lh_null_eq(cstr) ? LH_OS_SYSTEM_SHARED_HANDLE_INVALID : lh_os_system_shared_open(cstr);
-    lh_str_deinit(lh_addr_of(buf));
-    if (lh_null_eq(handle))
-    {
-        return lh_bool_false;
-    }
-    lh_os_shared_set_handle(self, handle);
-    lh_fs_path_assign(lh_os_shared_get_path_mut(self), path);
-    return lh_bool_true;
+    lh_loader_t model;
+    lh_loader_init(&model, lh_os_shared_load_get_backend(), self);
+    return lh_loader_try_load(&model, path) == lh_loader_result_ok;
 }
 
 lh_bool_t

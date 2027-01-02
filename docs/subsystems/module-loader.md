@@ -4,7 +4,7 @@ How `lh_os_module_t` and `lh_os_loader_t` fit together, what happens when a
 module is loaded, and — most important — in what order everything is torn
 down.
 
-Headers: `lh/os/module.h`, `lh/os/module/ops.h`, `lh/os/loader.h`.
+Headers: `lh/os/module.h`, `lh/os/module/api.h`, `lh/os/loader.h`.
 Kernel layer underneath: `lh/os/system/shared.h`. Requires
 `LH_LIBRARY_OPTION_OS`.
 
@@ -33,7 +33,7 @@ This is the same split as a kernel module: the module brings its own
 |-----------|-------------------------------------------------------------------------|
 | `image`   | The open shared image, an `lh_os_shared_t` (path + handle; see §7).     |
 | `started` | Whether `start` succeeded and `stop` is still due.                       |
-| `ops`     | The module's own methods (`lh_os_module_ops_t *`).                       |
+| `api`     | The module's own methods (`lh_os_module_api_t *`).                       |
 | `data`    | The module's private state. The module owns it.                          |
 | `owner`   | The loader holding this module. Null for a root.                         |
 | `loader`  | The privilege to load children. Null for a leaf.                         |
@@ -43,20 +43,20 @@ Access goes through getters and setters; nothing outside `module.c` touches
 the fields. The parent module is **not stored** — it is derived:
 `parent = owner ? owner->owner : null` (`lh_os_module_get_parent`).
 
-### Methods — `lh_os_module_ops_t`
+### Methods — `lh_os_module_api_t`
 
 ```c
-struct lh_os_module_ops {
+struct lh_os_module_api {
     lh_bool_t (*start)(lh_os_module_t *self); /* false = refuse */
     void      (*stop)(lh_os_module_t *self);
 };
-typedef struct lh_os_module_ops lh_os_module_ops_t;
+typedef struct lh_os_module_api lh_os_module_api_t;
 ```
 
 A child image **exports one object** of this type under a name the loader
 was given (the *entry* name, e.g. `"lh_module"`). An image without that
 symbol is a plain library, not a module, and is rejected. The root module
-(the program) gets its table from the program with `lh_os_module_set_ops`.
+(the program) gets its table from the program with `lh_os_module_set_api`.
 Either member may be null — that step is then a no-op.
 
 ### Loader — `lh_os_loader_t`
@@ -65,7 +65,10 @@ Either member may be null — that step is then a no-op.
 |-----------|----------------------------------------------------------------------------|
 | `modules` | The children in load order: an intrusive list (`lh_list_t`, `lh/core/list.h`) linked through each child's `node`. |
 | `owner`   | The module holding this privilege.                                         |
-| `entry`   | The symbol name a child exports its `lh_os_module_ops_t` under (a copy).   |
+| `entry`   | The symbol name a child exports its `lh_os_module_api_t` under (a copy).   |
+
+The independent loading sequence is supplied by [the core loader model](../design/loader.md).
+The child ownership tree and the native shared image are OS-specific policies.
 
 The loader has **no callbacks of its own**. It does not know what a child
 does; it only knows how to bring one up and down.
@@ -154,7 +157,7 @@ lh_os_module_t root;
 
 lh_os_module_init(&root);
 lh_os_module_bind_executable(&root);
-lh_os_module_set_ops(&root, &root_ops);      /* optional */
+lh_os_module_set_api(&root, &root_ops);      /* optional */
 lh_os_module_set_data(&root, &app_state);    /* optional */
 lh_os_module_start(&root);
 
@@ -386,7 +389,7 @@ static void stop(lh_os_module_t *self)
     my_state_free(lh_os_module_get_data(self));
 }
 
-EXPORT const lh_os_module_ops_t lh_module = {start, stop};
+EXPORT const lh_os_module_api_t lh_module = {start, stop};
 ```
 
 Rules of thumb:

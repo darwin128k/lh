@@ -1,3 +1,5 @@
+#include <lh/os/module.h>
+#include <lh/os/module/load.h>
 #include <lh/core/assert.h>
 #include <lh/core/attribute/static.h>
 #include <lh/os.h>
@@ -249,13 +251,15 @@ lh_os_module_bind_executable(lh_os_module_t *self)
 lh_bool_t
 lh_os_module_close(lh_os_module_t *self)
 {
-    /* The methods live inside the image: stop while it is still mapped. */
-    lh_os_module_stop(self);
-    const lh_bool_t ok = lh_os_shared_close(lh_os_module_get_image_mut(self));
-
-    /* The table normally lives in the image just released. */
-    lh_os_module_set_api(self, lh_null);
-    return ok;
+    lh_loader_t model;
+    lh_loader_init(&model, lh_os_module_load_get_backend(), self);
+    const lh_loader_result_t result = lh_loader_try_unload(&model);
+    if (lh_loader_get_state(&model) == lh_loader_state_empty &&
+        lh_null_ne(lh_os_module_get_api(self)))
+    {
+        lh_os_module_set_api(self, lh_null);
+    }
+    return result == lh_loader_result_ok;
 }
 
 lh_void

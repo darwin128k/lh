@@ -1,4 +1,5 @@
 #include <lh/os/shared.h>
+#include <lh/os/loader.h>
 #include <lh/os/system/fs/path.h>
 #include <lh/test/check.h>
 #include <lh/test/list.h>
@@ -195,7 +196,127 @@ os_shared_try_get_code_spans_the_code_of_the_image(lh_test_t *test)
     lh_os_shared_deinit(&image);
 }
 
+/** A mapped root must stop its methods before giving the native reference back. */
+struct shared_module_fixture
+{
+    unsigned starts;
+    unsigned stops;
+    lh_bool_t mapped_at_stop;
+};
+
+typedef struct shared_module_fixture shared_module_fixture_t;
+
+lh_bool_t
+shared_module_start(lh_os_module_t *module)
+{
+    shared_module_fixture_t *fixture = lh_os_module_get_data(module);
+    ++fixture->starts;
+    return lh_bool_true;
+}
+
+lh_void
+shared_module_stop(lh_os_module_t *module)
+{
+    shared_module_fixture_t *fixture = lh_os_module_get_data(module);
+    ++fixture->stops;
+    fixture->mapped_at_stop = lh_os_module_is_loaded(module);
+}
+
+lh_void
+os_shared_module_close_stops_before_native_release(lh_test_t *test)
+{
+    lh_os_module_t module;
+    lh_os_module_init(&module);
+    lh_test_require(test, lh_os_module_bind_executable(&module));
+    shared_module_fixture_t fixture = {0};
+    lh_os_module_api_t api;
+    lh_os_module_api_set_start_fn(&api, shared_module_start);
+    lh_os_module_api_set_stop_fn(&api, shared_module_stop);
+    lh_os_module_set_api(&module, &api);
+    lh_os_module_set_data(&module, &fixture);
+    lh_test_require(test, lh_os_module_start(&module));
+    lh_test_require(test, lh_os_module_close(&module));
+    lh_test_check_eq(test, fixture.starts, 1U);
+    lh_test_check_eq(test, fixture.stops, 1U);
+    lh_test_check(test, fixture.mapped_at_stop);
+    lh_test_check(test, !lh_os_module_is_loaded(&module));
+    lh_test_check_eq(test, lh_os_module_get_api(&module), lh_null);
+    lh_test_check(test, lh_os_module_close(&module));
+    lh_test_check_eq(test, fixture.stops, 1U);
+    lh_os_module_deinit(&module);
+}
+
+lh_void
+os_shared_module_loader_rolls_back_plain_library(lh_test_t *test)
+{
+    lh_os_module_t root;
+    lh_os_module_init(&root);
+    lh_os_module_t child;
+    lh_os_module_init(&child);
+    lh_os_loader_t loader;
+    lh_os_loader_init(&loader, &root, "lh_nonexistent_module_entry_for_test");
+    lh_fs_path_t path;
+    lh_fs_path_init(&path);
+    lh_str_view_t name;
+    lh_str_view_init(&name, k_library);
+    lh_fs_path_set(&path, name, lh_os_system_fs_path_style_native());
+    /* Prove the candidate really can be opened, then exercise the actual
+       module loader with an absent method table. */
+    lh_test_require(test, lh_os_module_open(&child, &path));
+    lh_test_require(test, lh_os_module_close(&child));
+    lh_test_check(test, !lh_os_loader_bring_up(&loader, &child, &path));
+    lh_test_check(test, !lh_os_module_is_loaded(&child));
+    lh_test_check(test, !lh_os_module_is_started(&child));
+    lh_test_check_eq(test, lh_os_module_get_api(&child), lh_null);
+    lh_test_check_eq(test, lh_os_loader_get_loaded(&loader), 0U);
+    lh_fs_path_deinit(&path);
+    lh_os_module_deinit(&child);
+    lh_os_loader_deinit(&loader);
+    lh_os_module_deinit(&root);
+}
+
+/** The independent reference lets the test inspect the real module after its owner unloads it. */
+lh_void
+os_shared_module_loader_runs_real_image(lh_test_t *test)
+{
+    lh_fs_path_t path;
+    lh_fs_path_init(&path);
+    lh_str_view_t name;
+    lh_str_view_init(&name, LH_TEST_LOADER_FIXTURE_PATH);
+    lh_fs_path_set(&path, name, lh_os_system_fs_path_style_native());
+    lh_os_shared_t observer;
+    lh_os_shared_init(&observer);
+    lh_test_require(test, lh_os_shared_open(&observer, &path));
+    const lh_uint_t *counts = lh_os_shared_get_sym(&observer, "lh_test_loader_counts");
+    lh_test_require_ne(test, counts, lh_null);
+    lh_test_check_eq(test, counts[0], 0U);
+    lh_test_check_eq(test, counts[1], 0U);
+
+    lh_os_module_t root;
+    lh_os_module_init(&root);
+    lh_os_loader_t loader;
+    lh_os_loader_init(&loader, &root, "lh_test_loader_entry");
+    lh_os_module_t *child = lh_os_loader_load(&loader, &path);
+    lh_test_require_ne(test, child, lh_null);
+    lh_test_check(test, lh_os_module_is_started(child));
+    lh_test_check_eq(test, lh_os_loader_get_loaded(&loader), 1U);
+    lh_test_check_eq(test, counts[0], 1U);
+    lh_test_check_eq(test, counts[1], 0U);
+    lh_os_loader_unload_child(&loader, child);
+    lh_test_check_eq(test, lh_os_loader_get_loaded(&loader), 0U);
+    lh_test_check_eq(test, counts[0], 1U);
+    lh_test_check_eq(test, counts[1], 1U);
+    lh_os_loader_deinit(&loader);
+    lh_os_module_deinit(&root);
+    lh_test_check(test, lh_os_shared_close(&observer));
+    lh_os_shared_deinit(&observer);
+    lh_fs_path_deinit(&path);
+}
+
 static const lh_test_entry_t entries[] = {
+    lh_test_entry_of(os_shared, module_loader_runs_real_image),
+    lh_test_entry_of(os_shared, module_close_stops_before_native_release),
+    lh_test_entry_of(os_shared, module_loader_rolls_back_plain_library),
     lh_test_entry_of(os_shared, get_fn_hands_back_a_callable_function),
     lh_test_entry_of(os_shared, get_fn_is_null_for_a_missing_name_or_a_closed_image),
     lh_test_entry_of(os_shared, bind_name_takes_an_image_already_loaded),

@@ -120,7 +120,7 @@ const lh_str_ptr
 lh_os_loader_get_entry(const lh_os_loader_t *self);
 
 /** Open @p child from @p path under @p self, find its entry table and start it; false for a plain
- * shared library or a failure. */
+ * shared library or a failure. Acquired image ownership is drained through the core model. */
 lh_bool_t
 lh_os_loader_bring_up(lh_os_loader_t *self, lh_os_module_t *child, const lh_fs_path_t *path);
 

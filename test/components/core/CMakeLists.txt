@@ -257,6 +257,9 @@ lh_add_test_core(lh_test_os_input
 lh_add_test_core(lh_test_vm
         src/lh/core/vm.c)
 
+lh_add_test_core(lh_test_loader
+        src/lh/core/loader.c)
+
 lh_add_test_core(lh_test_random
         src/lh/core/random.c
 )

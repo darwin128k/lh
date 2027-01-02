@@ -61,7 +61,9 @@ if (LH_LIBRARY_OPTION_OS)
             src/lh/os/terminal.c
             src/lh/os/terminal/pending.c
             src/lh/os/shared.c
+            src/lh/os/shared/load.c
             src/lh/os/module.c
+            src/lh/os/module/load.c
             src/lh/os/module/api.c
             src/lh/os/module/event/entry.c
             src/lh/os/module/event/subscription.c

@@ -25,6 +25,10 @@
  * empty path or an already-open slot) or ::lh_os_system_last_error (the
  * native call failed) — see `lh/os.h` / `lh/os/system.h`.
  *
+ * Loading children and module close compose the core loader model. Callers
+ * serialize operations on a module and do not close or reload that same
+ * module from its own lifecycle callbacks.
+ *
  * Requires ::LH_LIBRARY_OPTION_OS.
  */
 

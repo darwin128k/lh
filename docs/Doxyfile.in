@@ -22,6 +22,7 @@ INPUT                  = @CMAKE_SOURCE_DIR@/README.md \
                          @CMAKE_SOURCE_DIR@/docs/guides/usage-embedded.md \
                          @CMAKE_SOURCE_DIR@/docs/guides/usage-desktop.md \
                          @CMAKE_SOURCE_DIR@/docs/subsystems/module-loader.md \
+                         @CMAKE_SOURCE_DIR@/docs/design/loader.md \
                          @CMAKE_SOURCE_DIR@/docs/subsystems/concurrency.md \
                          @CMAKE_SOURCE_DIR@/docs/subsystems/net-sockets.md \
                          @CMAKE_SOURCE_DIR@/docs/subsystems/worker-queue.md \

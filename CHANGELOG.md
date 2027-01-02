@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Platform-independent loader (`lh/core/loader.h`)**: one synchronous model checks backend ownership transitions, optional activation, reverse unload and rollback. LH OS shared-image open/close and module bring-up/close use it without changing their public layouts. Backends own actual state, format and resource access; failed cleanup is reported rather than silently forcing the next transition.
+
 - **Independent core headers**: the critical-section leave callback includes its own `lh_void` definition. The core test build compiles each public header as the first include of a separate C translation unit, including the generated configuration.
 
 - **Colours and the cursor of a terminal (`lh/core/terminal`)**: added control sequences that go into any `lh_io_writer_t`, without a heap, an operating system or 64-bit arithmetic: `style.h` (sixteen colours, bold, dim, italic, underlined, reversed), `cursor.h` (move, set the position, hide), `erase.h` (a line or the window), and `sequence.h`, the one they are all written with.
