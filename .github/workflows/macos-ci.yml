@@ -33,12 +33,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          submodules: recursive
 
       - name: Configure
         env:
           CC: clang
+          # A C-only test build must not try to discover this compiler.
+          CXX: /nonexistent-lh-cxx-compiler
         run: >-
           cmake -S . -B build
           -DCMAKE_BUILD_TYPE=Release

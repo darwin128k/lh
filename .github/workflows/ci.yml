@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches:
+      - '0.5.0'
       - main
       - master
   pull_request:
@@ -55,8 +56,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          submodules: recursive
 
       - name: Setup MSVC environment
         if: runner.os == 'Windows'
@@ -66,11 +65,14 @@ jobs:
         if: runner.os == 'Linux'
         env:
           CC: ${{ matrix.cc }}
+          # A C-only test build must not try to discover this compiler.
+          CXX: /nonexistent-lh-cxx-compiler
         run: >
           cmake -S . -B build
           -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
           -DLH_BUILD_DOCS=OFF
           -DLH_BUILD_TESTS=ON
+          -DLH_BUILD_BENCH=OFF
           ${{ matrix.cmake_args }}
 
       - name: Configure (Windows)
@@ -79,6 +81,7 @@ jobs:
           cmake -S . -B build
           -DLH_BUILD_DOCS=OFF
           -DLH_BUILD_TESTS=ON
+          -DLH_BUILD_BENCH=OFF
           ${{ matrix.cmake_args }}
 
       - name: Build
@@ -120,8 +123,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          submodules: recursive
 
       - name: Setup MSVC environment (${{ matrix.arch }})
         uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
@@ -134,7 +135,7 @@ jobs:
           call scripts\build-windows-${{ matrix.target }}.bat
           --config Release
           --generator "NMake Makefiles"
-          --cc cl --cxx cl
+          --cc cl
           --no-docs --tests --run-tests
 
   # Cortex-M0 without an OS, build only: no atomic instructions (ATOMIC=CRITICAL),
@@ -147,8 +148,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          submodules: recursive
 
       - name: Install arm-none-eabi
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi ninja-build
@@ -164,10 +163,12 @@ jobs:
           -DLH_LIBRARY_OPTION_THREAD_LOCAL=OFF
           -DLH_POSITION_INDEPENDENT_CODE=OFF
           -DLH_BUILD_TESTS=OFF
+          -DLH_BUILD_BENCH=OFF
           -DLH_BUILD_DOCS=OFF
 
       - name: Build
-        run: cmake --build build-m0 --target lh
+        # lh is an interface target; build the component archives themselves.
+        run: cmake --build build-m0
 
       - name: Needs nothing beyond libgcc and the four memory/string calls
         run: |
