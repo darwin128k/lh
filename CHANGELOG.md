@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Independent reference set (`lh/core/ref/set.h`)**: caller-owned exact tokens protect arbitrary object identities, count live references without duplicating ownership state, reject copied releases and require no allocator or OS. Built on the existing intrusive list; shared by resource managers rather than tied to loaders.
+
 - **Native loader fixture on Windows**: explicitly export the two public data objects by their C names with a module definition file, instead of inferring the DLL export list from object files.
 
 - **Platform-independent loader (`lh/core/loader.h`)**: one synchronous model checks backend ownership transitions, optional activation, reverse unload and rollback. LH OS shared-image open/close and module bring-up/close use it without changing their public layouts. Backends own actual state, format and resource access; failed cleanup is reported rather than silently forcing the next transition.

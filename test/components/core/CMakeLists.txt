@@ -260,6 +260,9 @@ lh_add_test_core(lh_test_vm
 lh_add_test_core(lh_test_loader
         src/lh/core/loader.c)
 
+lh_add_test_core(lh_test_ref_set
+        src/lh/core/ref/set.c)
+
 lh_add_test_core(lh_test_random
         src/lh/core/random.c
 )
