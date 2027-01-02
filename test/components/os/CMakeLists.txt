@@ -173,7 +173,10 @@ if (LH_TEST_OS_SOURCES)
         # The same source builds as a DLL, SO or dylib using CMake's native linker.
         add_library(lh_test_loader_fixture SHARED fixtures/loader/module.c)
         target_link_libraries(lh_test_loader_fixture PRIVATE lh_os)
-        set_target_properties(lh_test_loader_fixture PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+        if (WIN32)
+            # GetProcAddress needs these exact data names, not an inferred export list.
+            target_sources(lh_test_loader_fixture PRIVATE fixtures/loader/module.def)
+        endif ()
         add_dependencies(lh_test_os lh_test_loader_fixture)
         target_compile_definitions(lh_test_os PRIVATE
                 LH_TEST_LOADER_FIXTURE_PATH="$<TARGET_FILE:lh_test_loader_fixture>")

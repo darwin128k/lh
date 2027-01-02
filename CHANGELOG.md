@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Native loader fixture on Windows**: explicitly export the two public data objects by their C names with a module definition file, instead of inferring the DLL export list from object files.
+
 - **Platform-independent loader (`lh/core/loader.h`)**: one synchronous model checks backend ownership transitions, optional activation, reverse unload and rollback. LH OS shared-image open/close and module bring-up/close use it without changing their public layouts. Backends own actual state, format and resource access; failed cleanup is reported rather than silently forcing the next transition.
 
 - **Independent core headers**: the critical-section leave callback includes its own `lh_void` definition. The core test build compiles each public header as the first include of a separate C translation unit, including the generated configuration.
