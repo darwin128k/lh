@@ -57,12 +57,13 @@ endif ()
 
 if (memory_selection STREQUAL "C")
     list(APPEND LH_CORE_SOURCES "${memory_backend}/c/std.c")
+    # Keep freestanding memory loops out of hosted link-time optimization.
     if (CMAKE_C_COMPILER_ID STREQUAL "GNU")
         set_source_files_properties("${memory_backend}/c/std.c" PROPERTIES
-                COMPILE_OPTIONS "-ffreestanding;-fno-builtin;-fno-tree-loop-distribute-patterns")
+                COMPILE_OPTIONS "-ffreestanding;-fno-builtin;-fno-tree-loop-distribute-patterns;-fno-lto")
     elseif (CMAKE_C_COMPILER_ID MATCHES "Clang")
         set_source_files_properties("${memory_backend}/c/std.c" PROPERTIES
-                COMPILE_OPTIONS "-ffreestanding;-fno-builtin")
+                COMPILE_OPTIONS "-ffreestanding;-fno-builtin;-fno-lto")
     endif ()
 elseif (memory_selection STREQUAL "LEGACY")
     list(APPEND LH_CORE_SOURCES

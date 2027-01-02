@@ -7,7 +7,7 @@
 #    define LH_NAME(name) LH_NAME_(name)
 #else
 #    define LH_NAME(name) name
-#endif
+#endif /* defined(__APPLE__) */
 
 .text
 .macro LH_FUNC name
@@ -15,13 +15,13 @@
     .globl \name
 #ifndef __APPLE__
     .type \name, %function
-#endif
+#endif /* !defined(__APPLE__) */
 \name:
 .endm
 .macro LH_END name
 #ifndef __APPLE__
     .size \name, .-\name
-#endif
+#endif /* !defined(__APPLE__) */
 .endm
 
 LH_FUNC LH_NAME(lh_memory_std_copy)
@@ -36,6 +36,8 @@ LH_END LH_NAME(lh_memory_std_copy_mismatched)
 
 LH_FUNC LH_NAME(lh_memory_std_copy_words)
     add x9, x0, x2
+    cmp x2, #64
+    b.ls .Lcopy_small
 .Lcopy_blocks:
     cmp x2, #64
     b.lo .Lcopy_vectors
@@ -73,6 +75,56 @@ LH_FUNC LH_NAME(lh_memory_std_copy_words)
 .Lcopy_done:
     mov x0, x9
     ret
+.Lcopy_small:
+    cmp x2, #16
+    b.lo .Lcopy_small_words
+    cmp x2, #32
+    b.ls .Lcopy_small16
+    add x4, x1, x2
+    add x5, x0, x2
+    ldp q0, q1, [x1]
+    ldp q2, q3, [x4, #-32]
+    stp q0, q1, [x0]
+    stp q2, q3, [x5, #-32]
+    b .Lcopy_done
+.Lcopy_small16:
+    add x4, x1, x2
+    add x5, x0, x2
+    ldr q0, [x1]
+    ldur q1, [x4, #-16]
+    str q0, [x0]
+    stur q1, [x5, #-16]
+    b .Lcopy_done
+.Lcopy_small_words:
+    add x4, x1, x2
+    cmp x2, #8
+    b.lo .Lcopy_small4
+    ldr x5, [x1]
+    ldur x6, [x4, #-8]
+    str x5, [x0]
+    stur x6, [x9, #-8]
+    b .Lcopy_done
+.Lcopy_small4:
+    cmp x2, #4
+    b.lo .Lcopy_small2
+    ldr w5, [x1]
+    ldur w6, [x4, #-4]
+    str w5, [x0]
+    stur w6, [x9, #-4]
+    b .Lcopy_done
+.Lcopy_small2:
+    cmp x2, #2
+    b.lo .Lcopy_small1
+    ldrh w5, [x1]
+    ldurh w6, [x4, #-2]
+    strh w5, [x0]
+    sturh w6, [x9, #-2]
+    b .Lcopy_done
+.Lcopy_small1:
+    cbz x2, .Lcopy_done
+    ldrb w5, [x1]
+    strb w5, [x0]
+    b .Lcopy_done
 LH_END LH_NAME(lh_memory_std_copy_words)
 
 LH_FUNC LH_NAME(lh_memory_std_rcopy)
@@ -129,6 +181,8 @@ LH_END LH_NAME(lh_memory_std_rcopy_words)
 LH_FUNC LH_NAME(lh_memory_std_move)
     cbz x0, .Linvalid
     cbz x1, .Linvalid
+    cmp x2, #64
+    b.ls LH_NAME(lh_memory_std_copy_words)
     cmp x0, x1
     b.ls LH_NAME(lh_memory_std_copy_words)
     sub x4, x0, x1
@@ -177,11 +231,68 @@ LH_END LH_NAME(lh_memory_std_copy_rev)
 
 LH_FUNC LH_NAME(lh_memory_std_set)
     cbz x0, .Linvalid
+    add x9, x0, x2
+    cmp x2, #16
+    b.lo .Lset_small
+    dup v0.16b, w1
+.Lset_large:
+    cmp x2, #128
+    b.ls .Lset_blocks
+    stp q0, q0, [x0]
+    stp q0, q0, [x0, #32]
+    stp q0, q0, [x0, #64]
+    stp q0, q0, [x0, #96]
+    add x0, x0, #128
+    sub x2, x2, #128
+    b .Lset_large
+.Lset_blocks:
+    cmp x2, #64
+    b.ls .Lset_tail
+    stp q0, q0, [x0]
+    stp q0, q0, [x0, #32]
+    add x0, x0, #64
+    sub x2, x2, #64
+    b .Lset_blocks
+.Lset_tail:
+    cmp x2, #16
+    b.lo .Lset_small
+    cmp x2, #32
+    b.ls .Lset_tail16
+    stp q0, q0, [x0]
+    stp q0, q0, [x9, #-32]
+    b .Lset_done
+.Lset_tail16:
+    str q0, [x0]
+    stur q0, [x9, #-16]
+    b .Lset_done
+.Lset_small:
+    cbz x2, .Lset_done
     and w1, w1, #255
     orr w1, w1, w1, lsl #8
     orr w1, w1, w1, lsl #16
+    cmp x2, #8
+    b.lo .Lset_small4
     orr x1, x1, x1, lsl #32
-    b LH_NAME(lh_memory_std_fill_words)
+    str x1, [x0]
+    stur x1, [x9, #-8]
+    b .Lset_done
+.Lset_small4:
+    cmp x2, #4
+    b.lo .Lset_small2
+    str w1, [x0]
+    stur w1, [x9, #-4]
+    b .Lset_done
+.Lset_small2:
+    cmp x2, #2
+    b.lo .Lset_small1
+    strh w1, [x0]
+    sturh w1, [x9, #-2]
+    b .Lset_done
+.Lset_small1:
+    strb w1, [x0]
+.Lset_done:
+    mov x0, x9
+    ret
 LH_END LH_NAME(lh_memory_std_set)
 
 LH_FUNC LH_NAME(lh_memory_std_fill_words)
@@ -274,37 +385,61 @@ LH_FUNC LH_NAME(lh_memory_std_xor)
     ret
 LH_END LH_NAME(lh_memory_std_xor)
 
-/* SIMD checks only the exact block; scalar identifies the differing byte. */
+/* SIMD checks long spans; exact words locate the differing byte. */
 LH_FUNC LH_NAME(lh_memory_std_compare)
     cbz x2, .Lnone
     cbz x0, .Linvalid
     cbz x1, .Linvalid
+    cmp x2, #128
+    b.hs .Lcmp_simd
 .Lcmp_blocks:
     cmp x2, #32
     b.lo .Lcmp_words
-    ldp q0, q1, [x0]
-    ldp q2, q3, [x1]
-    eor v0.16b, v0.16b, v2.16b
-    eor v1.16b, v1.16b, v3.16b
-    orr v0.16b, v0.16b, v1.16b
-    umaxv b0, v0.16b
-    umov w4, v0.b[0]
-    cbnz w4, .Lcmp_bytes
+    ldp x4, x5, [x0]
+    ldp x6, x7, [x1]
+    ldp x10, x11, [x0, #16]
+    ldp x12, x13, [x1, #16]
+    eor x4, x4, x6
+    eor x5, x5, x7
+    eor x10, x10, x12
+    eor x11, x11, x13
+    orr x6, x4, x5
+    orr x7, x10, x11
+    orr x6, x6, x7
+    cbnz x6, .Lcmp_block_hit
     add x0, x0, #32
     add x1, x1, #32
     sub x2, x2, #32
     b .Lcmp_blocks
+.Lcmp_block_hit:
+    cbnz x4, .Lcmp_word_hit
+    add x0, x0, #8
+    mov x4, x5
+    cbnz x4, .Lcmp_word_hit
+    add x0, x0, #8
+    mov x4, x10
+    cbnz x4, .Lcmp_word_hit
+    add x0, x0, #8
+    mov x4, x11
+    b .Lcmp_word_hit
 .Lcmp_words:
     cmp x2, #8
     b.lo .Lcmp_bytes
     ldr x4, [x0]
     ldr x5, [x1]
-    cmp x4, x5
-    b.ne .Lcmp_bytes
+    eor x4, x4, x5
+    cbnz x4, .Lcmp_word_hit
     add x0, x0, #8
     add x1, x1, #8
     sub x2, x2, #8
     b .Lcmp_words
+.Lcmp_word_hit:
+#ifndef __AARCH64EB__
+    rbit x4, x4
+#endif /* !defined(__AARCH64EB__) */
+    clz x4, x4
+    add x0, x0, x4, lsr #3
+    ret
 .Lcmp_bytes:
     cbz x2, .Lnone
 .Lcmp_byte_loop:
@@ -317,6 +452,28 @@ LH_FUNC LH_NAME(lh_memory_std_compare)
     subs x2, x2, #1
     b.ne .Lcmp_byte_loop
     b .Lnone
+.Lcmp_simd:
+    cmp x2, #64
+    b.lo .Lcmp_blocks
+    ldp q0, q1, [x0]
+    ldp q2, q3, [x0, #32]
+    ldp q4, q5, [x1]
+    ldp q6, q7, [x1, #32]
+    eor v0.16b, v0.16b, v4.16b
+    eor v1.16b, v1.16b, v5.16b
+    eor v2.16b, v2.16b, v6.16b
+    eor v3.16b, v3.16b, v7.16b
+    orr v0.16b, v0.16b, v1.16b
+    orr v2.16b, v2.16b, v3.16b
+    orr v0.16b, v0.16b, v2.16b
+    umov x4, v0.d[0]
+    umov x5, v0.d[1]
+    orr x4, x4, x5
+    cbnz x4, .Lcmp_blocks
+    add x0, x0, #64
+    add x1, x1, #64
+    sub x2, x2, #64
+    b .Lcmp_simd
 LH_END LH_NAME(lh_memory_std_compare)
 
 LH_FUNC LH_NAME(lh_memory_std_rcompare)
@@ -325,32 +482,63 @@ LH_FUNC LH_NAME(lh_memory_std_rcompare)
     cbz x1, .Linvalid
     add x0, x0, x2
     add x1, x1, x2
+    cmp x2, #128
+    b.hs .Lrcmp_simd
 .Lrcmp_blocks:
     cmp x2, #32
     b.lo .Lrcmp_words
-    ldp q0, q1, [x0, #-32]
-    ldp q2, q3, [x1, #-32]
-    eor v0.16b, v0.16b, v2.16b
-    eor v1.16b, v1.16b, v3.16b
-    orr v0.16b, v0.16b, v1.16b
-    umaxv b0, v0.16b
-    umov w4, v0.b[0]
-    cbnz w4, .Lrcmp_bytes
+    ldp x4, x5, [x0, #-32]
+    ldp x6, x7, [x1, #-32]
+    ldp x10, x11, [x0, #-16]
+    ldp x12, x13, [x1, #-16]
+    eor x4, x4, x6
+    eor x5, x5, x7
+    eor x10, x10, x12
+    eor x11, x11, x13
+    orr x6, x4, x5
+    orr x7, x10, x11
+    orr x6, x6, x7
+    cbnz x6, .Lrcmp_block_hit
     sub x0, x0, #32
     sub x1, x1, #32
     sub x2, x2, #32
     b .Lrcmp_blocks
+.Lrcmp_block_hit:
+    cbnz x11, .Lrcmp_hit3
+    sub x0, x0, #8
+    cbnz x10, .Lrcmp_hit2
+    sub x0, x0, #8
+    cbnz x5, .Lrcmp_hit1
+    sub x0, x0, #8
+    b .Lrcmp_word_hit
+.Lrcmp_hit3:
+    mov x4, x11
+    b .Lrcmp_word_hit
+.Lrcmp_hit2:
+    mov x4, x10
+    b .Lrcmp_word_hit
+.Lrcmp_hit1:
+    mov x4, x5
+    b .Lrcmp_word_hit
 .Lrcmp_words:
     cmp x2, #8
     b.lo .Lrcmp_bytes
     ldur x4, [x0, #-8]
     ldur x5, [x1, #-8]
-    cmp x4, x5
-    b.ne .Lrcmp_bytes
+    eor x4, x4, x5
+    cbnz x4, .Lrcmp_word_hit
     sub x0, x0, #8
     sub x1, x1, #8
     sub x2, x2, #8
     b .Lrcmp_words
+.Lrcmp_word_hit:
+#ifdef __AARCH64EB__
+    rbit x4, x4
+#endif /* defined(__AARCH64EB__) */
+    clz x4, x4
+    sub x0, x0, #1
+    sub x0, x0, x4, lsr #3
+    ret
 .Lrcmp_bytes:
     cbz x2, .Lnone
 .Lrcmp_byte_loop:
@@ -361,9 +549,31 @@ LH_FUNC LH_NAME(lh_memory_std_rcompare)
     subs x2, x2, #1
     b.ne .Lrcmp_byte_loop
     b .Lnone
+.Lrcmp_simd:
+    cmp x2, #64
+    b.lo .Lrcmp_blocks
+    ldp q0, q1, [x0, #-64]
+    ldp q2, q3, [x0, #-32]
+    ldp q4, q5, [x1, #-64]
+    ldp q6, q7, [x1, #-32]
+    eor v0.16b, v0.16b, v4.16b
+    eor v1.16b, v1.16b, v5.16b
+    eor v2.16b, v2.16b, v6.16b
+    eor v3.16b, v3.16b, v7.16b
+    orr v0.16b, v0.16b, v1.16b
+    orr v2.16b, v2.16b, v3.16b
+    orr v0.16b, v0.16b, v2.16b
+    umov x4, v0.d[0]
+    umov x5, v0.d[1]
+    orr x4, x4, x5
+    cbnz x4, .Lrcmp_blocks
+    sub x0, x0, #64
+    sub x1, x1, #64
+    sub x2, x2, #64
+    b .Lrcmp_simd
 LH_END LH_NAME(lh_memory_std_rcompare)
 
-/* Search candidate positions, not arbitrary haystack bytes. */
+/* SWAR filters exact candidate positions. A set lane is rechecked. */
 LH_FUNC LH_NAME(lh_memory_std_find)
     cbz x1, .Lf_check_needle
     cbz x0, .Linvalid
@@ -373,25 +583,45 @@ LH_FUNC LH_NAME(lh_memory_std_find)
     subs x1, x1, x3
     b.lo .Lnone
     ldrb w4, [x2]
-    dup v0.16b, w4
+    mov x9, #0x0101010101010101
+    mul x8, x4, x9
+#ifndef __AARCH64EB__
+    cmp x1, #127
+    b.hs .Lf_simd_entry
+#endif /* !defined(__AARCH64EB__) */
 .Lf_filter:
-    cmp x1, #15
+    cmp x1, #7
     b.lo .Lf_candidate
-    ldr q1, [x0]
-    cmeq v1.16b, v1.16b, v0.16b
-    umaxv b2, v1.16b
-    umov w5, v2.b[0]
-    cbnz w5, .Lf_candidate
-    add x0, x0, #16
-    subs x1, x1, #16
+    ldr x5, [x0]
+    eor x5, x5, x8
+    sub x6, x5, x9
+    bic x6, x6, x5
+    and x6, x6, #0x8080808080808080
+    cbnz x6, .Lf_word_hit
+    add x0, x0, #8
+    subs x1, x1, #8
     b.hs .Lf_filter
     b .Lnone
+.Lf_word_hit:
+#ifndef __AARCH64EB__
+    rbit x6, x6
+#endif /* !defined(__AARCH64EB__) */
+    clz x6, x6
+    lsr x6, x6, #3
+    add x0, x0, x6
+    sub x1, x1, x6
 .Lf_candidate:
     ldrb w5, [x0]
     cmp w5, w4
     b.ne .Lf_next
     cmp x3, #1
     b.eq .Lmatch
+    cmp x3, #4
+    b.eq .Lf_check4
+    cmp x3, #8
+    b.eq .Lf_check8
+    cmp x3, #2
+    b.eq .Lf_check2
     mov x6, #1
 .Lf_match:
     ldrb w7, [x0, x6]
@@ -402,11 +632,84 @@ LH_FUNC LH_NAME(lh_memory_std_find)
     cmp x6, x3
     b.lo .Lf_match
     ret
+.Lf_check4:
+    ldr w5, [x0]
+    ldr w7, [x2]
+    cmp w5, w7
+    b.eq .Lmatch
+    b .Lf_next
+.Lf_check8:
+    ldr x5, [x0]
+    ldr x7, [x2]
+    cmp x5, x7
+    b.eq .Lmatch
+    b .Lf_next
+.Lf_check2:
+    ldrh w5, [x0]
+    ldrh w7, [x2]
+    cmp w5, w7
+    b.eq .Lmatch
 .Lf_next:
     add x0, x0, #1
     subs x1, x1, #1
     b.hs .Lf_filter
     b .Lnone
+#ifndef __AARCH64EB__
+.Lf_simd_entry:
+    dup v0.16b, w4
+.Lf_simd:
+    cmp x1, #63
+    b.lo .Lf_filter
+    ldp q1, q2, [x0]
+    ldp q3, q4, [x0, #32]
+    cmeq v1.16b, v1.16b, v0.16b
+    cmeq v2.16b, v2.16b, v0.16b
+    cmeq v3.16b, v3.16b, v0.16b
+    cmeq v4.16b, v4.16b, v0.16b
+    orr v5.16b, v1.16b, v2.16b
+    orr v6.16b, v3.16b, v4.16b
+    orr v5.16b, v5.16b, v6.16b
+    umov x5, v5.d[0]
+    umov x6, v5.d[1]
+    orr x5, x5, x6
+    cbnz x5, .Lf_simd_hit
+    add x0, x0, #64
+    subs x1, x1, #64
+    b.hs .Lf_simd
+    b .Lnone
+.Lf_simd_hit:
+    umov x6, v1.d[0]
+    cbnz x6, .Lf_word_hit
+    add x0, x0, #8
+    sub x1, x1, #8
+    umov x6, v1.d[1]
+    cbnz x6, .Lf_word_hit
+    add x0, x0, #8
+    sub x1, x1, #8
+    umov x6, v2.d[0]
+    cbnz x6, .Lf_word_hit
+    add x0, x0, #8
+    sub x1, x1, #8
+    umov x6, v2.d[1]
+    cbnz x6, .Lf_word_hit
+    add x0, x0, #8
+    sub x1, x1, #8
+    umov x6, v3.d[0]
+    cbnz x6, .Lf_word_hit
+    add x0, x0, #8
+    sub x1, x1, #8
+    umov x6, v3.d[1]
+    cbnz x6, .Lf_word_hit
+    add x0, x0, #8
+    sub x1, x1, #8
+    umov x6, v4.d[0]
+    cbnz x6, .Lf_word_hit
+    add x0, x0, #8
+    sub x1, x1, #8
+    umov x6, v4.d[1]
+    b .Lf_word_hit
+
+#endif /* !defined(__AARCH64EB__) */
 LH_END LH_NAME(lh_memory_std_find)
 
 LH_FUNC LH_NAME(lh_memory_std_rfind)
@@ -419,25 +722,45 @@ LH_FUNC LH_NAME(lh_memory_std_rfind)
     b.lo .Lnone
     add x0, x0, x1
     ldrb w4, [x2]
-    dup v0.16b, w4
+    mov x9, #0x0101010101010101
+    mul x8, x4, x9
+#ifndef __AARCH64EB__
+    cmp x1, #127
+    b.hs .Lrf_simd_entry
+#endif /* !defined(__AARCH64EB__) */
 .Lrf_filter:
-    cmp x1, #15
+    cmp x1, #7
     b.lo .Lrf_candidate
-    ldur q1, [x0, #-15]
-    cmeq v1.16b, v1.16b, v0.16b
-    umaxv b2, v1.16b
-    umov w5, v2.b[0]
-    cbnz w5, .Lrf_candidate
-    sub x0, x0, #16
-    subs x1, x1, #16
+    ldur x5, [x0, #-7]
+    eor x5, x5, x8
+    sub x6, x5, x9
+    bic x6, x6, x5
+    and x6, x6, #0x8080808080808080
+    cbnz x6, .Lrf_word_hit
+    sub x0, x0, #8
+    subs x1, x1, #8
     b.hs .Lrf_filter
     b .Lnone
+.Lrf_word_hit:
+#ifdef __AARCH64EB__
+    rbit x6, x6
+#endif /* defined(__AARCH64EB__) */
+    clz x6, x6
+    lsr x6, x6, #3
+    sub x0, x0, x6
+    sub x1, x1, x6
 .Lrf_candidate:
     ldrb w5, [x0]
     cmp w5, w4
     b.ne .Lrf_next
     cmp x3, #1
     b.eq .Lmatch
+    cmp x3, #4
+    b.eq .Lrf_check4
+    cmp x3, #8
+    b.eq .Lrf_check8
+    cmp x3, #2
+    b.eq .Lrf_check2
     mov x6, #1
 .Lrf_match:
     ldrb w7, [x0, x6]
@@ -448,11 +771,85 @@ LH_FUNC LH_NAME(lh_memory_std_rfind)
     cmp x6, x3
     b.lo .Lrf_match
     ret
+.Lrf_check4:
+    ldr w5, [x0]
+    ldr w7, [x2]
+    cmp w5, w7
+    b.eq .Lmatch
+    b .Lrf_next
+.Lrf_check8:
+    ldr x5, [x0]
+    ldr x7, [x2]
+    cmp x5, x7
+    b.eq .Lmatch
+    b .Lrf_next
+.Lrf_check2:
+    ldrh w5, [x0]
+    ldrh w7, [x2]
+    cmp w5, w7
+    b.eq .Lmatch
 .Lrf_next:
     sub x0, x0, #1
     subs x1, x1, #1
     b.hs .Lrf_filter
     b .Lnone
+#ifndef __AARCH64EB__
+.Lrf_simd_entry:
+    dup v0.16b, w4
+.Lrf_simd:
+    cmp x1, #63
+    b.lo .Lrf_filter
+    sub x5, x0, #63
+    ldp q1, q2, [x5]
+    ldp q3, q4, [x5, #32]
+    cmeq v1.16b, v1.16b, v0.16b
+    cmeq v2.16b, v2.16b, v0.16b
+    cmeq v3.16b, v3.16b, v0.16b
+    cmeq v4.16b, v4.16b, v0.16b
+    orr v5.16b, v1.16b, v2.16b
+    orr v6.16b, v3.16b, v4.16b
+    orr v5.16b, v5.16b, v6.16b
+    umov x5, v5.d[0]
+    umov x6, v5.d[1]
+    orr x5, x5, x6
+    cbnz x5, .Lrf_simd_hit
+    sub x0, x0, #64
+    subs x1, x1, #64
+    b.hs .Lrf_simd
+    b .Lnone
+.Lrf_simd_hit:
+    umov x6, v4.d[1]
+    cbnz x6, .Lrf_word_hit
+    sub x0, x0, #8
+    sub x1, x1, #8
+    umov x6, v4.d[0]
+    cbnz x6, .Lrf_word_hit
+    sub x0, x0, #8
+    sub x1, x1, #8
+    umov x6, v3.d[1]
+    cbnz x6, .Lrf_word_hit
+    sub x0, x0, #8
+    sub x1, x1, #8
+    umov x6, v3.d[0]
+    cbnz x6, .Lrf_word_hit
+    sub x0, x0, #8
+    sub x1, x1, #8
+    umov x6, v2.d[1]
+    cbnz x6, .Lrf_word_hit
+    sub x0, x0, #8
+    sub x1, x1, #8
+    umov x6, v2.d[0]
+    cbnz x6, .Lrf_word_hit
+    sub x0, x0, #8
+    sub x1, x1, #8
+    umov x6, v1.d[1]
+    cbnz x6, .Lrf_word_hit
+    sub x0, x0, #8
+    sub x1, x1, #8
+    umov x6, v1.d[0]
+    b .Lrf_word_hit
+
+#endif /* !defined(__AARCH64EB__) */
 LH_END LH_NAME(lh_memory_std_rfind)
 
 .Lnone:
@@ -465,4 +862,4 @@ LH_END LH_NAME(lh_memory_std_rfind)
 
 #ifndef __APPLE__
 .section .note.GNU-stack,"",%progbits
-#endif
+#endif /* !defined(__APPLE__) */

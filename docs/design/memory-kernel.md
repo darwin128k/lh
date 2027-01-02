@@ -22,12 +22,52 @@ Both have the same diagnostic-only C edge as x86. ARM kernels are explicit
 selections until real-device performance is measured; AUTO keeps C on ARM.
 Cortex-M and unknown targets continue to use C. In QEMU ARM926 and Cortex-A53,
 the existing 331-case memory suite and separate eight-group conformance
-suite both pass. QEMU timing is mixed, not a physical speed claim:
+suite both passed in the initial port. Initial QEMU timing was mixed,
+not a physical speed claim:
 the ARM926 aligned 4096-byte copy reached about 1.22x of the original,
 while 64 KiB overlapping move was 0.37x and byte search 1.04x. On
 Cortex-A53 TCG the ARM64 aligned copy reached about 1.29x but several
-SIMD operations were slower. The C backend remains available and preferred
-until those results can be measured on hardware.
+SIMD operations were slower. The C backend remains the AUTO choice on ARM
+until native results justify a change.
+
+### ARM tuning follow-up
+
+The ARM32 kernel now groups aligned compare and fill operations, carries
+misaligned words without unaligned loads, and applies the same bounded
+word filters to forward and reverse searches. ARM64 retains Advanced SIMD
+for long spans while using bounded scalar operations for short spans.
+Both implementations remain assembly only for valid operations.
+
+In a local paired experiment on QEMU ARM926 and Cortex-A53, the selected
+assembly, exact portable C kernel and original fb03e28 memory code were
+measured in the same process, rotating order across seven rounds. Three
+pinned quick runs covered 56 cases per target. The two C reference objects
+were compiled separately with freestanding flags and without LTO: hosted
+LTO had otherwise introduced libc memmove calls into the measured C code.
+The C fallback in the library now also excludes hosted LTO on GCC and
+Clang. Neither ARM C Release object had undefined symbols in the local
+GNU cross-build.
+
+| Target | vs. portable C: wins / near / losses | vs. original C: wins / near / losses |
+|---|---:|---:|
+| ARM926 | 50 / 4 / 2 | 48 / 5 / 3 |
+| Cortex-A53 | 55 / 1 / 0 | 55 / 1 / 0 |
+
+Wins exceed 1.05x; losses fall below 0.95x; the other cases are within
+that band. Aligned overlapping move at 64 KiB reached 1.54x and 2.56x
+of the portable kernel respectively. ARM926 equal comparison at 4 KiB
+reached 2.02x of the original C reference; large fill reached 1.34x.
+One reproducible portable-C loss on ARM926 remains the unaligned
+64-byte overlapping move (0.91x). These are emulator results, not
+physical speed claims or universal guarantees. The hosted original
+may have different performance when it is allowed to use libc.
+
+The separate search-lane test checks every match position, missing
+matches, multiple alignments and lengths in both directions. The
+existing 331 memory cases and nine conformance groups pass on both ARM
+assembly targets in Debug and Release, and on both portable-C targets
+in Release. Native hardware performance still needs the CI follow-up;
+AUTO selection on ARM is unchanged.
 
 The original reference source and every one of its memory helper symbols
 are renamed for benchmark linkage, so comparison with the LEGACY backend

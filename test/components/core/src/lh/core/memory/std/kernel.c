@@ -551,6 +551,50 @@ memory_std_kernel_find_reference_cases(lh_test_t *test)
     lh_test_require_eq(test, lh_memory_std_rfind(lh_null, 0, lh_null, 0), lh_null);
 }
 
+/** @brief Search resolves every lane, including vector and word boundaries. */
+lh_void
+memory_std_kernel_find_lanes(lh_test_t *test)
+{
+    lh_byte_t storage[272];
+    lh_byte_t needle[17];
+    const lh_usize_t widths[] = {1, 2, 4, 8, 17};
+    const lh_usize_t offsets[] = {0, 1, 3, 7};
+    const lh_usize_t n = 256;
+    for (lh_usize_t a = 0; a < sizeof(offsets) / sizeof(offsets[0]); ++a)
+    {
+        lh_byte_t *hay = storage + offsets[a];
+        for (lh_usize_t w = 0; w < sizeof(widths) / sizeof(widths[0]); ++w)
+        {
+            const lh_usize_t m = widths[w];
+            for (lh_usize_t i = 0; i < m; ++i)
+            {
+                needle[i] = (lh_byte_t)(0x40u + i);
+            }
+            for (lh_usize_t pos = 0; pos <= n - m; ++pos)
+            {
+                for (lh_usize_t i = 0; i < sizeof(storage); ++i)
+                {
+                    storage[i] = 0xA5u;
+                }
+                for (lh_usize_t i = 0; i < m; ++i)
+                {
+                    hay[pos + i] = needle[i];
+                }
+                lh_test_at(test, offsets[a]);
+                lh_test_at(test, m);
+                lh_test_at(test, pos);
+                lh_test_require_eq(test, lh_memory_std_find(hay, n, needle, m),
+                                   (const lh_ptr)(hay + pos));
+                lh_test_require_eq(test, lh_memory_std_rfind(hay, n, needle, m),
+                                   (const lh_ptr)(hay + pos));
+                hay[pos + m / 2] ^= 0x80u;
+                lh_test_require_eq(test, lh_memory_std_find(hay, n, needle, m), lh_null);
+                lh_test_require_eq(test, lh_memory_std_rfind(hay, n, needle, m), lh_null);
+            }
+        }
+    }
+}
+
 /**
  * @brief Access must remain inside guarded pages, even at unaligned ends.
  */
@@ -847,6 +891,7 @@ static const lh_test_entry_t entries[] = {
     lh_test_entry_of(memory_std_kernel, fill_and_in_place),
     lh_test_entry_of(memory_std_kernel, compare_reference_cases),
     lh_test_entry_of(memory_std_kernel, find_reference_cases),
+    lh_test_entry_of(memory_std_kernel, find_lanes),
     lh_test_entry_of(memory_std_kernel, guard_pages),
     lh_test_entry_of(memory_std_kernel, guard_overlap),
     lh_test_entry_of(memory_std_kernel, large_blocks),
